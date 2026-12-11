@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Flow — a canvas built from ui-sdk behaviors</title>
+    <script>
+      (() => {
+        const path = location.pathname;
+        if (path !== "/board" && !path.startsWith("/board/")) return;
+        if (document.querySelector('script[src*="/src/main.tsx"]')) return;
+        const js = document.createElement("link");
+        js.rel = "modulepreload";
+        js.href = "/__BOARD_CHUNK__";
+        const css = document.createElement("link");
+        css.rel = "preload";
+        css.as = "style";
+        css.href = "/__BOARD_CSS__";
+        document.head.append(js, css);
+      })();
+    </script>
+    <style>
+      html,
+      body,
+      #root {
+        margin: 0;
+        min-height: 100%;
+      }
+
+      body {
+        background: #f6f4ee;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

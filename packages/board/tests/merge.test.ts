@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import { mergeSnapshots } from "../src/board/merge";
+import type { BoardStateDoc } from "../src/board/model";
+
+const doc = (title: string, x: number, text = "A"): BoardStateDoc => ({
+  doc: {
+    version: 1,
+    title,
+    objects: {
+      a: { id: "a", kind: "rect", text, color: "shape-blue-tint" },
+    },
+    connectors: [],
+    sizes: { a: { width: 100, height: 50 } },
+    order: ["a"],
+  },
+  positions: { a: { x, y: 0 } },
+});
+
+describe("three-way board merge", () => {
+  it("keeps local movement and remote text edits", () => {
+    const base = doc("Board", 0);
+    const local = doc("Board", 100);
+    const remote = doc("Board", 0, "Remote");
+    const merged = mergeSnapshots(base, local, remote);
+    assert.equal(merged.positions.a?.x, 100);
+    assert.equal(merged.doc.objects.a?.text, "Remote");
+  });
+
+  it("prefers the local side when both edit the same field", () => {
+    const merged = mergeSnapshots(
+      doc("Board", 0),
+      doc("Local", 0),
+      doc("Remote", 0),
+    );
+    assert.equal(merged.doc.title, "Local");
+  });
+
+  it("keeps objects added on the remote side", () => {
+    const base = doc("Board", 0);
+    const local = doc("Board", 10);
+    const remote = doc("Board", 0);
+    remote.doc.objects.b = {
+      id: "b",
+      kind: "sticky",
+      text: "Remote add",
+      color: "sticker-yellow",
+    };
+    remote.doc.sizes.b = { width: 100, height: 100 };
+    remote.positions.b = { x: 200, y: 0 };
+    remote.doc.order.push("b");
+    const merged = mergeSnapshots(base, local, remote);
+    assert.equal(merged.doc.objects.b?.text, "Remote add");
+    assert.deepEqual(merged.doc.order, ["a", "b"]);
+  });
+
+  it("drops an object deleted locally", () => {
+    const base = doc("Board", 0);
+    const local = doc("Board", 0);
+    delete local.doc.objects.a;
+    delete local.doc.sizes.a;
+    delete local.positions.a;
+    local.doc.order = [];
+    const merged = mergeSnapshots(base, local, base);
+    assert.equal(merged.doc.objects.a, undefined);
+    assert.deepEqual(merged.doc.order, []);
+  });
+});

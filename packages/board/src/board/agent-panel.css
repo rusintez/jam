@@ -1,0 +1,660 @@
+.board-agent-button {
+  width: 26px;
+  height: 26px;
+}
+
+.board-agent-button[aria-pressed="true"] {
+  background: var(--b-accent-soft);
+  color: var(--b-accent);
+}
+
+.board-agent-pane {
+  position: fixed;
+  top: 66px;
+  right: 14px;
+  bottom: 70px;
+  z-index: 24;
+  display: flex;
+  width: min(360px, calc(100vw - 28px));
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--b-line);
+  border-radius: 10px;
+  background: var(--b-panel);
+  color: var(--b-ink);
+  box-shadow: 0 16px 34px rgba(60, 48, 20, 0.16);
+}
+
+.board-agent-pane > header {
+  display: flex;
+  align-items: flex-start;
+  padding: 13px 12px 11px;
+  border-bottom: 1px solid var(--b-line);
+}
+
+.board-agent-pane h2 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.board-agent-pane header span {
+  display: block;
+  margin-top: 2px;
+  color: var(--b-faint);
+  font-size: 10px;
+}
+
+.board-agent-pane > header > button {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--b-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.board-agent-pane > header > button:hover {
+  background: var(--b-bg);
+  color: var(--b-ink);
+}
+
+.board-agent-messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  padding: 10px;
+}
+
+.board-agent-empty {
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+}
+
+.board-agent-empty p {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.board-agent-empty span {
+  color: var(--b-faint);
+  font-size: 10px;
+}
+
+.board-agent-message {
+  max-width: 92%;
+  padding: 8px 9px;
+  border-radius: 8px;
+  background: var(--b-bg);
+}
+
+.board-agent-message[data-role="user"] {
+  align-self: flex-end;
+  background: var(--b-accent-soft);
+}
+
+.board-agent-message p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.board-agent-thinking {
+  margin: 2px 8px;
+  color: var(--b-faint);
+  font-size: 10px;
+}
+
+.board-agent-proposal {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--b-line);
+}
+
+.board-agent-proposal-title {
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.board-agent-proposal ul {
+  margin: 4px 0 6px;
+  padding-left: 15px;
+  color: var(--b-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.board-agent-proposal button {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--b-accent);
+  color: #fff;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.board-agent-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 10px;
+  color: #b53c2f;
+  font-size: 10px;
+}
+
+.board-agent-error span {
+  min-width: 0;
+  flex: 1;
+}
+
+.board-agent-error button {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.board-agent-composer {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid var(--b-line);
+}
+
+.board-agent-composer textarea {
+  min-width: 0;
+  flex: 1;
+  resize: none;
+  padding: 6px 7px;
+  border: 1px solid var(--b-line);
+  border-radius: 6px;
+  outline: none;
+  background: var(--b-bg);
+  color: var(--b-ink);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.board-agent-composer textarea:focus {
+  border-color: var(--b-accent);
+}
+
+.board-agent-composer button {
+  align-self: flex-end;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--b-accent);
+  color: #fff;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.board-agent-composer button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (max-width: 640px) {
+  .board-agent-pane {
+    top: 62px;
+    right: 8px;
+    bottom: 64px;
+    width: calc(100vw - 16px);
+  }
+}
+
+.board-agent-message a {
+  color: var(--b-accent, #6d5efc);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.board-agent-activity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 0 0;
+  font-size: 11px;
+  color: var(--b-muted, #817a6d);
+}
+
+.board-agent-activity span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid var(--b-line, #e5e0d4);
+  border-radius: 999px;
+  background: var(--b-panel, #fffdf8);
+}
+
+.board-agent-activity i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--b-accent, #6d5efc);
+  animation: board-agent-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes board-agent-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.board-agent-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.board-agent-compact {
+  border: 1px solid var(--b-line, #e5e0d4);
+  border-radius: 7px;
+  background: var(--b-panel, #fffdf8);
+  color: var(--b-ink, #24221d);
+  padding: 5px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.board-agent-compact:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.board-agent-stop {
+  border: 1px solid #e06b4f;
+  border-radius: 7px;
+  background: transparent;
+  color: #e06b4f;
+  padding: 5px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.board-agent-load-older,
+.board-agent-tools {
+  margin: 2px 0 8px;
+}
+
+.board-agent-load-older {
+  align-self: center;
+  border: 1px solid var(--b-line, #e5e0d4);
+  border-radius: 999px;
+  background: var(--b-panel, #fffdf8);
+  color: var(--b-muted, #817a6d);
+  padding: 4px 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.board-agent-load-older:disabled {
+  opacity: 0.55;
+}
+
+.board-agent-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.board-agent-tool {
+  border: 1px solid var(--b-line, #e5e0d4);
+  border-radius: 9px;
+  background: var(--b-panel, #fffdf8);
+  padding: 5px 7px;
+  font-size: 11px;
+}
+
+.board-agent-tool summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.board-agent-tool summary::-webkit-details-marker {
+  display: none;
+}
+
+.board-agent-tool[data-status="error"] {
+  border-color: #e06b4f;
+}
+
+.board-agent-tool[data-status="running"] .board-agent-tool-status {
+  color: var(--b-accent, #6d5efc);
+}
+
+.board-agent-tool-status {
+  color: var(--b-muted, #817a6d);
+  text-transform: lowercase;
+}
+
+.board-agent-tool pre {
+  margin: 6px 0 0;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 10px;
+  color: var(--b-muted, #817a6d);
+}
+
+.board-agent-proposal {
+  border: 1px solid var(--b-line, #e5e0d4);
+  border-radius: 12px;
+  padding: 7px 9px;
+  background: var(--b-panel, #fffdf8);
+}
+
+.board-agent-proposal-title {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 2px 7px;
+  background: var(--b-bg, #f6f4ee);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.board-agent-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 0;
+}
+
+.board-agent-attachment {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px 7px;
+  border: 1px solid var(--b-line, #e5e0d4);
+  border-radius: 999px;
+  background: var(--b-bg, #f6f4ee);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.board-agent-attachment button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.board-agent-composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.board-agent-reasoning,
+.board-agent-subagent {
+  border: 1px solid var(--b-line, #e5e0d4);
+  border-radius: 9px;
+  background: var(--b-panel, #fffdf8);
+  padding: 5px 7px;
+  font-size: 11px;
+}
+
+.board-agent-reasoning summary,
+.board-agent-subagent summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.board-agent-reasoning p,
+.board-agent-subagent pre {
+  margin: 6px 0 0;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--b-muted, #817a6d);
+  font-size: 10px;
+}
+
+.board-agent-stream {
+  margin: 4px 8px;
+  opacity: 0.9;
+  border-left: 2px solid var(--b-accent, #6d5efc);
+  padding-left: 8px;
+}
+
+.board-agent-attachment a {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.board-agent-attachment img {
+  width: 22px;
+  height: 22px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+/* Chat turns: traces live in the scroll history, not the viewport. */
+.board-agent-pane {
+  width: min(400px, calc(100vw - 28px));
+}
+
+.board-agent-messages {
+  gap: 14px;
+  padding: 12px 10px 16px;
+}
+
+.board-agent-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.board-agent-turn > .board-agent-message[data-role="assistant"] {
+  max-width: 100%;
+}
+
+.board-agent-trace {
+  align-self: stretch;
+  border: 1px solid var(--b-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--b-bg) 70%, transparent);
+  font-size: 10.5px;
+}
+
+.board-agent-trace > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  color: var(--b-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.board-agent-trace > summary::-webkit-details-marker {
+  display: none;
+}
+
+.board-agent-trace > summary > span:first-child {
+  font-weight: 600;
+}
+
+.board-agent-trace[data-active="true"] > summary > span:first-child {
+  color: var(--b-accent);
+}
+
+.board-agent-trace-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 260px;
+  overflow: auto;
+  padding: 0 6px 6px;
+}
+
+.board-agent-trace-body .board-agent-tool,
+.board-agent-trace-body .board-agent-reasoning,
+.board-agent-trace-body .board-agent-subagent {
+  background: var(--b-panel);
+}
+
+.board-agent-suggestions {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 2px 9px 6px;
+  scrollbar-width: none;
+}
+
+.board-agent-suggestions::-webkit-scrollbar {
+  display: none;
+}
+
+.board-agent-suggestion {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid var(--b-line);
+  border-radius: 999px;
+  background: var(--b-bg);
+  color: var(--b-muted);
+  font: inherit;
+  font-size: 10px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.board-agent-suggestion:hover {
+  border-color: var(--b-accent);
+  color: var(--b-ink);
+}
+
+.board-agent-composer {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.board-agent-composer textarea {
+  width: 100%;
+  min-height: 64px;
+  font-size: 11.5px;
+}
+
+.board-agent-composer-actions {
+  justify-content: space-between;
+}
+
+.board-agent-composer-actions button {
+  align-self: auto;
+}
+
+.board-agent-composer-actions button:last-child {
+  min-width: 58px;
+}
+
+.board-agent-stream {
+  margin: 0;
+  max-width: 100%;
+}
+
+.board-agent-pane > header > div:first-child {
+  min-width: 0;
+  flex: 1;
+  padding-right: 8px;
+}
+
+.board-agent-pane header span {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-agent-header-actions {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.board-agent-message strong {
+  font-weight: 650;
+}
+
+.board-agent-message code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--b-panel);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.95em;
+}
+
+.board-agent-compact {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  color: var(--b-muted, #817a6d);
+}
+
+.board-agent-compact:hover:not(:disabled) {
+  color: var(--b-ink, #24221d);
+}
+
+.board-agent-copy {
+  display: block;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--b-faint);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.board-agent-copy:hover,
+.board-agent-copy[data-copied] {
+  color: var(--b-accent);
+}
+
+.board-agent-copy[data-failed] {
+  color: #b54838;
+}

@@ -1,0 +1,411 @@
+import { z } from "zod";
+
+export const zPoint = z.object({
+  x: z.number().finite(),
+  y: z.number().finite(),
+});
+
+export const zSize = z.object({
+  width: z.number().finite().positive(),
+  height: z.number().finite().positive(),
+});
+
+export const zViewport = z.object({
+  x: z.number().finite(),
+  y: z.number().finite(),
+  zoom: z.number().finite().positive(),
+});
+
+export const zObjectKind = z.enum([
+  "sticky",
+  "rect",
+  "ellipse",
+  "diamond",
+  "text",
+  "image",
+  "section",
+]);
+
+export const zConnectorSide = z.enum(["n", "e", "s", "w"]);
+export const zConnectorJoin = z.enum(["straight", "curve", "elbow"]);
+export const zConnectorCap = z.enum(["none", "arrow", "circle", "diamond"]);
+export const zTextAlign = z.enum(["left", "center", "right"]);
+export const zFontSize = z.enum(["xs", "s", "m", "l", "xl"]);
+
+export const zBoardObject = z.object({
+  id: z.string().min(1).max(120),
+  kind: zObjectKind,
+  text: z.string().max(200_000),
+  html: z.string().max(8_000_000).optional(),
+  autoWidth: z.boolean().optional(),
+  color: z.string().min(1).max(80),
+  textColor: z.string().max(80).optional(),
+  align: zTextAlign.optional(),
+  fontSize: zFontSize.optional(),
+  locked: z.boolean().optional(),
+  hidden: z.boolean().optional(),
+});
+
+export const zConnector = z.object({
+  id: z.string().min(1).max(120),
+  from: z.object({
+    objectId: z.string().min(1).max(120),
+    side: zConnectorSide,
+  }),
+  to: z.object({
+    objectId: z.string().min(1).max(120),
+    side: zConnectorSide,
+  }),
+  join: zConnectorJoin.optional(),
+  dash: z.enum(["solid", "dashed"]).optional(),
+  color: z.string().max(80).optional(),
+  start: zConnectorCap.optional(),
+  end: zConnectorCap.optional(),
+  waypoints: z.array(zPoint).max(500).optional(),
+  label: z.string().max(500).optional(),
+  labelAt: z.number().min(0).max(1).optional(),
+});
+
+export const zBoardGroup = z.object({
+  id: z.string().min(1).max(120),
+  objectIds: z.array(z.string().min(1).max(120)).max(5_000),
+});
+
+export const zBoardDoc = z
+  .object({
+    version: z.literal(1),
+    title: z.string().min(1).max(200),
+    objects: z.record(z.string(), zBoardObject),
+    connectors: z.array(zConnector).max(2_000),
+    sizes: z.record(z.string(), zSize),
+    order: z.array(z.string().min(1).max(120)).max(5_000),
+    groups: z.array(zBoardGroup).max(1_000).optional(),
+  })
+  .superRefine((doc, ctx) => {
+    const ids = new Set(doc.order);
+    if (ids.size !== doc.order.length) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Object order contains duplicates",
+        path: ["order"],
+      });
+    }
+    for (const id of doc.order) {
+      if (!doc.objects[id] || !doc.sizes[id]) {
+        ctx.addIssue({
+          code: "custom",
+          message: `Missing object or size for ${id}`,
+          path: ["order"],
+        });
+      }
+    }
+    for (const connector of doc.connectors) {
+      if (
+        !doc.objects[connector.from.objectId] ||
+        !doc.objects[connector.to.objectId]
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: `Connector ${connector.id} references a missing object`,
+          path: ["connectors"],
+        });
+      }
+    }
+  });
+
+export const zBoardSnapshot = z.object({
+  doc: zBoardDoc,
+  positions: z.record(z.string(), zPoint),
+});
+
+export const zCreateDoc = z.object({
+  title: z.string().trim().min(1).max(200).optional(),
+});
+
+export const zRenameDoc = z.object({
+  title: z.string().trim().min(1).max(200),
+});
+
+export const zShareSettings = z.object({
+  shareRole: z.enum(["private", "viewer", "editor"]),
+});
+
+export const zDocSummary = z.object({
+  id: z.string(),
+  title: z.string(),
+  role: z.enum(["owner", "editor", "viewer"]),
+  createdAt: z.number().int(),
+  updatedAt: z.number().int(),
+  thumbnailRev: z.number().int().optional(),
+  thumbnailUpdatedAt: z.number().int().optional(),
+});
+
+export const zNodeUpsertOp = z.object({
+  type: z.literal("node.upsert"),
+  id: z.string().min(1).max(120),
+  object: zBoardObject,
+  size: zSize,
+  position: zPoint,
+  rev: z.number().int().nonnegative(),
+});
+
+export const zNodeDeleteOp = z.object({
+  type: z.literal("node.delete"),
+  id: z.string().min(1).max(120),
+  rev: z.number().int().nonnegative(),
+});
+
+export const zConnectorUpsertOp = z.object({
+  type: z.literal("connector.upsert"),
+  id: z.string().min(1).max(120),
+  connector: zConnector,
+  rev: z.number().int().nonnegative(),
+});
+
+export const zConnectorDeleteOp = z.object({
+  type: z.literal("connector.delete"),
+  id: z.string().min(1).max(120),
+  rev: z.number().int().nonnegative(),
+});
+
+export const zOrderOp = z.object({
+  type: z.literal("order.set"),
+  order: z.array(z.string().min(1).max(120)).max(5_000),
+});
+
+export const zTitleOp = z.object({
+  type: z.literal("title.set"),
+  title: z.string().trim().min(1).max(200),
+});
+
+export const zDocOp = z.discriminatedUnion("type", [
+  zNodeUpsertOp,
+  zNodeDeleteOp,
+  zConnectorUpsertOp,
+  zConnectorDeleteOp,
+  zOrderOp,
+  zTitleOp,
+]);
+
+export const zClientMessage = z.discriminatedUnion("t", [
+  z.object({
+    t: z.literal("hello"),
+    docId: z.string().min(1),
+    clientId: z.string().min(1).max(120),
+    lastSeq: z.number().int().nonnegative().optional(),
+  }),
+  z.object({
+    t: z.literal("op"),
+    opId: z.string().min(1).max(120),
+    baseSeq: z.number().int().nonnegative(),
+    op: zDocOp,
+  }),
+  z.object({
+    t: z.literal("presence"),
+    cursor: zPoint.optional(),
+    editing: z.string().max(120).nullable().optional(),
+    selection: z.array(z.string()).max(5_000).optional(),
+  }),
+  z.object({ t: z.literal("ping") }),
+]);
+
+export const zPresenceUser = z.object({
+  clientId: z.string(),
+  userId: z.string().optional(),
+  name: z.string(),
+  color: z.string().optional(),
+  picture: z.string().optional(),
+  cursor: zPoint.optional(),
+  selection: z.array(z.string()).optional(),
+});
+
+export const zCursorMessage = z.object({
+  t: z.literal("cursor"),
+  clientId: z.string(),
+  name: z.string(),
+  color: z.string().optional(),
+  cursor: zPoint,
+  editing: z.string().max(120).nullable().optional(),
+});
+
+export const zServerMessage = z.discriminatedUnion("t", [
+  z.object({
+    t: z.literal("welcome"),
+    rev: z.number().int().nonnegative(),
+    snapshot: zBoardSnapshot.nullable(),
+  }),
+  z.object({
+    t: z.literal("op"),
+    seq: z.number().int().nonnegative(),
+    clientId: z.string(),
+    op: zDocOp,
+  }),
+  z.object({
+    t: z.literal("ack"),
+    opId: z.string(),
+    seq: z.number().int().nonnegative(),
+  }),
+  z.object({
+    t: z.literal("presence"),
+    users: z.array(zPresenceUser),
+  }),
+  zCursorMessage,
+  z.object({
+    t: z.literal("error"),
+    code: z.string(),
+    message: z.string(),
+  }),
+  z.object({ t: z.literal("pong") }),
+]);
+
+export type IPoint = z.infer<typeof zPoint>;
+export type ISize = z.infer<typeof zSize>;
+export type IViewport = z.infer<typeof zViewport>;
+export type IBoardDoc = z.infer<typeof zBoardDoc>;
+export type IBoardSnapshot = z.infer<typeof zBoardSnapshot>;
+export type IDocOp = z.infer<typeof zDocOp>;
+export type IClientMessage = z.infer<typeof zClientMessage>;
+export type IServerMessage = z.infer<typeof zServerMessage>;
+export type IPresenceUser = z.infer<typeof zPresenceUser>;
+export type ICursorMessage = z.infer<typeof zCursorMessage>;
+export type IDocSummary = z.infer<typeof zDocSummary>;
+
+export const zAgentAction = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("add_sticky"),
+    id: z.string().min(1).max(120).optional(),
+    text: z.string().max(4_000),
+    x: z.number().finite(),
+    y: z.number().finite(),
+    width: z.number().finite().positive().max(4_000).optional(),
+    height: z.number().finite().positive().max(4_000).optional(),
+  }),
+  z.object({
+    type: z.literal("add_shape"),
+    id: z.string().min(1).max(120).optional(),
+    kind: z.enum(["rect", "ellipse", "diamond"]),
+    text: z.string().max(4_000).optional(),
+    x: z.number().finite(),
+    y: z.number().finite(),
+    width: z.number().finite().positive().max(4_000).optional(),
+    height: z.number().finite().positive().max(4_000).optional(),
+  }),
+  z.object({
+    type: z.literal("update_text"),
+    objectId: z.string().min(1).max(120),
+    text: z.string().max(4_000),
+  }),
+  z.object({
+    type: z.literal("move_object"),
+    objectId: z.string().min(1).max(120),
+    x: z.number().finite(),
+    y: z.number().finite(),
+  }),
+  z.object({
+    type: z.literal("delete_object"),
+    objectId: z.string().min(1).max(120),
+  }),
+  z.object({
+    type: z.literal("add_text"),
+    id: z.string().min(1).max(120).optional(),
+    text: z.string().max(4_000),
+    x: z.number().finite(),
+    y: z.number().finite(),
+    width: z.number().finite().positive().max(4_000).optional(),
+    height: z.number().finite().positive().max(4_000).optional(),
+  }),
+  z.object({
+    type: z.literal("add_image"),
+    id: z.string().min(1).max(120).optional(),
+    src: z.string().min(1).max(2_000),
+    alt: z.string().max(300).optional(),
+    x: z.number().finite(),
+    y: z.number().finite(),
+    width: z.number().finite().positive().max(4_000).optional(),
+    height: z.number().finite().positive().max(4_000).optional(),
+    icon: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal("add_code_block"),
+    id: z.string().min(1).max(120).optional(),
+    code: z.string().max(20_000),
+    language: z.string().max(40).optional(),
+    x: z.number().finite(),
+    y: z.number().finite(),
+    width: z.number().finite().positive().max(4_000).optional(),
+    height: z.number().finite().positive().max(4_000).optional(),
+  }),
+  z.object({
+    type: z.literal("resize_object"),
+    objectId: z.string().min(1).max(120),
+    width: z.number().finite().positive().max(4_000),
+    height: z.number().finite().positive().max(4_000),
+    x: z.number().finite().optional(),
+    y: z.number().finite().optional(),
+  }),
+  z.object({
+    type: z.literal("set_style"),
+    objectIds: z.array(z.string().min(1).max(120)).min(1).max(24),
+    color: z.string().max(80).optional(),
+    align: z.enum(["left", "center", "right"]).optional(),
+    fontSize: z.enum(["xs", "s", "m", "l", "xl"]).optional(),
+  }),
+  z.object({
+    type: z.literal("duplicate_object"),
+    objectId: z.string().min(1).max(120),
+    offsetX: z.number().finite().optional(),
+    offsetY: z.number().finite().optional(),
+  }),
+  z.object({
+    type: z.literal("group_objects"),
+    objectIds: z.array(z.string().min(1).max(120)).min(2).max(24),
+  }),
+  z.object({
+    type: z.literal("ungroup_objects"),
+    objectIds: z.array(z.string().min(1).max(120)).min(1).max(24),
+  }),
+  z.object({
+    type: z.literal("reorder_object"),
+    objectId: z.string().min(1).max(120),
+    direction: z.enum(["forward", "front", "backward", "back"]),
+  }),
+  z.object({
+    type: z.literal("set_title"),
+    title: z.string().trim().min(1).max(200),
+  }),
+  z.object({
+    type: z.literal("update_connector"),
+    connectorId: z.string().min(1).max(120),
+    label: z.string().max(500).optional(),
+    join: z.enum(["straight", "curve", "elbow"]).optional(),
+    start: z.enum(["none", "arrow", "circle", "diamond"]).optional(),
+    end: z.enum(["none", "arrow", "circle", "diamond"]).optional(),
+  }),
+  z.object({
+    type: z.literal("delete_connector"),
+    connectorId: z.string().min(1).max(120),
+  }),
+  z.object({
+    type: z.literal("add_comment"),
+    x: z.number().finite(),
+    y: z.number().finite(),
+    body: z.string().trim().min(1).max(2_000),
+    objectId: z.string().min(1).max(120).optional(),
+    offsetX: z.number().finite().optional(),
+    offsetY: z.number().finite().optional(),
+  }),
+  z.object({
+    type: z.literal("add_connector"),
+    fromId: z.string().min(1).max(120),
+    toId: z.string().min(1).max(120),
+    fromSide: z.enum(["n", "e", "s", "w"]).optional(),
+    toSide: z.enum(["n", "e", "s", "w"]).optional(),
+    label: z.string().max(500).optional(),
+    join: z.enum(["straight", "curve", "elbow"]).optional(),
+    start: z.enum(["none", "arrow", "circle", "diamond"]).optional(),
+    end: z.enum(["none", "arrow", "circle", "diamond"]).optional(),
+  }),
+]);
+
+export const zAgentActions = z.array(zAgentAction).max(24);
+export type IAgentAction = z.infer<typeof zAgentAction>;

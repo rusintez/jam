@@ -1,0 +1,19 @@
+# Copy to packages/api/.dev.vars for local full-stack development.
+# This file is ignored by git. Never commit real credentials.
+ENVIRONMENT=development
+DEV_USER_ID=dev@local.dev
+
+AUTH_MODE=session
+AUTH_ORIGIN=http://localhost:5173
+AUTH_RP_ID=localhost
+APP_ORIGIN=http://localhost:5173,http://127.0.0.1:5173
+SESSION_SECRET=dev-only-session-secret-change-me
+
+# Optional: Google OAuth for production-style login.
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+
+# Optional: board copilot and Fly.io Sprites execution.
+# DEEPSEEK_API_KEY=
+# SPRITE_TOKEN=
+# SPRITE_API_URL=

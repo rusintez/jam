@@ -1,0 +1,37 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "env": {
+    "browser": true,
+    "node": true,
+    "builtin": true
+  },
+  "rules": {
+    "complexity": ["error", 8],
+    "max-lines-per-function": ["error", 50]
+  },
+  "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**", "assets/**"],
+  "overrides": [
+    {
+      "files": [
+        "packages/board/src/App.tsx",
+        "packages/board/src/board/board.ts",
+        "packages/board/src/board/BoardApp.tsx",
+        "packages/board/src/board/code-text.ts",
+        "packages/board/src/board/code.ts",
+        "packages/board/src/board/model.ts",
+        "packages/board/src/board/rich-text.ts",
+        "packages/board/src/flow/flow.ts",
+        "packages/board/src/flow/parts.ts"
+      ],
+      "rules": {
+        "complexity": "off",
+        "max-lines-per-function": "off"
+      }
+    }
+  ]
+}

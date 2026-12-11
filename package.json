@@ -1,0 +1,26 @@
+{
+  "name": "uikit-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "turbo run dev --filter=@uikit/app",
+    "build": "turbo run build",
+    "preview": "turbo run preview --filter=@uikit/app",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:coverage": "turbo run test:coverage",
+    "lint": "oxlint .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "dev:api": "turbo run dev --filter=@uikit/api",
+    "deploy": "pnpm --filter @uikit/api run deploy"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "turbo": "^2.11.13",
+    "typescript": "~5.9.3"
+  },
+  "packageManager": "pnpm@12.11.2"
+}

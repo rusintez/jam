@@ -1,0 +1,81 @@
+name = "uikit-board-api"
+main = "src/index.ts"
+workers_dev = true
+preview_urls = false
+compatibility_date = "2025-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+routes = [{ pattern = "jam.zsx.app", custom_domain = true }]
+
+[vars]
+AUTH_MODE = "session"
+AUTH_ORIGIN = "https://jam.zsx.app"
+AUTH_RP_ID = "jam.zsx.app"
+APP_ORIGIN = "https://jam.zsx.app,http://localhost:5173,http://127.0.0.1:5173"
+
+[assets]
+directory = "../app/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "uikit-board"
+database_id = "824c2ce6-1653-4c30-afb5-4a5b58e744f7"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "uikit-board-assets"
+
+[[durable_objects.bindings]]
+name = "DOCS"
+class_name = "DocDO"
+
+[[durable_objects.bindings]]
+name = "AGENT"
+class_name = "BoardAgent"
+
+[[durable_objects.bindings]]
+name = "CONTAINER"
+class_name = "WorkspaceHost"
+
+[[durable_objects.bindings]]
+name = "RUN_CLOCK"
+class_name = "RunClock"
+
+[[containers]]
+class_name = "WorkspaceHost"
+scheduling_policy = "durable_object"
+
+[containers.images.base]
+dockerfile = "./Dockerfile"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DocDO"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["BoardAgent"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["WorkspaceContainer"]
+
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["WorkspaceHost"]
+
+[[migrations]]
+tag = "v5"
+new_sqlite_classes = ["RunClock"]
+
+[[r2_buckets]]
+binding = "WORKSPACES"
+bucket_name = "uikit-board-workspaces"
+
+[ai]
+binding = "AI"
+remote = true

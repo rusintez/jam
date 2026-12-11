@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "arrowParens": "avoid",
+  "printWidth": 80,
+  "semi": true,
+  "tabWidth": 2,
+  "useTabs": false,
+  "trailingComma": "all",
+  "ignorePatterns": [
+    ".turbo",
+    "assets",
+    "coverage",
+    "dist",
+    "pnpm-lock.yaml",
+    "public"
+  ]
+}
