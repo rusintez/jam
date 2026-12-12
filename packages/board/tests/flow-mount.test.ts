@@ -124,3 +124,18 @@ describe("flow lasso and handle slots", () => {
     app.unmount();
   });
 });
+
+describe("flow empty and popup branches", () => {
+  it("handles an empty board and an unknown action", async () => {
+    const app = mount(flow, {}, markup);
+    app.api.selection.toggleAll({ reason: "test" });
+    app.api.removeSelected();
+    app.api.fitAll();
+    app.api.tidy();
+    app.api.run("unknown");
+    app.api.run("delete");
+    app.api.reset();
+    app.api.closeMenu();
+    app.unmount();
+  });
+});

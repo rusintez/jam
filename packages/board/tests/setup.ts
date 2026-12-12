@@ -20,3 +20,10 @@ document.execCommand = () => true;
 HTMLAnchorElement.prototype.click = () => undefined;
 URL.createObjectURL = () => "blob:test";
 URL.revokeObjectURL = () => undefined;
+
+if (typeof performance.getEntriesByType !== "function") {
+  Object.defineProperty(performance, "getEntriesByType", {
+    configurable: true,
+    value: () => [],
+  });
+}

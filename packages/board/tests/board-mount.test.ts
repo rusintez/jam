@@ -279,3 +279,20 @@ describe("board transient interaction cleanup", () => {
     app.unmount();
   });
 });
+
+describe("board object slot keydown branches", () => {
+  it("edits, nudges, duplicates, clears, and deletes from the keyboard", async () => {
+    const app = mount(board, {}, markup());
+    const welcome = app.part("object", "welcome")!;
+    await app.click(welcome);
+    await app.keys("Enter");
+    await app.keys("Escape");
+    await app.keys("ArrowRight", "Shift+ArrowLeft");
+    await app.keys("Meta+d");
+    await app.click(app.part("object", "shape")!);
+    await app.keys("Delete");
+    await app.keys("F2");
+    await app.keys("Escape");
+    app.unmount();
+  });
+});
