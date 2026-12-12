@@ -42,16 +42,18 @@ packages/board/src/board/
 - `chrome/toolbar.tsx` — toolbar, shape menu, insert/comment tools
 - `chrome/zoom-bar.tsx` — zoom, view, export, theme, and fullscreen controls
 - `chrome/autosave.tsx` — debounced local autosave
+- `agent/` — trace, composer, attachments, API, and types
+- `comments/` — API, formatting, state, avatar, and comments pane
 
-`BoardApp.tsx` is now about 5.5k lines, down from 6.7k. The remaining large
-units are `BoardSurface`, `SelectionView`, `CommandPalette`, `ShareDialog`, and
+`BoardApp.tsx` is now about 5.5k lines, down from 6.7k. `agent-panel.tsx` is
+1.16k lines and `comments.tsx` is 601 lines. The remaining large units are
+`BoardSurface`, `SelectionView`, `CommandPalette`, `ShareDialog`, and
 `ImageSearchDialog`.
 
 ## Remaining phases
 
-1. Split `agent-panel.tsx` into `agent/` message, composer, trace, and header
-   components.
-2. Split `comments.tsx` into `comments/` pane, pins, and popovers.
+1. Finish `agent-panel.tsx` message-list and header extraction.
+2. Extract the comment pins and thread popover.
 3. Extract `CommandPalette` command definitions from its UI.
 4. Split `app.ts` into Hono route modules and `agent.ts` tools into
    `agent/tools/`.
