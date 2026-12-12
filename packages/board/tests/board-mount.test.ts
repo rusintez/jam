@@ -327,3 +327,33 @@ describe("board transient keydown and touch branches", () => {
     app.unmount();
   });
 });
+
+describe("board object keydown during connectors", () => {
+  it("cancels connect/reconnect and deletes a connector from the object key handler", async () => {
+    const app = mount(board, {}, markup());
+    const welcome = app.part("object", "welcome")!;
+    app.api.selectObject("welcome");
+    app.api.startConnect(
+      "e",
+      new PointerEvent("pointerdown", { bubbles: true }),
+    );
+    welcome.focus();
+    await app.keys("Escape");
+    app.api.applyAgentActions([
+      { type: "add_connector", fromId: "welcome", toId: "shape" },
+    ]);
+    const connector = app.state.doc.connectors[0]!;
+    app.api.startReconnect(
+      connector.id,
+      "to",
+      new PointerEvent("pointerdown", { bubbles: true }),
+    );
+    welcome.focus();
+    await app.keys("Escape");
+    app.api.selectConnector(connector.id);
+    welcome.focus();
+    await app.keys("Delete");
+    assert.equal(app.state.doc.connectors.length, 0);
+    app.unmount();
+  });
+});

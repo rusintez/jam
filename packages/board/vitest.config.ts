@@ -11,10 +11,10 @@ export default defineConfig({
       reporter: ["text", "html", "json"],
       include: ["src/**/*.ts"],
       thresholds: {
-        statements: 86,
-        branches: 72,
+        statements: 88,
+        branches: 74,
         functions: 93,
-        lines: 89,
+        lines: 90,
       },
     },
   },

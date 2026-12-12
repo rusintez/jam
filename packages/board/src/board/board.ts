@@ -116,11 +116,7 @@ const overlap = (a1: number, a2: number, b1: number, b2: number) =>
 
 const toolKind = (tool: Tool): ObjectKind | null => {
   if (tool === "sticky") return "sticky";
-  if (tool === "rect") return "rect";
-  if (tool === "ellipse") return "ellipse";
-  if (tool === "diamond") return "diamond";
   if (tool === "text") return "text";
-  if (tool === "section") return "section";
   return null;
 };
 

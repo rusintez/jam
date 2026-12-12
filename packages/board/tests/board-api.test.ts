@@ -653,3 +653,57 @@ describe("board text measurement and restored state", () => {
     await boardApi.unmount();
   });
 });
+
+describe("board keyboard and connector orientation branches", () => {
+  it("covers copy/cut/zoom/pan shortcuts", async () => {
+    const boardApi = await mountBoard();
+    await boardApi.act(() => {
+      boardApi.api.addObject("sticky", { x: 100, y: 100 });
+      boardApi.api.selectObject(boardApi.state().selected[0]!);
+    });
+    await boardApi.act(() => {
+      boardApi.api.keyDown(
+        new KeyboardEvent("keydown", { key: "c", metaKey: true }),
+      );
+      boardApi.api.keyDown(
+        new KeyboardEvent("keydown", { key: "x", metaKey: true }),
+      );
+      boardApi.api.keyDown(
+        new KeyboardEvent("keydown", { key: "+", metaKey: true }),
+      );
+      boardApi.api.keyDown(
+        new KeyboardEvent("keydown", { key: "-", metaKey: true }),
+      );
+      boardApi.api.clearSelection();
+      boardApi.api.keyDown(
+        new KeyboardEvent("keydown", { key: "ArrowLeft", shiftKey: true }),
+      );
+      boardApi.api.keyDown(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    });
+    await boardApi.unmount();
+  });
+
+  it("covers all elbow side combinations", async () => {
+    const boardApi = await mountBoard();
+    const sides = ["n", "e", "s", "w"] as const;
+    for (const from of sides) {
+      for (const to of sides) {
+        const snapshot = boardApi.state();
+        snapshot.doc.connectors = [
+          {
+            id: `c-${from}-${to}`,
+            from: { objectId: "welcome", side: from },
+            to: { objectId: "note", side: to },
+            join: "elbow",
+            color: "shape-blue",
+          },
+        ];
+        snapshot.doc.order = ["welcome", "shape", "note"];
+        await boardApi.act(() => boardApi.api.applyRemoteSnapshot(snapshot));
+        const state = boardApi.state();
+        boardApi.api.connectorPath(state, `c-${from}-${to}`);
+      }
+    }
+    await boardApi.unmount();
+  });
+});

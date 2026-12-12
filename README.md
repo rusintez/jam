@@ -143,8 +143,8 @@ pnpm verify
 `pnpm verify` runs lint, format check, typecheck, tests, and build. CI runs the
 same command plus `pnpm test:coverage` for every push and pull request.
 
-Lint is strict: `pnpm lint` fails on any warning. The board coverage floor is 86% statements, 72% branches, 93%
-functions, and 89% lines. The remaining gap is concentrated in the large canvas
+Lint is strict: `pnpm lint` fails on any warning. The board coverage floor is 88% statements, 74% branches, 93%
+functions, and 90% lines. The remaining gap is concentrated in the large canvas
 primitives (`board.ts` and `flow.ts`), while extracted state and pure helpers
 are individually well covered.
 
