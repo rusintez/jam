@@ -23,6 +23,12 @@
     "test:coverage": {
       "dependsOn": ["^build"],
       "outputs": ["coverage/**"]
+    },
+    "@uikit/api#build": {
+      "dependsOn": ["@uikit/app#build"]
+    },
+    "@uikit/api-client#build": {
+      "dependsOn": []
     }
   }
 }
