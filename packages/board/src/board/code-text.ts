@@ -1,10 +1,11 @@
 /** Reads editable/preformatted code, turning embedded blocks and <br>s into newlines. */
+const isBlock = (element: Element) =>
+  element.tagName === "DIV" ||
+  element.tagName === "P" ||
+  element.tagName === "LI";
+
 export function readCodeText(root: Node, trimTrailing = false) {
   let text = "";
-  const isBlock = (element: Element) =>
-    element.tagName === "DIV" ||
-    element.tagName === "P" ||
-    element.tagName === "LI";
   const walk = (node: Node) => {
     if (node.nodeType === Node.TEXT_NODE) {
       text += node.nodeValue ?? "";

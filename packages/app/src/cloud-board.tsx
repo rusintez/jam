@@ -35,6 +35,7 @@ function useBoardRole(docId: string) {
   const [error, setError] = React.useState("");
   const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => {
+    void attempt;
     let active = true;
     void fetch(`/api/docs/${encodeURIComponent(docId)}`, {
       signal: timeoutSignal(10_000),
@@ -53,6 +54,8 @@ function useBoardRole(docId: string) {
     return () => {
       active = false;
     };
+    // attempt is a deliberate retry trigger.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [docId, attempt]);
   const retry = () => {
     setError("");

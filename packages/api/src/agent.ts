@@ -718,7 +718,7 @@ export class BoardAgent extends DurableObject<Env> {
         "SELECT id, kind, label, status, created_at FROM agent_activity ORDER BY created_at DESC LIMIT 30",
       )
       .toArray()
-      .reverse()
+      .toReversed()
       .map(row => ({
         id: row.id,
         kind: row.kind,
@@ -1195,7 +1195,7 @@ export class BoardAgent extends DurableObject<Env> {
         "SELECT seq, kind, data, created_at FROM agent_events ORDER BY seq DESC LIMIT 120",
       )
       .toArray()
-      .reverse();
+      .toReversed();
     const latestRun = this.ctx.storage.sql
       .exec<{ seq: number; kind: string; data: string; created_at: number }>(
         "SELECT seq, kind, data, created_at FROM agent_events WHERE kind = 'run' ORDER BY seq DESC LIMIT 1",
@@ -1382,7 +1382,7 @@ export class BoardAgent extends DurableObject<Env> {
         ...(before ? [before, limit] : [limit]),
       )
       .toArray()
-      .reverse();
+      .toReversed();
     return {
       messages: rows.map(row => ({
         id: row.id,

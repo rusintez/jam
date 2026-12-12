@@ -30,6 +30,9 @@ const makeObject = (patch: Partial<BoardObject> = {}): BoardObject => ({
   ...patch,
 });
 
+const screen = (zoom: number) =>
+  Math.round(gridWorldSpacing(zoom) * zoom * 100) / 100;
+
 describe("board model", () => {
   it("defaults text alignment and font size", () => {
     const object = makeObject();
@@ -182,8 +185,6 @@ describe("palette", () => {
 
 describe("dot grid", () => {
   it("resets below eight projected pixels", () => {
-    const screen = (zoom: number) =>
-      Math.round(gridWorldSpacing(zoom) * zoom * 100) / 100;
     assert.equal(gridWorldSpacing(1), 24);
     assert.equal(screen(0.335), 8.04);
     assert.equal(screen(0.3), 28.8);
@@ -191,8 +192,6 @@ describe("dot grid", () => {
   });
 
   it("snaps back to sixteen when zooming in", () => {
-    const screen = (zoom: number) =>
-      Math.round(gridWorldSpacing(zoom) * zoom * 100) / 100;
     assert.equal(screen(4 / 3), 16);
     assert.equal(screen(1.2), 28.8);
     assert.equal(screen(1.44), 17.28);

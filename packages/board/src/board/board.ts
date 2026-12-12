@@ -135,6 +135,429 @@ const handleCursor: Record<ResizeHandle, string> = {
   w: "ew-resize",
 };
 
+const sidePoint = (
+  box: { x: number; y: number; width: number; height: number },
+  side: ConnectorSide,
+): Point => {
+  if (side === "n") return { x: box.x + box.width / 2, y: box.y };
+  if (side === "s") return { x: box.x + box.width / 2, y: box.y + box.height };
+  if (side === "e") return { x: box.x + box.width, y: box.y + box.height / 2 };
+  return { x: box.x, y: box.y + box.height / 2 };
+};
+
+const sideNormal = (side: ConnectorSide): Point => {
+  if (side === "n") return { x: 0, y: -1 };
+  if (side === "s") return { x: 0, y: 1 };
+  if (side === "e") return { x: 1, y: 0 };
+  return { x: -1, y: 0 };
+};
+
+const curveControls = (
+  a: Point,
+  b: Point,
+  fromNormal: Point,
+  toNormal: Point | null,
+) => {
+  const distance = Math.hypot(b.x - a.x, b.y - a.y);
+  const bend = Math.max(36, Math.min(180, distance * 0.45));
+  return {
+    c1: {
+      x: a.x + fromNormal.x * bend,
+      y: a.y + fromNormal.y * bend,
+    },
+    c2: toNormal
+      ? { x: b.x + toNormal.x * bend, y: b.y + toNormal.y * bend }
+      : b,
+  };
+};
+
+const roundedPath = (points: Point[], radius = 8) => {
+  const last = points[points.length - 1];
+  if (points.length < 3) {
+    return `M ${points[0].x} ${points[0].y} L ${last.x} ${last.y}`;
+  }
+  let d = `M ${points[0].x} ${points[0].y}`;
+  for (let index = 1; index < points.length - 1; index += 1) {
+    const point = points[index];
+    const previous = points[index - 1];
+    const next = points[index + 1];
+    const inLength = Math.hypot(point.x - previous.x, point.y - previous.y);
+    const outLength = Math.hypot(next.x - point.x, next.y - point.y);
+    const corner = Math.min(radius, inLength / 2, outLength / 2);
+    if (corner < 0.5) {
+      d += ` L ${point.x} ${point.y}`;
+      continue;
+    }
+    const startX = point.x + ((previous.x - point.x) / inLength) * corner;
+    const startY = point.y + ((previous.y - point.y) / inLength) * corner;
+    const endX = point.x + ((next.x - point.x) / outLength) * corner;
+    const endY = point.y + ((next.y - point.y) / outLength) * corner;
+    d += ` L ${startX} ${startY} Q ${point.x} ${point.y} ${endX} ${endY}`;
+  }
+  return `${d} L ${last.x} ${last.y}`;
+};
+
+const polylineMidpoint = (points: Point[]) => {
+  const segments = points.slice(1).map((point, index) => {
+    const previous = points[index];
+    return {
+      from: previous,
+      to: point,
+      length: Math.hypot(point.x - previous.x, point.y - previous.y),
+    };
+  });
+  const total = segments.reduce((sum, segment) => sum + segment.length, 0);
+  let remaining = total / 2;
+  for (const segment of segments) {
+    if (remaining <= segment.length && segment.length > 0) {
+      const t = remaining / segment.length;
+      return {
+        x: segment.from.x + (segment.to.x - segment.from.x) * t,
+        y: segment.from.y + (segment.to.y - segment.from.y) * t,
+      };
+    }
+    remaining -= segment.length;
+  }
+  return points[points.length - 1];
+};
+
+const elbowPoints = (
+  a: Point,
+  b: Point,
+  fromNormal: Point,
+  toNormal: Point,
+) => {
+  const stub = 24;
+  const a2 = {
+    x: a.x + fromNormal.x * stub,
+    y: a.y + fromNormal.y * stub,
+  };
+  const b2 = {
+    x: b.x + toNormal.x * stub,
+    y: b.y + toNormal.y * stub,
+  };
+  const fromHorizontal = Math.abs(fromNormal.x) > 0.5;
+  const toHorizontal = Math.abs(toNormal.x) > 0.5;
+  let points: Point[];
+  if (fromHorizontal && toHorizontal) {
+    const midX = (a2.x + b2.x) / 2;
+    points = [a, a2, { x: midX, y: a2.y }, { x: midX, y: b2.y }, b2, b];
+  } else if (!fromHorizontal && !toHorizontal) {
+    const midY = (a2.y + b2.y) / 2;
+    points = [a, a2, { x: a2.x, y: midY }, { x: b2.x, y: midY }, b2, b];
+  } else if (fromHorizontal) {
+    points = [a, a2, { x: a2.x, y: b2.y }, b2, b];
+  } else {
+    points = [a, a2, { x: b2.x, y: a2.y }, b2, b];
+  }
+  return points.filter(
+    (point, index) =>
+      index === 0 ||
+      Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y) >
+        0.5,
+  );
+};
+
+const simplifyRoute = (points: Point[]) => {
+  const out: Point[] = [];
+  for (const point of points) {
+    const last = out[out.length - 1];
+    if (last && last.x === point.x && last.y === point.y) continue;
+    out.push({ x: point.x, y: point.y });
+  }
+  let index = 1;
+  while (index < out.length - 1) {
+    const previous = out[index - 1];
+    const point = out[index];
+    const next = out[index + 1];
+    if (
+      (previous.x === point.x && point.x === next.x) ||
+      (previous.y === point.y && point.y === next.y)
+    ) {
+      out.splice(index, 1);
+    } else {
+      index += 1;
+    }
+  }
+  return out;
+};
+
+const trimTo = (from: Point, to: Point, amount: number): Point => {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy);
+  if (length <= 0.001) return { ...from };
+  const step = Math.min(amount, length / 2);
+  return {
+    x: from.x + (dx / length) * step,
+    y: from.y + (dy / length) * step,
+  };
+};
+
+const curveSamples = (
+  a: Point,
+  c1: Point,
+  c2: Point,
+  b: Point,
+  steps = 36,
+): Point[] =>
+  Array.from({ length: steps + 1 }, (_, index) => {
+    const t = index / steps;
+    const u = 1 - t;
+    return {
+      x:
+        u * u * u * a.x +
+        3 * u * u * t * c1.x +
+        3 * u * t * t * c2.x +
+        t * t * t * b.x,
+      y:
+        u * u * u * a.y +
+        3 * u * u * t * c1.y +
+        3 * u * t * t * c2.y +
+        t * t * t * b.y,
+    };
+  });
+
+const snapAngle = (origin: Point, point: Point): Point => {
+  const dx = point.x - origin.x;
+  const dy = point.y - origin.y;
+  const length = Math.hypot(dx, dy);
+  if (length < 1) return point;
+  const step = Math.PI / 4;
+  const angle = Math.round(Math.atan2(dy, dx) / step) * step;
+  return {
+    x: origin.x + Math.cos(angle) * length,
+    y: origin.y + Math.sin(angle) * length,
+  };
+};
+
+const gapDeltaFor = (
+  candidate: GapCandidate,
+  proposed: Box,
+  axis: "x" | "y",
+): number | null => {
+  const before = candidate.before;
+  const after = candidate.after;
+  let best: number | null = null;
+  const consider = (target: number) => {
+    const delta = target - (axis === "x" ? proposed.x : proposed.y);
+    if (best === null || Math.abs(delta) < Math.abs(best)) best = delta;
+  };
+  if (axis === "x") {
+    if (
+      overlap(
+        proposed.y,
+        proposed.y + proposed.height,
+        before.y,
+        before.y + before.height,
+      ) > 0
+    ) {
+      consider(before.x - candidate.gap - proposed.width);
+    }
+    if (
+      overlap(
+        proposed.y,
+        proposed.y + proposed.height,
+        after.y,
+        after.y + after.height,
+      ) > 0
+    ) {
+      consider(after.x + after.width + candidate.gap);
+    }
+  } else {
+    if (
+      overlap(
+        proposed.x,
+        proposed.x + proposed.width,
+        before.x,
+        before.x + before.width,
+      ) > 0
+    ) {
+      consider(before.y - candidate.gap - proposed.height);
+    }
+    if (
+      overlap(
+        proposed.x,
+        proposed.x + proposed.width,
+        after.x,
+        after.x + after.width,
+      ) > 0
+    ) {
+      consider(after.y + after.height + candidate.gap);
+    }
+  }
+  return best;
+};
+
+const objectAtPoint = (clientX: number, clientY: number) => {
+  const element = document.elementFromPoint(clientX, clientY);
+  const host = element?.closest("[data-object-id]");
+  return host?.getAttribute("data-object-id") ?? null;
+};
+
+const focusCode = () => {
+  const editor = document.querySelector<HTMLElement>(
+    ".board-object[data-editing] .board-editor",
+  );
+  const code = editor?.querySelector("pre code");
+  if (!editor || !code) return false;
+  editor.focus();
+  const range = document.createRange();
+  range.selectNodeContents(code);
+  range.collapse(false);
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+  return true;
+};
+
+const pruneGroups = (groups: BoardDoc["groups"] = [], removed: Set<string>) =>
+  groups
+    .map(group => ({
+      ...group,
+      objectIds: group.objectIds.filter(item => !removed.has(item)),
+    }))
+    .filter(group => group.objectIds.length > 1);
+
+const snapImageSize = (width: number, height: number) => ({
+  width: Math.max(40, snap(width)),
+  height: Math.max(40, snap(height)),
+});
+
+const suppressNextClick = () => {
+  const stop = (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    window.removeEventListener("click", stop, true);
+  };
+  window.addEventListener("click", stop, true);
+  window.setTimeout(() => {
+    window.removeEventListener("click", stop, true);
+  }, 0);
+};
+
+const doglegStart = (route: Point[], horizontal: boolean, target: number) => {
+  const start = route[0];
+  const next = route[1];
+  if (horizontal) {
+    const direction = Math.sign(next.x - start.x) || 1;
+    const stub = Math.min(24, Math.abs(next.x - start.x) / 2);
+    const a = {
+      x: snap(start.x + direction * stub),
+      y: start.y,
+    };
+    const b = { x: a.x, y: target };
+    const c = { x: next.x, y: target };
+    return [start, a, b, c, ...route.slice(1)];
+  }
+  const direction = Math.sign(next.y - start.y) || 1;
+  const stub = Math.min(24, Math.abs(next.y - start.y) / 2);
+  const a = {
+    x: start.x,
+    y: snap(start.y + direction * stub),
+  };
+  const b = { x: target, y: a.y };
+  const c = { x: target, y: next.y };
+  return [start, a, b, c, ...route.slice(1)];
+};
+
+const doglegEnd = (route: Point[], horizontal: boolean, target: number) => {
+  const end = route[route.length - 1];
+  const previous = route[route.length - 2];
+  if (horizontal) {
+    const direction = Math.sign(end.x - previous.x) || 1;
+    const stub = Math.min(24, Math.abs(end.x - previous.x) / 2);
+    const a = { x: previous.x, y: target };
+    const b = { x: snap(end.x - direction * stub), y: target };
+    const c = { x: b.x, y: end.y };
+    return [...route.slice(0, -1), a, b, c, end];
+  }
+  const direction = Math.sign(end.y - previous.y) || 1;
+  const stub = Math.min(24, Math.abs(end.y - previous.y) / 2);
+  const a = { x: target, y: previous.y };
+  const b = { x: target, y: snap(end.y - direction * stub) };
+  const c = { x: end.x, y: b.y };
+  return [...route.slice(0, -1), a, b, c, end];
+};
+
+const curvePath = (
+  a: Point,
+  b: Point,
+  fromNormal: Point,
+  toNormal: Point | null,
+) => {
+  const { c1, c2 } = curveControls(a, b, fromNormal, toNormal);
+  return `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
+};
+
+const normalizeRoute = (
+  input: Point[],
+  startNormal: Point,
+  endNormal: Point,
+) => {
+  if (input.length < 2) return input;
+  const route = input.map(point => ({ ...point }));
+  const start = route[0];
+  const end = route[route.length - 1];
+  if (startNormal.x !== 0 && route[1].y !== start.y) {
+    route.splice(1, 0, {
+      x: start.x + startNormal.x * 24,
+      y: start.y,
+    });
+  } else if (startNormal.y !== 0 && route[1].x !== start.x) {
+    route.splice(1, 0, {
+      x: start.x,
+      y: start.y + startNormal.y * 24,
+    });
+  }
+  const lastIndex = route.length - 1;
+  if (endNormal.x !== 0 && route[lastIndex - 1].y !== end.y) {
+    route.splice(lastIndex, 0, {
+      x: end.x + endNormal.x * 24,
+      y: end.y,
+    });
+  } else if (endNormal.y !== 0 && route[lastIndex - 1].x !== end.x) {
+    route.splice(lastIndex, 0, {
+      x: end.x,
+      y: end.y + endNormal.y * 24,
+    });
+  }
+  const out: Point[] = [route[0]];
+  for (let index = 1; index < route.length; index += 1) {
+    const point = route[index];
+    const previous = out[out.length - 1];
+    if (previous.x !== point.x && previous.y !== point.y) {
+      const before = out[out.length - 2];
+      const horizontal = before ? before.y === previous.y : startNormal.x !== 0;
+      out.push(
+        horizontal
+          ? { x: point.x, y: previous.y }
+          : { x: previous.x, y: point.y },
+      );
+    }
+    out.push(point);
+  }
+  return simplifyRoute(out);
+};
+
+const customElbowRoute = (
+  start: Point,
+  end: Point,
+  startNormal: Point,
+  endNormal: Point,
+  waypoints: Point[] | undefined,
+) => {
+  const base =
+    waypoints === undefined
+      ? [
+          start,
+          ...elbowPoints(start, end, startNormal, endNormal).slice(1, -1),
+          end,
+        ]
+      : [start, ...waypoints, end];
+  return normalizeRoute(base, startNormal, endNormal);
+};
+
 const boardPrimitive = definePrimitive({
   name: "board",
   state: () => {
@@ -266,8 +689,8 @@ const boardPrimitive = definePrimitive({
       );
     };
 
-    const pushSnapshot = (snap: BoardSnapshot) => {
-      past.push(snap);
+    const pushSnapshot = (entry: BoardSnapshot) => {
+      past.push(entry);
       if (past.length > 100) past.shift();
       future.length = 0;
       syncHistory();
@@ -275,15 +698,15 @@ const boardPrimitive = definePrimitive({
 
     const pushHistory = () => pushSnapshot(snapshot());
 
-    const restore = (snap: BoardSnapshot) => {
-      change("doc", snap.doc, { reason: "history" });
-      change("positions", snap.positions, { reason: "history" });
-      change("selected", snap.selected, { reason: "history" });
+    const restore = (entry: BoardSnapshot) => {
+      change("doc", entry.doc, { reason: "history" });
+      change("positions", entry.positions, { reason: "history" });
+      change("selected", entry.selected, { reason: "history" });
       const currentConnector = store.get().selectedConnector;
       change(
         "selectedConnector",
         currentConnector &&
-          snap.doc.connectors.some(
+          entry.doc.connectors.some(
             connector => connector.id === currentConnector,
           )
           ? currentConnector
@@ -349,13 +772,13 @@ const boardPrimitive = definePrimitive({
       }
     };
 
-    const replaceSnapshot = (snapshot: BoardStateDoc, fit = true) => {
+    const replaceSnapshot = (incoming: BoardStateDoc, fit = true) => {
       past.length = 0;
       future.length = 0;
       clipboard = [];
       syncHistory();
-      change("doc", snapshot.doc, { reason: "load" });
-      change("positions", snapshot.positions, { reason: "load" });
+      change("doc", incoming.doc, { reason: "load" });
+      change("positions", incoming.positions, { reason: "load" });
       change("selected", [], { reason: "load" });
       change("selectedConnector", null, { reason: "load" });
       change("editing", null, { reason: "load" });
@@ -371,25 +794,25 @@ const boardPrimitive = definePrimitive({
       if (fit) fitAll();
     };
 
-    const applyRemoteSnapshot = (snapshot: BoardStateDoc) => {
+    const applyRemoteSnapshot = (incoming: BoardStateDoc) => {
       const current = store.get();
       if (
-        JSON.stringify(current.doc) === JSON.stringify(snapshot.doc) &&
-        JSON.stringify(current.positions) === JSON.stringify(snapshot.positions)
+        JSON.stringify(current.doc) === JSON.stringify(incoming.doc) &&
+        JSON.stringify(current.positions) === JSON.stringify(incoming.positions)
       ) {
         return;
       }
-      change("doc", snapshot.doc, { reason: "sync" });
-      change("positions", snapshot.positions, { reason: "sync" });
+      change("doc", incoming.doc, { reason: "sync" });
+      change("positions", incoming.positions, { reason: "sync" });
       change(
         "selected",
-        current.selected.filter(id => Boolean(snapshot.doc.objects[id])),
+        current.selected.filter(id => Boolean(incoming.doc.objects[id])),
         { reason: "sync" },
       );
       change(
         "selectedConnector",
         current.selectedConnector &&
-          snapshot.doc.connectors.some(
+          incoming.doc.connectors.some(
             connector => connector.id === current.selectedConnector,
           )
           ? current.selectedConnector
@@ -412,25 +835,6 @@ const boardPrimitive = definePrimitive({
 
     type BoardRenderState = ReturnType<typeof store.get>;
 
-    const sidePoint = (
-      box: { x: number; y: number; width: number; height: number },
-      side: ConnectorSide,
-    ): Point => {
-      if (side === "n") return { x: box.x + box.width / 2, y: box.y };
-      if (side === "s")
-        return { x: box.x + box.width / 2, y: box.y + box.height };
-      if (side === "e")
-        return { x: box.x + box.width, y: box.y + box.height / 2 };
-      return { x: box.x, y: box.y + box.height / 2 };
-    };
-
-    const sideNormal = (side: ConnectorSide): Point => {
-      if (side === "n") return { x: 0, y: -1 };
-      if (side === "s") return { x: 0, y: 1 };
-      if (side === "e") return { x: 1, y: 0 };
-      return { x: -1, y: 0 };
-    };
-
     const boxOf = (state: BoardRenderState, id: string) => {
       const position = state.positions[id];
       const size = state.doc.sizes[id];
@@ -452,218 +856,6 @@ const boardPrimitive = definePrimitive({
       };
     };
 
-    const curveControls = (
-      a: Point,
-      b: Point,
-      fromNormal: Point,
-      toNormal: Point | null,
-    ) => {
-      const distance = Math.hypot(b.x - a.x, b.y - a.y);
-      const bend = Math.max(36, Math.min(180, distance * 0.45));
-      return {
-        c1: {
-          x: a.x + fromNormal.x * bend,
-          y: a.y + fromNormal.y * bend,
-        },
-        c2: toNormal
-          ? { x: b.x + toNormal.x * bend, y: b.y + toNormal.y * bend }
-          : b,
-      };
-    };
-
-    const curvePath = (
-      a: Point,
-      b: Point,
-      fromNormal: Point,
-      toNormal: Point | null,
-    ) => {
-      const { c1, c2 } = curveControls(a, b, fromNormal, toNormal);
-      return `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
-    };
-
-    const roundedPath = (points: Point[], radius = 8) => {
-      const last = points[points.length - 1];
-      if (points.length < 3) {
-        return `M ${points[0].x} ${points[0].y} L ${last.x} ${last.y}`;
-      }
-      let d = `M ${points[0].x} ${points[0].y}`;
-      for (let index = 1; index < points.length - 1; index += 1) {
-        const point = points[index];
-        const previous = points[index - 1];
-        const next = points[index + 1];
-        const inLength = Math.hypot(point.x - previous.x, point.y - previous.y);
-        const outLength = Math.hypot(next.x - point.x, next.y - point.y);
-        const corner = Math.min(radius, inLength / 2, outLength / 2);
-        if (corner < 0.5) {
-          d += ` L ${point.x} ${point.y}`;
-          continue;
-        }
-        const startX = point.x + ((previous.x - point.x) / inLength) * corner;
-        const startY = point.y + ((previous.y - point.y) / inLength) * corner;
-        const endX = point.x + ((next.x - point.x) / outLength) * corner;
-        const endY = point.y + ((next.y - point.y) / outLength) * corner;
-        d += ` L ${startX} ${startY} Q ${point.x} ${point.y} ${endX} ${endY}`;
-      }
-      return `${d} L ${last.x} ${last.y}`;
-    };
-
-    const polylineMidpoint = (points: Point[]) => {
-      const segments = points.slice(1).map((point, index) => {
-        const previous = points[index];
-        return {
-          from: previous,
-          to: point,
-          length: Math.hypot(point.x - previous.x, point.y - previous.y),
-        };
-      });
-      const total = segments.reduce((sum, segment) => sum + segment.length, 0);
-      let remaining = total / 2;
-      for (const segment of segments) {
-        if (remaining <= segment.length && segment.length > 0) {
-          const t = remaining / segment.length;
-          return {
-            x: segment.from.x + (segment.to.x - segment.from.x) * t,
-            y: segment.from.y + (segment.to.y - segment.from.y) * t,
-          };
-        }
-        remaining -= segment.length;
-      }
-      return points[points.length - 1];
-    };
-
-    const elbowPoints = (
-      a: Point,
-      b: Point,
-      fromNormal: Point,
-      toNormal: Point,
-    ) => {
-      const stub = 24;
-      const a2 = {
-        x: a.x + fromNormal.x * stub,
-        y: a.y + fromNormal.y * stub,
-      };
-      const b2 = {
-        x: b.x + toNormal.x * stub,
-        y: b.y + toNormal.y * stub,
-      };
-      const fromHorizontal = Math.abs(fromNormal.x) > 0.5;
-      const toHorizontal = Math.abs(toNormal.x) > 0.5;
-      let points: Point[];
-      if (fromHorizontal && toHorizontal) {
-        const midX = (a2.x + b2.x) / 2;
-        points = [a, a2, { x: midX, y: a2.y }, { x: midX, y: b2.y }, b2, b];
-      } else if (!fromHorizontal && !toHorizontal) {
-        const midY = (a2.y + b2.y) / 2;
-        points = [a, a2, { x: a2.x, y: midY }, { x: b2.x, y: midY }, b2, b];
-      } else if (fromHorizontal) {
-        points = [a, a2, { x: a2.x, y: b2.y }, b2, b];
-      } else {
-        points = [a, a2, { x: b2.x, y: a2.y }, b2, b];
-      }
-      return points.filter(
-        (point, index) =>
-          index === 0 ||
-          Math.hypot(
-            point.x - points[index - 1].x,
-            point.y - points[index - 1].y,
-          ) > 0.5,
-      );
-    };
-
-    const simplifyRoute = (points: Point[]) => {
-      const out: Point[] = [];
-      for (const point of points) {
-        const last = out[out.length - 1];
-        if (last && last.x === point.x && last.y === point.y) continue;
-        out.push({ x: point.x, y: point.y });
-      }
-      let index = 1;
-      while (index < out.length - 1) {
-        const previous = out[index - 1];
-        const point = out[index];
-        const next = out[index + 1];
-        if (
-          (previous.x === point.x && point.x === next.x) ||
-          (previous.y === point.y && point.y === next.y)
-        ) {
-          out.splice(index, 1);
-        } else {
-          index += 1;
-        }
-      }
-      return out;
-    };
-
-    const normalizeRoute = (
-      input: Point[],
-      startNormal: Point,
-      endNormal: Point,
-    ) => {
-      if (input.length < 2) return input;
-      const route = input.map(point => ({ ...point }));
-      const start = route[0];
-      const end = route[route.length - 1];
-      if (startNormal.x !== 0 && route[1].y !== start.y) {
-        route.splice(1, 0, {
-          x: start.x + startNormal.x * 24,
-          y: start.y,
-        });
-      } else if (startNormal.y !== 0 && route[1].x !== start.x) {
-        route.splice(1, 0, {
-          x: start.x,
-          y: start.y + startNormal.y * 24,
-        });
-      }
-      const lastIndex = route.length - 1;
-      if (endNormal.x !== 0 && route[lastIndex - 1].y !== end.y) {
-        route.splice(lastIndex, 0, {
-          x: end.x + endNormal.x * 24,
-          y: end.y,
-        });
-      } else if (endNormal.y !== 0 && route[lastIndex - 1].x !== end.x) {
-        route.splice(lastIndex, 0, {
-          x: end.x,
-          y: end.y + endNormal.y * 24,
-        });
-      }
-      const out: Point[] = [route[0]];
-      for (let index = 1; index < route.length; index += 1) {
-        const point = route[index];
-        const previous = out[out.length - 1];
-        if (previous.x !== point.x && previous.y !== point.y) {
-          const before = out[out.length - 2];
-          const horizontal = before
-            ? before.y === previous.y
-            : startNormal.x !== 0;
-          out.push(
-            horizontal
-              ? { x: point.x, y: previous.y }
-              : { x: previous.x, y: point.y },
-          );
-        }
-        out.push(point);
-      }
-      return simplifyRoute(out);
-    };
-
-    const customElbowRoute = (
-      start: Point,
-      end: Point,
-      startNormal: Point,
-      endNormal: Point,
-      waypoints: Point[] | undefined,
-    ) => {
-      const base =
-        waypoints === undefined
-          ? [
-              start,
-              ...elbowPoints(start, end, startNormal, endNormal).slice(1, -1),
-              end,
-            ]
-          : [start, ...waypoints, end];
-      return normalizeRoute(base, startNormal, endNormal);
-    };
-
     const applyWaypoints = (id: string, points: Point[]) => {
       const state = store.get();
       const connector = state.doc.connectors.find(item => item.id === id);
@@ -681,42 +873,6 @@ const boardPrimitive = definePrimitive({
     };
 
     const arrowInset = 10;
-
-    const trimTo = (from: Point, to: Point, amount: number): Point => {
-      const dx = to.x - from.x;
-      const dy = to.y - from.y;
-      const length = Math.hypot(dx, dy);
-      if (length <= 0.001) return { ...from };
-      const step = Math.min(amount, length / 2);
-      return {
-        x: from.x + (dx / length) * step,
-        y: from.y + (dy / length) * step,
-      };
-    };
-
-    const curveSamples = (
-      a: Point,
-      c1: Point,
-      c2: Point,
-      b: Point,
-      steps = 36,
-    ): Point[] =>
-      Array.from({ length: steps + 1 }, (_, index) => {
-        const t = index / steps;
-        const u = 1 - t;
-        return {
-          x:
-            u * u * u * a.x +
-            3 * u * u * t * c1.x +
-            3 * u * t * t * c2.x +
-            t * t * t * b.x,
-          y:
-            u * u * u * a.y +
-            3 * u * u * t * c1.y +
-            3 * u * t * t * c2.y +
-            t * t * t * b.y,
-        };
-      });
 
     const connectorPoints = (
       state: BoardRenderState,
@@ -781,14 +937,14 @@ const boardPrimitive = definePrimitive({
         };
       }
       if (style.join === "elbow") {
-        const points = customElbowRoute(
+        const routePoints = customElbowRoute(
           a,
           b,
           fromNormal,
           toNormal,
           connector.waypoints,
         );
-        const linePoints = points.map(point => ({ ...point }));
+        const linePoints = routePoints.map(point => ({ ...point }));
         if (style.start === "arrow") {
           linePoints[0] = trimTo(linePoints[0], linePoints[1], arrowInset);
         }
@@ -801,11 +957,11 @@ const boardPrimitive = definePrimitive({
           );
         }
         return {
-          path: roundedPath(points),
+          path: roundedPath(routePoints),
           linePath: roundedPath(linePoints),
-          mid: polylineMidpoint(points),
-          points,
-          samples: points,
+          mid: polylineMidpoint(routePoints),
+          points: routePoints,
+          samples: routePoints,
         };
       }
       const { c1, c2 } = curveControls(a, b, fromNormal, toNormal);
@@ -919,19 +1075,6 @@ const boardPrimitive = definePrimitive({
       );
     };
 
-    const snapAngle = (origin: Point, point: Point): Point => {
-      const dx = point.x - origin.x;
-      const dy = point.y - origin.y;
-      const length = Math.hypot(dx, dy);
-      if (length < 1) return point;
-      const step = Math.PI / 4;
-      const angle = Math.round(Math.atan2(dy, dx) / step) * step;
-      return {
-        x: origin.x + Math.cos(angle) * length,
-        y: origin.y + Math.sin(angle) * length,
-      };
-    };
-
     const nearestSideToPoint = (
       state: BoardRenderState,
       id: string,
@@ -1026,64 +1169,6 @@ const boardPrimitive = definePrimitive({
       return candidates;
     };
 
-    const gapDeltaFor = (
-      candidate: GapCandidate,
-      proposed: Box,
-      axis: "x" | "y",
-    ): number | null => {
-      const before = candidate.before;
-      const after = candidate.after;
-      let best: number | null = null;
-      const consider = (target: number) => {
-        const delta = target - (axis === "x" ? proposed.x : proposed.y);
-        if (best === null || Math.abs(delta) < Math.abs(best)) best = delta;
-      };
-      if (axis === "x") {
-        if (
-          overlap(
-            proposed.y,
-            proposed.y + proposed.height,
-            before.y,
-            before.y + before.height,
-          ) > 0
-        ) {
-          consider(before.x - candidate.gap - proposed.width);
-        }
-        if (
-          overlap(
-            proposed.y,
-            proposed.y + proposed.height,
-            after.y,
-            after.y + after.height,
-          ) > 0
-        ) {
-          consider(after.x + after.width + candidate.gap);
-        }
-      } else {
-        if (
-          overlap(
-            proposed.x,
-            proposed.x + proposed.width,
-            before.x,
-            before.x + before.width,
-          ) > 0
-        ) {
-          consider(before.y - candidate.gap - proposed.height);
-        }
-        if (
-          overlap(
-            proposed.x,
-            proposed.x + proposed.width,
-            after.x,
-            after.x + after.width,
-          ) > 0
-        ) {
-          consider(after.y + after.height + candidate.gap);
-        }
-      }
-      return best;
-    };
-
     const gapSnap = (
       state: BoardRenderState,
       keys: string[],
@@ -1114,12 +1199,6 @@ const boardPrimitive = definePrimitive({
           y2,
         }));
       return { delta: best.delta, guides };
-    };
-
-    const objectAtPoint = (clientX: number, clientY: number) => {
-      const element = document.elementFromPoint(clientX, clientY);
-      const host = element?.closest("[data-object-id]");
-      return host?.getAttribute("data-object-id") ?? null;
     };
 
     const addObject = (
@@ -1207,36 +1286,11 @@ const boardPrimitive = definePrimitive({
         size: { width: 420, height: 180 },
         autoWidth: false,
       });
-      const focusCode = () => {
-        const editor = document.querySelector<HTMLElement>(
-          ".board-object[data-editing] .board-editor",
-        );
-        const code = editor?.querySelector("pre code");
-        if (!editor || !code) return false;
-        editor.focus();
-        const range = document.createRange();
-        range.selectNodeContents(code);
-        range.collapse(false);
-        const selection = window.getSelection();
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-        return true;
-      };
+
       requestAnimationFrame(() => {
         if (!focusCode()) requestAnimationFrame(focusCode);
       });
     };
-
-    const pruneGroups = (
-      groups: BoardDoc["groups"] = [],
-      removed: Set<string>,
-    ) =>
-      groups
-        .map(group => ({
-          ...group,
-          objectIds: group.objectIds.filter(item => !removed.has(item)),
-        }))
-        .filter(group => group.objectIds.length > 1);
 
     const removeObject = (id: string, recordHistory = true) => {
       const state = store.get();
@@ -1480,11 +1534,6 @@ const boardPrimitive = definePrimitive({
     const clearClipboard = () => {
       clipboard = [];
     };
-
-    const snapImageSize = (width: number, height: number) => ({
-      width: Math.max(40, snap(width)),
-      height: Math.max(40, snap(height)),
-    });
 
     const addImage = (
       src: string,
@@ -2030,10 +2079,10 @@ const boardPrimitive = definePrimitive({
       const startX = event.clientX;
       const startY = event.clientY;
       let moved = false;
-      const onMove = (move: PointerEvent) => {
+      const onMove = (moveEvent: PointerEvent) => {
         if (
           !moved &&
-          Math.hypot(move.clientX - startX, move.clientY - startY) < 4
+          Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 4
         ) {
           return;
         }
@@ -2042,8 +2091,8 @@ const boardPrimitive = definePrimitive({
           moved = true;
         }
         const zoom = viewport.get().zoom || 1;
-        const x = snap(origin.x + (move.clientX - startX) / zoom);
-        const y = snap(origin.y + (move.clientY - startY) / zoom);
+        const x = snap(origin.x + (moveEvent.clientX - startX) / zoom);
+        const y = snap(origin.y + (moveEvent.clientY - startY) / zoom);
         const dx = x - origin.x;
         const dy = y - origin.y;
         const positions = { ...store.get().positions };
@@ -2116,10 +2165,10 @@ const boardPrimitive = definePrimitive({
       document.documentElement.style.cursor = handleCursor[handle];
       document.documentElement.style.userSelect = "none";
 
-      const onMove = (move: PointerEvent) => {
+      const onMove = (moveEvent: PointerEvent) => {
         const zoom = store.get().viewport.zoom || 1;
-        const dx = (move.clientX - startX) / zoom;
-        const dy = (move.clientY - startY) / zoom;
+        const dx = (moveEvent.clientX - startX) / zoom;
+        const dy = (moveEvent.clientY - startY) / zoom;
         const proposedWidth = start.width + (handle.includes("e") ? dx : -dx);
         const proposedHeight = start.height + (handle.includes("s") ? dy : -dy);
         const contentWidth = Math.max(1, proposedWidth - chrome);
@@ -2207,10 +2256,10 @@ const boardPrimitive = definePrimitive({
       document.documentElement.style.cursor = handleCursor[handle];
       document.documentElement.style.userSelect = "none";
 
-      const onMove = (move: PointerEvent) => {
+      const onMove = (moveEvent: PointerEvent) => {
         const zoom = store.get().viewport.zoom || 1;
-        const dx = (move.clientX - startX) / zoom;
-        const dy = (move.clientY - startY) / zoom;
+        const dx = (moveEvent.clientX - startX) / zoom;
+        const dy = (moveEvent.clientY - startY) / zoom;
         let { x, y, width, height } = startBounds;
         if (handle.includes("e")) width = startBounds.width + dx;
         if (handle.includes("w")) {
@@ -3031,14 +3080,14 @@ const boardPrimitive = definePrimitive({
       const startX = event.clientX;
       const startY = event.clientY;
       let pushed = false;
-      const onMove = (move: PointerEvent) => {
+      const onMove = (moveEvent: PointerEvent) => {
         if (
           !pushed &&
-          Math.hypot(move.clientX - startX, move.clientY - startY) < 2
+          Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 2
         ) {
           return;
         }
-        const point = viewport.toCanvas(move.clientX, move.clientY);
+        const point = viewport.toCanvas(moveEvent.clientX, moveEvent.clientY);
         const at = connectorLabelPosition(store.get(), id, point);
         if (at === null) return;
         if (!pushed) {
@@ -3127,13 +3176,18 @@ const boardPrimitive = definePrimitive({
         stopConnect = null;
       };
 
-      const onMove = (move: PointerEvent) => {
+      const onMove = (moveEvent: PointerEvent) => {
         const current = store.get();
         const draft = current.connecting;
         if (!draft) return;
-        const hovered = objectAtPoint(move.clientX, move.clientY);
-        const rawPoint = viewport.toCanvas(move.clientX, move.clientY);
-        const point = move.shiftKey ? snapAngle(anchor, rawPoint) : rawPoint;
+        const hovered = objectAtPoint(moveEvent.clientX, moveEvent.clientY);
+        const rawPoint = viewport.toCanvas(
+          moveEvent.clientX,
+          moveEvent.clientY,
+        );
+        const point = moveEvent.shiftKey
+          ? snapAngle(anchor, rawPoint)
+          : rawPoint;
         let targetId: string | null = null;
         let targetSide: ConnectorSide | null = null;
         if (hovered) {
@@ -3305,66 +3359,6 @@ const boardPrimitive = definePrimitive({
       return { value: snap(raw), guide: false };
     };
 
-    const suppressNextClick = () => {
-      const stop = (event: MouseEvent) => {
-        event.preventDefault();
-        event.stopPropagation();
-        window.removeEventListener("click", stop, true);
-      };
-      window.addEventListener("click", stop, true);
-      window.setTimeout(() => {
-        window.removeEventListener("click", stop, true);
-      }, 0);
-    };
-
-    const doglegStart = (
-      route: Point[],
-      horizontal: boolean,
-      target: number,
-    ) => {
-      const start = route[0];
-      const next = route[1];
-      if (horizontal) {
-        const direction = Math.sign(next.x - start.x) || 1;
-        const stub = Math.min(24, Math.abs(next.x - start.x) / 2);
-        const a = {
-          x: snap(start.x + direction * stub),
-          y: start.y,
-        };
-        const b = { x: a.x, y: target };
-        const c = { x: next.x, y: target };
-        return [start, a, b, c, ...route.slice(1)];
-      }
-      const direction = Math.sign(next.y - start.y) || 1;
-      const stub = Math.min(24, Math.abs(next.y - start.y) / 2);
-      const a = {
-        x: start.x,
-        y: snap(start.y + direction * stub),
-      };
-      const b = { x: target, y: a.y };
-      const c = { x: target, y: next.y };
-      return [start, a, b, c, ...route.slice(1)];
-    };
-
-    const doglegEnd = (route: Point[], horizontal: boolean, target: number) => {
-      const end = route[route.length - 1];
-      const previous = route[route.length - 2];
-      if (horizontal) {
-        const direction = Math.sign(end.x - previous.x) || 1;
-        const stub = Math.min(24, Math.abs(end.x - previous.x) / 2);
-        const a = { x: previous.x, y: target };
-        const b = { x: snap(end.x - direction * stub), y: target };
-        const c = { x: b.x, y: end.y };
-        return [...route.slice(0, -1), a, b, c, end];
-      }
-      const direction = Math.sign(end.y - previous.y) || 1;
-      const stub = Math.min(24, Math.abs(end.y - previous.y) / 2);
-      const a = { x: target, y: previous.y };
-      const b = { x: target, y: snap(end.y - direction * stub) };
-      const c = { x: end.x, y: b.y };
-      return [...route.slice(0, -1), a, b, c, end];
-    };
-
     const startPathSegment = (
       id: string,
       index: number,
@@ -3384,8 +3378,8 @@ const boardPrimitive = definePrimitive({
       const endNormal = sideNormal(connector.to.side);
       let pushed = false;
 
-      const onMove = (move: PointerEvent) => {
-        const point = viewport.toCanvas(move.clientX, move.clientY);
+      const onMove = (moveEvent: PointerEvent) => {
+        const point = viewport.toCanvas(moveEvent.clientX, moveEvent.clientY);
         const raw = horizontal
           ? point.y - startPoint.y
           : point.x - startPoint.x;
@@ -3464,8 +3458,8 @@ const boardPrimitive = definePrimitive({
       const endNormal = sideNormal(connector.to.side);
       let pushed = false;
 
-      const onMove = (move: PointerEvent) => {
-        const point = viewport.toCanvas(move.clientX, move.clientY);
+      const onMove = (moveEvent: PointerEvent) => {
+        const point = viewport.toCanvas(moveEvent.clientX, moveEvent.clientY);
         const dx = point.x - startPoint.x;
         const dy = point.y - startPoint.y;
         const axis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
@@ -3604,15 +3598,20 @@ const boardPrimitive = definePrimitive({
       document.documentElement.style.userSelect = "none";
       let moved = false;
 
-      const onMove = (move: PointerEvent) => {
+      const onMove = (moveEvent: PointerEvent) => {
         moved = true;
         const current = store.get();
         const draft = current.reconnecting;
         if (!draft) return;
-        const hovered = objectAtPoint(move.clientX, move.clientY);
+        const hovered = objectAtPoint(moveEvent.clientX, moveEvent.clientY);
         const fixed = draft.end === "from" ? route[route.length - 1] : route[0];
-        const rawPoint = viewport.toCanvas(move.clientX, move.clientY);
-        const point = move.shiftKey ? snapAngle(fixed, rawPoint) : rawPoint;
+        const rawPoint = viewport.toCanvas(
+          moveEvent.clientX,
+          moveEvent.clientY,
+        );
+        const point = moveEvent.shiftKey
+          ? snapAngle(fixed, rawPoint)
+          : rawPoint;
         let targetId: string | null = null;
         let targetSide: ConnectorSide | null = null;
         if (hovered) {
@@ -3766,22 +3765,23 @@ const boardPrimitive = definePrimitive({
       const minWidth = snap(MIN_SIZE[kind].width);
       const minHeight = snap(MIN_SIZE[kind].height);
 
-      const onMove = (move: PointerEvent) => {
+      const onMove = (moveEvent: PointerEvent) => {
         if (
           !moved &&
-          Math.hypot(move.clientX - startX, move.clientY - startY) <= 4
+          Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) <=
+            4
         ) {
           return;
         }
         moved = true;
-        const point = viewport.toCanvas(move.clientX, move.clientY);
+        const point = viewport.toCanvas(moveEvent.clientX, moveEvent.clientY);
         const rawWidth = Math.max(minWidth, snap(Math.abs(point.x - start.x)));
         const rawHeight = Math.max(
           minHeight,
           snap(Math.abs(point.y - start.y)),
         );
         const equal =
-          move.shiftKey &&
+          moveEvent.shiftKey &&
           (kind === "rect" || kind === "ellipse" || kind === "diamond");
         const size = Math.max(rawWidth, rawHeight);
         const width = equal ? size : rawWidth;

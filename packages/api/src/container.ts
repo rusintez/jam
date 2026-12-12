@@ -1,6 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./env";
 
+const decode = (value: ArrayBuffer) =>
+  new TextDecoder().decode(value).slice(0, 12_000);
+
 type ExecRequest = {
   command?: string;
   cwd?: string;
@@ -137,8 +140,6 @@ export class WorkspaceHost extends DurableObject<Env> {
       });
       timeout = setTimeout(() => process.kill(15), 120_000);
       const output = await process.output();
-      const decode = (value: ArrayBuffer) =>
-        new TextDecoder().decode(value).slice(0, 12_000);
       const result = {
         exitCode: output.exitCode,
         stdout: decode(output.stdout),

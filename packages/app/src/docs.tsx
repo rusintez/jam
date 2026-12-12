@@ -179,6 +179,11 @@ function UserAvatar({ user }: { user: DocsUser }) {
   );
 }
 
+const logoutTo = async (target: string) => {
+  await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+  window.location.assign(target);
+};
+
 function AccountMenu({
   user,
   onClose,
@@ -186,10 +191,6 @@ function AccountMenu({
   user: DocsUser;
   onClose: () => void;
 }) {
-  const go = async (target: string) => {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    window.location.assign(target);
-  };
   return (
     <div className="docs-account-menu">
       <div className="docs-account-head">
@@ -203,7 +204,7 @@ function AccountMenu({
         type="button"
         onClick={() => {
           onClose();
-          void go("/login");
+          void logoutTo("/login");
         }}
       >
         Switch account
@@ -212,7 +213,7 @@ function AccountMenu({
         type="button"
         onClick={() => {
           onClose();
-          void go("/login");
+          void logoutTo("/login");
         }}
       >
         Sign out

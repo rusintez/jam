@@ -567,7 +567,7 @@ function TextBody({
   const richRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (richRef.current) ensureCodeLineNumbers(richRef.current);
-  }, [html]);
+  });
   const style: React.CSSProperties = { textAlign: alignOf(object) };
   const fontSize = fontSizePx(object);
   if (fontSize) style.fontSize = fontSize;
@@ -677,8 +677,8 @@ function escapeAttribute(value: string) {
 function readAsDataUrl(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ""));
-    reader.onerror = () => reject(reader.error);
+    reader.addEventListener("load", () => resolve(String(reader.result ?? "")));
+    reader.addEventListener("error", () => reject(reader.error));
     reader.readAsDataURL(file);
   });
 }
@@ -801,7 +801,7 @@ function ObjectEditor({
     selection?.removeAllRanges();
     selection?.addRange(range);
     // Only on the first render of the editor.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies react-hooks/exhaustive-deps
   }, []);
 
   React.useEffect(() => {
@@ -1014,6 +1014,64 @@ function ObjectView({
   );
 }
 
+const formatTextCommand = (
+  command:
+    | "bold"
+    | "italic"
+    | "underline"
+    | "insertUnorderedList"
+    | "insertOrderedList",
+) => {
+  document.execCommand("styleWithCSS", false, "false");
+  document.execCommand(command);
+};
+
+const selectedAnchor = () => {
+  const selection = window.getSelection();
+  const node = selection?.anchorNode;
+  if (!node) return null;
+  const element =
+    node.nodeType === Node.TEXT_NODE
+      ? node.parentElement
+      : (node as HTMLElement);
+  return element?.closest("a") ?? null;
+};
+
+const logoutTo = async (target: string) => {
+  await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+  window.location.assign(target);
+};
+
+const toggleFullscreenMode = () => {
+  if (document.fullscreenElement) {
+    void document.exitFullscreen();
+    return;
+  }
+  void document.documentElement.requestFullscreen().catch(() => undefined);
+};
+
+const CommandColorDot = ({
+  background,
+  border,
+}: {
+  background: string;
+  border?: string;
+}) => (
+  <span
+    className="board-command-color"
+    style={{ background, borderColor: border }}
+  />
+);
+
+const restoreImageLoading = (
+  images: HTMLImageElement[],
+  previous: HTMLImageElement["loading"][],
+) => {
+  images.forEach((image, index) => {
+    image.loading = previous[index] ?? "eager";
+  });
+};
+
 function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
   const [inCode, setInCode] = React.useState(false);
   const [codeLanguage, setCodeLanguage] = React.useState("auto");
@@ -1091,7 +1149,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
     clamp();
     window.addEventListener("resize", clamp);
     return () => window.removeEventListener("resize", clamp);
-  }, [colorMenu, state.viewport.zoom]);
+  }, [colorMenu]);
 
   React.useEffect(() => {
     const update = () => {
@@ -1184,35 +1242,12 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
     setActiveMenu(null);
   };
 
-  const format = (
-    command:
-      | "bold"
-      | "italic"
-      | "underline"
-      | "insertUnorderedList"
-      | "insertOrderedList",
-  ) => {
-    document.execCommand("styleWithCSS", false, "false");
-    document.execCommand(command);
-  };
-
-  const currentAnchor = () => {
-    const selection = window.getSelection();
-    const node = selection?.anchorNode;
-    if (!node) return null;
-    const element =
-      node.nodeType === Node.TEXT_NODE
-        ? node.parentElement
-        : (node as HTMLElement);
-    return element?.closest("a") ?? null;
-  };
-
   const openLink = () => {
     if (linkOpen) {
       setActiveMenu(null);
       return;
     }
-    const anchor = currentAnchor();
+    const anchor = selectedAnchor();
     const selection = window.getSelection();
     if (!selection) return;
     if (anchor) {
@@ -1361,12 +1396,12 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
                 }}
                 onMouseDown={event => {
                   event.preventDefault();
-                  format(command);
+                  formatTextCommand(command);
                 }}
                 onKeyDown={event => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    format(command);
+                    formatTextCommand(command);
                   }
                 }}
               >
@@ -1380,7 +1415,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
               title="Bulleted list"
               onMouseDown={event => {
                 event.preventDefault();
-                format("insertUnorderedList");
+                formatTextCommand("insertUnorderedList");
               }}
             >
               •
@@ -1392,7 +1427,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
               title="Numbered list"
               onMouseDown={event => {
                 event.preventDefault();
-                format("insertOrderedList");
+                formatTextCommand("insertOrderedList");
               }}
             >
               1.
@@ -2524,6 +2559,8 @@ function ShareDialog({
     return () => {
       active = false;
     };
+    // attempt is a deliberate retry trigger.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [docId, attempt]);
 
   const change = async (next: ShareRole) => {
@@ -2670,10 +2707,6 @@ function AccountMenu({
   user: BoardUser;
   onClose: () => void;
 }) {
-  const go = async (target: string) => {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-    window.location.assign(target);
-  };
   return (
     <div className="board-user-menu">
       <div className="board-user-menu-head">
@@ -2687,7 +2720,7 @@ function AccountMenu({
         type="button"
         onClick={() => {
           onClose();
-          void go("/login");
+          void logoutTo("/login");
         }}
       >
         Switch account
@@ -2696,7 +2729,7 @@ function AccountMenu({
         type="button"
         onClick={() => {
           onClose();
-          void go("/");
+          void logoutTo("/");
         }}
       >
         Sign out
@@ -3130,8 +3163,8 @@ const imageResultMeta = (result: ImageSearchResult) => {
 const blobToDataUrl = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
+    reader.addEventListener("load", () => resolve(String(reader.result)));
+    reader.addEventListener("error", () => reject(reader.error));
     reader.readAsDataURL(blob);
   });
 
@@ -3747,14 +3780,6 @@ function ZoomBar({
       document.removeEventListener("pointerdown", onPointerDown, true);
   }, [viewMenu, zoomMenu]);
 
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
-      return;
-    }
-    void document.documentElement.requestFullscreen().catch(() => undefined);
-  };
-
   return (
     <div
       ref={zoomRef}
@@ -3839,7 +3864,7 @@ function ZoomBar({
           className="board-icon-btn"
           aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
           title={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-          onClick={toggleFullscreen}
+          onClick={toggleFullscreenMode}
         >
           {fullscreen ? ExitFullscreenIcon : FullscreenIcon}
         </button>
@@ -4512,12 +4537,6 @@ function CommandPalette({
 
   const commandIcon = (command: Command): React.ReactNode => {
     const { id } = command;
-    const dot = (background: string, border?: string) => (
-      <span
-        className="board-command-color"
-        style={{ background, borderColor: border }}
-      />
-    );
     if (id.startsWith("tool-")) return TOOL_ICON[id.slice(5)] ?? MoreIcon;
     if (id.startsWith("insert-")) {
       const kind = id.slice(7);
@@ -4526,17 +4545,29 @@ function CommandPalette({
       return TOOL_ICON[kind] ?? MoreIcon;
     }
     if (id.startsWith("text-color-")) {
-      return dot(TEXT_COLORS[id.slice(11) as TextColorId].ink);
+      return (
+        <CommandColorDot
+          background={TEXT_COLORS[id.slice(11) as TextColorId].ink}
+        />
+      );
     }
     if (id.startsWith("sticker-color-")) {
-      return dot(COLORS[id.slice(14) as StickerColorId].fill);
+      return (
+        <CommandColorDot
+          background={COLORS[id.slice(14) as StickerColorId].fill}
+        />
+      );
     }
     if (id.startsWith("shape-color-")) {
       const color = COLORS[id.slice(12) as ShapeColorId];
-      return dot(color.fill, color.border);
+      return <CommandColorDot background={color.fill} border={color.border} />;
     }
     if (id.startsWith("connector-color-")) {
-      return dot(EDGE_COLORS[id.slice(16) as ConnectorColor].stroke);
+      return (
+        <CommandColorDot
+          background={EDGE_COLORS[id.slice(16) as ConnectorColor].stroke}
+        />
+      );
     }
     const align = ALIGN_OPTIONS.find(option => id === `align-${option.value}`);
     if (align) return align.icon;
@@ -4606,11 +4637,6 @@ function CommandPalette({
   }, [open]);
 
   React.useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect
-    setActive(0);
-  }, [query]);
-
-  React.useEffect(() => {
     if (!open) return;
     const activeElement = listRef.current?.querySelector<HTMLElement>(
       `[data-command-index="${activeIndex}"]`,
@@ -4646,7 +4672,10 @@ function CommandPalette({
           value={query}
           placeholder="Search actions…"
           aria-label="Search actions"
-          onChange={event => setQuery(event.target.value)}
+          onChange={event => {
+            setQuery(event.target.value);
+            setActive(0);
+          }}
           onKeyDown={event => {
             event.stopPropagation();
             if (event.key === "ArrowDown") {
@@ -4723,12 +4752,13 @@ function CommandPalette({
 function imageDimensions(src: string) {
   return new Promise<{ width: number; height: number }>(resolve => {
     const image = new Image();
-    image.onload = () =>
+    image.addEventListener("load", () =>
       resolve({
         width: image.naturalWidth || 320,
         height: image.naturalHeight || 240,
-      });
-    image.onerror = () => resolve({ width: 320, height: 240 });
+      }),
+    );
+    image.addEventListener("error", () => resolve({ width: 320, height: 240 }));
     image.src = src;
   });
 }
@@ -5257,26 +5287,22 @@ function BoardSurface({
     await new Promise<void>(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     );
-    let restoreLoading = () => {};
+    let images: HTMLImageElement[] = [];
+    let previousLoading: HTMLImageElement["loading"][] = [];
     try {
       await withTimeout(
         document.fonts?.ready ?? Promise.resolve(),
         1_500,
       ).catch(() => undefined);
-      const images = [...frame.querySelectorAll<HTMLImageElement>("img")];
-      const previousLoading = images.map(image => image.loading);
+      images = [...frame.querySelectorAll<HTMLImageElement>("img")];
+      previousLoading = images.map(image => image.loading);
       images.forEach(image => {
         image.loading = "eager";
       });
-      restoreLoading = () => {
-        images.forEach((image, index) => {
-          image.loading = previousLoading[index] ?? "eager";
-        });
-      };
       await waitForImages(images);
       return await toCanvas(frame, { pixelRatio: 2, cacheBust: true });
     } finally {
-      restoreLoading();
+      restoreImageLoading(images, previousLoading);
       frame.classList.remove("board-exporting");
       if (fit) api.viewport.setViewport(saved, { reason: "imperative" });
     }
@@ -5603,6 +5629,8 @@ function BoardSurface({
         cloudRev.current = snapshot.rev ?? 0;
         conflictRef.current = false;
         conflictAttempts.current = 0;
+        // The helper is stable for this effect's purposes.
+        // oxlint-disable-next-line react/exhaustive-effect-dependencies
         clearSaveRetry();
         retryDelay.current = 2_000;
         setCloudConflict(false);
@@ -5626,6 +5654,8 @@ function BoardSurface({
     return () => {
       canceled = true;
     };
+    // The load effect intentionally keys on the retry counter.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies react-hooks/exhaustive-deps
   }, [api, cloud, docId, cloudAttempt]);
 
   function clearSaveRetry() {
@@ -5804,7 +5834,7 @@ function BoardSurface({
     return () => window.clearTimeout(timer);
     // Thumbnail capture is intentionally tied to a successful save; adding
     // queueThumbnail here would reschedule on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies react-hooks/exhaustive-deps
   }, [cloud, docId, state.doc, state.positions]);
 
   React.useEffect(() => {
@@ -5847,6 +5877,8 @@ function BoardSurface({
       window.removeEventListener("online", retryLoad);
       document.removeEventListener("visibilitychange", onVisible);
     };
+    // Event listeners are installed once for the surface lifetime.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, []);
 
   React.useEffect(() => {
@@ -5857,11 +5889,13 @@ function BoardSurface({
       clearSaveRetry();
       saveAbort.current?.abort();
     };
+    // Cleanup only.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies react-hooks/exhaustive-deps
   }, []);
 
   const zoom = state.viewport.zoom || 1;
   const visibleCursors = Object.values(cursors).filter(cursor =>
-    presence.some(user => user.clientId === cursor.clientId),
+    presence.some(person => person.clientId === cursor.clientId),
   );
   const remoteEdits: {
     cursor: IBoardCursor;
@@ -5903,15 +5937,15 @@ function BoardSurface({
   const renderedOrder = React.useMemo(() => {
     if (state.doc.order.length <= 80) return state.doc.order;
     const view = api.viewport.visible();
-    const zoom = state.viewport.zoom || 1;
+    const scale = state.viewport.zoom || 1;
     const rawWidth = view.right - view.left;
     const rawHeight = view.bottom - view.top;
-    const width = rawWidth > 0 ? rawWidth : window.innerWidth / zoom;
-    const height = rawHeight > 0 ? rawHeight : window.innerHeight / zoom;
-    const left = rawWidth > 0 ? view.left : -state.viewport.x / zoom;
-    const top = rawHeight > 0 ? view.top : -state.viewport.y / zoom;
-    const padX = Math.max(600 / zoom, width);
-    const padY = Math.max(600 / zoom, height);
+    const width = rawWidth > 0 ? rawWidth : window.innerWidth / scale;
+    const height = rawHeight > 0 ? rawHeight : window.innerHeight / scale;
+    const left = rawWidth > 0 ? view.left : -state.viewport.x / scale;
+    const top = rawHeight > 0 ? view.top : -state.viewport.y / scale;
+    const padX = Math.max(600 / scale, width);
+    const padY = Math.max(600 / scale, height);
     const selected = new Set(state.selected);
     return state.doc.order.filter(id => {
       if (selected.has(id) || state.editing === id) return true;

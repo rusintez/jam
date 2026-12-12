@@ -506,11 +506,11 @@ function useAgentEvents(docId: string | undefined, open: boolean) {
     const connect = () => {
       if (!active) return;
       socket = new WebSocket(agentSocketUrl(docId));
-      socket.onopen = () => {
+      socket.addEventListener("open", () => {
         retry = 0;
         socket?.send(JSON.stringify({ after: lastSeq.current }));
-      };
-      socket.onmessage = event => {
+      });
+      socket.addEventListener("message", event => {
         try {
           const data = JSON.parse(String(event.data)) as {
             type?: string;
@@ -518,7 +518,7 @@ function useAgentEvents(docId: string | undefined, open: boolean) {
           };
           if (data.type === "event" && data.event) {
             const fresh = [data.event].filter(
-              event => event.seq > lastSeq.current,
+              item => item.seq > lastSeq.current,
             );
             if (!fresh.length) return;
             lastSeq.current = fresh[0]!.seq;
@@ -527,12 +527,12 @@ function useAgentEvents(docId: string | undefined, open: boolean) {
         } catch {
           // Ignore malformed socket frames.
         }
-      };
-      socket.onclose = () => {
+      });
+      socket.addEventListener("close", () => {
         if (!active) return;
         retry = Math.min(retry + 1, 5);
         retryTimer = window.setTimeout(connect, 500 * 2 ** retry);
-      };
+      });
     };
     connect();
     return () => {
@@ -1070,6 +1070,8 @@ function useAutoScroll(
     const element = listRef.current;
     if (!element || !stick.current) return;
     element.scrollTop = element.scrollHeight;
+    // refs are stable; the event list is the real trigger.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [events, messages, stream, listRef, stick]);
 }
 

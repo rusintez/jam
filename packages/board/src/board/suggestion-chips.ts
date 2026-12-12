@@ -33,11 +33,11 @@ export function latestSuggestionChips(
   events: SuggestionEvent[],
 ) {
   const latest = [...messages]
-    .reverse()
+    .toReversed()
     .find(message => message.role === "assistant");
   if (!latest) return [];
   const update = [...events]
-    .reverse()
+    .toReversed()
     .find(
       event =>
         event.kind === "suggestions" &&

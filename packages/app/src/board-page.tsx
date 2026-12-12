@@ -15,6 +15,7 @@ function NewBoard() {
   const [error, setError] = React.useState("");
   const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => {
+    void attempt;
     let active = true;
     void withTimeout(createCloudBoard(), 10_000)
       .then(doc => {
@@ -26,6 +27,8 @@ function NewBoard() {
     return () => {
       active = false;
     };
+    // attempt is a deliberate retry trigger.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [attempt]);
   if (!error) {
     return (

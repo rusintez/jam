@@ -24,7 +24,7 @@ export function mergeAgentEvents(
   for (const group of groups) {
     for (const event of group) bySeq.set(event.seq, event);
   }
-  return [...bySeq.values()].sort((a, b) => a.seq - b.seq);
+  return [...bySeq.values()].toSorted((a, b) => a.seq - b.seq);
 }
 
 const eventTurn = <T extends ITurnMessage>(
@@ -44,7 +44,7 @@ export function groupAgentTurns<T extends ITurnMessage>(
   events: readonly IAgentEvent[],
 ) {
   const turns: IAgentTurn<T>[] = [];
-  for (const message of [...messages].sort(
+  for (const message of [...messages].toSorted(
     (a, b) => a.createdAt - b.createdAt,
   )) {
     const last = turns[turns.length - 1];
@@ -58,7 +58,7 @@ export function groupAgentTurns<T extends ITurnMessage>(
       last.assistant = message;
     }
   }
-  for (const event of [...events].sort((a, b) => a.seq - b.seq)) {
+  for (const event of [...events].toSorted((a, b) => a.seq - b.seq)) {
     eventTurn(turns, event)?.events.push(event);
   }
   return turns;

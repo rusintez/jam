@@ -10,7 +10,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",
-    "lint": "oxlint . --max-warnings=87",
+    "lint": "oxlint . --max-warnings=0",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "dev:api": "turbo run dev --filter=@uikit/api",

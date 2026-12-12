@@ -37,13 +37,14 @@ const readSelected = (value: unknown) =>
     ? value.filter((id): id is string => typeof id === "string").slice(0, 100)
     : [];
 
+const finite = (candidate: unknown): candidate is number =>
+  typeof candidate === "number" && Number.isFinite(candidate);
+
 const readViewport = (value: unknown): [number, number, number] => {
   const viewport = value as
     | { x?: unknown; y?: unknown; zoom?: unknown }
     | undefined;
   const zoom = viewport?.zoom;
-  const finite = (value: unknown): value is number =>
-    typeof value === "number" && Number.isFinite(value);
   const x = viewport?.x;
   const y = viewport?.y;
   return [

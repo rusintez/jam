@@ -228,6 +228,30 @@ export function edgeMidpoint(
   return connectorMidpoint(portPoint(from, "out"), portPoint(to, "in"), style);
 }
 
+const leadsTo = (start: string, target: string, edges: Edge[]): boolean => {
+  const seen = new Set<string>();
+  const walk = (node: string): boolean => {
+    if (node === target) return true;
+    if (seen.has(node)) return false;
+    seen.add(node);
+    return edges
+      .filter(edge => nodeOfPort(edge.from) === node)
+      .some(edge => walk(nodeOfPort(edge.to)));
+  };
+  return walk(start);
+};
+
+const tidyAnchor = (
+  id: string,
+  parents: Record<string, string[]>,
+  boxes: Record<string, ResizeBox>,
+) => {
+  const from = parents[id];
+  if (!from.length) return boxes[id].y;
+  const total = from.reduce((sum, parent) => sum + boxes[parent].y, 0);
+  return total / from.length;
+};
+
 const flowPrimitive = definePrimitive({
   name: "flow",
   state: () => ({
@@ -291,19 +315,6 @@ const flowPrimitive = definePrimitive({
         return change("selected", keys, details);
       },
     });
-
-    const leadsTo = (start: string, target: string, edges: Edge[]): boolean => {
-      const seen = new Set<string>();
-      const walk = (node: string): boolean => {
-        if (node === target) return true;
-        if (seen.has(node)) return false;
-        seen.add(node);
-        return edges
-          .filter(edge => nodeOfPort(edge.from) === node)
-          .some(edge => walk(nodeOfPort(edge.to)));
-      };
-      return walk(start);
-    };
 
     const connect = createConnect(context, {
       slot: "port",
@@ -483,24 +494,18 @@ const flowPrimitive = definePrimitive({
         if (!connected.has(id)) depth[id] = maxDepth + 1;
       }
 
-      const levels = [...new Set(ids.map(id => depth[id]))].sort(
+      const levels = [...new Set(ids.map(id => depth[id]))].toSorted(
         (a, b) => a - b,
       );
       const boxes = { ...state.boxes };
       const order = new Map(ids.map((id, index) => [id, index]));
       levels.forEach((level, column) => {
         const members = ids.filter(id => depth[id] === level);
-        const anchor = (id: string) => {
-          const from = parents[id];
-          if (!from.length) return state.boxes[id].y;
-          const total = from.reduce(
-            (sum, parent) => sum + state.boxes[parent].y,
-            0,
-          );
-          return total / from.length;
-        };
         members.sort(
-          (a, b) => anchor(a) - anchor(b) || order.get(a)! - order.get(b)!,
+          (a, b) =>
+            tidyAnchor(a, parents, state.boxes) -
+              tidyAnchor(b, parents, state.boxes) ||
+            order.get(a)! - order.get(b)!,
         );
         members.forEach((id, row) => {
           boxes[id] = {

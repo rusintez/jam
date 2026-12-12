@@ -7,5 +7,5 @@ export type IEventRow = {
 
 export function withLatestRun(rows: IEventRow[], latestRun?: IEventRow) {
   if (!latestRun || rows.some(row => row.seq === latestRun.seq)) return rows;
-  return [latestRun, ...rows].sort((a, b) => a.seq - b.seq);
+  return [latestRun, ...rows].toSorted((a, b) => a.seq - b.seq);
 }

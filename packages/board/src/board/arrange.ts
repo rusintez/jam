@@ -33,7 +33,7 @@ const distribute = (
     ),
   );
   const size = axis === "x" ? "width" : "height";
-  const sorted = [...items].sort((a, b) => a[axis] - b[axis]);
+  const sorted = [...items].toSorted((a, b) => a[axis] - b[axis]);
   const gap = (end - start - sum(sorted, size)) / (sorted.length - 1);
   const next = { ...positions };
   let cursor = start;

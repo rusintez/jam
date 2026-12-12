@@ -29,11 +29,11 @@ export const eventsForDoc = (state: IEventBuffer, docId: string | undefined) =>
   state.docId === docId ? state.events : EMPTY_EVENTS;
 
 export const isAgentRunning = (events: IAgentEvent[]) => {
-  const run = [...events].reverse().find(event => event.kind === "run");
+  const run = [...events].toReversed().find(event => event.kind === "run");
   return (run?.data as { status?: string } | undefined)?.status === "running";
 };
 
 export const latestRunStartedAt = (events: IAgentEvent[]) => {
-  const run = [...events].reverse().find(event => event.kind === "run");
+  const run = [...events].toReversed().find(event => event.kind === "run");
   return run?.createdAt ?? 0;
 };

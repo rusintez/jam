@@ -365,8 +365,8 @@ export function LoginPage() {
   React.useEffect(() => {
     let active = true;
     void readSession()
-      .then(next => {
-        if (active) setSession(next);
+      .then(result => {
+        if (active) setSession(result);
       })
       .catch(() => {
         if (active) setSession({ user: null, hasPasskey: false });

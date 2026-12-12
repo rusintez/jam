@@ -97,7 +97,6 @@ const subscribe = (
   onPresence?: (users: IPresenceUser[]) => void,
   onCursor?: (cursor: ICursorMessage) => void,
 ): IBoardSubscription => {
-  const url = socketUrl(baseUrl, docId);
   let closed = false;
   let attempts = 0;
   let retryTimer = 0;
@@ -107,21 +106,22 @@ const subscribe = (
     if (heartbeat) window.clearInterval(heartbeat);
   };
   const connect = () => {
-    socket = new WebSocket(url);
-    socket.onopen = () => {
+    socket = new WebSocket(socketUrl(baseUrl, docId));
+    socket.addEventListener("open", () => {
       attempts = 0;
       stopHeartbeat();
       heartbeat = startHeartbeat(() => socket);
-    };
-    socket.onmessage = event =>
-      handleSocketMessage(event.data, onChange, onPresence, onCursor);
-    socket.onclose = () => {
+    });
+    socket.addEventListener("message", event =>
+      handleSocketMessage(event.data, onChange, onPresence, onCursor),
+    );
+    socket.addEventListener("close", () => {
       stopHeartbeat();
       if (closed) return;
       const delay = Math.min(1000 * 2 ** attempts++, 10_000);
       retryTimer = window.setTimeout(connect, delay);
-    };
-    socket.onerror = () => socket?.close();
+    });
+    socket.addEventListener("error", () => socket?.close());
   };
   connect();
   return {

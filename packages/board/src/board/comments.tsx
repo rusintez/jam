@@ -871,7 +871,7 @@ export function CommentsPane({
   onSelect: (id: string) => void;
 }) {
   useEscapeClose(onClose, { enabled: open });
-  const sorted = [...threads].sort((a, b) => b.updatedAt - a.updatedAt);
+  const sorted = [...threads].toSorted((a, b) => b.updatedAt - a.updatedAt);
   return !open ? null : (
     <CommentsPaneShell loaded={loaded}>
       <CommentsHeader
