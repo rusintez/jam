@@ -16,6 +16,7 @@ import { codeBlockHeight, countCodeLines, readCodeText } from "./code-text";
 import { stickyHeightForText } from "./sticky-size";
 import { arrangePositions, type ArrangeMode } from "./arrange";
 import { sectionContents } from "./section";
+import { boardInteraction } from "./interaction";
 import {
   hasFormatting,
   measureTextHeight,
@@ -4097,6 +4098,7 @@ const boardPrimitive = definePrimitive({
       state: state => state,
       attrs: state => ({
         "data-tool": state.tool,
+        "data-interaction": boardInteraction(state).mode,
         "data-theme": state.theme,
         "data-connecting": state.connecting ? "" : undefined,
         "data-reconnecting": state.reconnecting ? "" : undefined,

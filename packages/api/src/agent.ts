@@ -481,7 +481,12 @@ export class BoardAgent extends DurableObject<Env> {
         )
       )`,
     );
+    this.ensureRunStatusConstraint();
     this.initSubagentTable();
+    this.initEventsTable();
+  }
+
+  private initEventsTable() {
     this.ctx.storage.sql.exec(
       `CREATE TABLE IF NOT EXISTS agent_events (
         seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -493,6 +498,41 @@ export class BoardAgent extends DurableObject<Env> {
     this.ctx.storage.sql.exec(
       "UPDATE agent_activity SET status = 'interrupted' WHERE status = 'running'",
     );
+  }
+
+  private ensureRunStatusConstraint() {
+    const row = this.ctx.storage.sql
+      .exec<{ sql: string }>(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'agent_runs'",
+      )
+      .toArray()[0];
+    if (!row?.sql || /CHECK\s*\(\s*status\s+IN/i.test(row.sql)) return;
+    this.ctx.storage.sql.exec("DROP TABLE IF EXISTS agent_runs_legacy");
+    this.ctx.storage.sql.exec(
+      "ALTER TABLE agent_runs RENAME TO agent_runs_legacy",
+    );
+    this.ctx.storage.sql.exec(`
+      CREATE TABLE agent_runs (
+        id TEXT PRIMARY KEY,
+        message_id TEXT NOT NULL,
+        started_at INTEGER NOT NULL,
+        deadline_at INTEGER NOT NULL,
+        status TEXT NOT NULL CHECK (
+          status IN ('running', 'done', 'error', 'timeout', 'aborted', 'recovered')
+        )
+      )
+    `);
+    this.ctx.storage.sql.exec(`
+      INSERT INTO agent_runs (id, message_id, started_at, deadline_at, status)
+      SELECT id, message_id, started_at, deadline_at,
+        CASE
+          WHEN status IN ('running', 'done', 'error', 'timeout', 'aborted', 'recovered')
+          THEN status
+          ELSE 'error'
+        END
+      FROM agent_runs_legacy
+    `);
+    this.ctx.storage.sql.exec("DROP TABLE agent_runs_legacy");
   }
 
   private initSubagentTable() {
@@ -1492,7 +1532,10 @@ export class BoardAgent extends DurableObject<Env> {
     reason?: string,
   ): Promise<boolean> {
     const current = this.ctx.storage.sql
-      .exec<{ status: string }>("SELECT status FROM agent_runs WHERE id = ?")
+      .exec<{ status: string }>(
+        "SELECT status FROM agent_runs WHERE id = ?",
+        runId,
+      )
       .toArray()[0];
     if (!current || !canFinalizeRun(current.status as AgentRunStatus)) {
       return false;
@@ -1904,7 +1947,7 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     const text =
       result.text?.trim() || this.fallbackText(result.reason, actions.length);
     const assistant = this.publishAssistant(message, text, actions);
-    await this.maybeCompactAfterRun(result.messages);
+    await this.maybeCompactAfterRun(result.messages).catch(() => undefined);
     return assistant;
   }
 
@@ -2720,7 +2763,7 @@ cat ${target.file}`;
       );
       return Response.json({ message: reply });
     } catch (error) {
-      console.error(error);
+      console.error(error instanceof Error ? error.stack : error);
       return Response.json({ error: "Agent request failed" }, { status: 502 });
     }
   }

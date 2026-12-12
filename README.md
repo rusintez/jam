@@ -32,8 +32,8 @@ node-graph playground built from the same primitives.
 - **Library** — search, rename, duplicate, delete, and recent boards.
 - **Sharing** — link roles for owner/editor/viewer access.
 - **History and export** — board versions, PNG, PDF, and JSON export.
-- **Board copilot** — DeepSeek-backed agent with tool calls, proposals, and
-  optional Fly.io Sprites execution.
+- **Board copilot** — DeepSeek-backed agent with tool calls and proposals;
+  shell and preview tools run in Fly.io Sprites.
 - **Local-first board** — plain `/board` works without an account or backend.
 
 ## Stack
@@ -94,6 +94,10 @@ pnpm dev
 Then open <http://localhost:5173/board/new>. The Vite dev server proxies `/api`
 and WebSockets to the Worker at `http://127.0.0.1:8787`.
 
+Agent shell and preview tools require `SPRITE_TOKEN` in `packages/api/.dev.vars`.
+Without it, those tools return a clear “Sprites is not configured” response;
+board editing and copilot chat still work.
+
 `packages/api/.dev.vars.example` enables a development-only signed-in user
 through `ENVIRONMENT=development` and `DEV_USER_ID`. Never set those values in
 production. Google OAuth is optional locally; production login uses Google
@@ -123,8 +127,8 @@ pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
 
 Optional secrets:
 
-- `DEEPSEEK_API_KEY` — board copilot
-- `SPRITE_TOKEN`, `SPRITE_API_URL` — Fly.io Sprites sandbox execution
+- `DEEPSEEK_API_KEY` — board copilot chat
+- `SPRITE_TOKEN`, `SPRITE_API_URL` — required for agent shell and preview tools; without them the copilot can still chat and edit the board
 
 `SESSION_SECRET` must be a long random value. Google OAuth redirect URI for the
 production domain is `https://YOUR_DOMAIN/api/auth/callback/google`.

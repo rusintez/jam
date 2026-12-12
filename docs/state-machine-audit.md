@@ -81,11 +81,14 @@ use a `CHECK` constraint. Existing Durable Object tables still need a migration
 if the constraint should be enforced retroactively. `agent_activity.status` and
 `agent_subagents.status` remain unconstrained.
 
-### F5 — Open: board interaction state has no single transition function
+### F5 — Partly fixed: board interaction has an explicit union projection
 
-`BoardState` can represent combinations such as `connecting` plus `moving`, or
-`editing` plus `lasso`. The pointer handlers currently clear fields manually.
-The next quality step is an `IBoardInteraction` discriminated union:
+`BoardState` can still represent combinations such as `connecting` plus
+`moving`, because the ui-sdk primitives own the `moving`, `settling`, `lasso`,
+and `connecting` draft slots. A single `boardInteraction()` projection now
+returns the active `IBoardInteraction` discriminated union and is exposed as
+`data-interaction` on the board root. The remaining step is to replace the
+backing slots once the primitives support a composed interaction slot:
 
 ```ts
 type IBoardInteraction =
@@ -96,8 +99,8 @@ type IBoardInteraction =
   | { mode: "creating"; ... };
 ```
 
-That makes illegal states unrepresentable and gives the reducer one place to
-enforce cleanup.
+Until then, illegal combinations are normalized by projection priority and the
+slot cleanup remains in the pointer handlers.
 
 ### F6 — Fixed: duplicate blur listener removal
 
