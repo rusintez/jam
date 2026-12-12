@@ -3882,6 +3882,12 @@ const boardPrimitive = definePrimitive({
         duplicateSelection();
         return;
       }
+      if (mod && key === "g") {
+        event.preventDefault();
+        if (event.shiftKey) ungroupSelection();
+        else groupSelection();
+        return;
+      }
       if (mod && key === "a") {
         event.preventDefault();
         change("selected", [...state.doc.order], { reason: "select-all" });

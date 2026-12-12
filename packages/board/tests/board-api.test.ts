@@ -707,3 +707,28 @@ describe("board keyboard and connector orientation branches", () => {
     await boardApi.unmount();
   });
 });
+
+describe("group keyboard shortcuts", () => {
+  it("groups and ungroups the selection with mod+g", async () => {
+    const boardApi = await mountBoard();
+    await boardApi.act(() => {
+      boardApi.api.selectObject("welcome");
+      boardApi.api.toggleObject("note");
+      boardApi.api.keyDown(
+        new KeyboardEvent("keydown", { key: "g", metaKey: true }),
+      );
+    });
+    assert.equal(boardApi.state().doc.groups?.length, 1);
+    await boardApi.act(() => {
+      boardApi.api.keyDown(
+        new KeyboardEvent("keydown", {
+          key: "G",
+          metaKey: true,
+          shiftKey: true,
+        }),
+      );
+    });
+    assert.equal(boardApi.state().doc.groups?.length, 0);
+    await boardApi.unmount();
+  });
+});
