@@ -123,9 +123,13 @@ Local gates are `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`,
 and `pnpm build`. `pnpm verify` runs all five.
 
 CI is defined in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) and
-runs the same `pnpm verify` command on every push to `main` and every pull
-request. It uses Node 24 and the pinned pnpm version, with read-only repository
-permissions and no Cloudflare secrets.
+runs `pnpm verify` plus `pnpm test:coverage` on every push to `main` and every
+pull request. It uses Node 24 and the pinned pnpm version, with read-only
+repository permissions and no Cloudflare secrets.
+
+Lint has an 87-warning no-regression budget. Board coverage has a floor of 16%
+statements/lines, 15% branches, and 23% functions; this is a baseline, not a
+claim that the large canvas primitives are well covered.
 
 ## TLA-ts assessment
 

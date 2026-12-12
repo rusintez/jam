@@ -140,8 +140,14 @@ that file are project configuration, not credentials.
 pnpm verify
 ```
 
-`pnpm verify` runs lint, format check, typecheck, tests, and build. The same
-command runs in GitHub Actions for every push and pull request.
+`pnpm verify` runs lint, format check, typecheck, tests, and build. CI runs the
+same command plus `pnpm test:coverage` for every push and pull request.
+
+Lint is warning-budgeted: `pnpm lint` fails if warnings exceed the current 87
+baseline. The board coverage floor is currently 16% statements/lines, 15%
+branches, and 23% functions; the low baseline reflects the large canvas
+primitives, while the extracted state and pure helpers are individually well
+covered.
 
 Run individual checks with `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`,
 `pnpm lint`, `pnpm format:check`, and `pnpm build`.

@@ -421,7 +421,7 @@ export function CommentPins({
   );
 }
 
-function CommentPosition({
+function commentPosition({
   screen,
   width = 360,
 }: {
@@ -569,7 +569,7 @@ export function NewCommentPopover({
   onCancel: () => void;
   onCreate: (body: string) => Promise<void>;
 }) {
-  const position = CommentPosition({ screen });
+  const position = commentPosition({ screen });
   return (
     <section
       className="board-comment-popover board-comment-popover--new"
@@ -726,7 +726,7 @@ export function CommentThreadPopover({
   onDelete: () => Promise<void>;
   canDelete: boolean;
 }) {
-  const position = CommentPosition({ screen });
+  const position = commentPosition({ screen });
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();

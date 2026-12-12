@@ -2962,6 +2962,17 @@ function Toolbar({
     onExitComment();
     api.setTool(tool);
   };
+  React.useEffect(() => {
+    if (!shapeMenu) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!shapeRef.current?.contains(event.target as Node))
+        setShapeMenu(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () =>
+      document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [shapeMenu]);
+
   if (readOnly) {
     if (!canComment) return null;
     return (
@@ -2979,17 +2990,6 @@ function Toolbar({
       </div>
     );
   }
-
-  React.useEffect(() => {
-    if (!shapeMenu) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!shapeRef.current?.contains(event.target as Node))
-        setShapeMenu(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    return () =>
-      document.removeEventListener("pointerdown", onPointerDown, true);
-  }, [shapeMenu]);
 
   return (
     <div className="board-tools" role="toolbar" aria-label="Board tools">
