@@ -38,19 +38,8 @@ name = "AGENT"
 class_name = "BoardAgent"
 
 [[durable_objects.bindings]]
-name = "CONTAINER"
-class_name = "WorkspaceHost"
-
-[[durable_objects.bindings]]
 name = "RUN_CLOCK"
 class_name = "RunClock"
-
-[[containers]]
-class_name = "WorkspaceHost"
-scheduling_policy = "durable_object"
-
-[containers.images.base]
-dockerfile = "./Dockerfile"
 
 [[migrations]]
 tag = "v1"
@@ -79,3 +68,7 @@ bucket_name = "uikit-board-workspaces"
 [ai]
 binding = "AI"
 remote = true
+
+[[migrations]]
+tag = "v6"
+deleted_classes = ["WorkspaceHost", "WorkspaceContainer"]

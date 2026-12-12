@@ -295,7 +295,7 @@ Style actions apply to existing objects. Do not use style actions to create or d
     name: "board-computer",
     description:
       "Run shell commands in the board workspace when the user explicitly asks for real filesystem, git, pnpm, Node, builds, or tests.",
-    body: `The computer tool runs bash in a per-board Linux container with /workspace as the default cwd. Node, git, and pnpm are installed. Use it only when the user asks for real command execution or repository work. Keep commands focused, avoid destructive operations, never print secrets, and summarize stdout/stderr. The container has no access to the board's R2 assets or D1 data. Do not assume files persist outside /workspace.
+    body: `The computer tool runs bash in a per-board Fly.io Sprite with /workspace as the default cwd. Node, git, and pnpm are installed. Use it only when the user asks for real command execution or repository work. Keep commands focused, avoid destructive operations, never print secrets, and summarize stdout/stderr. The Sprite has no access to the board's R2 assets or D1 data. Do not assume files persist outside /workspace.
 
 To show a web result, start it with start_preview: bind to 0.0.0.0, choose a port above 1023, and return the preview URL. The URL is authenticated and scoped to this board. For static results, python3 -m http.server 8080 --bind 0.0.0.0 is enough.`,
   },
@@ -1949,10 +1949,12 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
         output: [{ type: "text" as const, text: "Board id is missing." }],
       };
     }
-    const result = this.env.SPRITE_TOKEN
-      ? await this.startSpritePreview(this.docId, input.command, input.port)
-      : await this.startContainerPreview(this.docId, input.command, input.port);
-    return result;
+    if (!this.env.SPRITE_TOKEN) {
+      return {
+        output: [{ type: "text" as const, text: "Sprites is not configured." }],
+      };
+    }
+    return this.startSpritePreview(this.docId, input.command, input.port);
   }
 
   private async startSpritePreview(
@@ -1968,28 +1970,6 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
         output: [{ type: "text" as const, text: "Could not start preview." }],
       };
     }
-  }
-
-  private async startContainerPreview(
-    docId: string,
-    command: string,
-    port: number,
-  ) {
-    const stub = this.env.CONTAINER.get(this.env.CONTAINER.idFromName(docId));
-    const response = await stub.fetch(
-      "https://container.internal/start-preview",
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ command, port }),
-      },
-    );
-    if (!response.ok) {
-      return {
-        output: [{ type: "text" as const, text: "Could not start preview." }],
-      };
-    }
-    return this.previewOutput(docId, port);
   }
 
   private previewOutput(docId: string, port: number) {
@@ -2289,21 +2269,11 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     if (this.env.SPRITE_TOKEN && this.docId) {
       return spriteExec(this.env, this.docId, command, cwd);
     }
-    const stub = this.env.CONTAINER.get(
-      this.env.CONTAINER.idFromName(this.docId ?? ""),
-    );
-    const response = await stub.fetch("https://container.internal/", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ command, cwd }),
-    });
-    const result = (await response.json().catch(() => null)) as {
-      exitCode?: number;
-      stdout?: string;
-      stderr?: string;
-      error?: string;
-    } | null;
-    return result;
+    return {
+      exitCode: 1,
+      stdout: "",
+      stderr: "SPRITE_TOKEN is not configured.",
+    };
   }
 
   private spriteSkillTool(): ToolRegistration {

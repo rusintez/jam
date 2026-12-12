@@ -51,7 +51,7 @@ packages/
 The API uses:
 
 - **Cloudflare Workers** for the HTTP surface
-- **Durable Objects** for document snapshots, agents, containers, and clocks
+- **Durable Objects** for document snapshots, agents, and run clocks
 - **D1** for users, documents, comments, versions, and notifications
 - **R2** for image assets, thumbnails, versions, and workspaces
 - **WebSockets** for live snapshots, presence, and cursors

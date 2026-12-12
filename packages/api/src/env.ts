@@ -6,7 +6,6 @@ export type Env = {
   DOCS: DurableObjectNamespace<DocDO>;
   AGENT: DurableObjectNamespace;
   RUN_CLOCK: DurableObjectNamespace;
-  CONTAINER: DurableObjectNamespace;
   WORKSPACES: R2Bucket;
   AI: Ai;
   DEEPSEEK_API_KEY?: string;

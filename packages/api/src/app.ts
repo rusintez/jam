@@ -604,41 +604,14 @@ const routes = new Hono<AppEnv>()
       return c.json({ error: "Invalid preview port" }, 400);
     }
     await requireRole(c, id, ["owner", "editor", "viewer"]);
-    if (c.env.SPRITE_TOKEN) {
-      const path = new URL(c.req.url).pathname.replace(
-        `/api/docs/${id}/preview/${port}`,
-        "",
-      );
-      return spriteProxy(c.env, id, c.req.raw, path || "/", port);
+    if (!c.env.SPRITE_TOKEN) {
+      return c.json({ error: "Sprites is not configured" }, 503);
     }
-    const target = new URL(c.req.url);
-    target.protocol = "https:";
-    target.hostname = "container.internal";
-    target.pathname = `/preview/${port}${
-      target.pathname.replace(`/api/docs/${id}/preview/${port}`, "") || "/"
-    }`;
-    const stub = c.env.CONTAINER.get(c.env.CONTAINER.idFromName(id));
-    return stub.fetch(new Request(target, c.req.raw));
-  })
-  .post("/api/docs/:id/workspace/reset", async c => {
-    await requireRole(c, c.req.param("id"), ["owner"]);
-    const stub = c.env.CONTAINER.get(
-      c.env.CONTAINER.idFromName(c.req.param("id")),
+    const path = new URL(c.req.url).pathname.replace(
+      `/api/docs/${id}/preview/${port}`,
+      "",
     );
-    return stub.fetch("https://container.internal/reset", { method: "POST" });
-  })
-  .get("/api/docs/:id/workspace/debug", async c => {
-    const id = c.req.param("id");
-    await requireRole(c, id, ["owner", "editor"]);
-    c.header("cache-control", "no-store");
-    const stub = c.env.CONTAINER.get(c.env.CONTAINER.idFromName(id));
-    return stub.fetch("https://container.internal/debug");
-  })
-  .post("/api/docs/:id/workspace/restart", async c => {
-    const id = c.req.param("id");
-    await requireRole(c, id, ["owner", "editor"]);
-    const stub = c.env.CONTAINER.get(c.env.CONTAINER.idFromName(id));
-    return stub.fetch("https://container.internal/restart", { method: "POST" });
+    return spriteProxy(c.env, id, c.req.raw, path || "/", port);
   })
   .post("/api/docs/:id/agent/compact", async c => {
     const id = c.req.param("id");
