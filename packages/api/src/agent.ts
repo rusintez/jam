@@ -55,6 +55,11 @@ import {
   readBoardCode,
 } from "./board-sense";
 import type { Env } from "./env";
+import {
+  canFinalizeRun,
+  type AgentRunStatus,
+  type FinalAgentRunStatus,
+} from "./agent-run-state";
 
 type AgentAttachment = IAgentAttachment;
 
@@ -68,14 +73,6 @@ type AgentMessage = {
   applied?: boolean;
   createdAt: number;
 };
-
-type AgentRunStatus =
-  | "running"
-  | "done"
-  | "error"
-  | "timeout"
-  | "aborted"
-  | "recovered";
 
 type AgentActivity = {
   id: string;
@@ -479,7 +476,9 @@ export class BoardAgent extends DurableObject<Env> {
         message_id TEXT NOT NULL,
         started_at INTEGER NOT NULL,
         deadline_at INTEGER NOT NULL,
-        status TEXT NOT NULL
+        status TEXT NOT NULL CHECK (
+          status IN ('running', 'done', 'error', 'timeout', 'aborted', 'recovered')
+        )
       )`,
     );
     this.initSubagentTable();
@@ -1489,13 +1488,15 @@ export class BoardAgent extends DurableObject<Env> {
 
   private async finishRun(
     runId: string,
-    status: Exclude<AgentRunStatus, "running" | "recovered">,
+    status: FinalAgentRunStatus,
     reason?: string,
-  ) {
+  ): Promise<boolean> {
     const current = this.ctx.storage.sql
       .exec<{ status: string }>("SELECT status FROM agent_runs WHERE id = ?")
       .toArray()[0];
-    if (current?.status !== "running") return;
+    if (!current || !canFinalizeRun(current.status as AgentRunStatus)) {
+      return false;
+    }
     this.ctx.storage.sql.exec(
       "UPDATE agent_runs SET status = ? WHERE id = ? AND status = 'running'",
       status,
@@ -1524,6 +1525,33 @@ export class BoardAgent extends DurableObject<Env> {
         });
       }
     }
+    return true;
+  }
+
+  private latestAssistantAfter(messageId: string) {
+    const row = this.ctx.storage.sql
+      .exec<AgentRow>(
+        `SELECT id, role, text, actions, suggestions, attachments, applied_at, created_at
+         FROM agent_messages
+         WHERE role = 'assistant'
+           AND created_at > (SELECT created_at FROM agent_messages WHERE id = ?)
+         ORDER BY created_at DESC LIMIT 1`,
+        messageId,
+      )
+      .toArray()[0];
+    if (!row) return null;
+    return {
+      id: row.id,
+      role: row.role,
+      text: row.text,
+      actions: this.parseActions(row.actions),
+      suggestions: parseSuggestionList(row.suggestions),
+      attachments: parseJsonArray<unknown>(row.attachments).filter(
+        isAgentAttachment,
+      ),
+      applied: Boolean(row.applied_at),
+      createdAt: row.created_at,
+    } satisfies AgentMessage;
   }
 
   private saveTimeoutReply(userMessageId: string) {
@@ -1860,7 +1888,7 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
       this.markSubagentsDelivered(background.ids);
       this.saveBoardState();
     }
-    await this.finishRun(
+    const finalized = await this.finishRun(
       runId,
       result.status === "done" ? "done" : "error",
       result.reason,
@@ -1870,6 +1898,8 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
       reason: result.reason,
       runId,
     });
+    const existing = finalized ? null : this.latestAssistantAfter(user.id);
+    if (existing) return existing;
     const actions = [...this.pendingActions, ...this.imageActions];
     const text =
       result.text?.trim() || this.fallbackText(result.reason, actions.length);

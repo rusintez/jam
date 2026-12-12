@@ -14,7 +14,8 @@
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "dev:api": "turbo run dev --filter=@uikit/api",
-    "deploy": "pnpm --filter @uikit/api run deploy"
+    "deploy": "pnpm --filter @uikit/api run deploy",
+    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
     "oxfmt": "^0.81.0",

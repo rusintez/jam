@@ -1,5 +1,7 @@
 # Jam
 
+[![CI](https://github.com/rusintez/jam/actions/workflows/ci.yml/badge.svg)](https://github.com/rusintez/jam/actions/workflows/ci.yml)
+
 An open-source collaborative whiteboard and node-graph editor built with React,
 [ui-sdk](https://ui-sdk.dev/), and Cloudflare Workers.
 
@@ -135,13 +137,14 @@ that file are project configuration, not credentials.
 ## Quality checks
 
 ```bash
-pnpm typecheck
-pnpm test
-pnpm test:coverage
-pnpm lint
-pnpm format:check
-pnpm build
+pnpm verify
 ```
+
+`pnpm verify` runs lint, format check, typecheck, tests, and build. The same
+command runs in GitHub Actions for every push and pull request.
+
+Run individual checks with `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`,
+`pnpm lint`, `pnpm format:check`, and `pnpm build`.
 
 - **Vitest** runs the board, API, and protocol tests.
 - **Oxlint** enforces correctness, complexity 8, and 50 lines per function. A few

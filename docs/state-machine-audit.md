@@ -67,19 +67,19 @@ Fix in [agent.ts](../packages/api/src/agent.ts):
 A temporary pre-fix TLA model reproduced the abort overwrite in four steps. The
 committed model now verifies that abort and timeout are final.
 
-### F3 — Open: timeout/abort can still publish a second assistant message
+### F3 — Fixed: timeout/abort could publish a second assistant message
 
-After `timeoutRuns` saves its timeout reply, the resumed `ask` path still calls
-`publishAssistant`. The result can be two assistant messages for one user turn.
-This is a product-visible cleanup, not a lost-board race. A follow-up should
-return/capture the timeout message and skip the normal publish path.
+`finishRun` now reports whether it actually transitioned a running row. If the
+row was already terminal, `ask` reuses the latest assistant message after the
+user turn instead of publishing another one. If no message exists (for example,
+a user abort), it still publishes the normal stopped response.
 
-### F4 — Open: stringly typed database statuses
+### F4 — Partly fixed: stringly typed database statuses
 
-`agent_runs.status`, `agent_activity.status`, and `agent_subagents.status` are
-unconstrained `TEXT`. The TypeScript `AgentRunStatus` helps the application but
-does not protect existing rows or SQL updates. Add a migration with a `CHECK`
-constraint and map legacy values before enforcing it.
+`agent_runs.status` is now a TypeScript union and new Durable Object databases
+use a `CHECK` constraint. Existing Durable Object tables still need a migration
+if the constraint should be enforced retroactively. `agent_activity.status` and
+`agent_subagents.status` remain unconstrained.
 
 ### F5 — Open: board interaction state has no single transition function
 
@@ -110,12 +110,22 @@ was removed.
 single mounted board but would leak between multiple board instances. Move them
 into the primitive instance or expose them through the board API.
 
-### F8 — Open: menu state is a set of independent booleans
+### F8 — Fixed: menu state is now one active union
 
-The selection toolbar has `fontMenu`, `alignMenu`, `arrangeMenu`, `colorMenu`,
-`codeMenu`, and `linkOpen`. Handlers close most siblings manually, but the type
-does not require it. A single `activeMenu` union would remove a class of
-overlap bugs.
+The selection toolbar now has one `ToolbarMenu` value instead of six booleans.
+Opening a menu or link editor closes the previous one, and re-clicking the same
+menu closes it. The transition is covered by
+[`toolbar-menu.test.ts`](../packages/board/tests/toolbar-menu.test.ts).
+
+## Quality gates
+
+Local gates are `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`,
+and `pnpm build`. `pnpm verify` runs all five.
+
+CI is defined in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) and
+runs the same `pnpm verify` command on every push to `main` and every pull
+request. It uses Node 24 and the pinned pnpm version, with read-only repository
+permissions and no Cloudflare secrets.
 
 ## TLA-ts assessment
 

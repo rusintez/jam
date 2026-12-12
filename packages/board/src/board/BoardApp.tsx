@@ -54,6 +54,7 @@ import { waitForImages } from "./image-ready";
 import { copyText } from "./clipboard";
 import { iconifyIconUrl } from "./iconify";
 import { normalizeLinkUrl } from "./link-url";
+import { toggleToolbarMenu, type ToolbarMenu } from "./toolbar-menu";
 import { AgentErrorBoundary } from "./agent-boundary";
 import { withTimeout } from "./with-timeout";
 import { shouldSkipCloudSave } from "./save-guard";
@@ -1016,12 +1017,13 @@ function ObjectView({
 function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
   const [inCode, setInCode] = React.useState(false);
   const [codeLanguage, setCodeLanguage] = React.useState("auto");
-  const [codeMenu, setCodeMenu] = React.useState(false);
-  const [fontMenu, setFontMenu] = React.useState(false);
-  const [alignMenu, setAlignMenu] = React.useState(false);
-  const [arrangeMenu, setArrangeMenu] = React.useState(false);
-  const [colorMenu, setColorMenu] = React.useState(false);
-  const [linkOpen, setLinkOpen] = React.useState(false);
+  const [activeMenu, setActiveMenu] = React.useState<ToolbarMenu>(null);
+  const codeMenu = activeMenu === "code";
+  const fontMenu = activeMenu === "font";
+  const alignMenu = activeMenu === "align";
+  const arrangeMenu = activeMenu === "arrange";
+  const colorMenu = activeMenu === "color";
+  const linkOpen = activeMenu === "link";
   const [linkValue, setLinkValue] = React.useState("https://");
   const [linkError, setLinkError] = React.useState("");
   const linkRange = React.useRef<Range | null>(null);
@@ -1095,13 +1097,13 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
     const update = () => {
       if (!state.editing) {
         setInCode(false);
-        setCodeMenu(false);
+        setActiveMenu(null);
         return;
       }
       const code = currentCodeElement();
       if (!code) {
         setInCode(false);
-        setCodeMenu(false);
+        setActiveMenu(null);
         return;
       }
       setInCode(true);
@@ -1116,7 +1118,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
     if (!arrangeMenu) return;
     const onPointerDown = (event: PointerEvent) => {
       if (!arrangeRef.current?.contains(event.target as Node)) {
-        setArrangeMenu(false);
+        setActiveMenu(null);
       }
     };
     document.addEventListener("pointerdown", onPointerDown, true);
@@ -1179,7 +1181,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
       : null;
   const applyFontSize = (size: FontSize) => {
     api.setFontSize(size);
-    setFontMenu(false);
+    setActiveMenu(null);
   };
 
   const format = (
@@ -1207,7 +1209,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
 
   const openLink = () => {
     if (linkOpen) {
-      setLinkOpen(false);
+      setActiveMenu(null);
       return;
     }
     const anchor = currentAnchor();
@@ -1225,11 +1227,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
     linkRange.current = selection.getRangeAt(0).cloneRange();
     setLinkValue("https://");
     setLinkError("");
-    setLinkOpen(true);
-    setFontMenu(false);
-    setAlignMenu(false);
-    setColorMenu(false);
-    setCodeMenu(false);
+    setActiveMenu("link");
   };
 
   const applyLink = () => {
@@ -1251,12 +1249,12 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
     selection.removeAllRanges();
     selection.addRange(range);
     document.execCommand("createLink", false, url);
-    setLinkOpen(false);
+    setActiveMenu(null);
     setLinkError("");
   };
 
   const cancelLink = () => {
-    setLinkOpen(false);
+    setActiveMenu(null);
     setLinkError("");
     const range = linkRange.current;
     const editor = range?.startContainer.parentElement?.closest<HTMLElement>(
@@ -1298,7 +1296,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
     const editor = code.closest(".board-editor");
     if (editor) editor.dispatchEvent(new Event("input", { bubbles: true }));
     setCodeLanguage(language);
-    setCodeMenu(false);
+    setActiveMenu(null);
   };
 
   return (
@@ -1478,10 +1476,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
                 aria-expanded={codeMenu}
                 onMouseDown={event => {
                   event.preventDefault();
-                  setFontMenu(false);
-                  setAlignMenu(false);
-                  setColorMenu(false);
-                  setCodeMenu(open => !open);
+                  setActiveMenu(menu => toggleToolbarMenu(menu, "code"));
                 }}
               >
                 {CODE_LANGUAGES.find(
@@ -1505,10 +1500,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
               data-mixed={activeAlign ? undefined : ""}
               onMouseDown={event => {
                 event.preventDefault();
-                setFontMenu(false);
-                setCodeMenu(false);
-                setColorMenu(false);
-                setAlignMenu(open => !open);
+                setActiveMenu(menu => toggleToolbarMenu(menu, "align"));
               }}
             >
               {activeAlignOption.icon}
@@ -1532,7 +1524,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
                     onMouseDown={event => {
                       event.preventDefault();
                       api.setAlign(option.value);
-                      setAlignMenu(false);
+                      setActiveMenu(null);
                     }}
                   >
                     {option.icon}
@@ -1557,11 +1549,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
               title="Arrange"
               onMouseDown={event => {
                 event.preventDefault();
-                setAlignMenu(false);
-                setFontMenu(false);
-                setCodeMenu(false);
-                setColorMenu(false);
-                setArrangeMenu(open => !open);
+                setActiveMenu(menu => toggleToolbarMenu(menu, "arrange"));
               }}
             >
               Arrange
@@ -1584,7 +1572,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
                     onMouseDown={event => {
                       event.preventDefault();
                       api.arrangeSelection(option.mode);
-                      setArrangeMenu(false);
+                      setActiveMenu(null);
                     }}
                   >
                     <span>{option.label}</span>
@@ -1605,10 +1593,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
               title="Font size"
               onMouseDown={event => {
                 event.preventDefault();
-                setCodeMenu(false);
-                setAlignMenu(false);
-                setColorMenu(false);
-                setFontMenu(open => !open);
+                setActiveMenu(menu => toggleToolbarMenu(menu, "font"));
               }}
             >
               {activeFont ? FONT_SIZES[activeFont].label : "Mixed"}
@@ -1657,10 +1642,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
               data-mixed={colorMixed ? "" : undefined}
               onMouseDown={event => {
                 event.preventDefault();
-                setAlignMenu(false);
-                setFontMenu(false);
-                setCodeMenu(false);
-                setColorMenu(open => !open);
+                setActiveMenu(menu => toggleToolbarMenu(menu, "color"));
               }}
             >
               <span
@@ -1693,7 +1675,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
                       activeColor={activeColor}
                       onPick={color => {
                         api.setColor(color);
-                        setColorMenu(false);
+                        setActiveMenu(null);
                       }}
                     />
                     <ColorChoices
@@ -1701,7 +1683,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
                       activeColor={activeColor}
                       onPick={color => {
                         api.setColor(color);
-                        setColorMenu(false);
+                        setActiveMenu(null);
                       }}
                     />
                   </>
@@ -1715,7 +1697,7 @@ function SelectionView({ state, api }: { state: BoardState; api: BoardApi }) {
                     activeColor={activeColor}
                     onPick={color => {
                       api.setColor(color);
-                      setColorMenu(false);
+                      setActiveMenu(null);
                     }}
                   />
                 )}
