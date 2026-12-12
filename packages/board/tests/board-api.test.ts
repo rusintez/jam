@@ -19,8 +19,8 @@ type BoardHandle = {
   state: StateOf<typeof board, "root">;
 };
 
-const mountBoard = async () => {
-  localStorage.clear();
+const mountBoard = async (preserveStorage = false) => {
+  if (!preserveStorage) localStorage.clear();
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -587,6 +587,69 @@ describe("board agent edge branches and connect drop", () => {
       });
     }
     assert.ok(boardApi.state().doc.order.length > 3);
+    await boardApi.unmount();
+  });
+});
+
+describe("board text measurement and restored state", () => {
+  it("fits rich text without a size change and commits an unchanged text", async () => {
+    const boardApi = await mountBoard();
+    await boardApi.act(() => {
+      boardApi.api.addObject("text", { x: 100, y: 100 }, undefined, {
+        text: "short",
+        html: "<b>short</b>",
+        size: { width: 320, height: 120 },
+        autoWidth: true,
+      });
+    });
+    const id = boardApi.state().selected[0]!;
+    await boardApi.act(() => {
+      boardApi.api.beginEdit(id);
+      boardApi.api.fitTextWidth(
+        id,
+        "a much longer rich text value",
+        "<b>a much longer rich text value</b>",
+      );
+      boardApi.api.commitText(
+        id,
+        boardApi.state().doc.objects[id]!.text,
+        "",
+        120,
+      );
+      boardApi.api.keyDown(
+        new KeyboardEvent("keydown", { key: "d", metaKey: true }),
+      );
+    });
+    assert.ok(boardApi.state().doc.objects[id]);
+    await boardApi.unmount();
+  });
+
+  it("restores legacy code text state from local storage", async () => {
+    const snapshot = {
+      doc: {
+        version: 1,
+        title: "Restored",
+        objects: {
+          t: {
+            id: "t",
+            kind: "text",
+            text: "",
+            html: "<pre><code>code</code></pre>",
+            color: "text-ink",
+            autoWidth: true,
+          },
+        },
+        connectors: [],
+        sizes: { t: { width: 100, height: 100 } },
+        order: ["t"],
+      },
+      positions: { t: { x: 10, y: 10 } },
+    };
+    localStorage.setItem("uikit-board-v1", JSON.stringify(snapshot));
+    const boardApi = await mountBoard(true);
+    const restored = boardApi.state().doc.objects.t;
+    assert.equal(restored?.autoWidth, false);
+    assert.ok(boardApi.state().doc.sizes.t!.width >= 424);
     await boardApi.unmount();
   });
 });
