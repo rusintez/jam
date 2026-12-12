@@ -139,3 +139,21 @@ describe("flow empty and popup branches", () => {
     app.unmount();
   });
 });
+
+describe("flow node and handle keydown branches", () => {
+  it("handles node keys, select-all, and handle keys", async () => {
+    const app = mount(flow, {}, markup);
+    const intake = app.part("node", "intake")!;
+    await app.click(intake);
+    await app.keys("Enter", "Escape");
+    await app.keys("Space");
+    await app.keys("Delete");
+    const frame = app.part("frame")!;
+    frame.focus();
+    await app.keys("Meta+a");
+    const handle = app.part("handle", "h1")!;
+    handle.focus();
+    await app.keys("ArrowRight", "Shift+ArrowRight");
+    app.unmount();
+  });
+});

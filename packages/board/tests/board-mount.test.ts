@@ -296,3 +296,34 @@ describe("board object slot keydown branches", () => {
     app.unmount();
   });
 });
+
+describe("board transient keydown and touch branches", () => {
+  it("cancels connection/reconnection from focused objects", async () => {
+    const app = mount(board, {}, markup());
+    app.api.selectObject("welcome");
+    app.api.startConnect(
+      "e",
+      new PointerEvent("pointerdown", { bubbles: true }),
+    );
+    const welcome = app.part("object", "welcome")!;
+    welcome.focus();
+    app.api.keyDown(new KeyboardEvent("keydown", { key: "Escape" }));
+    app.api.applyAgentActions([
+      { type: "add_connector", fromId: "welcome", toId: "shape" },
+    ]);
+    const connector = app.state.doc.connectors[0]!;
+    app.api.startReconnect(
+      connector.id,
+      "to",
+      new PointerEvent("pointerdown", { bubbles: true }),
+    );
+    app.api.keyDown(new KeyboardEvent("keydown", { key: "Escape" }));
+    app.api.selectConnector(connector.id);
+    app.api.keyDown(new KeyboardEvent("keydown", { key: "Delete" }));
+    app.api.addObject("text", { x: 300, y: 300 });
+    const text = app.state.selected[0]!;
+    app.api.beginEdit(text);
+    app.api.commitText(text, "same", "", 100);
+    app.unmount();
+  });
+});
