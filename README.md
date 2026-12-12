@@ -153,6 +153,15 @@ Conventions: type aliases over interfaces, `I`-prefixed domain types, arrow
 functions, `node:assert/strict` in tests, extensionless imports, and Zod schemas
 named `zThing`.
 
+State-machine audit and reduced TLA-ts models live in
+[`docs/state-machine-audit.md`](docs/state-machine-audit.md) and
+[`specs/`](specs/README.md):
+
+```bash
+npx --yes tla specs/cloud-sync.tla.ts
+npx --yes tla specs/agent-run.tla.ts
+```
+
 ## Deployment
 
 The API is designed for Cloudflare Workers.

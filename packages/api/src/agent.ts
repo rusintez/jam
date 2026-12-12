@@ -69,6 +69,14 @@ type AgentMessage = {
   createdAt: number;
 };
 
+type AgentRunStatus =
+  | "running"
+  | "done"
+  | "error"
+  | "timeout"
+  | "aborted"
+  | "recovered";
+
 type AgentActivity = {
   id: string;
   kind: string;
@@ -1479,9 +1487,17 @@ export class BoardAgent extends DurableObject<Env> {
     );
   }
 
-  private async finishRun(runId: string, status: string, reason?: string) {
+  private async finishRun(
+    runId: string,
+    status: Exclude<AgentRunStatus, "running" | "recovered">,
+    reason?: string,
+  ) {
+    const current = this.ctx.storage.sql
+      .exec<{ status: string }>("SELECT status FROM agent_runs WHERE id = ?")
+      .toArray()[0];
+    if (current?.status !== "running") return;
     this.ctx.storage.sql.exec(
-      "UPDATE agent_runs SET status = ? WHERE id = ?",
+      "UPDATE agent_runs SET status = ? WHERE id = ? AND status = 'running'",
       status,
       runId,
     );
@@ -2793,10 +2809,26 @@ cat ${target.file}`;
     return Response.json({ ok: true });
   }
 
+  private async abortRuns() {
+    const running = this.ctx.storage.sql
+      .exec<{ id: string }>(
+        "SELECT id FROM agent_runs WHERE status = 'running'",
+      )
+      .toArray();
+    await this.harness.abort();
+    for (const run of running) {
+      this.ctx.storage.sql.exec(
+        "UPDATE agent_runs SET status = 'aborted' WHERE id = ? AND status = 'running'",
+        run.id,
+      );
+      this.finishActivity(run.id, "aborted", "Stopped by user");
+    }
+    this.addEvent("run", { status: "aborted" });
+  }
+
   private async handlePost(request: Request, path: string) {
     if (path === "/abort") {
-      await this.harness.abort();
-      this.addEvent("run", { status: "aborted" });
+      await this.abortRuns();
       return Response.json({ ok: true });
     }
     if (path === "/steer") {

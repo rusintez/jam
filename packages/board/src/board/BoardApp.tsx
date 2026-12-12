@@ -5664,7 +5664,7 @@ function BoardSurface({
     }, delay);
   }
 
-  const recoverConflict = async (local: BoardStateDoc) => {
+  const recoverConflict = async () => {
     const baseText = lastCloudSave.current;
     if (!cloud || !docId || !baseText || conflictAttempts.current >= 1) {
       return false;
@@ -5673,10 +5673,12 @@ function BoardSurface({
     try {
       const base = JSON.parse(baseText) as BoardStateDoc;
       const latest = await withTimeout(cloud.load(docId), 20_000);
-      const merged = mergeSnapshots(base, local, {
-        doc: latest.doc,
-        positions: latest.positions,
-      });
+      const current = stateRef.current;
+      const merged = mergeSnapshots(
+        base,
+        { doc: current.doc, positions: current.positions },
+        { doc: latest.doc, positions: latest.positions },
+      );
       cloudRev.current = latest.rev ?? 0;
       lastCloudSave.current = JSON.stringify({
         doc: latest.doc,
@@ -5732,11 +5734,15 @@ function BoardSurface({
       queueThumbnail(pending.serialized);
     } catch (reason) {
       const baseText = lastCloudSave.current;
+      const latestState = stateRef.current;
       if (docId && baseText) {
         try {
           writePendingSave(docId, {
             base: JSON.parse(baseText) as BoardStateDoc,
-            local: pending.snapshot,
+            local: {
+              doc: latestState.doc,
+              positions: latestState.positions,
+            },
             baseRev: cloudRev.current,
             savedAt: timestamp(),
           });
@@ -5747,7 +5753,7 @@ function BoardSurface({
       if (
         reason instanceof Error &&
         reason.message.includes("(409)") &&
-        (await recoverConflict(pending.snapshot))
+        (await recoverConflict())
       ) {
         return;
       }
