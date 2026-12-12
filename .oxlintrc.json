@@ -32,6 +32,13 @@
         "complexity": "off",
         "max-lines-per-function": "off"
       }
+    },
+    {
+      "files": ["packages/board/tests/**"],
+      "rules": {
+        "complexity": "off",
+        "max-lines-per-function": "off"
+      }
     }
   ]
 }

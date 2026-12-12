@@ -144,10 +144,10 @@ pnpm verify
 same command plus `pnpm test:coverage` for every push and pull request.
 
 Lint is warning-budgeted: `pnpm lint` fails if warnings exceed the current 87
-baseline. The board coverage floor is currently 16% statements/lines, 15%
-branches, and 23% functions; the low baseline reflects the large canvas
-primitives, while the extracted state and pure helpers are individually well
-covered.
+baseline. The board coverage floor is 85% statements, 70% branches, 92%
+functions, and 87% lines. The remaining gap is concentrated in the large canvas
+primitives (`board.ts` and `flow.ts`), while extracted state and pure helpers
+are individually well covered.
 
 Run individual checks with `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`,
 `pnpm lint`, `pnpm format:check`, and `pnpm build`.

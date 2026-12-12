@@ -127,9 +127,9 @@ runs `pnpm verify` plus `pnpm test:coverage` on every push to `main` and every
 pull request. It uses Node 24 and the pinned pnpm version, with read-only
 repository permissions and no Cloudflare secrets.
 
-Lint has an 87-warning no-regression budget. Board coverage has a floor of 16%
-statements/lines, 15% branches, and 23% functions; this is a baseline, not a
-claim that the large canvas primitives are well covered.
+Lint has an 87-warning no-regression budget. Board coverage has a floor of 85%
+statements, 70% branches, 92% functions, and 87% lines; this is a baseline, not
+a claim that every visual branch of the large canvas primitives is covered.
 
 ## TLA-ts assessment
 
