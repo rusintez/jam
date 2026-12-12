@@ -11,7 +11,7 @@ describe("agent run status machine", () => {
   it("only finalizes rows that are still running", () => {
     assert.equal(canFinalizeRun("running"), true);
     for (const status of AGENT_RUN_STATUSES.filter(
-      status => status !== "running",
+      value => value !== "running",
     )) {
       assert.equal(canFinalizeRun(status), false, status);
     }
