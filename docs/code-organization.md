@@ -59,7 +59,7 @@ packages/board/src/board/
 3. Extract `CommandPalette` command definitions from its UI.
 4. Split the remaining `app.ts` Hono route registrations into `routes/` and
    `agent.ts` tools into `agent/tools/`.
-5. Split `docs.tsx` (started) and `login.tsx` into feature folders.
+5. Finish the docs cards/library split; `login.tsx` is fully split.
 
 Each phase should be behavior-neutral, keep the full test suite green, and avoid
 lowering the coverage floor.
