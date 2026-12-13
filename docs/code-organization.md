@@ -44,6 +44,8 @@ packages/board/src/board/
 - `chrome/autosave.tsx` — debounced local autosave
 - `agent/` — trace, composer, attachments, API, and types
 - `comments/` — API, formatting, state, avatar, and comments pane
+- `packages/app/src/docs/` — toolbar, cards, library, notifications, account
+- `packages/app/src/login/` — passkeys, account, API, and types
 - `packages/api/src/images.ts` — Openverse/Wikimedia image search
 - `packages/api/src/comments.ts` — comment persistence and notifications
 
@@ -59,7 +61,7 @@ packages/board/src/board/
 3. Extract `CommandPalette` command definitions from its UI.
 4. Split the remaining `app.ts` Hono route registrations into `routes/` and
    `agent.ts` tools into `agent/tools/`.
-5. Finish the docs cards/library split; `login.tsx` is fully split.
+5. Split `BoardSurface` and the command palette inside `BoardApp.tsx`.
 
 Each phase should be behavior-neutral, keep the full test suite green, and avoid
 lowering the coverage floor.
