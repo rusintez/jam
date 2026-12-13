@@ -50,7 +50,7 @@ packages/board/src/board/
 - `packages/api/src/comments.ts` — comment persistence and notifications
 
 `BoardApp.tsx` is now about 5.5k lines, down from 6.7k. `agent-panel.tsx` is
-1.16k lines, `comments.tsx` is 601 lines, `packages/api/src/app.ts` is
+573 lines, `comments.tsx` is 601 lines, `packages/api/src/app.ts` is
 1.3k lines, and `packages/app/src/docs.tsx` is 810 lines. The remaining large units are `BoardSurface`, `SelectionView`,
 `CommandPalette`, `ShareDialog`, `ImageSearchDialog`, and `agent.ts`.
 
