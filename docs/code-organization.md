@@ -1,8 +1,7 @@
 # Code organization
 
-The UI is organized by feature, not by file type. The goal is to keep
-`BoardApp.tsx` as composition only and make each extracted module independently
-reviewable.
+The UI is organized by feature, not by file type. `BoardApp.tsx` is composition
+only; `BoardSurface` owns board interaction and orchestration.
 
 ## Rules
 
@@ -11,57 +10,65 @@ reviewable.
   there and the file stays under roughly 250 lines.
 - Icons are the exception: use the single `Icon`/`TOOL_ICON` module rather than
   one file per glyph.
-- Pure browser helpers live in `.ts`; components live in `.tsx`.
+- Pure browser helpers live in `.ts`; components and React hooks live in
+  `.tsx`.
 - Do not add barrels. Import from the concrete module to avoid cycles.
 - New files must pass complexity 8 and 50 lines per function without lint
-  overrides.
+  overrides. Legacy files being decomposed carry temporary file-level disables;
+  remove them as sections move out.
 
 ## Board layout
 
 ```text
 packages/board/src/board/
-  BoardApp.tsx          composition, cloud sync, app-level state
+  BoardApp.tsx          primitive creation and app composition
   board.ts              public primitive and reactive behavior
   model.ts              domain types, colors, seed, persistence
+  app-types.ts          board/cloud/presence types
+  surface/              BoardSurface, presence, sync, export, render
+  selection/            selection toolbar and its menus
   canvas/               object rendering, editing, image preparation
-  chrome/               toolbar, zoom bar, autosave
-  icons/                icon components and the tool icon map
-  agent-panel.tsx       agent panel (pending split into agent/)
-  comments.tsx          comments UI (pending split into comments/)
+  chrome/               toolbar, zoom, status, search, autosave
+  connectors/           connector and context menus
+  menus/                command palette, definitions, icons
+  icons/                shared icons and the tool icon map
+  agent/                agent panel, messages, composer, trace, prompts
+  comments/             comments API, formatting, pins, popovers
   versions.tsx          version history panel
 ```
 
 ## Completed extraction
 
 - `icons/icons.tsx` — all shared icons and `TOOL_ICON`
-- `canvas/object-content.tsx` — text, image, section, and diamond rendering
-- `canvas/object-editor.tsx` — content-editable text/code editor
-- `canvas/object-view.tsx` — object view composition
-- `canvas/code-dom.ts` — code gutters and duplicate-block normalization
-- `canvas/image.ts` — paste/upload image preparation
-- `chrome/toolbar.tsx` — toolbar, shape menu, insert/comment tools
-- `chrome/zoom-bar.tsx` — zoom, view, export, theme, and fullscreen controls
-- `chrome/autosave.tsx` — debounced local autosave
-- `agent/` — trace, composer, attachments, API, and types
+- `canvas/` — object rendering/editing, code gutters, image preparation
+- `chrome/` — toolbar, zoom bar, autosave, document status, image search
+- `surface/` — BoardSurface and collaboration hooks
+- `selection/` — selection toolbar
+- `connectors/` — connector/context menus
+- `menus/` — command definitions, dialog, palette composition, icons
+- `agent/` — panel messages, composer, trace, attachments, API, prompts
 - `comments/` — API, formatting, state, avatar, and comments pane
 - `packages/app/src/docs/` — toolbar, cards, library, notifications, account
-- `packages/app/src/login/` — passkeys, account, API, and types
-- `packages/api/src/images.ts` — Openverse/Wikimedia image search
-- `packages/api/src/comments.ts` — comment persistence and notifications
+- `packages/app/src/login/` — passkeys, account, API, types
+- `packages/api/src/routes/` — agent, board, docs, versions, comments,
+  notifications, images, assets
+- `packages/api/src/` — authz, versions, comments, images, agent prompts
 
-`BoardApp.tsx` is now about 5.5k lines, down from 6.7k. `agent-panel.tsx` is
-573 lines, `comments.tsx` is 601 lines, `packages/api/src/app.ts` is
-1.1k lines, and `packages/app/src/docs.tsx` is 810 lines. The remaining large units are `BoardSurface`, `SelectionView`,
-`CommandPalette`, `ShareDialog`, `ImageSearchDialog`, and `agent.ts`.
+## Current composition
 
-## Remaining phases
+```text
+BoardApp.tsx                54
+surface/board-surface.tsx   18
+selection/selection-view    45
+app.ts                      69
+agent.ts                   ~1382
+```
 
-1. Finish `agent-panel.tsx` message-list and header extraction.
-2. Extract the comment pins and thread popover.
-3. Extract `CommandPalette` command definitions from its UI.
-4. Split the remaining `app.ts` Hono route registrations into `routes/` and
-   `agent.ts` tools into `agent/tools/`.
-5. Split `BoardSurface` and the command palette inside `BoardApp.tsx`.
+`BoardSurface` is composition over 11 hooks and 9 render/chrome components.
+`SelectionView` is composition over 23 focused selection modules. The API is
+middleware plus routers; the agent runtime is the BoardAgent class plus
+context, storage, tool schemas, and standalone tool helpers.
 
-Each phase should be behavior-neutral, keep the full test suite green, and avoid
-lowering the coverage floor.
+Remaining work is test coverage for the extracted selection helpers and keeping
+the module boundaries as new behavior lands. The full suite, lint, typecheck,
+and coverage floor must stay green.

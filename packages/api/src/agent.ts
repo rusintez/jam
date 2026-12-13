@@ -1,4 +1,23 @@
-import { BOARD_SKILLS, SYSTEM_PROMPT, proposalSchema } from "./agent/prompts";
+import { BOARD_SKILLS, SYSTEM_PROMPT } from "./agent/prompts";
+import {
+  boardCodeDefinition,
+  boardCommentsDefinition,
+  boardOutlineDefinition,
+  boardReadDefinition,
+  boardRegionDefinition,
+  boardSearchDefinition,
+  delegateDefinition,
+  editBoardDefinition,
+  insertIconDefinition,
+  insertImageDefinition,
+  memoryDefinition,
+  recallDefinition,
+  searchImagesDefinition,
+  shellDefinition,
+  spawnDefinition,
+  spriteSkillDefinition,
+  startPreviewDefinition,
+} from "./agent/tool-schemas";
 import { DurableObject } from "cloudflare:workers";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { deepseekProvider } from "@earendil-works/pi-ai/providers/deepseek";
@@ -10,43 +29,32 @@ import {
   Harness,
   hook,
   SubmissionSettled,
-  type EntryRecord,
   type SettledSubmissionRecord,
   type ToolRegistration,
 } from "@earendil-works/pi-durable";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
-import type { CredentialStore } from "@earendil-works/pi-ai";
 import { PiHarness, skills as piSkills } from "agents/harness/pi";
 import { webSearchTool } from "agents/websearch/pi";
 import { createWebSearchSource } from "./web-search";
-import { spriteExec, startSpritePreview } from "./sprites";
 import { webFetchTool } from "agents/webfetch/pi";
 import type { Context } from "@earendil-works/chord/context";
 import * as agentSkills from "agents/skills";
 import { Lifecycle } from "agents/lifecycle";
 import { WebSockets } from "agents/websockets";
 import {
-  zAgentAction,
   zAgentActions,
   zBoardSnapshot,
   type IAgentAction,
   type IBoardSnapshot,
 } from "@uikit/protocol";
-import { encodeBoardWire } from "@uikit/protocol/board-wire";
 import {
   addsBoardObjects,
   fallbackSuggestionList,
   parseSuggestionList,
 } from "./suggestions";
-import { compactEventData, eventPayload } from "./events";
-import { parseJson, parseJsonArray } from "./json";
-import { isAgentAttachment, type IAgentAttachment } from "./attachments";
+import { eventPayload } from "./events";
+import type { IAgentAttachment } from "./attachments";
 import { parsePageQuery } from "./pagination";
-import { safeRemoteUrl } from "./remote-url";
-import { fetchRemoteImage } from "./remote-fetch";
-import { readLimitedBody } from "./image-body";
-import { withLatestRun } from "./event-history";
-import { wrapIconSvg } from "@uikit/protocol/icon-surface";
 import {
   boardOutline,
   boardRead,
@@ -56,77 +64,66 @@ import {
   readBoardCode,
 } from "./board-sense";
 import type { Env } from "./env";
+import type { FinalAgentRunStatus } from "./agent-run-state";
+import { initAgentTables } from "./agent/storage";
 import {
-  canFinalizeRun,
-  type AgentRunStatus,
-  type FinalAgentRunStatus,
-} from "./agent-run-state";
+  buildBoardWire,
+  saveBoardState,
+  storedBoardState,
+} from "./agent/board";
+import {
+  buildPromptInput,
+  fallbackText,
+  parsePromptInput,
+  requestText,
+  suggestionContext,
+  toolText,
+  withBoardContext,
+} from "./agent/context";
+
+import {
+  assistantMessage,
+  lastAssistantText,
+  recoverFromEntries,
+  type AgentMessage,
+} from "./agent/messages";
+import {
+  activity,
+  historyPage,
+  latestAssistantAfter,
+  markApplied,
+  saveMessage,
+  saveTimeoutReply,
+} from "./agent/store";
+import { readEvents, readRecentEvents } from "./agent/event-store";
+import {
+  markSubagentsDelivered,
+  pendingSubagentResults,
+} from "./agent/subagents";
+import {
+  expiredRunRows,
+  finishRunRecord,
+  hasRunningRunRows,
+  hasRunningSubagentRows,
+  runningRunRows,
+  startRunRecord,
+} from "./agent/runs";
+import {
+  appOrigin,
+  insertImageResult,
+  searchImages,
+} from "./agent/tools/images";
+import { insertIconResult } from "./agent/tools/icons";
+import { readBoardComments } from "./agent/tools/comments";
+import { recall, remember } from "./agent/tools/memory";
+import { startPreviewResult } from "./agent/tools/preview";
+import { shellResult } from "./agent/tools/shell";
+import { spriteSkillResult } from "./agent/tools/sprite";
+import { jsonResult, missingBoardResult } from "./agent/tools/result";
+import { credentialStore } from "./agent/credentials";
+import { COMPACTION_SETTINGS } from "./agent/compaction";
 
 type AgentAttachment = IAgentAttachment;
-
-type AgentMessage = {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-  actions: IAgentAction[];
-  suggestions?: string[];
-  attachments?: AgentAttachment[];
-  applied?: boolean;
-  createdAt: number;
-};
-
-type AgentActivity = {
-  id: string;
-  kind: string;
-  label: string;
-  status: string;
-  createdAt: number;
-};
-
-type AgentRow = {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-  actions: string;
-  suggestions: string;
-  attachments: string;
-  applied_at: number | null;
-  created_at: number;
-};
-
-const credentialStore = (key?: string): CredentialStore => ({
-  async read(providerId) {
-    return providerId === "deepseek" && key
-      ? { type: "api_key", key }
-      : undefined;
-  },
-  async list() {
-    return key ? [{ providerId: "deepseek", type: "api_key" as const }] : [];
-  },
-  async modify(_providerId, fn) {
-    return fn(key ? { type: "api_key", key } : undefined);
-  },
-  async delete() {},
-});
-
-const COMPACTION_SETTINGS = {
-  enabled: true,
-  reserveTokens: 800_000,
-  keepRecentTokens: 30_000,
-  backgroundTokens: 50_000,
-  modelOverrides: {
-    "deepseek/deepseek-flash": {
-      reserveTokens: 800_000,
-      keepRecentTokens: 30_000,
-      backgroundTokens: 50_000,
-    },
-    "deepseek/deepseek-v4-pro": {
-      reserveTokens: 800_000,
-      keepRecentTokens: 30_000,
-      backgroundTokens: 50_000,
-    },
-  },
-} as const;
 
 export class BoardAgent extends DurableObject<Env> {
   private readonly models = createModels({
@@ -188,160 +185,7 @@ export class BoardAgent extends DurableObject<Env> {
     this.lifecycle = Lifecycle.install(this)
       .use(this.webSockets)
       .use(this.harness);
-    this.initTables();
-  }
-
-  private initTables() {
-    this.ctx.storage.sql.exec(
-      `CREATE TABLE IF NOT EXISTS agent_messages (
-        id TEXT PRIMARY KEY,
-        role TEXT NOT NULL,
-        text TEXT NOT NULL,
-        actions TEXT NOT NULL DEFAULT '[]',
-        suggestions TEXT NOT NULL DEFAULT '[]',
-        attachments TEXT NOT NULL DEFAULT '[]',
-        applied_at INTEGER,
-        created_at INTEGER NOT NULL
-      )`,
-    );
-    const columns = this.ctx.storage.sql
-      .exec<{ name: string }>("PRAGMA table_info(agent_messages)")
-      .toArray();
-    if (!columns.some(column => column.name === "attachments")) {
-      this.ctx.storage.sql.exec(
-        "ALTER TABLE agent_messages ADD COLUMN attachments TEXT NOT NULL DEFAULT '[]'",
-      );
-    }
-    if (!columns.some(column => column.name === "applied_at")) {
-      this.ctx.storage.sql.exec(
-        "ALTER TABLE agent_messages ADD COLUMN applied_at INTEGER",
-      );
-    }
-    if (!columns.some(column => column.name === "suggestions")) {
-      this.ctx.storage.sql.exec(
-        "ALTER TABLE agent_messages ADD COLUMN suggestions TEXT NOT NULL DEFAULT '[]'",
-      );
-    }
-    this.initSupportTables();
-  }
-
-  private initSupportTables() {
-    this.ctx.storage.sql.exec(
-      `CREATE TABLE IF NOT EXISTS agent_activity (
-        id TEXT PRIMARY KEY,
-        kind TEXT NOT NULL,
-        label TEXT NOT NULL,
-        status TEXT NOT NULL,
-        created_at INTEGER NOT NULL
-      )`,
-    );
-    this.ctx.storage.sql.exec(
-      `CREATE TABLE IF NOT EXISTS agent_memory (
-        id TEXT PRIMARY KEY,
-        text TEXT NOT NULL,
-        tags TEXT NOT NULL DEFAULT '',
-        created_at INTEGER NOT NULL
-      )`,
-    );
-    this.ctx.storage.sql.exec(
-      `CREATE TABLE IF NOT EXISTS agent_board_state (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
-        rev INTEGER NOT NULL,
-        snapshot TEXT NOT NULL,
-        updated_at INTEGER NOT NULL
-      )`,
-    );
-    this.ctx.storage.sql.exec(
-      `CREATE TABLE IF NOT EXISTS agent_runs (
-        id TEXT PRIMARY KEY,
-        message_id TEXT NOT NULL,
-        started_at INTEGER NOT NULL,
-        deadline_at INTEGER NOT NULL,
-        status TEXT NOT NULL CHECK (
-          status IN ('running', 'done', 'error', 'timeout', 'aborted', 'recovered')
-        )
-      )`,
-    );
-    this.ensureRunStatusConstraint();
-    this.initSubagentTable();
-    this.initEventsTable();
-  }
-
-  private initEventsTable() {
-    this.ctx.storage.sql.exec(
-      `CREATE TABLE IF NOT EXISTS agent_events (
-        seq INTEGER PRIMARY KEY AUTOINCREMENT,
-        kind TEXT NOT NULL,
-        data TEXT NOT NULL,
-        created_at INTEGER NOT NULL
-      )`,
-    );
-    this.ctx.storage.sql.exec(
-      "UPDATE agent_activity SET status = 'interrupted' WHERE status = 'running'",
-    );
-  }
-
-  private ensureRunStatusConstraint() {
-    const row = this.ctx.storage.sql
-      .exec<{ sql: string }>(
-        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'agent_runs'",
-      )
-      .toArray()[0];
-    if (!row?.sql || /CHECK\s*\(\s*status\s+IN/i.test(row.sql)) return;
-    this.ctx.storage.sql.exec("DROP TABLE IF EXISTS agent_runs_legacy");
-    this.ctx.storage.sql.exec(
-      "ALTER TABLE agent_runs RENAME TO agent_runs_legacy",
-    );
-    this.ctx.storage.sql.exec(`
-      CREATE TABLE agent_runs (
-        id TEXT PRIMARY KEY,
-        message_id TEXT NOT NULL,
-        started_at INTEGER NOT NULL,
-        deadline_at INTEGER NOT NULL,
-        status TEXT NOT NULL CHECK (
-          status IN ('running', 'done', 'error', 'timeout', 'aborted', 'recovered')
-        )
-      )
-    `);
-    this.ctx.storage.sql.exec(`
-      INSERT INTO agent_runs (id, message_id, started_at, deadline_at, status)
-      SELECT id, message_id, started_at, deadline_at,
-        CASE
-          WHEN status IN ('running', 'done', 'error', 'timeout', 'aborted', 'recovered')
-          THEN status
-          ELSE 'error'
-        END
-      FROM agent_runs_legacy
-    `);
-    this.ctx.storage.sql.exec("DROP TABLE agent_runs_legacy");
-  }
-
-  private initSubagentTable() {
-    this.ctx.storage.sql.exec(
-      `CREATE TABLE IF NOT EXISTS agent_subagents (
-        id TEXT PRIMARY KEY,
-        title TEXT NOT NULL,
-        session_id TEXT,
-        status TEXT NOT NULL,
-        result TEXT NOT NULL DEFAULT '',
-        delivered_at INTEGER,
-        created_at INTEGER NOT NULL,
-        updated_at INTEGER NOT NULL
-      )`,
-    );
-    const columns = this.ctx.storage.sql
-      .exec<{ name: string }>("PRAGMA table_info(agent_subagents)")
-      .toArray();
-    if (!columns.some(column => column.name === "session_id")) {
-      this.ctx.storage.sql.exec(
-        "ALTER TABLE agent_subagents ADD COLUMN session_id TEXT",
-      );
-    }
-    if (!columns.some(column => column.name === "delivered_at")) {
-      this.ctx.storage.sql.exec(
-        "ALTER TABLE agent_subagents ADD COLUMN delivered_at INTEGER",
-      );
-    }
+    initAgentTables(this.ctx.storage.sql);
   }
 
   private createWebSockets() {
@@ -448,7 +292,7 @@ export class BoardAgent extends DurableObject<Env> {
               callId: call.id,
               name: call.name,
               status: result.isError ? "error" : "done",
-              output: this.toolText(result.output),
+              output: toolText(result.output),
             });
             return result;
           },
@@ -459,11 +303,7 @@ export class BoardAgent extends DurableObject<Env> {
 
   private editTool(): ToolRegistration {
     return {
-      name: "edit_board",
-      description:
-        "Edit the board immediately and return the actions applied by the board UI. Use world coordinates from the board context.",
-      parameters: proposalSchema,
-      replay: "safe",
+      ...editBoardDefinition,
       execute: async args => this.propose(args),
     };
   }
@@ -527,40 +367,8 @@ export class BoardAgent extends DurableObject<Env> {
     );
   }
 
-  private activity(): AgentActivity[] {
-    return this.ctx.storage.sql
-      .exec<{
-        id: string;
-        kind: string;
-        label: string;
-        status: string;
-        created_at: number;
-      }>(
-        "SELECT id, kind, label, status, created_at FROM agent_activity ORDER BY created_at DESC LIMIT 30",
-      )
-      .toArray()
-      .toReversed()
-      .map(row => ({
-        id: row.id,
-        kind: row.kind,
-        label: row.label,
-        status: row.status,
-        createdAt: row.created_at,
-      }));
-  }
-
-  private emptyBoard(): IBoardSnapshot {
-    return {
-      doc: {
-        version: 1,
-        title: "Untitled board",
-        objects: {},
-        connectors: [],
-        sizes: {},
-        order: [],
-      },
-      positions: {},
-    };
+  private activity() {
+    return activity(this.ctx.storage.sql);
   }
 
   private async loadDocBoard() {
@@ -586,52 +394,18 @@ export class BoardAgent extends DurableObject<Env> {
     }
   }
 
-  private storedBoardState() {
-    const row = this.ctx.storage.sql
-      .exec<{ rev: number; snapshot: string }>(
-        "SELECT rev, snapshot FROM agent_board_state WHERE id = 1",
-      )
-      .toArray()[0];
-    if (!row) return null;
-    try {
-      const parsed = zBoardSnapshot.safeParse(JSON.parse(row.snapshot));
-      return parsed.success ? { rev: row.rev, snapshot: parsed.data } : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private saveBoardState() {
-    if (!this.boardSnapshot) return;
-    this.ctx.storage.sql.exec(
-      `INSERT INTO agent_board_state (id, rev, snapshot, updated_at)
-       VALUES (1, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET
-         rev = excluded.rev,
-         snapshot = excluded.snapshot,
-         updated_at = excluded.updated_at`,
-      this.boardRev,
-      JSON.stringify(this.boardSnapshot),
-      Date.now(),
-    );
-  }
-
   private async prepareBoardWire(context: string) {
     const parsed = parseAgentBoardContext(context);
     this.boardSelected = parsed.selected;
     this.boardViewport = parsed.viewport;
     await this.loadDocBoard();
-    const stored = this.storedBoardState();
-    const previous =
-      stored && stored.rev <= this.boardRev ? stored.snapshot : null;
-    const wire = encodeBoardWire(this.boardSnapshot ?? this.emptyBoard(), {
-      rev: this.boardRev,
-      baseRev: stored?.rev,
-      previous,
-      selected: parsed.selected,
-      viewport: parsed.viewport,
-    });
-    this.boardWire = JSON.stringify(wire);
+    const stored = storedBoardState(this.ctx.storage.sql);
+    this.boardWire = buildBoardWire(
+      this.boardSnapshot,
+      this.boardRev,
+      stored,
+      parsed,
+    );
     return this.boardWire;
   }
 
@@ -654,39 +428,14 @@ export class BoardAgent extends DurableObject<Env> {
     );
   }
 
-  private boardJson(value: unknown) {
-    return {
-      output: [{ type: "text" as const, text: JSON.stringify(value) }],
-    };
-  }
-
-  private boardMissing() {
-    return {
-      output: [
-        { type: "text" as const, text: "Board snapshot is unavailable." },
-      ],
-      isError: true,
-    };
-  }
-
   private boardOutlineTool(): ToolRegistration {
     return {
-      name: "board_outline",
-      description:
-        "Read a compact outline of the board: title, counts, selection, viewport, and up to N objects without code bodies.",
-      parameters: {
-        type: "object",
-        properties: {
-          limit: { type: "integer", minimum: 1, maximum: 80 },
-        },
-        additionalProperties: false,
-      },
-      replay: "safe",
+      ...boardOutlineDefinition,
       execute: async args => {
         const board = await this.currentBoard();
-        if (!board) return this.boardMissing();
+        if (!board) return missingBoardResult();
         const limit = Number((args as { limit?: number }).limit ?? 30);
-        return this.boardJson({
+        return jsonResult({
           rev: this.boardRev,
           queued: this.pendingActions.length,
           ...boardOutline(
@@ -701,23 +450,12 @@ export class BoardAgent extends DurableObject<Env> {
 
   private boardReadTool(): ToolRegistration {
     return {
-      name: "board_read",
-      description:
-        "Read full text and metadata for up to 20 objects. Code blocks return metadata and a board_code hint, not the body.",
-      parameters: {
-        type: "object",
-        properties: {
-          ids: { type: "array", items: { type: "string" }, maxItems: 20 },
-          fields: { type: "array", items: { type: "string" }, maxItems: 12 },
-        },
-        additionalProperties: false,
-      },
-      replay: "safe",
+      ...boardReadDefinition,
       execute: async args => {
         const board = await this.currentBoard();
-        if (!board) return this.boardMissing();
+        if (!board) return missingBoardResult();
         const input = args as { ids?: string[]; fields?: string[] };
-        return this.boardJson(
+        return jsonResult(
           boardRead(
             board,
             input.ids?.length ? input.ids : this.boardSelected,
@@ -730,48 +468,22 @@ export class BoardAgent extends DurableObject<Env> {
 
   private boardSearchTool(): ToolRegistration {
     return {
-      name: "board_search",
-      description:
-        "Search board text and return matching object IDs and previews.",
-      parameters: {
-        type: "object",
-        properties: {
-          query: { type: "string", minLength: 1, maxLength: 200 },
-          limit: { type: "integer", minimum: 1, maximum: 20 },
-        },
-        required: ["query"],
-        additionalProperties: false,
-      },
-      replay: "safe",
+      ...boardSearchDefinition,
       execute: async args => {
         const board = await this.currentBoard();
-        if (!board) return this.boardMissing();
+        if (!board) return missingBoardResult();
         const input = args as { query: string; limit?: number };
-        return this.boardJson(boardSearch(board, input.query, input.limit));
+        return jsonResult(boardSearch(board, input.query, input.limit));
       },
     };
   }
 
   private boardRegionTool(): ToolRegistration {
     return {
-      name: "board_region",
-      description: "List objects intersecting a world-coordinate region.",
-      parameters: {
-        type: "object",
-        properties: {
-          x: { type: "number" },
-          y: { type: "number" },
-          width: { type: "number", exclusiveMinimum: 0 },
-          height: { type: "number", exclusiveMinimum: 0 },
-          limit: { type: "integer", minimum: 1, maximum: 40 },
-        },
-        required: ["x", "y", "width", "height"],
-        additionalProperties: false,
-      },
-      replay: "safe",
+      ...boardRegionDefinition,
       execute: async args => {
         const board = await this.currentBoard();
-        if (!board) return this.boardMissing();
+        if (!board) return missingBoardResult();
         const input = args as {
           x: number;
           y: number;
@@ -779,30 +491,17 @@ export class BoardAgent extends DurableObject<Env> {
           height: number;
           limit?: number;
         };
-        return this.boardJson(boardRegion(board, input, input.limit));
+        return jsonResult(boardRegion(board, input, input.limit));
       },
     };
   }
 
   private boardCodeTool(): ToolRegistration {
     return {
-      name: "board_code",
-      description:
-        "Read a line range from a code block. Returns line numbers, language, hash, and the next line. Max 120 lines / 8k characters.",
-      parameters: {
-        type: "object",
-        properties: {
-          id: { type: "string", minLength: 1, maxLength: 120 },
-          startLine: { type: "integer", minimum: 1 },
-          endLine: { type: "integer", minimum: 1 },
-        },
-        required: ["id"],
-        additionalProperties: false,
-      },
-      replay: "safe",
+      ...boardCodeDefinition,
       execute: async args => {
         const board = await this.currentBoard();
-        if (!board) return this.boardMissing();
+        if (!board) return missingBoardResult();
         const input = args as {
           id: string;
           startLine?: number;
@@ -815,7 +514,7 @@ export class BoardAgent extends DurableObject<Env> {
           input.endLine,
         );
         return page
-          ? this.boardJson(page)
+          ? jsonResult(page)
           : {
               output: [
                 {
@@ -831,144 +530,27 @@ export class BoardAgent extends DurableObject<Env> {
 
   private boardCommentsTool(): ToolRegistration {
     return {
-      name: "board_comments",
-      description: "Read recent board comment threads and messages.",
-      parameters: {
-        type: "object",
-        properties: {
-          resolved: { type: "boolean" },
-        },
-        additionalProperties: false,
-      },
-      replay: "safe",
+      ...boardCommentsDefinition,
       execute: async args => this.boardComments(args),
     };
   }
 
   private async boardComments(args: unknown) {
-    if (!this.docId) return this.boardMissing();
-    const resolved = (args as { resolved?: boolean }).resolved;
-    const filter =
-      resolved === undefined
-        ? ""
-        : resolved
-          ? "AND t.resolved_at IS NOT NULL"
-          : "AND t.resolved_at IS NULL";
-    const rows = await this.env.DB.prepare(
-      `SELECT t.id, t.x, t.y, t.anchor_object_id AS objectId,
-              t.resolved_at AS resolvedAt, m.body, m.author_id AS authorId,
-              m.created_at AS createdAt
-       FROM comment_threads t
-       LEFT JOIN comment_messages m ON m.thread_id = t.id
-       WHERE t.doc_id = ? ${filter}
-       ORDER BY t.updated_at DESC, m.created_at ASC LIMIT 60`,
-    )
-      .bind(this.docId)
-      .all<{
-        id: string;
-        x: number;
-        y: number;
-        objectId: string | null;
-        resolvedAt: number | null;
-        body: string | null;
-        authorId: string | null;
-        createdAt: number | null;
-      }>();
-    const threads = new Map<string, Record<string, unknown>>();
-    for (const row of rows.results) {
-      const thread = threads.get(row.id) ?? {
-        id: row.id,
-        x: row.x,
-        y: row.y,
-        objectId: row.objectId,
-        resolvedAt: row.resolvedAt,
-        messages: [],
-      };
-      if (row.body) {
-        (thread.messages as Record<string, unknown>[]).push({
-          body: row.body.slice(0, 800),
-          authorId: row.authorId,
-          createdAt: row.createdAt,
-        });
-      }
-      threads.set(row.id, thread);
-    }
-    return this.boardJson({ threads: [...threads.values()] });
+    const data = await readBoardComments(this.env.DB, this.docId, args);
+    return data ? jsonResult(data) : missingBoardResult();
   }
 
   private memoryTool(): ToolRegistration {
     return {
-      name: "remember",
-      description:
-        "Store a concise durable board memory for later conversations.",
-      parameters: {
-        type: "object",
-        properties: {
-          text: { type: "string", minLength: 1, maxLength: 2_000 },
-          tags: { type: "string", maxLength: 200 },
-        },
-        required: ["text"],
-        additionalProperties: false,
-      },
-      replay: "safe",
-      execute: async args => {
-        const input = args as { text?: string; tags?: string };
-        const text = input.text?.trim();
-        if (!text) {
-          return {
-            output: [
-              { type: "text" as const, text: "Memory text is required." },
-            ],
-          };
-        }
-        const id = crypto.randomUUID();
-        this.ctx.storage.sql.exec(
-          "INSERT INTO agent_memory (id, text, tags, created_at) VALUES (?, ?, ?, ?)",
-          id,
-          text,
-          input.tags?.trim() ?? "",
-          Date.now(),
-        );
-        return {
-          output: [{ type: "text" as const, text: `Remembered as ${id}.` }],
-        };
-      },
+      ...memoryDefinition,
+      execute: async args => remember(this.ctx.storage.sql, args),
     };
   }
 
   private recallTool(): ToolRegistration {
     return {
-      name: "recall",
-      description: "Recall durable board memories matching a query.",
-      parameters: {
-        type: "object",
-        properties: {
-          query: { type: "string", minLength: 1, maxLength: 200 },
-        },
-        required: ["query"],
-        additionalProperties: false,
-      },
-      replay: "safe",
-      execute: async args => {
-        const query = String((args as { query?: unknown }).query ?? "").trim();
-        if (!query) {
-          return {
-            output: [{ type: "text" as const, text: "Query is required." }],
-          };
-        }
-        const rows = this.ctx.storage.sql
-          .exec<{ id: string; text: string; tags: string; created_at: number }>(
-            "SELECT id, text, tags, created_at FROM agent_memory WHERE text LIKE ? OR tags LIKE ? ORDER BY created_at DESC LIMIT 20",
-            `%${query}%`,
-            `%${query}%`,
-          )
-          .toArray();
-        return {
-          output: [
-            { type: "text" as const, text: JSON.stringify({ memories: rows }) },
-          ],
-        };
-      },
+      ...recallDefinition,
+      execute: async args => recall(this.ctx.storage.sql, args),
     };
   }
 
@@ -992,51 +574,11 @@ export class BoardAgent extends DurableObject<Env> {
   }
 
   private events(after: number) {
-    return this.ctx.storage.sql
-      .exec<{ seq: number; kind: string; data: string; created_at: number }>(
-        `SELECT seq, kind, data, created_at FROM (
-          SELECT seq, kind, data, created_at
-          FROM agent_events WHERE seq > ?
-          ORDER BY seq DESC LIMIT 80
-        ) ORDER BY seq ASC`,
-        after,
-      )
-      .toArray()
-      .map(row => ({
-        seq: row.seq,
-        kind: row.kind,
-        data: compactEventData(row.kind, parseJson(row.data, {})),
-        createdAt: row.created_at,
-      }));
+    return readEvents(this.ctx.storage.sql, after);
   }
 
   private recentEvents() {
-    const rows = this.ctx.storage.sql
-      .exec<{ seq: number; kind: string; data: string; created_at: number }>(
-        "SELECT seq, kind, data, created_at FROM agent_events ORDER BY seq DESC LIMIT 120",
-      )
-      .toArray()
-      .toReversed();
-    const latestRun = this.ctx.storage.sql
-      .exec<{ seq: number; kind: string; data: string; created_at: number }>(
-        "SELECT seq, kind, data, created_at FROM agent_events WHERE kind = 'run' ORDER BY seq DESC LIMIT 1",
-      )
-      .toArray()[0];
-    return withLatestRun(rows, latestRun).map(row => ({
-      seq: row.seq,
-      kind: row.kind,
-      data: compactEventData(row.kind, parseJson(row.data, {}), "live"),
-      createdAt: row.created_at,
-    }));
-  }
-
-  private toolText(output: unknown) {
-    if (!Array.isArray(output)) return "";
-    return output
-      .filter(part => part && typeof part === "object" && "text" in part)
-      .map(part => String((part as { text?: unknown }).text ?? ""))
-      .join("\n")
-      .slice(0, 4_000);
+    return readRecentEvents(this.ctx.storage.sql);
   }
 
   private async syncSubagents() {
@@ -1049,7 +591,7 @@ export class BoardAgent extends DurableObject<Env> {
     for (const row of rows) {
       const session = this.harness.session(row.session_id);
       if (await session.busy().catch(() => true)) continue;
-      const text = this.lastAssistantText(await session.messages());
+      const text = lastAssistantText(await session.messages());
       if (!text) continue;
       this.ctx.storage.sql.exec(
         "UPDATE agent_subagents SET status = 'done', result = ?, updated_at = ? WHERE id = ? AND status = 'running'",
@@ -1065,39 +607,12 @@ export class BoardAgent extends DurableObject<Env> {
     }
   }
 
-  private lastAssistantText(entries: readonly EntryRecord[]) {
-    let text = "";
-    for (const entry of entries) {
-      for (const message of entry.model ?? []) {
-        if (message.role === "assistant") {
-          text = this.assistantText(message) || text;
-        }
-      }
-    }
-    return text;
-  }
-
   private pendingSubagentResults() {
-    const rows = this.ctx.storage.sql
-      .exec<{ id: string; title: string; result: string }>(
-        "SELECT id, title, result FROM agent_subagents WHERE status = 'done' AND result != '' AND delivered_at IS NULL ORDER BY updated_at ASC LIMIT 5",
-      )
-      .toArray();
-    if (!rows.length) return { ids: [] as string[], text: "" };
-    const text = `\n\nBackground subagent results:\n${rows
-      .map(row => `- ${row.title}: ${row.result}`)
-      .join("\n")}`;
-    return { ids: rows.map(row => row.id), text };
+    return pendingSubagentResults(this.ctx.storage.sql);
   }
 
   private markSubagentsDelivered(ids: string[]) {
-    for (const id of ids) {
-      this.ctx.storage.sql.exec(
-        "UPDATE agent_subagents SET delivered_at = ? WHERE id = ?",
-        Date.now(),
-        id,
-      );
-    }
+    markSubagentsDelivered(this.ctx.storage.sql, ids);
   }
 
   private async recoverRuns() {
@@ -1110,7 +625,7 @@ export class BoardAgent extends DurableObject<Env> {
     if (!run) return;
     if (await this.harness.session().busy()) return;
     const entries = await this.harness.session().messages();
-    const recovered = this.recoverFromEntries(entries);
+    const recovered = recoverFromEntries(entries);
     if (!recovered) return;
     const hasReply = this.ctx.storage.sql
       .exec<{ id: string }>(
@@ -1138,87 +653,12 @@ export class BoardAgent extends DurableObject<Env> {
     });
   }
 
-  private recoverFromEntries(entries: readonly EntryRecord[]) {
-    let text = "";
-    let actions: IAgentAction[] = [];
-    for (const entry of entries) {
-      const found = this.recoverEntry(entry);
-      if (!found) continue;
-      text = found.text || text;
-      actions = found.actions ?? actions;
-    }
-    if (!text && !actions.length) return undefined;
-    return { text: text || "Recovered board edits.", actions };
-  }
-
-  private recoverEntry(entry: EntryRecord) {
-    let text = "";
-    let actions: IAgentAction[] | undefined;
-    for (const message of entry.model ?? []) {
-      if (message.role !== "assistant") continue;
-      text = this.assistantText(message) || text;
-      actions = this.assistantActions(message) ?? actions;
-    }
-    if (!text && !actions) return undefined;
-    return { text, actions };
-  }
-
-  private assistantText(message: { content: readonly unknown[] }) {
-    return message.content
-      .filter(part => (part as { type?: string }).type === "text")
-      .map(part => String((part as { text?: string }).text ?? ""))
-      .join("")
-      .trim();
-  }
-
-  private assistantActions(message: { content: readonly unknown[] }) {
-    let actions: IAgentAction[] | undefined;
-    for (const part of message.content) {
-      const call = part as {
-        type?: string;
-        name?: string;
-        arguments?: { actions?: unknown };
-      };
-      if (call.type !== "toolCall" || call.name !== "edit_board") continue;
-      const parsed = zAgentActions.safeParse(call.arguments?.actions);
-      if (parsed.success) actions = parsed.data;
-    }
-    return actions;
-  }
-
   private markApplied(messageId: string) {
-    this.ctx.storage.sql.exec(
-      "UPDATE agent_messages SET applied_at = ? WHERE id = ? AND applied_at IS NULL",
-      Date.now(),
-      messageId,
-    );
+    markApplied(this.ctx.storage.sql, messageId);
   }
 
   private historyPage(before?: number, limit = 30) {
-    const rows = this.ctx.storage.sql
-      .exec<AgentRow>(
-        before
-          ? "SELECT id, role, text, actions, suggestions, attachments, applied_at, created_at FROM agent_messages WHERE created_at < ? ORDER BY created_at DESC LIMIT ?"
-          : "SELECT id, role, text, actions, suggestions, attachments, applied_at, created_at FROM agent_messages ORDER BY created_at DESC LIMIT ?",
-        ...(before ? [before, limit] : [limit]),
-      )
-      .toArray()
-      .toReversed();
-    return {
-      messages: rows.map(row => ({
-        id: row.id,
-        role: row.role,
-        text: row.text,
-        actions: this.parseActions(row.actions),
-        suggestions: parseSuggestionList(row.suggestions),
-        attachments: parseJsonArray<unknown>(row.attachments).filter(
-          isAgentAttachment,
-        ),
-        applied: Boolean(row.applied_at),
-        createdAt: row.created_at,
-      })),
-      nextCursor: rows.length === limit ? (rows[0]?.created_at ?? null) : null,
-    };
+    return historyPage(this.ctx.storage.sql, before, limit);
   }
 
   private broadcast(payload: unknown) {
@@ -1232,79 +672,30 @@ export class BoardAgent extends DurableObject<Env> {
     }
   }
 
-  private parseActions(raw: string) {
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      const actions = zAgentActions.safeParse(parsed);
-      if (actions.success) return actions.data;
-      if (!Array.isArray(parsed)) return [];
-      return parsed.flatMap(action => {
-        const one = zAgentAction.safeParse(action);
-        return one.success ? [one.data] : [];
-      });
-    } catch {
-      return [];
-    }
-  }
-
   private canEdit() {
     return this.agentRole === "owner" || this.agentRole === "editor";
   }
 
   private save(message: AgentMessage) {
-    this.ctx.storage.sql.exec(
-      "INSERT INTO agent_messages (id, role, text, actions, suggestions, attachments, applied_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-      message.id,
-      message.role,
-      message.text,
-      JSON.stringify(message.actions),
-      JSON.stringify(message.suggestions ?? []),
-      JSON.stringify(message.attachments ?? []),
-      message.applied ? Date.now() : null,
-      message.createdAt,
-    );
+    saveMessage(this.ctx.storage.sql, message);
   }
 
   private async startRun(runId: string, messageId: string) {
-    const started = Date.now();
-    const deadline = started + 60 * 60 * 1000;
-    this.ctx.storage.sql.exec(
-      "INSERT INTO agent_runs (id, message_id, started_at, deadline_at, status) VALUES (?, ?, ?, ?, 'running')",
+    await startRunRecord(
+      this.ctx.storage.sql,
+      this.env.RUN_CLOCK,
+      this.docId,
       runId,
       messageId,
-      started,
-      deadline,
     );
-    if (this.docId) {
-      const clock = this.env.RUN_CLOCK.get(
-        this.env.RUN_CLOCK.idFromName(this.docId),
-      );
-      await clock.fetch("https://clock.internal/arm", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ docId: this.docId, runId, deadline }),
-      });
-    }
   }
 
   private hasRunningRuns() {
-    return Boolean(
-      this.ctx.storage.sql
-        .exec<{ id: string }>(
-          "SELECT id FROM agent_runs WHERE status = 'running' LIMIT 1",
-        )
-        .toArray()[0],
-    );
+    return hasRunningRunRows(this.ctx.storage.sql);
   }
 
   private hasRunningSubagents() {
-    return Boolean(
-      this.ctx.storage.sql
-        .exec<{ id: string }>(
-          "SELECT id FROM agent_subagents WHERE status = 'running' LIMIT 1",
-        )
-        .toArray()[0],
-    );
+    return hasRunningSubagentRows(this.ctx.storage.sql);
   }
 
   private async finishRun(
@@ -1312,89 +703,26 @@ export class BoardAgent extends DurableObject<Env> {
     status: FinalAgentRunStatus,
     reason?: string,
   ): Promise<boolean> {
-    const current = this.ctx.storage.sql
-      .exec<{ status: string }>(
-        "SELECT status FROM agent_runs WHERE id = ?",
-        runId,
-      )
-      .toArray()[0];
-    if (!current || !canFinalizeRun(current.status as AgentRunStatus)) {
-      return false;
-    }
-    this.ctx.storage.sql.exec(
-      "UPDATE agent_runs SET status = ? WHERE id = ? AND status = 'running'",
-      status,
+    return finishRunRecord(
+      this.ctx.storage.sql,
+      this.env.RUN_CLOCK,
+      this.docId,
       runId,
+      status,
+      reason,
+      (id, next, note) => this.finishActivity(id, next, note),
     );
-    this.finishActivity(runId, status, reason);
-    if (this.docId) {
-      const clock = this.env.RUN_CLOCK.get(
-        this.env.RUN_CLOCK.idFromName(this.docId),
-      );
-      if (this.hasRunningSubagents()) {
-        await clock.fetch("https://clock.internal/arm", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            docId: this.docId,
-            runId,
-            deadline: Date.now() + 60 * 60 * 1000,
-          }),
-        });
-      } else {
-        await clock.fetch("https://clock.internal/clear", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ runId }),
-        });
-      }
-    }
-    return true;
   }
 
   private latestAssistantAfter(messageId: string) {
-    const row = this.ctx.storage.sql
-      .exec<AgentRow>(
-        `SELECT id, role, text, actions, suggestions, attachments, applied_at, created_at
-         FROM agent_messages
-         WHERE role = 'assistant'
-           AND created_at > (SELECT created_at FROM agent_messages WHERE id = ?)
-         ORDER BY created_at DESC LIMIT 1`,
-        messageId,
-      )
-      .toArray()[0];
-    if (!row) return null;
-    return {
-      id: row.id,
-      role: row.role,
-      text: row.text,
-      actions: this.parseActions(row.actions),
-      suggestions: parseSuggestionList(row.suggestions),
-      attachments: parseJsonArray<unknown>(row.attachments).filter(
-        isAgentAttachment,
-      ),
-      applied: Boolean(row.applied_at),
-      createdAt: row.created_at,
-    } satisfies AgentMessage;
+    return latestAssistantAfter(this.ctx.storage.sql, messageId);
   }
 
   private saveTimeoutReply(userMessageId: string) {
-    const existing = this.ctx.storage.sql
-      .exec<{ id: string }>(
-        "SELECT id FROM agent_messages WHERE role = 'assistant' AND created_at > (SELECT created_at FROM agent_messages WHERE id = ?) LIMIT 1",
-        userMessageId,
-      )
-      .toArray()[0];
-    if (existing) return;
-    const actions = [...this.pendingActions, ...this.imageActions];
-    this.save({
-      id: crypto.randomUUID(),
-      role: "assistant",
-      text: "The agent hit the 60-minute wall-clock limit and was stopped. The board may contain partial edits.",
-      actions,
-      applied: false,
-      createdAt: Date.now(),
-    });
+    saveTimeoutReply(this.ctx.storage.sql, userMessageId, [
+      ...this.pendingActions,
+      ...this.imageActions,
+    ]);
   }
 
   private async recoverRoute() {
@@ -1406,13 +734,7 @@ export class BoardAgent extends DurableObject<Env> {
   }
 
   private async timeoutRuns() {
-    const now = Date.now();
-    const expired = this.ctx.storage.sql
-      .exec<{ id: string; message_id: string }>(
-        "SELECT id, message_id FROM agent_runs WHERE status = 'running' AND deadline_at <= ?",
-        now,
-      )
-      .toArray();
+    const expired = expiredRunRows(this.ctx.storage.sql, Date.now());
     if (!expired.length) return;
     await this.harness.abort();
     for (const run of expired) {
@@ -1451,58 +773,9 @@ export class BoardAgent extends DurableObject<Env> {
     await this.compactContext("Compacting after run…");
   }
 
-  private assistantMessage(
-    text: string,
-    actions: IAgentAction[],
-    suggestions: string[] = [],
-  ): AgentMessage {
-    return {
-      id: crypto.randomUUID(),
-      role: "assistant",
-      text,
-      actions,
-      suggestions,
-      createdAt: Date.now(),
-    };
-  }
-
-  private requestText(context: string, message: string, suffix: string) {
-    return `Board wire:\n${context}\n\nDelta rule: only rows present in d.o or d.e are changes. Absent objects and connectors are unchanged. Empty arrays mean no changes of that kind, never deletion; "-" means deletion.\n\nUser request:\n${message}${suffix}`;
-  }
-
   private async promptInput(text: string, attachments: AgentAttachment[]) {
-    if (!attachments.length || !this.docId) return text;
-    const parts: (
-      | { type: "text"; text: string }
-      | {
-          type: "image";
-          data: string;
-          mimeType: string;
-        }
-    )[] = [{ type: "text", text }];
-    for (const attachment of attachments.slice(0, 5)) {
-      const object = await this.env.WORKSPACES.get(
-        `agent/${this.docId}/${attachment.id}`,
-      );
-      if (!object) continue;
-      if (attachment.mime.startsWith("image/")) {
-        const bytes = new Uint8Array(await object.arrayBuffer());
-        let binary = "";
-        for (const byte of bytes) binary += String.fromCharCode(byte);
-        parts.push({
-          type: "image",
-          data: btoa(binary),
-          mimeType: attachment.mime,
-        });
-      } else {
-        const body = await object.text();
-        parts.push({
-          type: "text",
-          text: `Attached file ${attachment.name}:\n${body.slice(0, 20_000)}`,
-        });
-      }
-    }
-    return parts.length > 1 ? parts : text;
+    if (!this.docId) return text;
+    return buildPromptInput(this.env.WORKSPACES, this.docId, text, attachments);
   }
 
   private async runPrompt(input: string | readonly unknown[]) {
@@ -1541,21 +814,6 @@ export class BoardAgent extends DurableObject<Env> {
     }
   }
 
-  private fallbackText(reason: string | undefined, actionCount: number) {
-    if (actionCount) {
-      return `Edited the board with ${actionCount} change${actionCount === 1 ? "" : "s"}.`;
-    }
-    if (reason === "no_model") {
-      return "The model was unavailable for that turn. Please try again.";
-    }
-    if (reason === "turn_limit") {
-      return "The agent hit its tool-round limit. Try a narrower request, or ask it to continue.";
-    }
-    return reason
-      ? `The agent stopped before answering: ${reason}.`
-      : "The agent did not return a response. Please try again.";
-  }
-
   private resetActions() {
     this.pendingActions = [];
     this.imageActions = [];
@@ -1584,23 +842,6 @@ export class BoardAgent extends DurableObject<Env> {
     );
   }
 
-  private suggestionContext() {
-    const board = this.boardSnapshot;
-    const objects = board
-      ? board.doc.order.slice(0, 12).flatMap(id => {
-          const object = board.doc.objects[id];
-          return object
-            ? [{ id, kind: object.kind, text: object.text.slice(0, 160) }]
-            : [];
-        })
-      : [];
-    return JSON.stringify({
-      title: board?.doc.title ?? "Untitled board",
-      selected: this.boardSelected,
-      objects,
-    });
-  }
-
   private async nextSuggestions(message: string, reply: string) {
     const fallback = fallbackSuggestionList(
       this.boardSelected.length > 0,
@@ -1608,7 +849,7 @@ export class BoardAgent extends DurableObject<Env> {
     );
     const model = this.models.getModel("deepseek", "deepseek-flash");
     if (!model) return fallback;
-    const context = this.suggestionContext();
+    const context = suggestionContext(this.boardSnapshot, this.boardSelected);
     try {
       const result = await this.models.complete(
         model,
@@ -1671,7 +912,7 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     text: string,
     actions: IAgentAction[],
   ) {
-    const assistant = this.assistantMessage(
+    const assistant = assistantMessage(
       text,
       actions,
       this.fallbackSuggestions(actions),
@@ -1704,13 +945,13 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     await this.configureRoot();
     const background = this.pendingSubagentResults();
     const prompt = await this.promptInput(
-      this.requestText(wire, message, background.text),
+      requestText(wire, message, background.text),
       attachments,
     );
     const result = await this.runPrompt(prompt);
     if (result.status === "done") {
       this.markSubagentsDelivered(background.ids);
-      this.saveBoardState();
+      saveBoardState(this.ctx.storage.sql, this.boardRev, this.boardSnapshot);
     }
     const finalized = await this.finishRun(
       runId,
@@ -1726,7 +967,7 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     if (existing) return existing;
     const actions = [...this.pendingActions, ...this.imageActions];
     const text =
-      result.text?.trim() || this.fallbackText(result.reason, actions.length);
+      result.text?.trim() || fallbackText(result.reason, actions.length);
     const assistant = this.publishAssistant(message, text, actions);
     await this.maybeCompactAfterRun(result.messages).catch(() => undefined);
     return assistant;
@@ -1734,97 +975,18 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
 
   private startPreviewTool(): ToolRegistration {
     return {
-      name: "start_preview",
-      description:
-        "Start a web server in the board's Fly Sprite and return an authenticated preview URL.",
-      parameters: {
-        type: "object",
-        properties: {
-          command: { type: "string", minLength: 1, maxLength: 4_000 },
-          port: { type: "integer", minimum: 1024, maximum: 65535 },
-        },
-        required: ["command", "port"],
-        additionalProperties: false,
-      },
-      replay: "unsafe",
+      ...startPreviewDefinition,
       execute: async args => this.startPreview(args),
     };
   }
 
   private async startPreview(args: unknown) {
-    if (!this.canEdit()) {
-      return {
-        output: [
-          {
-            type: "text" as const,
-            text: "Only board editors can start previews.",
-          },
-        ],
-      };
-    }
-    const input = args as { command?: string; port?: number };
-    if (!input.command || !input.port) {
-      return {
-        output: [{ type: "text" as const, text: "Command and port required." }],
-      };
-    }
-    if (!this.docId) {
-      return {
-        output: [{ type: "text" as const, text: "Board id is missing." }],
-      };
-    }
-    if (!this.env.SPRITE_TOKEN) {
-      return {
-        output: [{ type: "text" as const, text: "Sprites is not configured." }],
-      };
-    }
-    return this.startSpritePreview(this.docId, input.command, input.port);
-  }
-
-  private async startSpritePreview(
-    docId: string,
-    command: string,
-    port: number,
-  ) {
-    try {
-      await startSpritePreview(this.env, docId, command, port);
-      return this.previewOutput(docId, port);
-    } catch {
-      return {
-        output: [{ type: "text" as const, text: "Could not start preview." }],
-      };
-    }
-  }
-
-  private previewOutput(docId: string, port: number) {
-    const origin =
-      this.env.APP_ORIGIN?.split(",")[0]?.trim() ?? "https://jam.zsx.app";
-    const url = `${origin}/api/docs/${docId}/preview/${port}/`;
-    return {
-      output: [
-        {
-          type: "text" as const,
-          text: `Preview started at ${url} (background process; first load may take a moment).`,
-        },
-      ],
-    };
+    return startPreviewResult(this.env, this.docId, this.canEdit(), args);
   }
 
   private spawnTool(): ToolRegistration {
     return {
-      name: "spawn_subagent",
-      description:
-        "Start a background subagent without blocking the parent chat. Use for long research or implementation tasks. Its result appears in the activity panel.",
-      parameters: {
-        type: "object",
-        properties: {
-          task: { type: "string", minLength: 1, maxLength: 8_000 },
-          title: { type: "string", maxLength: 120 },
-        },
-        required: ["task"],
-        additionalProperties: false,
-      },
-      replay: "safe",
+      ...spawnDefinition,
       execute: async (args, api, context) => this.spawn(args, api, context),
     };
   }
@@ -1881,12 +1043,6 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     );
   }
 
-  private withBoardContext(task: string) {
-    return this.boardWire
-      ? `Board wire:\n${this.boardWire}\n\nTask:\n${task}`
-      : task;
-  }
-
   private async spawn(
     args: unknown,
     api: Parameters<ToolRegistration["execute"]>[1],
@@ -1918,7 +1074,7 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
       String(child.id),
       id,
       title,
-      this.withBoardContext(task),
+      withBoardContext(this.boardWire, task),
     );
     return {
       output: [
@@ -1932,18 +1088,7 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
 
   private delegateTool(): ToolRegistration {
     return {
-      name: "delegate_task",
-      description:
-        "Delegate a self-contained research, implementation, or review task to a child agent. The child has the same board tools and returns its result.",
-      parameters: {
-        type: "object",
-        properties: {
-          task: { type: "string", minLength: 1, maxLength: 8_000 },
-        },
-        required: ["task"],
-        additionalProperties: false,
-      },
-      replay: "safe",
+      ...delegateDefinition,
       execute: async (args, api, context) => this.delegate(args, api, context),
     };
   }
@@ -1976,7 +1121,7 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     await conversation.submit(
       {
         type: "input",
-        content: this.withBoardContext(task),
+        content: withBoardContext(this.boardWire, task),
         requestId: `subagent:${api.taskId}`,
         notify: { taskId: api.taskId, key: "answered" },
       },
@@ -2036,491 +1181,71 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
 
   private shellTool(): ToolRegistration {
     return {
-      name: "shell",
-      description:
-        "Run a bash command in the board's isolated Fly Sprite. Node 24 is available; the working directory is /home/sprite. Install packages with npm.",
-      parameters: {
-        type: "object",
-        properties: {
-          command: { type: "string", minLength: 1, maxLength: 4_000 },
-          cwd: { type: "string", maxLength: 500 },
-        },
-        required: ["command"],
-        additionalProperties: false,
-      },
-      replay: "unsafe",
+      ...shellDefinition,
       execute: async args => this.shell(args),
     };
   }
 
   private async shell(args: unknown) {
-    if (!this.canEdit()) {
-      return {
-        output: [
-          {
-            type: "text" as const,
-            text: "Only board editors can run shell commands.",
-          },
-        ],
-      };
-    }
-    const input = args as { command?: string; cwd?: string };
-    const command = input.command?.trim();
-    if (!command) {
-      return {
-        output: [{ type: "text" as const, text: "Command is required." }],
-      };
-    }
-    if (!this.docId) {
-      return {
-        output: [{ type: "text" as const, text: "Board id is missing." }],
-      };
-    }
-    const result = await this.runShell(command, input.cwd);
-    return {
-      output: [
-        {
-          type: "text" as const,
-          text: JSON.stringify(
-            result ?? { exitCode: 1, stdout: "", stderr: "Command failed" },
-          ),
-        },
-      ],
-    };
-  }
-
-  private async runShell(command: string, cwd?: string) {
-    if (this.env.SPRITE_TOKEN && this.docId) {
-      return spriteExec(this.env, this.docId, command, cwd);
-    }
-    return {
-      exitCode: 1,
-      stdout: "",
-      stderr: "SPRITE_TOKEN is not configured.",
-    };
+    return shellResult(this.env, this.docId, this.canEdit(), args);
   }
 
   private spriteSkillTool(): ToolRegistration {
     return {
-      name: "sprite_skill",
-      description:
-        "Load the official Fly.io/Sprites skill from the board Sprite. Use for Fly platform work, Sprites, services, checkpoints, networking, MCP, deployment, and Fly branding. Set reference to load a specific reference file after reading SKILL.md.",
-      parameters: {
-        type: "object",
-        properties: {
-          name: { type: "string", enum: ["fly", "brand"] },
-          reference: {
-            type: "string",
-            description:
-              "Optional reference filename, e.g. sprites.md or safety.md",
-          },
-        },
-        additionalProperties: false,
-      },
-      replay: "safe",
+      ...spriteSkillDefinition,
       execute: async args => this.spriteSkill(args),
     };
   }
 
-  private skillTarget(args: unknown) {
-    const input = args as { name?: string; reference?: string };
-    const name = input.name === "brand" ? "brand" : "fly";
-    const reference = input.reference ?? "";
-    if (reference && !/^[a-z0-9_-]+\.md$/.test(reference)) return null;
-    const root = `/home/sprite/.pi/agent/skills/${name}`;
-    return {
-      name,
-      reference,
-      root,
-      target: reference
-        ? `${root}/references/${reference}`
-        : `${root}/SKILL.md`,
-    };
-  }
-
-  private skillCommand(target: { name: string; root: string; file: string }) {
-    return `set -e
-if [ ! -f ${target.root}/SKILL.md ]; then
-  rm -rf /tmp/superfly-skills
-  git clone --depth 1 https://github.com/superfly/skills /tmp/superfly-skills
-  mkdir -p /home/sprite/.pi/agent/skills
-  rm -rf ${target.root} /home/sprite/.pi/agent/skills/brand
-  cp -r /tmp/superfly-skills/plugins/fly/skills/${target.name} ${target.root}
-  cp -r /tmp/superfly-skills/plugins/fly/skills/brand /home/sprite/.pi/agent/skills/brand
-fi
-cat ${target.file}`;
-  }
-
   private async spriteSkill(args: unknown) {
-    if (!this.env.SPRITE_TOKEN || !this.docId) {
-      return {
-        output: [
-          {
-            type: "text" as const,
-            text: "A Sprites sandbox is not configured.",
-          },
-        ],
-        isError: true,
-      };
-    }
-    const target = this.skillTarget(args);
-    if (!target) {
-      return {
-        output: [{ type: "text" as const, text: "Invalid reference name." }],
-        isError: true,
-      };
-    }
-    const result = await spriteExec(
-      this.env,
-      this.docId,
-      this.skillCommand({ ...target, file: target.target }),
-      "/home/sprite",
-    );
-    if (result.exitCode !== 0) {
-      return {
-        output: [
-          {
-            type: "text" as const,
-            text: `Could not load Sprite skill: ${result.stderr.slice(0, 1_000)}`,
-          },
-        ],
-        isError: true,
-      };
-    }
-    return {
-      output: [
-        {
-          type: "text" as const,
-          text: `Sprite skill ${target.name}${target.reference ? `/${target.reference}` : ""}:\n\n${result.stdout}`,
-        },
-      ],
-    };
+    return spriteSkillResult(this.env, this.docId, args);
   }
 
   private searchImagesTool(): ToolRegistration {
     return {
-      name: "search_images",
-      description:
-        "Search open image sources for a query. Returns title, thumbnail URL, dimensions, creator, and license.",
-      parameters: {
-        type: "object",
-        properties: { query: { type: "string", minLength: 1, maxLength: 160 } },
-        required: ["query"],
-        additionalProperties: false,
-      },
-      replay: "safe",
+      ...searchImagesDefinition,
       execute: async args => this.searchImages(args),
     };
   }
 
   private async searchImages(args: unknown) {
-    const query = String((args as { query?: unknown }).query ?? "").trim();
-    if (!query) {
-      return {
-        output: [{ type: "text" as const, text: "Query is required." }],
-      };
-    }
-    const origin =
-      this.env.APP_ORIGIN?.split(",")[0]?.trim() ?? "https://jam.zsx.app";
-    const results = await this.fetchImageSearch(origin, query);
-    return results
-      ? {
-          output: [
-            { type: "text" as const, text: JSON.stringify({ results }) },
-          ],
-        }
-      : {
-          output: [
-            { type: "text" as const, text: "Image search is unavailable." },
-          ],
-        };
-  }
-
-  private async fetchImageSearch(origin: string, query: string) {
-    try {
-      const response = await fetch(
-        `${origin}/api/images/search?q=${encodeURIComponent(query)}`,
-      );
-      if (!response.ok) return null;
-      const data = (await response.json()) as {
-        results?: {
-          title: string;
-          thumbnail: string;
-          width: number | null;
-          height: number | null;
-          creator: string | null;
-          license: string | null;
-        }[];
-      };
-      return (data.results ?? []).slice(0, 8).map(result => ({
-        title: result.title,
-        thumbnail: result.thumbnail,
-        width: result.width,
-        height: result.height,
-        creator: result.creator,
-        license: result.license,
-      }));
-    } catch {
-      return null;
-    }
+    return searchImages(args, appOrigin(this.env));
   }
 
   private insertIconTool(): ToolRegistration {
     return {
-      name: "insert_icon",
-      description:
-        "Search Iconify and insert a vector icon on the board. Use for arrows, robots, checkmarks, database, cloud, and UI symbols. Returns the inserted icon name.",
-      parameters: {
-        type: "object",
-        properties: {
-          query: { type: "string", minLength: 1, maxLength: 120 },
-          x: { type: "number" },
-          y: { type: "number" },
-          width: { type: "number", minimum: 16, maximum: 512 },
-          height: { type: "number", minimum: 16, maximum: 512 },
-          color: {
-            type: "string",
-            pattern: "^#[0-9a-fA-F]{6}$",
-            description: "Optional hex color for the icon",
-          },
-          surface: {
-            type: "string",
-            enum: ["transparent", "card"],
-            description:
-              "Transparent by default; card adds a subtle rounded surface.",
-          },
-        },
-        required: ["query", "x", "y"],
-        additionalProperties: false,
-      },
-      replay: "unsafe",
+      ...insertIconDefinition,
       execute: async args => this.insertIcon(args),
     };
   }
 
-  private async findIcon(query: string) {
-    const search = await fetch(
-      `https://api.iconify.design/search?query=${encodeURIComponent(query)}&limit=1`,
-    );
-    if (!search.ok) return null;
-    const data = (await search.json()) as { icons?: string[] };
-    return data.icons?.[0] ?? null;
-  }
-
-  private iconUrl(name: string, color?: string) {
-    const [prefix, icon] = name.split(":");
-    if (!prefix || !icon) return null;
-    const tint = `&color=${encodeURIComponent(color ?? "#6d5efc")}`;
-    return `https://api.iconify.design/${prefix}/${icon}.svg?height=256${tint}`;
-  }
-
-  private svgDataUrl(svg: string) {
-    const bytes = new TextEncoder().encode(svg);
-    let binary = "";
-    for (const byte of bytes) binary += String.fromCharCode(byte);
-    return `data:image/svg+xml;base64,${btoa(binary)}`;
-  }
-
-  private async resolveIcon(query: string, color?: string) {
-    const name = await this.findIcon(query);
-    if (!name) return null;
-    const url = this.iconUrl(name, color);
-    return url ? { name, url } : null;
-  }
-
-  private async iconSource(url: string, surface?: "transparent" | "card") {
-    if (surface !== "card") return url;
-    const svg = await fetch(url);
-    if (!svg.ok) throw new Error("icon");
-    return this.svgDataUrl(wrapIconSvg(await svg.text(), "card"));
-  }
-
   private async insertIcon(args: unknown) {
-    const input = args as {
-      query?: string;
-      x?: number;
-      y?: number;
-      width?: number;
-      height?: number;
-      color?: string;
-      surface?: "transparent" | "card";
-    };
-    const query = input.query?.trim();
-    if (!query) {
-      return {
-        output: [{ type: "text" as const, text: "Icon query is required." }],
-      };
-    }
-    try {
-      const icon = await this.resolveIcon(query, input.color);
-      if (!icon) {
-        return {
-          output: [
-            { type: "text" as const, text: `No icon found for “${query}”.` },
-          ],
-        };
-      }
-      const url = await this.iconSource(icon.url, input.surface);
-      return this.insertImage({
-        ...input,
-        url,
-        alt: query,
-        width: input.width ?? 96,
-        height: input.height ?? 96,
-        icon: true,
-      });
-    } catch {
-      return {
-        output: [
-          { type: "text" as const, text: "Icon search is unavailable." },
-        ],
-        isError: true,
-      };
-    }
+    const { result, action } = await insertIconResult(
+      this.env,
+      this.docId,
+      this.canEdit(),
+      args,
+    );
+    if (action) this.imageActions.push(action);
+    return result;
   }
 
   private insertImageTool(): ToolRegistration {
     return {
-      name: "insert_image",
-      description:
-        "Download an image URL or data URL, store it in this board's R2 assets, and propose placing it on the board.",
-      parameters: {
-        type: "object",
-        properties: {
-          url: { type: "string", minLength: 1, maxLength: 2_000 },
-          alt: { type: "string", maxLength: 300 },
-          x: { type: "number" },
-          y: { type: "number" },
-          width: { type: "number" },
-          height: { type: "number" },
-        },
-        required: ["url", "x", "y"],
-        additionalProperties: false,
-      },
-      replay: "unsafe",
+      ...insertImageDefinition,
       execute: async args => this.insertImage(args),
     };
   }
 
   private async insertImage(args: unknown) {
-    if (!this.canEdit()) {
-      return {
-        output: [
-          { type: "text" as const, text: "Only board editors can add images." },
-        ],
-      };
-    }
-    const input = args as {
-      url?: string;
-      alt?: string;
-      x?: number;
-      y?: number;
-      width?: number;
-      height?: number;
-      icon?: boolean;
-    };
-    if (!this.docId) {
-      return {
-        output: [{ type: "text" as const, text: "Board id is missing." }],
-      };
-    }
-    const url = input.url?.trim();
-    if (!url) {
-      return {
-        output: [{ type: "text" as const, text: "Image URL is required." }],
-      };
-    }
-    const src = await this.storeImage(url);
-    if (!src) {
-      return {
-        output: [
-          {
-            type: "text" as const,
-            text: "Could not read that image. Use an http(s) image URL or an image data URL.",
-          },
-        ],
-      };
-    }
-    this.imageActions.push(this.imageAction(input, src));
-    return {
-      output: [
-        {
-          type: "text" as const,
-          text: `Stored image and added it at (${input.x ?? 100}, ${input.y ?? 100}).`,
-        },
-      ],
-    };
-  }
-
-  private imageAction(
-    input: {
-      alt?: string;
-      x?: number;
-      y?: number;
-      width?: number;
-      height?: number;
-      icon?: boolean;
-    },
-    src: string,
-  ): IAgentAction {
-    return {
-      type: "add_image",
-      src,
-      alt: input.alt ?? "Image",
-      x: input.x ?? 100,
-      y: input.y ?? 100,
-      width: input.width ?? 320,
-      height: input.height ?? 240,
-      icon: input.icon,
-    };
-  }
-
-  private async storeImage(url: string) {
-    if (!this.docId) return null;
-    const image = await this.readImage(url);
-    if (!image) return null;
-    const assetId = crypto.randomUUID();
-    const key = `docs/${this.docId}/${assetId}`;
-    await this.env.BUCKET.put(key, image.body, {
-      httpMetadata: { contentType: image.type },
-      customMetadata: { docId: this.docId, source: "agent" },
-    });
-    return `/api/assets/${this.docId}/${assetId}`;
-  }
-
-  private async readImage(url: string) {
-    return url.startsWith("data:")
-      ? this.readDataImage(url)
-      : this.readRemoteImage(url);
-  }
-
-  private readDataImage(url: string) {
-    const match =
-      /^data:(image\/(?:png|jpeg|gif|webp|svg\+xml));base64,([a-z0-9+/=]+)$/i.exec(
-        url,
-      );
-    if (!match) return null;
-    const bytes = Uint8Array.from(atob(match[2]), char => char.charCodeAt(0));
-    return bytes.byteLength > 10 * 1024 * 1024
-      ? null
-      : { body: bytes, type: match[1] };
-  }
-
-  private async readRemoteImage(url: string) {
-    const target = safeRemoteUrl(
-      url,
-      this.env.APP_ORIGIN?.split(",")[0] ?? "https://jam.zsx.app",
+    const { result, action } = await insertImageResult(
+      this.env,
+      this.docId,
+      this.canEdit(),
+      args,
     );
-    if (!target) return null;
-    const response = await fetchRemoteImage(target);
-    return response ? this.readRemoteBody(response) : null;
-  }
-
-  private async readRemoteBody(response: Response) {
-    const type = response.headers.get("content-type")?.split(";")[0] ?? "";
-    if (!/^image\/(png|jpeg|gif|webp|svg\+xml)$/i.test(type)) return null;
-    const body = await readLimitedBody(response, 10 * 1024 * 1024);
-    return body ? { body, type } : null;
+    if (action) this.imageActions.push(action);
+    return result;
   }
 
   private async prompt(request: Request): Promise<Response> {
@@ -2534,7 +1259,7 @@ cat ${target.file}`;
       message?: string;
       context?: string;
     } | null;
-    const prompt = this.parsePrompt(body);
+    const prompt = parsePromptInput(body);
     if (prompt instanceof Response) return prompt;
     try {
       const reply = await this.ask(
@@ -2547,33 +1272,6 @@ cat ${target.file}`;
       console.error(error instanceof Error ? error.stack : error);
       return Response.json({ error: "Agent request failed" }, { status: 502 });
     }
-  }
-
-  private parsePrompt(
-    body: {
-      message?: string;
-      context?: string;
-      attachments?: AgentAttachment[];
-    } | null,
-  ) {
-    if (!body) {
-      return Response.json({ error: "Message is required" }, { status: 400 });
-    }
-    const message = typeof body.message === "string" ? body.message.trim() : "";
-    const context = typeof body.context === "string" ? body.context : "{}";
-    if (!message) {
-      return Response.json({ error: "Message is required" }, { status: 400 });
-    }
-    if (message.length > 32_000 || context.length > 100_000) {
-      return Response.json({ error: "Prompt is too large" }, { status: 413 });
-    }
-    return {
-      message,
-      context,
-      attachments: Array.isArray(body.attachments)
-        ? body.attachments.slice(0, 5)
-        : [],
-    };
   }
 
   private async handleGet(url: URL) {
@@ -2634,11 +1332,7 @@ cat ${target.file}`;
   }
 
   private async abortRuns() {
-    const running = this.ctx.storage.sql
-      .exec<{ id: string }>(
-        "SELECT id FROM agent_runs WHERE status = 'running'",
-      )
-      .toArray();
+    const running = runningRunRows(this.ctx.storage.sql);
     await this.harness.abort();
     for (const run of running) {
       this.ctx.storage.sql.exec(
