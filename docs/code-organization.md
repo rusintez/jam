@@ -48,8 +48,8 @@ packages/board/src/board/
 - `packages/api/src/comments.ts` — comment persistence and notifications
 
 `BoardApp.tsx` is now about 5.5k lines, down from 6.7k. `agent-panel.tsx` is
-1.16k lines, `comments.tsx` is 601 lines, and `packages/api/src/app.ts` is
-1.3k lines. The remaining large units are `BoardSurface`, `SelectionView`,
+1.16k lines, `comments.tsx` is 601 lines, `packages/api/src/app.ts` is
+1.3k lines, and `packages/app/src/docs.tsx` is 810 lines. The remaining large units are `BoardSurface`, `SelectionView`,
 `CommandPalette`, `ShareDialog`, `ImageSearchDialog`, and `agent.ts`.
 
 ## Remaining phases
@@ -59,7 +59,7 @@ packages/board/src/board/
 3. Extract `CommandPalette` command definitions from its UI.
 4. Split the remaining `app.ts` Hono route registrations into `routes/` and
    `agent.ts` tools into `agent/tools/`.
-5. Split `docs.tsx` and `login.tsx` into feature folders.
+5. Split `docs.tsx` (started) and `login.tsx` into feature folders.
 
 Each phase should be behavior-neutral, keep the full test suite green, and avoid
 lowering the coverage floor.
