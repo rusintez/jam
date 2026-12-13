@@ -5,6 +5,11 @@ import { ZoomBar } from "./chrome/zoom-bar";
 import { Toolbar } from "./chrome/toolbar";
 import { Autosave } from "./chrome/autosave";
 import { ImageSearchDialog } from "./chrome/image-search";
+import {
+  AdaptiveGrid,
+  AlignmentGuides,
+  imageDimensions,
+} from "./chrome/canvas-overlays";
 import { CapIcon, CommandColorDot, LineStyleIcon } from "./menus/icons";
 import { buildCommands } from "./menus/commands";
 import { ALIGN_OPTIONS, SelectionView } from "./selection/selection-view";
@@ -42,6 +47,14 @@ import {
   UngroupIcon,
 } from "./icons/icons";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
+import type {
+  BoardRole,
+  BoardUser,
+  IBoardCloud,
+  IBoardCursor,
+  IBoardPresenceUser,
+  IBoardSubscription,
+} from "./app-types";
 import { usePart, usePrimitive } from "@ui-sdk/react/primitive";
 import { board } from "./board";
 import { BoardConnector, BoardFrame, BoardLasso, BoardWorld } from "./parts";
@@ -91,54 +104,7 @@ import "./board.css";
 type BoardApi = TypesOf<typeof board>["api"];
 type BoardState = StateOf<typeof board, "root">;
 
-export type IBoardPresenceUser = {
-  clientId: string;
-  userId?: string;
-  name: string;
-  color?: string;
-  picture?: string;
-};
-
-export type IBoardCursor = {
-  clientId: string;
-  name: string;
-  color?: string;
-  editing?: string | null;
-  x: number;
-  y: number;
-};
-
-export type IBoardSubscription = {
-  close(): void;
-  sendCursor(x: number, y: number, editing?: string | null): void;
-};
-
-export type BoardRole = "owner" | "editor" | "viewer";
-
-export type BoardUser = {
-  id: string;
-  email: string;
-  name?: string | null;
-  picture?: string | null;
-};
-
-export type IBoardCloud = {
-  load(docId: string): Promise<BoardStateDoc & { rev?: number }>;
-  save(
-    docId: string,
-    snapshot: BoardStateDoc,
-    signal?: AbortSignal,
-    baseRev?: number,
-  ): Promise<number>;
-  uploadImage?: (docId: string, file: Blob) => Promise<string>;
-  uploadThumbnail?: (docId: string, file: Blob) => Promise<void>;
-  subscribe?: (
-    docId: string,
-    onChange: (snapshot: BoardStateDoc, rev?: number) => void,
-    onPresence?: (users: IBoardPresenceUser[]) => void,
-    onCursor?: (cursor: IBoardCursor) => void,
-  ) => IBoardSubscription;
-};
+export type { BoardRole, BoardUser, IBoardCloud } from "./app-types";
 
 const timestamp = () => Date.now();
 
@@ -1202,100 +1168,6 @@ function CommandPalette({
     />
   );
 }
-function imageDimensions(src: string) {
-  return new Promise<{ width: number; height: number }>(resolve => {
-    const image = new Image();
-    image.addEventListener("load", () =>
-      resolve({
-        width: image.naturalWidth || 320,
-        height: image.naturalHeight || 240,
-      }),
-    );
-    image.addEventListener("error", () => resolve({ width: 320, height: 240 }));
-    image.src = src;
-  });
-}
-
-function AlignmentGuides({ guides }: { guides: BoardState["guides"] }) {
-  if (!guides || (guides.x === null && guides.y === null)) return null;
-  return (
-    <>
-      {guides.x !== null ? (
-        <div
-          className="board-guide board-guide--vertical"
-          style={{ left: guides.x }}
-        />
-      ) : null}
-      {guides.y !== null ? (
-        <div
-          className="board-guide board-guide--horizontal"
-          style={{ top: guides.y }}
-        />
-      ) : null}
-    </>
-  );
-}
-
-function AdaptiveGrid({
-  zoom,
-  x,
-  y,
-  step,
-}: {
-  zoom: number;
-  x: number;
-  y: number;
-  step: number;
-}) {
-  const first = React.useRef<HTMLDivElement>(null);
-  const second = React.useRef<HTMLDivElement>(null);
-  const active = React.useRef(0);
-  const lastStep = React.useRef(step);
-  const initialized = React.useRef(false);
-
-  React.useLayoutEffect(() => {
-    const a = first.current;
-    const b = second.current;
-    if (!a || !b) return;
-    const current = active.current === 0 ? a : b;
-    const next = active.current === 0 ? b : a;
-    const position = `${x}px ${y}px`;
-    const size = `${step * zoom}px ${step * zoom}px`;
-    if (!initialized.current) {
-      current.style.backgroundPosition = position;
-      current.style.backgroundSize = size;
-      current.style.opacity = "1";
-      next.style.opacity = "0";
-      initialized.current = true;
-      return;
-    }
-    if (lastStep.current !== step) {
-      next.style.backgroundPosition = position;
-      next.style.backgroundSize = size;
-      next.style.transition = "none";
-      next.style.opacity = "0";
-      void next.offsetWidth;
-      next.style.transition = "opacity 190ms ease";
-      next.style.opacity = "1";
-      current.style.transition = "opacity 190ms ease";
-      current.style.opacity = "0";
-      active.current = 1 - active.current;
-      lastStep.current = step;
-      return;
-    }
-    current.style.backgroundPosition = position;
-    current.style.backgroundSize = size;
-    current.style.opacity = "1";
-  }, [step, zoom, x, y]);
-
-  return (
-    <>
-      <div ref={first} className="board-grid" aria-hidden="true" />
-      <div ref={second} className="board-grid" aria-hidden="true" />
-    </>
-  );
-}
-
 function BoardSurface({
   state,
   api,
