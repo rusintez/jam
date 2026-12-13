@@ -1,4 +1,3 @@
-/* oxlint-disable complexity, max-lines-per-function */
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { board } from "../board";
@@ -24,72 +23,120 @@ type PresenceArgs = {
   cloudRev: React.RefObject<number>;
 };
 
-export function usePresence({
+const isEditing = (state: BoardState) =>
+  Boolean(
+    state.editing ||
+    state.moving ||
+    state.settling ||
+    state.creating ||
+    state.connecting ||
+    state.reconnecting ||
+    state.lasso ||
+    state.pathSnap,
+  );
+
+function subscribe(
+  {
+    api,
+    cloud,
+    docId,
+    stateRef,
+    cloudReady,
+    lastCloudSave,
+    cloudRev,
+  }: Pick<
+    PresenceArgs,
+    | "api"
+    | "cloud"
+    | "docId"
+    | "stateRef"
+    | "cloudReady"
+    | "lastCloudSave"
+    | "cloudRev"
+  >,
+  setPresence: React.Dispatch<React.SetStateAction<IBoardPresenceUser[]>>,
+  setCursors: React.Dispatch<
+    React.SetStateAction<Record<string, IBoardCursor>>
+  >,
+) {
+  if (!cloud?.subscribe || !docId) return null;
+  return cloud.subscribe(
+    docId,
+    (snapshot, rev) => {
+      if (!cloudReady.current) return;
+      const current = stateRef.current;
+      const serialized = JSON.stringify({
+        doc: current.doc,
+        positions: current.positions,
+      });
+      if (isEditing(current) || serialized !== lastCloudSave.current) return;
+      if (typeof rev === "number") cloudRev.current = rev;
+      lastCloudSave.current = JSON.stringify(snapshot);
+      api.applyRemoteSnapshot(snapshot);
+    },
+    setPresence,
+    cursor =>
+      setCursors(previous => ({ ...previous, [cursor.clientId]: cursor })),
+  );
+}
+
+function useCloudSubscription({
+  api,
+  cloud,
+  docId,
+  stateRef,
+  cloudReady,
+  lastCloudSave,
+  cloudRev,
+  setPresence,
+  setCursors,
+}: PresenceArgs & {
+  setPresence: React.Dispatch<React.SetStateAction<IBoardPresenceUser[]>>;
+  setCursors: React.Dispatch<
+    React.SetStateAction<Record<string, IBoardCursor>>
+  >;
+}) {
+  const socketRef = React.useRef<IBoardSubscription | null>(null);
+  React.useEffect(() => {
+    if (!cloud?.subscribe || !docId) return;
+    const subscription = subscribe(
+      { api, cloud, docId, stateRef, cloudReady, lastCloudSave, cloudRev },
+      setPresence,
+      setCursors,
+    );
+    socketRef.current = subscription ?? null;
+    return () => {
+      subscription?.close();
+      socketRef.current = null;
+    };
+  }, [
+    api,
+    cloud,
+    docId,
+    stateRef,
+    cloudReady,
+    lastCloudSave,
+    cloudRev,
+    setPresence,
+    setCursors,
+  ]);
+  return socketRef;
+}
+
+function useCursorBroadcast({
   api,
   cloud,
   docId,
   chromeHidden,
-  stateRef,
   editing,
-  cloudReady,
-  lastCloudSave,
-  cloudRev,
-}: PresenceArgs) {
-  const [presence, setPresence] = React.useState<IBoardPresenceUser[]>([]);
-  const [cursors, setCursors] = React.useState<Record<string, IBoardCursor>>(
-    {},
-  );
-  const socketRef = React.useRef<IBoardSubscription | null>(null);
+  socketRef,
+}: PresenceArgs & { socketRef: React.RefObject<IBoardSubscription | null> }) {
   const lastPointer = React.useRef<{ x: number; y: number } | null>(null);
-
-  React.useEffect(() => {
-    if (!cloud?.subscribe || !docId) return;
-    const subscription = cloud.subscribe(
-      docId,
-      (snapshot, rev) => {
-        if (!cloudReady.current) return;
-        const current = stateRef.current;
-        const active = Boolean(
-          current.editing ||
-          current.moving ||
-          current.settling ||
-          current.creating ||
-          current.connecting ||
-          current.reconnecting ||
-          current.lasso ||
-          current.pathSnap,
-        );
-        const serialized = JSON.stringify({
-          doc: current.doc,
-          positions: current.positions,
-        });
-        if (active || serialized !== lastCloudSave.current) return;
-        if (typeof rev === "number") cloudRev.current = rev;
-        lastCloudSave.current = JSON.stringify(snapshot);
-        api.applyRemoteSnapshot(snapshot);
-      },
-      setPresence,
-      cursor =>
-        setCursors(previous => ({
-          ...previous,
-          [cursor.clientId]: cursor,
-        })),
-    );
-    socketRef.current = subscription;
-    return () => {
-      subscription.close();
-      socketRef.current = null;
-    };
-    // Refs and the API instance are stable for the subscription lifetime.
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies react-hooks/exhaustive-deps
-  }, [api, cloud, docId]);
-
   React.useEffect(() => {
     if (!docId || !cloud || chromeHidden) return;
     let lastSent = 0;
     const onMove = (event: PointerEvent) => {
       const now = performance.now();
-      // Cap pointer traffic at 20 Hz; receivers ease between samples in CSS.
       if (now - lastSent < 50) return;
       lastSent = now;
       const point = api.viewport.toCanvas(event.clientX, event.clientY);
@@ -98,16 +145,19 @@ export function usePresence({
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => window.removeEventListener("pointermove", onMove);
-    // Pointer listeners are rebound only when visibility or the board changes.
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies react-hooks/exhaustive-deps
-  }, [api, cloud, docId, chromeHidden]);
-
+  }, [api, cloud, docId, chromeHidden, editing, socketRef]);
   React.useEffect(() => {
     const point = lastPointer.current;
-    if (!point) return;
-    socketRef.current?.sendCursor(point.x, point.y, editing);
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies react-hooks/exhaustive-deps
-  }, [editing]);
+    if (point) socketRef.current?.sendCursor(point.x, point.y, editing);
+  }, [editing, socketRef]);
+}
 
+export function usePresence(args: PresenceArgs) {
+  const [presence, setPresence] = React.useState<IBoardPresenceUser[]>([]);
+  const [cursors, setCursors] = React.useState<Record<string, IBoardCursor>>(
+    {},
+  );
+  const socketRef = useCloudSubscription({ ...args, setPresence, setCursors });
+  useCursorBroadcast({ ...args, socketRef });
   return { presence, cursors };
 }
