@@ -4,6 +4,8 @@ import { DIAMOND_PATH } from "./canvas/object-content";
 import { ZoomBar } from "./chrome/zoom-bar";
 import { Toolbar } from "./chrome/toolbar";
 import { Autosave } from "./chrome/autosave";
+import { CommandDialog } from "./menus/command-dialog";
+import type { Command } from "./menus/types";
 import { prepareImage } from "./canvas/image";
 import {
   LinkIcon,
@@ -2823,16 +2825,6 @@ function ImageSearchDialog({
   );
 }
 
-type Command = {
-  id: string;
-  label: string;
-  group: string;
-  hint?: string;
-  keywords?: string;
-  icon?: React.ReactNode;
-  run: () => void;
-};
-
 function CommandPalette({
   open,
   onClose,
@@ -3446,110 +3438,25 @@ function CommandPalette({
   }, [activeIndex, open]);
 
   if (!open) return null;
-
   const execute = (command: Command | undefined) => {
     if (!command) return;
     onClose();
     window.setTimeout(() => command.run(), 0);
   };
-
   return (
-    <div
-      className="board-command-backdrop"
-      onMouseDown={event => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div
-        className="board-command"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Board commands"
-        onMouseDown={event => event.stopPropagation()}
-      >
-        <input
-          ref={inputRef}
-          className="board-command-input"
-          value={query}
-          placeholder="Search actions…"
-          aria-label="Search actions"
-          onChange={event => {
-            setQuery(event.target.value);
-            setActive(0);
-          }}
-          onKeyDown={event => {
-            event.stopPropagation();
-            if (event.key === "ArrowDown") {
-              event.preventDefault();
-              setActive(current =>
-                filtered.length
-                  ? (Math.min(current, filtered.length - 1) + 1) %
-                    filtered.length
-                  : 0,
-              );
-            } else if (event.key === "ArrowUp") {
-              event.preventDefault();
-              setActive(current =>
-                filtered.length
-                  ? (Math.min(current, filtered.length - 1) -
-                      1 +
-                      filtered.length) %
-                    filtered.length
-                  : 0,
-              );
-            } else if (event.key === "Enter") {
-              event.preventDefault();
-              execute(filtered[activeIndex]);
-            } else if (event.key === "Escape") {
-              event.preventDefault();
-              onClose();
-            }
-          }}
-        />
-        <div className="board-command-list" ref={listRef} role="listbox">
-          {filtered.length ? (
-            filtered.map((command, index) => (
-              <React.Fragment key={command.id}>
-                {index === 0 || filtered[index - 1]?.group !== command.group ? (
-                  <div className="board-command-section-title">
-                    {command.group}
-                  </div>
-                ) : null}
-                <button
-                  type="button"
-                  className="board-command-item"
-                  data-command-index={index}
-                  data-active={index === activeIndex ? "" : undefined}
-                  role="option"
-                  aria-selected={index === activeIndex}
-                  onMouseEnter={() => setActive(index)}
-                  onClick={() => execute(command)}
-                >
-                  <span className="board-command-icon">{command.icon}</span>
-                  <span className="board-command-label">{command.label}</span>
-                  {command.hint ? (
-                    <kbd className="board-command-hint">{command.hint}</kbd>
-                  ) : null}
-                </button>
-              </React.Fragment>
-            ))
-          ) : (
-            <div className="board-command-empty">
-              No actions match “{query.trim()}”
-            </div>
-          )}
-        </div>
-        <div className="board-command-footer">
-          <span>↑↓ navigate</span>
-          <span>↵ run</span>
-          <span>esc close</span>
-          <span className="board-command-brand">⌘K</span>
-        </div>
-      </div>
-    </div>
+    <CommandDialog
+      query={query}
+      setQuery={setQuery}
+      activeIndex={activeIndex}
+      setActive={setActive}
+      filtered={filtered}
+      inputRef={inputRef}
+      listRef={listRef}
+      onClose={onClose}
+      onExecute={execute}
+    />
   );
 }
-
 function imageDimensions(src: string) {
   return new Promise<{ width: number; height: number }>(resolve => {
     const image = new Image();
