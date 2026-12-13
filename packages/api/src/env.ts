@@ -25,3 +25,5 @@ export type Env = {
 export type Variables = {
   user: string;
 };
+
+export type AppEnv = { Bindings: Env; Variables: Variables };

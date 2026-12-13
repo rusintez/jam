@@ -44,19 +44,21 @@ packages/board/src/board/
 - `chrome/autosave.tsx` — debounced local autosave
 - `agent/` — trace, composer, attachments, API, and types
 - `comments/` — API, formatting, state, avatar, and comments pane
+- `packages/api/src/images.ts` — Openverse/Wikimedia image search
+- `packages/api/src/comments.ts` — comment persistence and notifications
 
 `BoardApp.tsx` is now about 5.5k lines, down from 6.7k. `agent-panel.tsx` is
-1.16k lines and `comments.tsx` is 601 lines. The remaining large units are
-`BoardSurface`, `SelectionView`, `CommandPalette`, `ShareDialog`, and
-`ImageSearchDialog`.
+1.16k lines, `comments.tsx` is 601 lines, and `packages/api/src/app.ts` is
+1.3k lines. The remaining large units are `BoardSurface`, `SelectionView`,
+`CommandPalette`, `ShareDialog`, `ImageSearchDialog`, and `agent.ts`.
 
 ## Remaining phases
 
 1. Finish `agent-panel.tsx` message-list and header extraction.
 2. Extract the comment pins and thread popover.
 3. Extract `CommandPalette` command definitions from its UI.
-4. Split `app.ts` into Hono route modules and `agent.ts` tools into
-   `agent/tools/`.
+4. Split the remaining `app.ts` Hono route registrations into `routes/` and
+   `agent.ts` tools into `agent/tools/`.
 5. Split `docs.tsx` and `login.tsx` into feature folders.
 
 Each phase should be behavior-neutral, keep the full test suite green, and avoid
