@@ -19,9 +19,16 @@ import {
   type Role,
   type ShareRole,
 } from "./authz";
+import {
+  copyBoardAssets,
+  maybeStoreVersion,
+  readSnapshot,
+  storeVersion,
+} from "./versions";
 import { oauthRoutes } from "./oauth";
 import { spriteProxy } from "./sprites";
 import { agentRoutes } from "./routes/agent";
+import { versionRoutes } from "./routes/versions";
 import { assetRoutes } from "./routes/assets";
 import { imageRoutes } from "./routes/images";
 import { commentRoutes } from "./routes/comments";
@@ -102,84 +109,7 @@ const routes = new Hono<AppEnv>()
       .run();
     return c.json({ readAt: now });
   })
-  .get("/api/docs/:id/versions", async c => {
-    const id = c.req.param("id");
-    await requireRole(c, id, ["owner", "editor", "viewer"]);
-    c.header("cache-control", "no-store");
-    let rows = await listVersions(c, id);
-    if (!rows.results?.length) {
-      const account = await getAuthUser(c);
-      const snapshot = await readSnapshot(c, id);
-      if (account && snapshot) {
-        await storeVersion(c, id, account.id, snapshot, "Baseline").catch(
-          () => undefined,
-        );
-        rows = await listVersions(c, id);
-      }
-    }
-    return c.json({
-      versions: (rows.results ?? []).map(row => ({
-        id: row.id,
-        createdAt: row.created_at,
-        label: row.label,
-        size: row.size,
-        author: row.author_email
-          ? {
-              name: row.author_name,
-              email: row.author_email,
-            }
-          : null,
-      })),
-    });
-  })
-  .post("/api/docs/:id/versions", async c => {
-    const id = c.req.param("id");
-    const account = await getAuthUser(c);
-    if (!account) return c.json({ error: "Unauthorized" }, 401);
-    await requireRole(c, id, ["owner", "editor"]);
-    const snapshot = await readSnapshot(c, id);
-    if (!snapshot) return c.json({ error: "Snapshot unavailable" }, 404);
-    await storeVersion(c, id, account.id, snapshot, "Manual snapshot");
-    return c.json({ ok: true }, 201);
-  })
-  .post("/api/docs/:id/versions/:versionId/restore", async c => {
-    const id = c.req.param("id");
-    const versionId = c.req.param("versionId");
-    const account = await getAuthUser(c);
-    if (!account) return c.json({ error: "Unauthorized" }, 401);
-    await requireRole(c, id, ["owner", "editor"]);
-    const version = await c.env.DB.prepare(
-      "SELECT r2_key FROM doc_versions WHERE id = ? AND doc_id = ?",
-    )
-      .bind(versionId, id)
-      .first<{ r2_key: string }>();
-    if (!version) return c.json({ error: "Version not found" }, 404);
-    const object = await c.env.BUCKET.get(version.r2_key);
-    if (!object) return c.json({ error: "Version unavailable" }, 404);
-    let snapshot: IBoardSnapshot;
-    try {
-      snapshot = zBoardSnapshot.parse(JSON.parse(await object.text()));
-    } catch {
-      return c.json({ error: "Invalid version" }, 400);
-    }
-    const current = await readSnapshot(c, id);
-    if (current) {
-      await storeVersion(c, id, account.id, current, "Before restore");
-    }
-    const stub = c.env.DOCS.get(c.env.DOCS.idFromName(id));
-    const response = await stub.fetch("https://doc.internal/snapshot", {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(snapshot),
-    });
-    if (!response.ok) return c.json({ error: "Restore failed" }, 500);
-    await c.env.DB.prepare(
-      "UPDATE docs SET title = ?, updated_at = ? WHERE id = ?",
-    )
-      .bind(snapshot.doc.title, Date.now(), id)
-      .run();
-    return c.json({ ok: true });
-  })
+  .route("/", versionRoutes)
   .all("/api/docs/:id/preview/:port/*", async c => {
     const id = c.req.param("id");
     const port = Number(c.req.param("port"));
@@ -525,113 +455,6 @@ const storeThumbnail = async (
   }
   return rev;
 };
-
-const VERSION_INTERVAL = 5 * 60 * 1000;
-const MAX_VERSIONS = 50;
-
-const copyBoardAssets = async (
-  env: Env,
-  sourceId: string,
-  targetId: string,
-  snapshot: IBoardSnapshot,
-) => {
-  const raw = JSON.stringify(snapshot);
-  const pattern = /\/api\/assets\/[^/]+\/([^/"']+)/g;
-  const assetIds = [
-    ...new Set([...raw.matchAll(pattern)].map(match => match[1])),
-  ]
-    .filter((id): id is string => Boolean(id))
-    .slice(0, 100);
-  for (const assetId of assetIds) {
-    const object = await env.BUCKET.get(`docs/${sourceId}/${assetId}`);
-    if (!object) continue;
-    await env.BUCKET.put(`docs/${targetId}/${assetId}`, object.body, {
-      httpMetadata: object.httpMetadata,
-      customMetadata: { ...object.customMetadata, docId: targetId },
-    });
-  }
-  return JSON.parse(
-    raw.replaceAll(`/api/assets/${sourceId}/`, `/api/assets/${targetId}/`),
-  ) as IBoardSnapshot;
-};
-
-const readSnapshot = async (c: Context<AppEnv>, docId: string) => {
-  const stub = c.env.DOCS.get(c.env.DOCS.idFromName(docId));
-  const response = await stub.fetch("https://doc.internal/snapshot");
-  if (!response.ok) return null;
-  const data = (await response.json()) as { snapshot?: IBoardSnapshot };
-  return data.snapshot ?? null;
-};
-
-const pruneVersions = async (env: Env, docId: string) => {
-  const stale = await env.DB.prepare(
-    `SELECT id, r2_key FROM doc_versions WHERE doc_id = ?
-     ORDER BY created_at DESC LIMIT -1 OFFSET ?`,
-  )
-    .bind(docId, MAX_VERSIONS)
-    .all<{ id: string; r2_key: string }>();
-  for (const version of stale.results ?? []) {
-    await env.BUCKET.delete(version.r2_key);
-    await env.DB.prepare("DELETE FROM doc_versions WHERE id = ?")
-      .bind(version.id)
-      .run();
-  }
-};
-
-const storeVersion = async (
-  c: Context<AppEnv>,
-  docId: string,
-  userId: string,
-  snapshot: IBoardSnapshot,
-  label: string | null,
-) => {
-  const id = `ver-${crypto.randomUUID()}`;
-  const key = `versions/${docId}/${id}.json`;
-  const body = JSON.stringify(snapshot);
-  await c.env.BUCKET.put(key, body, {
-    httpMetadata: { contentType: "application/json" },
-  });
-  await c.env.DB.prepare(
-    `INSERT INTO doc_versions (id, doc_id, created_by, created_at, label, r2_key, size)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(id, docId, userId, Date.now(), label, key, body.length)
-    .run();
-  await pruneVersions(c.env, docId);
-};
-
-const maybeStoreVersion = async (
-  c: Context<AppEnv>,
-  docId: string,
-  userId: string,
-) => {
-  const latest = await c.env.DB.prepare(
-    "SELECT created_at FROM doc_versions WHERE doc_id = ? ORDER BY created_at DESC LIMIT 1",
-  )
-    .bind(docId)
-    .first<{ created_at: number }>();
-  if (latest && Date.now() - latest.created_at < VERSION_INTERVAL) return;
-  const snapshot = await readSnapshot(c, docId);
-  if (!snapshot) return;
-  await storeVersion(c, docId, userId, snapshot, null);
-};
-
-const listVersions = async (c: Context<AppEnv>, docId: string) =>
-  c.env.DB.prepare(
-    `SELECT v.id, v.created_at, v.label, v.size,
-            u.name AS author_name, u.email AS author_email
-     FROM doc_versions v LEFT JOIN users u ON u.id = v.created_by
-     WHERE v.doc_id = ? ORDER BY v.created_at DESC`,
-  )
-    .bind(docId)
-    .all<{
-      id: string;
-      created_at: number;
-      label: string | null;
-      size: number;
-      author_name: string | null;
-      author_email: string | null;
-    }>();
 
 const setPresenceIdentity = async (c: Context<AppEnv>, headers: Headers) => {
   const account = await getAuthUser(c);
