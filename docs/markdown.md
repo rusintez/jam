@@ -13,6 +13,9 @@ Sticky notes and text objects support an optional Markdown mode.
   Turndown. Switching back keeps the rendered HTML.
 - Shapes, diamonds, and connector labels keep the existing rich-text path.
 - Code blocks inside sticky/text remain supported.
+- While editing Markdown, the rich-text toolbar is replaced by Markdown actions:
+  bold, italic, inline code, link, bullet list, and numbered list. These edit
+  the textarea selection instead of DOM ranges.
 
 ## Renderer
 

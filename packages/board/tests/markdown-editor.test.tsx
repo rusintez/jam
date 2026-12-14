@@ -71,3 +71,22 @@ describe("markdown sticky and text editing", () => {
     await view.unmount();
   });
 });
+
+describe("markdown editing toolbar", () => {
+  it("hides rich-text controls and shows markdown controls while editing", async () => {
+    const view = await mount();
+    const sticky = view.host.querySelector(
+      '[data-kind="sticky"]',
+    ) as HTMLElement;
+    await act(async () =>
+      sticky.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })),
+    );
+    assert.ok(view.host.querySelector('[aria-label="Markdown bold"]'));
+    assert.equal(view.host.querySelector('[aria-label="Bold"]'), null);
+    assert.equal(
+      view.host.querySelector('[aria-label="Add or remove link"]'),
+      null,
+    );
+    await view.unmount();
+  });
+});

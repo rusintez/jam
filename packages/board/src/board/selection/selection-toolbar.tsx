@@ -6,6 +6,7 @@ import { toggleToolbarMenu, type ToolbarMenu } from "../toolbar-menu";
 import { CodeLanguageMenu } from "./code-language-menu";
 import { EditingControls } from "./editing-controls";
 import { MarkdownControl } from "./markdown-control";
+import { MarkdownFormattingControls } from "./markdown-formatting-controls";
 import { SelectionActions } from "./selection-actions";
 import { menuStateOf } from "./selection-menu-state";
 import type { SetToolbarMenu } from "./selection-types";
@@ -82,6 +83,7 @@ export const SelectionToolbar = ({
   const menu = menuStateOf(selected);
   const editingObject = state.editing ? state.doc.objects[state.editing] : null;
   const editing = Boolean(editingObject);
+  const markdownEditing = editingObject?.markdown !== undefined;
   const markdownObject = markdownTarget(selected);
   return (
     <div
@@ -89,7 +91,8 @@ export const SelectionToolbar = ({
       className="board-sel-toolbar"
       onPointerDown={event => event.stopPropagation()}
     >
-      {editing ? (
+      {editing && markdownEditing ? <MarkdownFormattingControls /> : null}
+      {editing && !markdownEditing ? (
         <EditingControls
           linkOpen={activeMenu === "link"}
           onLinkOpen={() => setActiveMenu("link")}
