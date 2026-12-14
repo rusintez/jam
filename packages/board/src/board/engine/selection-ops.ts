@@ -96,3 +96,34 @@ export const nudgePatch = (
   }
   return { positions, selectKey: !state.selected.includes(key) };
 };
+
+export const deleteObjectsPatch = (
+  doc: BoardDoc,
+  positions: Record<string, { x: number; y: number }>,
+  ids: string[],
+) => {
+  if (!ids.length) return null;
+  const objects = { ...doc.objects };
+  const sizes = { ...doc.sizes };
+  const nextPositions = { ...positions };
+  for (const id of ids) {
+    delete objects[id];
+    delete sizes[id];
+    delete nextPositions[id];
+  }
+  return {
+    doc: {
+      ...doc,
+      objects,
+      sizes,
+      connectors: doc.connectors.filter(
+        connector =>
+          !ids.includes(connector.from.objectId) &&
+          !ids.includes(connector.to.objectId),
+      ),
+      order: doc.order.filter(id => !ids.includes(id)),
+      groups: pruneGroups(doc.groups, new Set(ids)),
+    },
+    positions: nextPositions,
+  };
+};

@@ -33,12 +33,7 @@ import {
   type Tool,
 } from "./model";
 import { GRID, sideNormal } from "./engine/geometry";
-import {
-  focusCode,
-  objectAtPoint,
-  pruneGroups,
-  suppressNextClick,
-} from "./engine/dom";
+import { focusCode, objectAtPoint, suppressNextClick } from "./engine/dom";
 import type {
   ConnectDrop,
   ConnectDraft,
@@ -103,6 +98,7 @@ import {
 } from "./engine/connector-label";
 import { createMoveDraftHandler, snapMoveDraft } from "./engine/move-draft";
 import { createBoardHistory } from "./engine/history";
+import { startConnectorLabelGesture } from "./engine/label-gesture";
 import {
   codeBlockModeDoc,
   fitCodeHeightDoc,
@@ -116,6 +112,7 @@ import {
 } from "./engine/frame-pointer";
 import { planObjectCreation } from "./engine/create-object";
 import {
+  deleteObjectsPatch,
   groupSelectionDoc,
   nudgePatch,
   reorderSelectionDoc,
@@ -536,28 +533,10 @@ const boardPrimitive = definePrimitive({
       const state = store.get();
       if (!state.doc.objects[id]) return;
       if (recordHistory) pushHistory();
-      const objects = { ...state.doc.objects };
-      const sizes = { ...state.doc.sizes };
-      delete objects[id];
-      delete sizes[id];
-      const positions = { ...state.positions };
-      delete positions[id];
-      change(
-        "doc",
-        {
-          ...state.doc,
-          objects,
-          sizes,
-          connectors: state.doc.connectors.filter(
-            connector =>
-              connector.from.objectId !== id && connector.to.objectId !== id,
-          ),
-          order: state.doc.order.filter(key => key !== id),
-          groups: pruneGroups(state.doc.groups, new Set([id])),
-        },
-        { reason: "delete" },
-      );
-      change("positions", positions, { reason: "delete" });
+      const patch = deleteObjectsPatch(state.doc, state.positions, [id]);
+      if (!patch) return;
+      change("doc", patch.doc, { reason: "delete" });
+      change("positions", patch.positions, { reason: "delete" });
       change(
         "selected",
         state.selected.filter(key => key !== id),
@@ -574,33 +553,11 @@ const boardPrimitive = definePrimitive({
     const removeSelected = () => {
       const state = store.get();
       const ids = state.selected.filter(id => !state.doc.objects[id]?.locked);
-      if (!ids.length) return;
+      const patch = deleteObjectsPatch(state.doc, state.positions, ids);
+      if (!patch) return;
       pushHistory();
-      const objects = { ...state.doc.objects };
-      const sizes = { ...state.doc.sizes };
-      const positions = { ...state.positions };
-      for (const id of ids) {
-        delete objects[id];
-        delete sizes[id];
-        delete positions[id];
-      }
-      change(
-        "doc",
-        {
-          ...state.doc,
-          objects,
-          sizes,
-          connectors: state.doc.connectors.filter(
-            connector =>
-              !ids.includes(connector.from.objectId) &&
-              !ids.includes(connector.to.objectId),
-          ),
-          order: state.doc.order.filter(id => !ids.includes(id)),
-          groups: pruneGroups(state.doc.groups, new Set(ids)),
-        },
-        { reason: "delete" },
-      );
-      change("positions", positions, { reason: "delete" });
+      change("doc", patch.doc, { reason: "delete" });
+      change("positions", patch.positions, { reason: "delete" });
       change("selected", [], { reason: "delete" });
       change("selectedConnector", null, { reason: "delete" });
       change("editing", null, { reason: "delete" });
@@ -1180,48 +1137,28 @@ const boardPrimitive = definePrimitive({
       );
     };
 
-    const dragConnectorLabel = (id: string, event: PointerEvent) => {
-      event.preventDefault();
-      event.stopPropagation();
-      selectConnector(id);
-      const startX = event.clientX;
-      const startY = event.clientY;
-      let pushed = false;
-      const onMove = (moveEvent: PointerEvent) => {
-        if (
-          !pushed &&
-          Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 2
-        ) {
-          return;
-        }
-        const point = viewport.toCanvas(moveEvent.clientX, moveEvent.clientY);
-        const at = connectorLabelPosition(store.get(), id, point);
-        if (at === null) return;
-        if (!pushed) {
-          pushHistory();
-          pushed = true;
-        }
-        const current = store.get();
-        change(
-          "doc",
-          {
-            ...current.doc,
-            connectors: current.doc.connectors.map(item =>
-              item.id === id ? { ...item, labelAt: at } : item,
-            ),
-          },
-          { reason: "connector-label-position" },
-        );
-      };
-      const finish = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", finish);
-        window.removeEventListener("pointercancel", finish);
-      };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", finish);
-      window.addEventListener("pointercancel", finish);
-    };
+    const dragConnectorLabel = (id: string, event: PointerEvent) =>
+      startConnectorLabelGesture(id, event, {
+        getState: () => store.get(),
+        selectConnector,
+        toCanvas: (x, y) => viewport.toCanvas(x, y),
+        labelPosition: (state, connectorId, point) =>
+          connectorLabelPosition(state as BoardRenderState, connectorId, point),
+        pushHistory,
+        setLabelAt: (connectorId, at) => {
+          const current = store.get();
+          change(
+            "doc",
+            {
+              ...current.doc,
+              connectors: current.doc.connectors.map(item =>
+                item.id === connectorId ? { ...item, labelAt: at } : item,
+              ),
+            },
+            { reason: "connector-label-position" },
+          );
+        },
+      });
 
     const selectConnector = (id: string | null) => {
       change("selected", [], { reason: "connector-press" });
