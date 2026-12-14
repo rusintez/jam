@@ -63,9 +63,18 @@ describe("markdown sticky and text editing", () => {
     assert.equal(editor.value, "# Title\n\n**body**");
     await act(async () => {
       editor.focus();
-      editor.value = "## Changed\n\n- a\n- b";
-      editor.blur();
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        "value",
+      )!.set!;
+      setter.call(editor, "## Changed\n\n- a\n- b");
+      editor.dispatchEvent(new Event("input", { bubbles: true }));
     });
+    assert.equal(
+      view.host.querySelector(".board-markdown-preview h2")?.textContent,
+      "Changed",
+    );
+    await act(async () => editor.blur());
     assert.match(view.host.innerHTML, /<h2>Changed<\/h2>/);
     assert.match(view.host.innerHTML, /<li>a<\/li>/);
     await view.unmount();

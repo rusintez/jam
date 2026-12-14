@@ -2784,11 +2784,15 @@ const boardPrimitive = definePrimitive({
         } else if (action.type === "update_text") {
           const object = objects[action.objectId];
           if (object) {
-            objects[action.objectId] = {
-              ...object,
-              text: action.text,
-              html: undefined,
-            };
+            objects[action.objectId] =
+              object.markdown === undefined
+                ? { ...object, text: action.text, html: undefined }
+                : {
+                    ...object,
+                    markdown: action.text,
+                    text: markdownToText(action.text),
+                    html: markdownToHtml(action.text) || undefined,
+                  };
           }
         } else if (action.type === "move_object") {
           if (positions[action.objectId]) {

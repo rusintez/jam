@@ -5,7 +5,8 @@ Sticky notes and text objects support an optional Markdown mode.
 ## Behavior
 
 - Toggle Markdown from the selection toolbar (`M↓`) when one sticky or text object is selected.
-- Markdown objects edit as source in a monospace textarea.
+- Markdown objects edit as source in a monospace textarea with a live
+  rendered preview beside it.
 - Leaving the editor renders the source into sanitized HTML on the canvas.
 - Markdown source is stored in `BoardObject.markdown`; `html` stays the rendered
   cache and `text` stays plain text for search/agents.
@@ -30,7 +31,7 @@ checkboxes, fenced code with language classes, strikethrough.
 - Raw HTML is sanitized; event attributes and scripts are removed.
 - Remote Markdown images are rejected; `/api/assets/...` and base64 `data:image`
   sources are kept.
-- Markdown source is not rendered live while editing; render happens on commit.
+- The editor renders a live preview beside the source; the canvas commits on blur.
 - Frontmatter, MDX/JSX, footnotes, and math are not supported.
 - Task-list checkboxes render disabled; editing task state is done in source.
 - Turndown conversion is lossy for unsupported rich-text styling.

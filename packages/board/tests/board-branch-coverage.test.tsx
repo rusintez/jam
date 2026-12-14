@@ -359,3 +359,41 @@ describe("markdown board API", () => {
     await app.unmount();
   });
 });
+
+describe("markdown persistence", () => {
+  it("preserves markdown through duplicate, copy, paste, undo, and agent update", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.addObject("sticky", { x: 10, y: 10 }, undefined, {
+        text: "hello",
+      });
+      const id = app.state().doc.order.at(-1)!;
+      app.api.setMarkdownMode(id, true);
+      app.api.commitMarkdown(id, "# Hello");
+      app.api.selectObject(id);
+      app.api.duplicateSelection();
+    });
+    const duplicated = app.state().doc.order.at(-1)!;
+    assert.equal(app.state().doc.objects[duplicated]?.markdown, "# Hello");
+    await app.act(() => {
+      app.api.selectObject(duplicated);
+      app.api.copySelection();
+      app.api.paste();
+    });
+    const pasted = app.state().doc.order.at(-1)!;
+    assert.equal(app.state().doc.objects[pasted]?.markdown, "# Hello");
+    await app.act(() => app.api.undo());
+    assert.notEqual(app.state().doc.objects[pasted]?.markdown, "# Hello");
+    await app.act(() => {
+      app.api.applyAgentActions([
+        { type: "update_text", objectId: duplicated, text: "## Updated" },
+      ]);
+    });
+    assert.equal(app.state().doc.objects[duplicated]?.markdown, "## Updated");
+    assert.match(
+      app.state().doc.objects[duplicated]?.html ?? "",
+      /<h2>Updated<\/h2>/,
+    );
+    await app.unmount();
+  });
+});
