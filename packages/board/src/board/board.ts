@@ -23,16 +23,12 @@ import {
 import {
   boundsOf,
   createSeed,
-  DEFAULT_SIZE,
   KIND_LABEL,
   loadSaved,
-  MIN_SIZE,
   type BoardDoc,
-  type BoardObject,
   type BoardSnapshot,
   type BoardStateDoc,
   connectorStyle,
-  colorForKind,
   FONT_SIZES,
   fontSizeOf,
   type ColorId,
@@ -118,6 +114,7 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import { planObjectCreation } from "./engine/create-object";
 import {
   groupSelectionDoc,
   reorderSelectionDoc,
@@ -466,67 +463,41 @@ const boardPrimitive = definePrimitive({
       const state = store.get();
       editSnapshot = null;
       editHistoryPushed = false;
-      const point = at ?? center();
-      const base = DEFAULT_SIZE[kind];
-      const rawSize = content?.size ?? base;
-      let size =
-        kind === "image"
-          ? {
-              width: Math.max(40, rawSize.width),
-              height: Math.max(40, rawSize.height),
-            }
-          : {
-              width: snap(rawSize.width),
-              height: snap(rawSize.height),
-            };
-      let x: number;
-      let y: number;
-      if (bounds) {
-        const minWidth = snap(MIN_SIZE[kind].width);
-        const minHeight = snap(MIN_SIZE[kind].height);
-        size = {
-          width: Math.max(minWidth, snap(bounds.width)),
-          height: Math.max(minHeight, snap(bounds.height)),
-        };
-        x = snap(bounds.x);
-        y = snap(bounds.y);
-      } else {
-        x = snap(kind === "text" ? point.x : point.x - size.width / 2);
-        y = snap(kind === "text" ? point.y - 16 : point.y - size.height / 2);
-      }
-      const id = `o-${nextId++}`;
-      const object: BoardObject = {
-        id,
+      const plan = planObjectCreation({
         kind,
-        text: content?.text ?? (kind === "section" ? "Section" : ""),
-        html: content?.html,
-        color: colorForKind(kind),
-        autoWidth: content?.autoWidth ?? (kind === "text" ? true : undefined),
-      };
+        point: at ?? center(),
+        bounds,
+        content,
+        id: `o-${nextId++}`,
+      });
       pushHistory();
       change(
         "doc",
         {
           ...state.doc,
-          objects: { ...state.doc.objects, [id]: object },
-          sizes: { ...state.doc.sizes, [id]: { ...size } },
+          objects: { ...state.doc.objects, [plan.id]: plan.object },
+          sizes: { ...state.doc.sizes, [plan.id]: { ...plan.size } },
           order:
             kind === "section"
-              ? [id, ...state.doc.order]
-              : [...state.doc.order, id],
+              ? [plan.id, ...state.doc.order]
+              : [...state.doc.order, plan.id],
         },
         { reason: "create" },
       );
       change(
         "positions",
-        { ...state.positions, [id]: { x, y } },
+        { ...state.positions, [plan.id]: plan.position },
         { reason: "create" },
       );
-      change("selected", [id], { reason: "create" });
+      change("selected", [plan.id], { reason: "create" });
       change("selectedConnector", null, { reason: "create" });
-      change("editing", kind === "image" || kind === "section" ? null : id, {
-        reason: "create",
-      });
+      change(
+        "editing",
+        kind === "image" || kind === "section" ? null : plan.id,
+        {
+          reason: "create",
+        },
+      );
       change("tool", "select", { reason: "create" });
     };
 

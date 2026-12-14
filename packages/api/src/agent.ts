@@ -25,11 +25,7 @@ import {
   type IAgentAction,
   type IBoardSnapshot,
 } from "@uikit/protocol";
-import {
-  addsBoardObjects,
-  fallbackSuggestionList,
-  parseSuggestionList,
-} from "./suggestions";
+import { addsBoardObjects, fallbackSuggestionList } from "./suggestions";
 import { eventPayload } from "./events";
 import type { IAgentAttachment } from "./attachments";
 import { parseAgentBoardContext } from "./board-sense";
@@ -50,7 +46,6 @@ import {
 } from "./agent/context";
 
 import {
-  assistantMessage,
   lastAssistantText,
   recoverFromEntries,
   type AgentMessage,
@@ -80,6 +75,7 @@ import { COMPACTION_SETTINGS } from "./agent/compaction";
 import { createAgentTools } from "./agent/tool-factories";
 import { delegateAgent, spawnAgent } from "./agent/subagent-tools";
 import { handleAgentRequest } from "./agent/routes";
+import { publishAssistant as publishAssistantFor } from "./agent/suggestions-runtime";
 
 type AgentAttachment = IAgentAttachment;
 
@@ -663,77 +659,48 @@ export class BoardAgent extends DurableObject<Env> {
     );
   }
 
-  private fallbackSuggestions(actions: IAgentAction[] = []) {
-    return fallbackSuggestionList(
-      this.boardSelected.length > 0,
-      Boolean(this.boardSnapshot?.doc.order.length) ||
-        addsBoardObjects(actions),
-    );
-  }
-
-  private async nextSuggestions(message: string, reply: string) {
-    const fallback = fallbackSuggestionList(
-      this.boardSelected.length > 0,
-      Boolean(this.boardSnapshot?.doc.order.length),
-    );
-    const model = this.models.getModel("deepseek", "deepseek-flash");
-    if (!model) return fallback;
-    const context = suggestionContext(this.boardSnapshot, this.boardSelected);
-    try {
-      const result = await this.models.complete(
-        model,
-        {
-          systemPrompt:
-            "You generate next-step chips for a whiteboard copilot. Return ONLY a JSON array of exactly 3 strings. Each chip must be 2-7 words, specific to the current user request, assistant reply, and board. Never use generic filler like 'Tell me more'.",
-          messages: [
-            {
-              role: "user",
-              content: `Board: ${context}
-
-User request: ${message.slice(0, 2_000)}
-
-Assistant reply: ${reply.slice(0, 4_000)}`,
-              timestamp: Date.now(),
-            },
-          ],
-        },
-        {
-          maxTokens: 180,
-          temperature: 0.5,
-          // Suggestion chips are nice-to-have; do not hold the reply for them.
-          signal: AbortSignal.timeout(4_000),
-        },
-      );
-      const text = result.content
-        .filter(part => part.type === "text")
-        .map(part => (part.type === "text" ? part.text : ""))
-        .join("");
-      const suggestions = parseSuggestionList(text);
-      return suggestions.length ? suggestions : fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  private async refreshSuggestions(id: string, message: string, reply: string) {
-    try {
-      const suggestions = await this.nextSuggestions(message, reply);
-      const existing = this.ctx.storage.sql
-        .exec<{ suggestions: string }>(
-          "SELECT suggestions FROM agent_messages WHERE id = ?",
-          id,
-        )
-        .toArray()[0];
-      if (existing?.suggestions === JSON.stringify(suggestions)) return;
-      this.ctx.storage.sql.exec(
-        "UPDATE agent_messages SET suggestions = ? WHERE id = ?",
-        JSON.stringify(suggestions),
-        id,
-      );
-      this.addEvent("suggestions", { messageId: id, suggestions });
-    } catch {
-      // Chips are optional; the reply already has its fallback set.
-    }
+  private suggestionHost() {
+    return {
+      sql: () => this.ctx.storage.sql,
+      fallback: (actions: IAgentAction[] = []) =>
+        fallbackSuggestionList(
+          this.boardSelected.length > 0,
+          Boolean(this.boardSnapshot?.doc.order.length) ||
+            addsBoardObjects(actions),
+        ),
+      context: () => suggestionContext(this.boardSnapshot, this.boardSelected),
+      complete: async (systemPrompt: string, content: string) => {
+        const model = this.models.getModel("deepseek", "deepseek-flash");
+        if (!model) return null;
+        const result = await this.models.complete(
+          model,
+          {
+            systemPrompt,
+            messages: [
+              {
+                role: "user",
+                content,
+                timestamp: Date.now(),
+              },
+            ],
+          },
+          {
+            maxTokens: 180,
+            temperature: 0.5,
+            signal: AbortSignal.timeout(4_000),
+          },
+        );
+        return result.content
+          .filter(part => part.type === "text")
+          .map(part => (part.type === "text" ? part.text : ""))
+          .join("");
+      },
+      save: (message: AgentMessage) => this.save(message),
+      addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
+      schedule: (task: Promise<unknown>) => {
+        this.ctx.waitUntil(task);
+      },
+    };
   }
 
   private publishAssistant(
@@ -741,14 +708,7 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     text: string,
     actions: IAgentAction[],
   ) {
-    const assistant = assistantMessage(
-      text,
-      actions,
-      this.fallbackSuggestions(actions),
-    );
-    this.save(assistant);
-    this.ctx.waitUntil(this.refreshSuggestions(assistant.id, message, text));
-    return assistant;
+    return publishAssistantFor(this.suggestionHost(), message, text, actions);
   }
 
   private async ask(
