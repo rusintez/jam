@@ -4,9 +4,7 @@ import {
   createMove,
   createSelection,
   createViewport,
-  css,
   definePrimitive,
-  live,
   type LassoDraft,
   type MoveDraft,
   type Viewport,
@@ -16,7 +14,6 @@ import { codeBlockHeight, countCodeLines, readCodeText } from "./code-text";
 import { stickyHeightForText } from "./sticky-size";
 import { arrangePositions, type ArrangeMode } from "./arrange";
 import { sectionContents } from "./section";
-import { boardInteraction } from "./interaction";
 import {
   htmlToMarkdown,
   markdownToHtml,
@@ -39,9 +36,7 @@ import {
   type BoardObject,
   type BoardSnapshot,
   type BoardStateDoc,
-  COLORS,
   connectorStyle,
-  EDGE_COLORS,
   canChangeFontSize,
   colorForKind,
   FONT_SIZES,
@@ -144,8 +139,10 @@ export type {
   ResizeHandle,
 } from "./engine/types";
 
-let lastTouchTap: { id: string; time: number } | null = null;
-let touchPanMode = false;
+import { touchState } from "./engine/touch-state";
+import { createFrameSlots } from "./render/frame-slots";
+import { createObjectSlot } from "./render/object-slot";
+import { createOverlaySlots } from "./render/overlay-slots";
 
 const sideToward = (box: Box, target: Box): ConnectorSide => {
   const dx = target.x + target.width / 2 - (box.x + box.width / 2);
@@ -2673,10 +2670,10 @@ const boardPrimitive = definePrimitive({
         return;
       }
       if (state.tool === "select") {
-        lastTouchTap = null;
+        touchState.lastTap = null;
         if (event.pointerType !== "mouse") {
           if (event.isPrimary) {
-            touchPanMode = true;
+            touchState.panMode = true;
             if (!event.shiftKey && !event.metaKey && !event.ctrlKey) {
               const active = document.activeElement;
               if (active instanceof HTMLElement && active.isContentEditable) {
@@ -2686,7 +2683,7 @@ const boardPrimitive = definePrimitive({
             }
             el.focus({ preventScroll: true });
             viewport.pointerdown(event);
-          } else if (touchPanMode) {
+          } else if (touchState.panMode) {
             viewport.pointerdown(event);
           }
           return;
@@ -3790,364 +3787,9 @@ const boardPrimitive = definePrimitive({
     };
   },
   slots: slot => ({
-    root: slot({
-      state: state => state,
-      attrs: state => ({
-        "data-tool": state.tool,
-        "data-interaction": boardInteraction(state).mode,
-        "data-theme": state.theme,
-        "data-connecting": state.connecting ? "" : undefined,
-        "data-reconnecting": state.reconnecting ? "" : undefined,
-        "data-creating": state.creating ? "" : undefined,
-      }),
-    }),
-    frame: slot({
-      role: "region",
-      attrs: () => ({
-        tabindex: "0",
-        "aria-label":
-          "Whiteboard canvas. Use V to select, S for a sticky, T for text, or pick a tool below.",
-        style: css({
-          position: "relative",
-          overflow: "clip",
-          "touch-action": "none",
-          width: "100%",
-          height: "100%",
-          outline: "none",
-        }),
-      }),
-      on: {
-        wheel: (event, { api }) => api.viewport.wheel(event),
-        pointerdown: (event, { el, api }) => {
-          if (event.target === el) api.framePointerDown(event, el!);
-        },
-        pointerup: event => {
-          if (event.pointerType !== "mouse" && event.isPrimary) {
-            touchPanMode = false;
-          }
-        },
-        pointercancel: event => {
-          if (event.pointerType !== "mouse" && event.isPrimary) {
-            touchPanMode = false;
-          }
-        },
-        click: (event, { el, api }) => {
-          if (event.target === el) api.canvasClick(event);
-        },
-      },
-      bind: (el, { api }) => {
-        const stopPan = api.viewport.bindPan(el);
-        const onKeyDown = (event: KeyboardEvent) => api.keyDown(event);
-        window.addEventListener("keydown", onKeyDown);
-        const frame = requestAnimationFrame(() => api.mount());
-        return () => {
-          stopPan();
-          window.removeEventListener("keydown", onKeyDown);
-          cancelAnimationFrame(frame);
-        };
-      },
-    }),
-    grid: slot({
-      attrs: () => ({
-        "aria-hidden": "true",
-        style: css({
-          position: "absolute",
-          inset: "0",
-          "pointer-events": "none",
-        }),
-      }),
-      live: live((_state, { api }) => {
-        const { x, y, zoom } = api.viewport.get();
-        const size = 24 * zoom;
-        return {
-          style: `background-position:${x}px ${y}px;background-size:${size}px ${size}px`,
-        };
-      }),
-    }),
-    world: slot({
-      attrs: () => ({
-        style: css({
-          position: "absolute",
-          left: "0",
-          top: "0",
-          "pointer-events": "none",
-        }),
-      }),
-      live: live((state, { api }) => {
-        const { zoom } = api.viewport.get();
-        return {
-          style: `${api.viewport.style(state)};--board-inv:${1 / zoom}`,
-        };
-      }),
-    }),
-    object: slot<{ value: string }>({
-      props: { value: "string" },
-      attrs: (state, { key, api }) => {
-        const position = state.positions[key];
-        const size = state.doc.sizes[key];
-        const object = state.doc.objects[key];
-        if (!position || !size || !object) return {};
-        const color = COLORS[object.color] ?? COLORS["shape-white"];
-        return {
-          style: css({
-            position: "absolute",
-            left: `${position.x}px`,
-            top: `${position.y}px`,
-            width: `${size.width}px`,
-            height: `${size.height}px`,
-            "--fill": color.fill,
-            "--ink": color.ink,
-            "--shape-border": color.border ?? "transparent",
-          }),
-          tabindex: "0",
-          "data-object-id": key,
-          "data-kind": object.kind,
-          "data-icon": object.html?.includes('data-icon="true"')
-            ? ""
-            : undefined,
-          "data-color": object.color,
-          "data-text-color":
-            object.kind === "text" ? object.textColor : undefined,
-          "data-connect-target":
-            state.connecting?.targetId === key ||
-            state.reconnecting?.targetId === key
-              ? ""
-              : undefined,
-          "data-auto-width":
-            object.kind === "text" && object.autoWidth ? "" : undefined,
-          "data-selected": state.selected.includes(key) ? "" : undefined,
-          "data-editing": state.editing === key ? "" : undefined,
-          "data-locked": object.locked ? "" : undefined,
-          "data-hidden": object.hidden ? "" : undefined,
-          "data-lassoed": api.lasso.touches(state, key) ? "" : undefined,
-          "aria-label": `${KIND_LABEL[object.kind]}${
-            object.text.trim() ? `: ${object.text.trim().slice(0, 80)}` : ""
-          }`,
-        };
-      },
-      live: live((state, { key, api }) => ({
-        style: api.moveStyle(state, key),
-        "data-moving": api.move.dragging(state, key) ? "" : undefined,
-      })),
-      on: {
-        pointerdown: (event, { el, api, key, store }) => {
-          const state = store.get();
-          if (state.editing === key) return;
-          if (state.tool !== "select") return;
-          event.stopPropagation();
-          if (state.doc.objects[key]?.locked) {
-            if (!api.selection.isSelected(key)) api.selectObject(key);
-            el?.focus({ preventScroll: true });
-            return;
-          }
-          if (event.pointerType !== "mouse" && !event.isPrimary) {
-            if (touchPanMode) {
-              event.preventDefault();
-              api.viewport.pointerdown(event);
-            }
-            return;
-          }
-          if (event.pointerType !== "mouse") {
-            touchPanMode = false;
-            const now = Date.now();
-            if (lastTouchTap?.id === key && now - lastTouchTap.time < 350) {
-              event.preventDefault();
-              lastTouchTap = null;
-              api.beginEdit(key);
-              return;
-            }
-            lastTouchTap = { id: key, time: now };
-          }
-          if (state.selectedConnector) {
-            api.clearSelectedConnector();
-          }
-          if (
-            state.doc.objects[key]?.kind === "section" &&
-            event.button === 0 &&
-            event.detail < 2 &&
-            !event.metaKey &&
-            !event.ctrlKey &&
-            !event.shiftKey
-          ) {
-            if (event.pointerType !== "mouse") {
-              const now = Date.now();
-              if (lastTouchTap?.id === key && now - lastTouchTap.time < 350) {
-                event.preventDefault();
-                lastTouchTap = null;
-                api.beginEdit(key);
-                return;
-              }
-              lastTouchTap = { id: key, time: now };
-            }
-            el?.focus({ preventScroll: true });
-            api.beginSectionMove(event, key);
-            return;
-          }
-          if (
-            event.metaKey ||
-            event.ctrlKey ||
-            (event.shiftKey && !api.selection.isSelected(key))
-          ) {
-            api.toggleObject(key);
-            return;
-          }
-          if (!api.selection.isSelected(key)) {
-            api.selectObject(key);
-          }
-          el?.focus({ preventScroll: true });
-          api.move.pointerdown(event, key, el!);
-        },
-        dblclick: (event, { api, key }) => {
-          event.stopPropagation();
-          api.beginEdit(key);
-        },
-        keydown: (event, { api, key, store }) => {
-          const state = store.get();
-          if (state.editing === key) return;
-          if (state.connecting) {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              event.stopPropagation();
-              api.cancelConnect();
-            }
-            return;
-          }
-          if (state.reconnecting) {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              event.stopPropagation();
-              api.cancelReconnect();
-            }
-            return;
-          }
-          if (
-            state.selectedConnector &&
-            (event.key === "Delete" || event.key === "Backspace")
-          ) {
-            event.preventDefault();
-            event.stopPropagation();
-            api.deleteConnector(state.selectedConnector);
-            return;
-          }
-          const mod = event.metaKey || event.ctrlKey;
-          if (event.key === "Enter" || event.key === "F2") {
-            event.preventDefault();
-            event.stopPropagation();
-            api.beginEdit(key);
-            return;
-          }
-          if (event.key === "Delete" || event.key === "Backspace") {
-            event.preventDefault();
-            event.stopPropagation();
-            if (!state.selected.includes(key)) {
-              api.selectObject(key);
-            }
-            api.removeSelected();
-            return;
-          }
-          if (mod && event.key.toLowerCase() === "d") {
-            event.preventDefault();
-            event.stopPropagation();
-            api.duplicateSelection();
-            return;
-          }
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            api.clearSelection();
-            return;
-          }
-          if (event.key.startsWith("Arrow")) {
-            event.preventDefault();
-            event.stopPropagation();
-            const step = event.shiftKey ? GRID * 10 : GRID;
-            const dx =
-              event.key === "ArrowLeft"
-                ? -step
-                : event.key === "ArrowRight"
-                  ? step
-                  : 0;
-            const dy =
-              event.key === "ArrowUp"
-                ? -step
-                : event.key === "ArrowDown"
-                  ? step
-                  : 0;
-            api.nudge(key, dx, dy);
-          }
-        },
-        focusin: (_event, { el, api, key, store }) => {
-          if (!el) return;
-          const state = store.get();
-          if (!state.editing && !state.selected.includes(key)) {
-            api.selectObject(key);
-          }
-          api.viewport.reveal(api.viewport.rectOf(el), { padding: 64 });
-        },
-      },
-    }),
-    connector: slot<{ value: string }>({
-      props: { value: "string" },
-      attrs: (state, { key, api }) => {
-        const connector = state.doc.connectors.find(item => item.id === key);
-        if (!connector) return {};
-        if (
-          state.doc.objects[connector.from.objectId]?.hidden ||
-          state.doc.objects[connector.to.objectId]?.hidden
-        ) {
-          return {};
-        }
-        const style = connectorStyle(connector);
-        return {
-          d: api.connectorLinePath(state, key),
-          fill: "none",
-          "data-selected": state.selectedConnector === key ? "" : undefined,
-          style: `stroke:${EDGE_COLORS[style.color].stroke};${
-            style.dash === "dashed" ? "stroke-dasharray:7 5;" : ""
-          }`,
-        };
-      },
-      live: live((state, { key, api }) => ({
-        d: api.connectorLinePath(state, key),
-      })),
-    }),
-    selection: slot({
-      present: state => state.selected.length > 0,
-      attrs: state => {
-        const bounds = boundsOf(state.selected, state.doc, state.positions);
-        if (!bounds) return {};
-        return {
-          style: css({
-            position: "absolute",
-            left: `${bounds.x}px`,
-            top: `${bounds.y}px`,
-            width: `${bounds.width}px`,
-            height: `${bounds.height}px`,
-          }),
-        };
-      },
-      live: live((state, { api }) => {
-        const style = api.selectionMoveStyle(state, state.selected);
-        return style ? { style } : {};
-      }),
-    }),
-    lasso: slot({
-      attrs: (state, { api }) => ({
-        "aria-hidden": "true",
-        style: `${css({
-          position: "absolute",
-          "pointer-events": "none",
-          border: "1px solid #6d5efc",
-          background: "rgba(109, 94, 252, 0.08)",
-          "border-radius": "2px",
-        })};${api.lasso.style(state) ?? "display:none"}`,
-      }),
-    }),
-    zoom: slot({
-      attrs: () => ({ "aria-hidden": "true" }),
-      live: live((_state, { api }) => ({
-        "data-zoom": String(Math.round(api.viewport.get().zoom * 100)),
-      })),
-    }),
+    ...createFrameSlots(slot),
+    object: createObjectSlot(slot),
+    ...createOverlaySlots(slot),
   }),
 });
 
