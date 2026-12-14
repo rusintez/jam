@@ -44,14 +44,7 @@ import {
   type SavedViewport,
   type Tool,
 } from "./model";
-import {
-  GRID,
-  sideNormal,
-  sidePoint,
-  snap,
-  snapAngle,
-  snapUp,
-} from "./engine/geometry";
+import { GRID, sideNormal, snap, snapAngle, snapUp } from "./engine/geometry";
 import {
   focusCode,
   objectAtPoint,
@@ -124,6 +117,7 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import { startConnectGesture } from "./engine/connect-gesture";
 import { markdownModeDoc } from "./engine/markdown-ops";
 import { imageDisplaySize, normalizeImagePatch } from "./engine/image-ops";
 import { planConnectTarget } from "./engine/connect-target";
@@ -1664,129 +1658,38 @@ const boardPrimitive = definePrimitive({
       }
     };
 
-    const startConnect = (side: ConnectorSide, event: PointerEvent) => {
-      const state = store.get();
-      if (state.selected.length !== 1) return;
-      const fromId = state.selected[0];
-      const fromBox = boxOf(state, fromId);
-      if (!fromBox) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const anchor = sidePoint(fromBox, side);
-      change("connectDrop", null, { reason: "connect" });
-      change("selectedConnector", null, { reason: "connect" });
-      change(
-        "connecting",
-        {
-          fromId,
-          fromSide: side,
-          x: anchor.x,
-          y: anchor.y,
-          targetId: null,
-          targetSide: null,
-        },
-        { reason: "connect" },
-      );
-      document.documentElement.style.userSelect = "none";
-
-      const cleanup = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", finish);
-        window.removeEventListener("pointercancel", onCancel);
-        document.documentElement.style.userSelect = "";
-        stopConnect = null;
-      };
-
-      const onMove = (moveEvent: PointerEvent) => {
-        const current = store.get();
-        const draft = current.connecting;
-        if (!draft) return;
-        const hovered = objectAtPoint(moveEvent.clientX, moveEvent.clientY);
-        const rawPoint = viewport.toCanvas(
-          moveEvent.clientX,
-          moveEvent.clientY,
-        );
-        const point = moveEvent.shiftKey
-          ? snapAngle(anchor, rawPoint)
-          : rawPoint;
-        let targetId: string | null = null;
-        let targetSide: ConnectorSide | null = null;
-        if (hovered) {
-          const sideAt = nearestSideToPoint(current, hovered, rawPoint);
-          if (
-            sideAt &&
-            !(hovered === draft.fromId && sideAt === draft.fromSide)
-          ) {
-            targetId = hovered;
-            targetSide = sideAt;
-          }
-        }
-        change(
-          "connecting",
-          {
-            ...draft,
-            x: point.x,
-            y: point.y,
-            targetId,
-            targetSide,
-          },
-          { reason: "connect" },
-        );
-      };
-
-      const finish = () => {
-        cleanup();
-        const current = store.get();
-        const draft = current.connecting;
-        if (!draft) return;
-        if (draft.targetId && draft.targetSide) {
-          pushHistory();
-          const id = `c-${nextConnectorId++}`;
+    const startConnect = (side: ConnectorSide, event: PointerEvent) =>
+      startConnectGesture(side, event, {
+        getState: () => store.get(),
+        boxOf,
+        setConnecting: draft =>
+          change("connecting", draft, { reason: "connect" }),
+        setConnectDrop: drop =>
+          change("connectDrop", drop, { reason: "connect" }),
+        setSelected: ids => change("selected", ids, { reason: "connect" }),
+        setSelectedConnector: id =>
+          change("selectedConnector", id, { reason: "connect" }),
+        addConnector: connector => {
+          const current = store.get();
           change(
             "doc",
             {
               ...current.doc,
-              connectors: [
-                ...current.doc.connectors,
-                {
-                  id,
-                  from: { objectId: draft.fromId, side: draft.fromSide },
-                  to: { objectId: draft.targetId, side: draft.targetSide },
-                  end: "arrow",
-                },
-              ],
+              connectors: [...current.doc.connectors, connector],
             },
             { reason: "connect" },
           );
-          change("selected", [], { reason: "connect" });
-          change("selectedConnector", id, { reason: "connect" });
-        } else {
-          change(
-            "connectDrop",
-            {
-              fromId: draft.fromId,
-              fromSide: draft.fromSide,
-              x: draft.x,
-              y: draft.y,
-            },
-            { reason: "connect" },
-          );
-        }
-        change("connecting", null, { reason: "connect" });
-      };
-
-      const onCancel = () => {
-        cleanup();
-        if (store.get().connecting) {
-          change("connecting", null, { reason: "connect" });
-        }
-      };
-
-      stopConnect = cleanup;
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", finish);
-      window.addEventListener("pointercancel", onCancel);
-    };
+        },
+        pushHistory,
+        toCanvas: (x, y) => viewport.toCanvas(x, y),
+        objectAtPoint,
+        nearestSide: (state, id, point) =>
+          nearestSideFor(state, id, point, boxOf),
+        nextConnectorId: () => `c-${nextConnectorId++}`,
+        setStop: cleanup => {
+          stopConnect = cleanup;
+        },
+      });
 
     const dismissConnectDrop = () => {
       if (store.get().connectDrop) {
