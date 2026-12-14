@@ -95,6 +95,7 @@ const kitchenObjects: BoardDoc["objects"] = {
     id: "image",
     kind: "image",
     text: imagePixel,
+    html: `<img src="${imagePixel}" alt="Kitchen sink image" />`,
     color: "shape-white",
   },
   section: {
@@ -120,7 +121,7 @@ const kitchenObjects: BoardDoc["objects"] = {
 };
 
 const kitchenSizes: BoardDoc["sizes"] = {
-  sticky: { width: 220, height: 180 },
+  sticky: { width: 220, height: 330 },
   rect: { width: 260, height: 140 },
   ellipse: { width: 240, height: 160 },
   diamond: { width: 220, height: 180 },
@@ -159,8 +160,8 @@ export const createKitchenSink = (): BoardStateDoc => ({
     rect: { x: 440, y: 160 },
     ellipse: { x: 800, y: 160 },
     diamond: { x: 1120, y: 160 },
-    text: { x: 120, y: 440 },
-    image: { x: 440, y: 440 },
+    text: { x: 80, y: 540 },
+    image: { x: 520, y: 440 },
     locked: { x: 840, y: 700 },
     hidden: { x: 1120, y: 700 },
   },

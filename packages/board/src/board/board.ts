@@ -1918,7 +1918,20 @@ const boardPrimitive = definePrimitive({
     const commitMarkdown = (id: string, markdown: string, height?: number) => {
       const html = markdownToHtml(markdown);
       const text = markdownToText(markdown);
-      commitText(id, text, html, height, markdown);
+      const state = store.get();
+      const object = state.doc.objects[id];
+      const size = state.doc.sizes[id];
+      const fitted =
+        object?.kind === "sticky" && size
+          ? stickyHeightForText(
+              html,
+              text,
+              size.width,
+              FONT_SIZES[fontSizeOf(object)].px,
+              measureTextHeight,
+            )
+          : height;
+      commitText(id, text, html, fitted, markdown);
     };
 
     const setMarkdownMode = (id: string, enabled: boolean) => {
@@ -1928,13 +1941,33 @@ const boardPrimitive = definePrimitive({
         return;
       }
       pushHistory();
+      const currentSize = state.doc.sizes[id];
+      const fitSize = (html: string, text: string) =>
+        object.kind === "sticky" && currentSize
+          ? {
+              ...state.doc.sizes,
+              [id]: {
+                ...currentSize,
+                height: stickyHeightForText(
+                  html,
+                  text,
+                  currentSize.width,
+                  FONT_SIZES[fontSizeOf(object)].px,
+                  measureTextHeight,
+                ),
+              },
+            }
+          : state.doc.sizes;
       if (!enabled) {
         const { markdown: _markdown, ...rest } = object;
+        const html = rest.html ?? "";
+        const text = rest.text;
         change(
           "doc",
           {
             ...state.doc,
             objects: { ...state.doc.objects, [id]: rest },
+            sizes: fitSize(html, text),
           },
           { reason: "markdown" },
         );
@@ -1952,6 +1985,7 @@ const boardPrimitive = definePrimitive({
             ...state.doc.objects,
             [id]: { ...object, markdown, html: html || undefined, text },
           },
+          sizes: fitSize(html, text),
         },
         { reason: "markdown" },
       );

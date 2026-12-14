@@ -4020,3 +4020,17 @@
 .board-markdown-preview > :last-child {
   margin-bottom: 0;
 }
+
+.board-editor--sticky + .board-markdown-preview {
+  font-size: 13px;
+}
+
+.board-markdown-editor:has(.board-editor--sticky) {
+  flex-direction: column;
+}
+
+.board-markdown-editor:has(.board-editor--sticky) .board-markdown-preview {
+  padding: 6px 0 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-left: 0;
+}
