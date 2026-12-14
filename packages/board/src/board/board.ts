@@ -130,6 +130,8 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import { planConnectTarget } from "./engine/connect-target";
+import { createDraftBounds } from "./engine/create-gesture";
 import {
   dragPathJoint,
   dragPathSegment,
@@ -1896,57 +1898,19 @@ const boardPrimitive = definePrimitive({
       const state = store.get();
       const drop = state.connectDrop;
       if (!drop) return;
-      const source = state.doc.objects[drop.fromId];
-      if (!source) return;
-      const targetKind: ObjectKind =
-        choice === "sticker"
-          ? "sticky"
-          : choice === "shape"
-            ? "rect"
-            : source.kind;
-      const targetSize =
-        choice === "clone"
-          ? (state.doc.sizes[drop.fromId] ?? DEFAULT_SIZE[targetKind])
-          : DEFAULT_SIZE[targetKind];
-      const size = {
-        width: snap(targetSize.width),
-        height: snap(targetSize.height),
-      };
-      const id = `o-${nextId++}`;
-      const target: BoardObject =
-        choice === "clone"
-          ? { ...source, id }
-          : { id, kind: targetKind, text: "", color: colorForKind(targetKind) };
-      const position = {
-        x: snap(drop.x - size.width / 2),
-        y: snap(drop.y - size.height / 2),
-      };
-      const doc = {
-        ...state.doc,
-        objects: { ...state.doc.objects, [id]: target },
-        sizes: { ...state.doc.sizes, [id]: size },
-        order: [...state.doc.order, id],
-      };
-      const positions = { ...state.positions, [id]: position };
-      const fromBox = boxOf(state, drop.fromId);
-      if (!fromBox) return;
-      const anchor = sidePoint(fromBox, drop.fromSide);
-      const targetSide =
-        nearestSideToPoint({ ...state, doc, positions }, id, anchor) ?? "w";
-      const connector = {
-        id: `c-${nextConnectorId++}`,
-        from: { objectId: drop.fromId, side: drop.fromSide },
-        to: { objectId: id, side: targetSide },
-        end: "arrow" as const,
-      };
+      const result = planConnectTarget({
+        state,
+        drop,
+        choice,
+        nextObjectId: () => `o-${nextId++}`,
+        nextConnectorId: () => `c-${nextConnectorId++}`,
+        boxOf,
+      });
+      if (!result) return;
       pushHistory();
-      change(
-        "doc",
-        { ...doc, connectors: [...doc.connectors, connector] },
-        { reason: "connect" },
-      );
-      change("positions", positions, { reason: "connect" });
-      change("selected", [id], { reason: "connect" });
+      change("doc", result.doc, { reason: "connect" });
+      change("positions", result.positions, { reason: "connect" });
+      change("selected", [result.id], { reason: "connect" });
       change("selectedConnector", null, { reason: "connect" });
       change("connectDrop", null, { reason: "connect" });
       change("editing", null, { reason: "connect" });
@@ -2275,9 +2239,6 @@ const boardPrimitive = definePrimitive({
       const startX = event.clientX;
       const startY = event.clientY;
       let moved = false;
-      const minWidth = snap(MIN_SIZE[kind].width);
-      const minHeight = snap(MIN_SIZE[kind].height);
-
       const onMove = (moveEvent: PointerEvent) => {
         if (
           !moved &&
@@ -2288,32 +2249,13 @@ const boardPrimitive = definePrimitive({
         }
         moved = true;
         const point = viewport.toCanvas(moveEvent.clientX, moveEvent.clientY);
-        const rawWidth = Math.max(minWidth, snap(Math.abs(point.x - start.x)));
-        const rawHeight = Math.max(
-          minHeight,
-          snap(Math.abs(point.y - start.y)),
-        );
-        const equal =
-          moveEvent.shiftKey &&
-          (kind === "rect" || kind === "ellipse" || kind === "diamond");
-        const size = Math.max(rawWidth, rawHeight);
-        const width = equal ? size : rawWidth;
-        const height = equal ? size : rawHeight;
-        const x = snap(
-          equal
-            ? point.x < start.x
-              ? start.x - size
-              : start.x
-            : Math.min(start.x, point.x),
-        );
-        const y = snap(
-          equal
-            ? point.y < start.y
-              ? start.y - size
-              : start.y
-            : Math.min(start.y, point.y),
-        );
-        change("creating", { kind, x, y, width, height }, { reason: "create" });
+        const bounds = createDraftBounds({
+          kind,
+          start,
+          point,
+          shiftKey: moveEvent.shiftKey,
+        });
+        change("creating", { kind, ...bounds }, { reason: "create" });
       };
 
       const cleanup = () => {
