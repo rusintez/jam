@@ -54,6 +54,15 @@ describe("escape close", () => {
     await probe.unmount();
   });
 
+  it("ignores non-Escape keys", async () => {
+    const probe = await mount();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    });
+    assert.equal(probe.count(), 0);
+    await probe.unmount();
+  });
+
   it("ignores Escape while a modal dialog is open", async () => {
     const probe = await mount();
     const modal = document.createElement("div");

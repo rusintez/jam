@@ -36,6 +36,26 @@ describe("three-way board merge", () => {
     assert.equal(merged.doc.title, "Local");
   });
 
+  it("uses local order when only local order changed", () => {
+    const base = doc("Board", 0);
+    const local = doc("Board", 0);
+    const remote = doc("Board", 0);
+    for (const item of [base, local, remote]) {
+      item.doc.objects.b = {
+        id: "b",
+        kind: "sticky",
+        text: "B",
+        color: "sticker-yellow",
+      };
+      item.doc.sizes.b = { width: 50, height: 50 };
+      item.positions.b = { x: 1, y: 1 };
+      item.doc.order = ["a", "b"];
+    }
+    local.doc.order = ["b", "a"];
+    const merged = mergeSnapshots(base, local, remote);
+    assert.deepEqual(merged.doc.order, ["b", "a"]);
+  });
+
   it("keeps objects added on the remote side", () => {
     const base = doc("Board", 0);
     const local = doc("Board", 10);

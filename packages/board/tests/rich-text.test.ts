@@ -107,3 +107,38 @@ describe("rich text pre blocks", () => {
     assert.equal((html.match(/<code/g) ?? []).length, 1);
   });
 });
+
+describe("rich text sanitizer branches", () => {
+  it("unwraps unknown elements and drops non-element nodes", () => {
+    assert.equal(sanitizeHtml("a<!-- comment --><span>b</span>"), "ab");
+  });
+
+  it("keeps mailto links and drops relative hrefs", () => {
+    assert.match(
+      sanitizeHtml('<a href="mailto:a@b.dev">mail</a>'),
+      /href="mailto:a@b.dev"/,
+    );
+    assert.equal(sanitizeHtml('<a href="/local">local</a>'), "<a>local</a>");
+  });
+
+  it("keeps base64 raster and safe asset images with alt text", () => {
+    const png = sanitizeHtml(
+      '<img src="data:image/png;base64,AAAA" alt="dot">',
+    );
+    assert.match(png, /alt="dot"/);
+    assert.match(png, /loading="lazy"/);
+    assert.equal(sanitizeHtml('<img src="/api/assets/a/b/c">'), "");
+  });
+
+  it("keeps a language class on inline code", () => {
+    assert.match(
+      sanitizeHtml('<code class="language-JS">x</code>'),
+      /class="language-js"/,
+    );
+  });
+
+  it("measures formatted text and strips tags", () => {
+    assert.ok(measureTextHeight("<b>Hello</b>", "Hello", 100, 16) >= 24);
+    assert.ok(measureTextWidth("<b>Hello</b>", "Hello", 16) >= 40);
+  });
+});

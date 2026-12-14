@@ -25,10 +25,12 @@ export function BoardEdgeCaps({ board }: IBoardEdgeCapsProps) {
             markerStart={
               style.start === "none"
                 ? undefined
-                : `url(#board-cap-${style.start})`
+                : `url(#board-cap-${style.start}-${style.color})`
             }
             markerEnd={
-              style.end === "none" ? undefined : `url(#board-cap-${style.end})`
+              style.end === "none"
+                ? undefined
+                : `url(#board-cap-${style.end}-${style.color})`
             }
           />
         );

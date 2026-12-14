@@ -19,6 +19,16 @@ describe("code text", () => {
     assert.equal(readCodeText(code), "one\n\ntwo");
   });
 
+  it("handles standalone breaks, comments, and trailing newlines", () => {
+    const br = document.createElement("code");
+    br.innerHTML = "<br>";
+    assert.equal(readCodeText(br), "");
+    const mixed = document.createElement("code");
+    mixed.innerHTML = "one<br>two<!-- note -->";
+    assert.equal(readCodeText(mixed), "one\ntwo");
+    assert.equal(readCodeText(mixed, true), "one\ntwo");
+  });
+
   it("counts an empty code block as one line", () => {
     assert.equal(countCodeLines(""), 1);
     assert.equal(countCodeLines("one\n"), 2);

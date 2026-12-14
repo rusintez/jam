@@ -21,9 +21,12 @@ if (rawPath === "/docs") {
 const boardMatch = /^\/board(?:\/([^/]+))?$/.exec(path);
 const docId = boardMatch?.[1] ? decodeURIComponent(boardMatch[1]) : undefined;
 const newBoard = path === "/board/new";
+const kitchenSink = path === "/board/kitchen-sink";
 
 const route = newBoard ? (
   <BoardPage newBoard />
+) : kitchenSink ? (
+  <BoardPage newBoard={false} kitchenSink />
 ) : boardMatch ? (
   <BoardPage docId={docId} newBoard={false} />
 ) : path === "/login" ? (

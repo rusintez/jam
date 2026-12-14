@@ -312,6 +312,33 @@ function ConnectorDelete({ id, api }: { id: string; api: BoardApi }) {
   );
 }
 
+function useConnectorMenuDismiss(
+  openMenu: MenuKey,
+  ref: React.RefObject<HTMLDivElement | null>,
+  close: () => void,
+) {
+  React.useEffect(() => {
+    if (!openMenu) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!ref.current?.contains(event.target as Node)) close();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("pointerdown", onPointer, true);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("blur", close);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer, true);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("blur", close);
+    };
+  }, [openMenu, ref, close]);
+}
+
+const selectedConnector = (state: BoardState, id: string | null) =>
+  id ? (state.doc.connectors.find(item => item.id === id) ?? null) : null;
+
 export function ConnectorMenu({
   state,
   api,
@@ -320,10 +347,10 @@ export function ConnectorMenu({
   api: BoardApi;
 }) {
   const [openMenu, setOpenMenu] = React.useState<MenuKey>(null);
+  const anchorRef = React.useRef<HTMLDivElement>(null);
   const id = state.selectedConnector;
-  const connector = id
-    ? state.doc.connectors.find(item => item.id === id)
-    : null;
+  const connector = selectedConnector(state, id);
+  useConnectorMenuDismiss(openMenu, anchorRef, () => setOpenMenu(null));
   if (!id || !connector) return null;
   const style = connectorStyle(connector);
   const route = api.connectorRoute(state, id);
@@ -341,7 +368,11 @@ export function ConnectorMenu({
     setOpenMenu(null);
   };
   return (
-    <div className="board-edge-menu-anchor" style={{ left: mid.x, top: mid.y }}>
+    <div
+      ref={anchorRef}
+      className="board-edge-menu-anchor"
+      style={{ left: mid.x, top: mid.y }}
+    >
       <div
         className="board-edge-menu"
         onPointerDown={event => event.stopPropagation()}

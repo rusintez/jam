@@ -1,5 +1,5 @@
 import * as React from "react";
-import { BoardApp, withTimeout } from "@uikit/board";
+import { BoardApp, createKitchenSink, withTimeout } from "@uikit/board";
 import "@ui-sdk/core/layer.css";
 import "@uikit/board/styles.css";
 import { createCloudBoard } from "./board-cloud";
@@ -9,6 +9,7 @@ import { BoardErrorBoundary } from "./board-error-boundary";
 type BoardPageProps = {
   docId?: string;
   newBoard: boolean;
+  kitchenSink?: boolean;
 };
 
 function NewBoard() {
@@ -53,13 +54,19 @@ function NewBoard() {
   );
 }
 
-export default function BoardPage({ docId, newBoard }: BoardPageProps) {
+export default function BoardPage({
+  docId,
+  newBoard,
+  kitchenSink = false,
+}: BoardPageProps) {
   if (newBoard) return <NewBoard />;
   return docId ? (
     <CloudBoard key={docId} docId={docId} />
   ) : (
     <BoardErrorBoundary>
-      <BoardApp />
+      <BoardApp
+        initialSnapshot={kitchenSink ? createKitchenSink() : undefined}
+      />
     </BoardErrorBoundary>
   );
 }

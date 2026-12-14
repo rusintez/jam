@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { StateOf } from "@ui-sdk/core";
 import type { BoardRole, BoardUser, IBoardCloud } from "./app-types";
+import type { BoardStateDoc } from "./model";
 import { usePart, usePrimitive } from "@ui-sdk/react/primitive";
 import { board } from "./board";
 import { BoardSurface } from "./surface/board-surface";
@@ -15,14 +16,20 @@ export function BoardApp({
   cloud,
   role = "owner",
   user,
+  initialSnapshot,
 }: {
   docId?: string;
   cloud?: IBoardCloud;
   role?: BoardRole;
   user?: BoardUser | null;
+  initialSnapshot?: BoardStateDoc;
 } = {}) {
   const handle = usePrimitive(board, {});
   const api = handle.api;
+
+  React.useEffect(() => {
+    if (initialSnapshot) api.replaceSnapshot(initialSnapshot, true);
+  }, [api, initialSnapshot]);
 
   React.useEffect(() => {
     const previous = document.title;

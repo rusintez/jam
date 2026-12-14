@@ -1,11 +1,42 @@
 import * as React from "react";
 import { BoardConnector } from "../parts";
+import { EDGE_COLORS, EDGE_COLOR_IDS, type ConnectorCap } from "../model";
 import type { IBoardSurface } from "./use-board-surface";
 
 type IBoardEdgesProps = { board: IBoardSurface };
 
-const BoardEdgeMarkers = () => (
+const CAP_SHAPES: Record<Exclude<ConnectorCap, "none">, React.ReactNode> = {
+  arrow: <path d="M0 0 L10 5 L0 10 Z" />,
+  circle: <circle cx="5" cy="5" r="4" />,
+  diamond: <path d="M5 0 L10 5 L5 10 L0 5 Z" />,
+};
+
+const CAP_REFS: Record<Exclude<ConnectorCap, "none">, string> = {
+  arrow: "10",
+  circle: "5",
+  diamond: "5",
+};
+
+export const BoardEdgeMarkers = () => (
   <defs>
+    {EDGE_COLOR_IDS.flatMap(color =>
+      (Object.keys(CAP_SHAPES) as Exclude<ConnectorCap, "none">[]).map(cap => (
+        <marker
+          key={`${cap}-${color}`}
+          id={`board-cap-${cap}-${color}`}
+          viewBox="0 0 10 10"
+          refX={CAP_REFS[cap]}
+          refY="5"
+          markerWidth={cap === "arrow" ? "5" : "6"}
+          markerHeight={cap === "arrow" ? "5" : "6"}
+          markerUnits="strokeWidth"
+          orient="auto-start-reverse"
+          fill={EDGE_COLORS[color].stroke}
+        >
+          {CAP_SHAPES[cap]}
+        </marker>
+      )),
+    )}
     <marker
       id="board-cap-arrow"
       viewBox="0 0 10 10"
@@ -15,32 +46,9 @@ const BoardEdgeMarkers = () => (
       markerHeight="5"
       markerUnits="strokeWidth"
       orient="auto-start-reverse"
+      fill="var(--b-accent, #6d5efc)"
     >
-      <path d="M0 0 L10 5 L0 10 Z" fill="context-stroke" />
-    </marker>
-    <marker
-      id="board-cap-circle"
-      viewBox="0 0 10 10"
-      refX="5"
-      refY="5"
-      markerWidth="6"
-      markerHeight="6"
-      markerUnits="strokeWidth"
-      orient="auto-start-reverse"
-    >
-      <circle cx="5" cy="5" r="4" fill="context-stroke" />
-    </marker>
-    <marker
-      id="board-cap-diamond"
-      viewBox="0 0 10 10"
-      refX="5"
-      refY="5"
-      markerWidth="6"
-      markerHeight="6"
-      markerUnits="strokeWidth"
-      orient="auto-start-reverse"
-    >
-      <path d="M5 0 L10 5 L5 10 L0 5 Z" fill="context-stroke" />
+      {CAP_SHAPES.arrow}
     </marker>
   </defs>
 );

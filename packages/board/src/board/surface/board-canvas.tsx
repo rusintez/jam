@@ -87,7 +87,11 @@ const CanvasChrome = ({ board }: IBoardCanvasProps) => {
       {board.readOnly ? null : (
         <SelectionView state={board.state} api={board.api} />
       )}
-      <ConnectorMenu state={board.state} api={board.api} />
+      <ConnectorMenu
+        key={board.state.selectedConnector ?? "none"}
+        state={board.state}
+        api={board.api}
+      />
       <ConnectorPathEditor state={board.state} api={board.api} />
       <PathSnapGuide state={board.state} api={board.api} />
       {board.state.reconnecting ? (

@@ -4,3 +4,4 @@ export type { BoardRole, BoardUser, IBoardCloud } from "./board/BoardApp";
 export type { BoardDoc, BoardStateDoc, Point } from "./board/model";
 export { withTimeout } from "./board/with-timeout";
 export { timeoutSignal } from "./board/abort";
+export { createKitchenSink } from "./board/kitchen-sink";
