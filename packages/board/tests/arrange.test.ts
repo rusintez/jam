@@ -52,3 +52,44 @@ describe("arrange positions", () => {
     );
   });
 });
+
+describe("arrange remaining modes", () => {
+  it("aligns right and horizontal centers", () => {
+    const right = arrangePositions(["a", "b", "c"], doc, positions, "right");
+    assert.deepEqual([right?.a?.x, right?.b?.x, right?.c?.x], [350, 400, 400]);
+    const center = arrangePositions(["a", "b"], doc, positions, "center");
+    assert.deepEqual([center?.a?.x, center?.b?.x], [75, 100]);
+  });
+
+  it("aligns top, bottom, and vertical centers", () => {
+    const top = arrangePositions(["a", "b", "c"], doc, positions, "top");
+    assert.deepEqual([top?.a?.y, top?.b?.y, top?.c?.y], [0, 0, 0]);
+    const bottom = arrangePositions(["a", "b", "c"], doc, positions, "bottom");
+    assert.deepEqual(
+      [bottom?.a?.y, bottom?.b?.y, bottom?.c?.y],
+      [300, 250, 300],
+    );
+    const middle = arrangePositions(["a", "b"], doc, positions, "middle");
+    assert.deepEqual([middle?.a?.y, middle?.b?.y], [75, 50]);
+  });
+
+  it("distributes vertical gaps in order", () => {
+    const next = arrangePositions(
+      ["c", "a", "b"],
+      doc,
+      positions,
+      "distribute-y",
+    );
+    assert.deepEqual([next?.a?.y, next?.b?.y, next?.c?.y], [0, 125, 300]);
+  });
+
+  it("ignores ids without position or size", () => {
+    const sparse = {
+      ...positions,
+      b: undefined,
+    } as never;
+    assert.equal(arrangePositions(["a", "b"], doc, sparse, "left"), null);
+    const noSize = { ...doc, sizes: { ...doc.sizes, b: undefined } } as never;
+    assert.equal(arrangePositions(["a", "b"], noSize, positions, "left"), null);
+  });
+});

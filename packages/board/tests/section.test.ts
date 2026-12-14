@@ -45,3 +45,41 @@ describe("section contents", () => {
     assert.deepEqual(sectionContents("missing", doc, {}), []);
   });
 });
+
+describe("section boundary and missing data", () => {
+  it("includes centers exactly on the boundary", () => {
+    const edgeDoc = {
+      ...doc,
+      sizes: { ...doc.sizes, inside: { width: 0, height: 0 } },
+    };
+    assert.deepEqual(
+      sectionContents("s", edgeDoc, {
+        s: { x: 0, y: 0 },
+        inside: { x: 0, y: 0 },
+      }),
+      ["inside"],
+    );
+    assert.deepEqual(
+      sectionContents("s", edgeDoc, {
+        s: { x: 0, y: 0 },
+        inside: { x: 400, y: 300 },
+      }),
+      ["inside"],
+    );
+  });
+
+  it("skips objects without geometry and sections", () => {
+    const broken = {
+      ...doc,
+      objects: { ...doc.objects, inside: undefined },
+    } as never;
+    assert.deepEqual(
+      sectionContents("s", broken, {
+        s: { x: 0, y: 0 },
+        outside: { x: 0, y: 0 },
+      }),
+      ["outside"],
+    );
+    assert.deepEqual(sectionContents("s", doc, { s: { x: 0, y: 0 } }), []);
+  });
+});
