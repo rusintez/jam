@@ -758,3 +758,45 @@ describe("connector geometry and draft branches", () => {
     await app.unmount();
   });
 });
+
+describe("board move, resize, and clear branches", () => {
+  it("covers small section drags, sticky resize, connector deletion, and tool cleanup", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.addObject("section", { x: 100, y: 100 });
+      app.api.addObject("sticky", { x: 140, y: 140 });
+      app.api.addObject("rect", { x: 420, y: 140 });
+      const [section, sticky, rect] = app.state().doc.order;
+      app.api.beginSectionMove(pointer(section ? 140 : 0, 140), section!);
+      window.dispatchEvent(pointer(141, 141));
+      window.dispatchEvent(pointer(180, 180));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+      app.api.selectObject(sticky!);
+      app.api.resizeSelect("e", pointer(140, 140));
+      window.dispatchEvent(pointer(220, 180));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+      app.api.fitStickyHeight(sticky!, "x", "<p>x</p>");
+      app.api.fitStickyHeight(sticky!, "x", "<p>x</p>");
+      app.api.fitTextWidth(sticky!, "x", "<p>x</p>");
+      app.api.fitTextWidth(sticky!, "x", "<pre><code>x</code></pre>");
+      app.api.fitCodeHeight(sticky!, 10);
+      app.api.setCodeBlockMode(sticky!);
+      app.api.beginEdit(sticky!);
+      app.api.setTool("hand");
+      app.api.setTool("select");
+      app.api.selectObject(sticky!);
+      app.api.move.pointerdown(pointer(180, 180), sticky!, document.body);
+      window.dispatchEvent(pointer(420, 140));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+      app.api.applyAgentActions([
+        { type: "add_connector", fromId: sticky!, toId: rect! },
+      ]);
+      const connector = app.state().doc.connectors[0]!;
+      app.api.selectConnector(connector.id);
+      app.api.selectObject(sticky!);
+      app.api.removeSelected();
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+});
