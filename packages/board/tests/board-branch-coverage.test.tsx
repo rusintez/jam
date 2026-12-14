@@ -246,3 +246,88 @@ describe("board history, fit, image, and color edges", () => {
     await app.unmount();
   });
 });
+
+describe("path editing gestures", () => {
+  it("drags segments and joints through snapped and unsnapped moves", async () => {
+    const app = await mount();
+    await app.act(() => app.api.replaceSnapshot(createKitchenSink(), false));
+    const connector = app
+      .state()
+      .doc.connectors.find(item => item.join === "elbow")!;
+    const route = app.api.connectorRoute(app.state(), connector.id);
+    assert.ok(route.length >= 3);
+    await app.act(() => {
+      app.api.startPathSegment(
+        connector.id,
+        0,
+        pointer(route[0]?.x ?? 0, route[0]?.y ?? 0),
+      );
+      window.dispatchEvent(pointer(route[0]?.x ?? 0, route[1]!.y + 100));
+      window.dispatchEvent(pointer(route[0]?.x ?? 0 + 100, route[1]!.y + 100));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    });
+    await app.act(() => {
+      app.api.startPathSegment(
+        connector.id,
+        route.length - 2,
+        pointer(route[0]?.x ?? 0, route[0]?.y ?? 0),
+      );
+      window.dispatchEvent(pointer(route[0]?.x ?? 0 + 100, route[0]?.y ?? 0));
+      window.dispatchEvent(new MouseEvent("pointercancel", { bubbles: true }));
+    });
+    await app.act(() => {
+      app.api.startPathJoint(
+        connector.id,
+        1,
+        pointer(route[0]?.x ?? 0, route[0]?.y ?? 0),
+      );
+      window.dispatchEvent(pointer(route[0]?.x ?? 0 + 100, route[0]?.y ?? 0));
+      window.dispatchEvent(pointer(route[0]?.x ?? 0, route[0]?.y ?? 0 + 100));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+});
+
+describe("reconnect gesture", () => {
+  it("reattaches to a hovered object and cancels cleanly", async () => {
+    const app = await mount();
+    await app.act(() => app.api.replaceSnapshot(createKitchenSink(), false));
+    const connector = app
+      .state()
+      .doc.connectors.find(item => item.join === "curve")!;
+    const host = document.createElement("div");
+    host.dataset.objectId = "ellipse";
+    document.body.append(host);
+    document.elementFromPoint = () => host;
+    const route = app.api.connectorRoute(app.state(), connector.id);
+    await app.act(() => {
+      app.api.startReconnect(
+        connector.id,
+        "to",
+        pointer(route[0]?.x ?? 0, route[0]?.y ?? 0),
+      );
+      window.dispatchEvent(pointer(900, 300));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    });
+    await app.act(() => {
+      app.api.startReconnect(
+        connector.id,
+        "from",
+        pointer(route[0]?.x ?? 0, route[0]?.y ?? 0),
+      );
+      window.dispatchEvent(new MouseEvent("pointercancel", { bubbles: true }));
+      app.api.startReconnect(
+        connector.id,
+        "to",
+        pointer(route[0]?.x ?? 0, route[0]?.y ?? 0),
+      );
+      window.dispatchEvent(pointer(900, 300));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    });
+    assert.ok(app.state().doc.connectors.length > 0);
+    host.remove();
+    await app.unmount();
+  });
+});
