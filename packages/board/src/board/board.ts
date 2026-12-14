@@ -72,7 +72,6 @@ import {
 } from "./engine/dom";
 import { handleCursor, toolKind } from "./engine/controls";
 import type {
-  Box,
   ConnectDrop,
   ConnectDraft,
   CreateDraft,
@@ -137,23 +136,12 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import { applyAgentActionsToBoard } from "./engine/agent-actions";
 import { createBoardClipboard } from "./engine/clipboard";
 import { moveStyleFor, selectionMoveStyleFor } from "./engine/move-style";
 import { createFrameSlots } from "./render/frame-slots";
 import { createObjectSlot } from "./render/object-slot";
 import { createOverlaySlots } from "./render/overlay-slots";
-
-const sideToward = (box: Box, target: Box): ConnectorSide => {
-  const dx = target.x + target.width / 2 - (box.x + box.width / 2);
-  const dy = target.y + target.height / 2 - (box.y + box.height / 2);
-  return Math.abs(dx) >= Math.abs(dy)
-    ? dx >= 0
-      ? "e"
-      : "w"
-    : dy >= 0
-      ? "s"
-      : "n";
-};
 
 const boardPrimitive = definePrimitive({
   name: "board",
@@ -1814,310 +1802,16 @@ const boardPrimitive = definePrimitive({
     };
 
     const applyAgentActions = (actions: IAgentAction[]) => {
-      const state = store.get();
       if (!actions.length) return;
+      const state = store.get();
       pushHistory();
-      const objects = { ...state.doc.objects };
-      const sizes = { ...state.doc.sizes };
-      const positions = { ...state.positions };
-      const order = [...state.doc.order];
-      const connectors = [...state.doc.connectors];
-      const groups = [...(state.doc.groups ?? [])];
-      let title = state.doc.title;
-      let connectorCounter = nextConnectorId;
-      const add = (
-        kind: "sticky" | "rect" | "ellipse" | "diamond",
-        action: {
-          id?: string;
-          text?: string;
-          x: number;
-          y: number;
-          width?: number;
-          height?: number;
-        },
-      ) => {
-        const size = {
-          width: snap(action.width ?? DEFAULT_SIZE[kind].width),
-          height: snap(action.height ?? DEFAULT_SIZE[kind].height),
-        };
-        const id =
-          action.id && !objects[action.id] ? action.id : `o-${nextId++}`;
-        objects[id] = {
-          id,
-          kind,
-          text: action.text ?? "",
-          color: colorForKind(kind),
-        };
-        sizes[id] = size;
-        positions[id] = { x: snap(action.x), y: snap(action.y) };
-        order.push(id);
-      };
-      const addText = (
-        action: {
-          id?: string;
-          x: number;
-          y: number;
-          width?: number;
-          height?: number;
-        },
-        content: {
-          text: string;
-          html?: string;
-          code?: boolean;
-          language?: string;
-        },
-      ) => {
-        const width = snap(action.width ?? 320);
-        const height = snap(action.height ?? 120);
-        const id =
-          action.id && !objects[action.id] ? action.id : `o-${nextId++}`;
-        const language = (content.language ?? "plain").replace(
-          /[^a-z0-9-]/gi,
-          "",
-        );
-        const html =
-          content.html ??
-          (content.code
-            ? `<pre><code class="language-${language}">${content.text
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")}</code></pre>`
-            : undefined);
-        objects[id] = {
-          id,
-          kind: "text",
-          text: content.code ? "" : content.text,
-          html,
-          color: colorForKind("text"),
-          autoWidth: false,
-        };
-        sizes[id] = { width, height };
-        positions[id] = { x: snap(action.x), y: snap(action.y) };
-        order.push(id);
-      };
-      const localBox = (id: string): Box | null => {
-        const position = positions[id];
-        const size = sizes[id];
-        return objects[id] && position && size
-          ? {
-              x: position.x,
-              y: position.y,
-              width: size.width,
-              height: size.height,
-            }
-          : null;
-      };
-      for (const action of actions) {
-        if (action.type === "add_sticky") {
-          add("sticky", action);
-        } else if (action.type === "add_shape") {
-          add(action.kind, action);
-          const id = order[order.length - 1];
-          const shape = objects[id];
-          if (shape && action.text) shape.text = action.text;
-        } else if (action.type === "update_text") {
-          const object = objects[action.objectId];
-          if (object) {
-            objects[action.objectId] =
-              object.markdown === undefined
-                ? { ...object, text: action.text, html: undefined }
-                : {
-                    ...object,
-                    markdown: action.text,
-                    text: markdownToText(action.text),
-                    html: markdownToHtml(action.text) || undefined,
-                  };
-          }
-        } else if (action.type === "move_object") {
-          if (positions[action.objectId]) {
-            positions[action.objectId] = {
-              x: snap(action.x),
-              y: snap(action.y),
-            };
-          }
-        } else if (action.type === "delete_object") {
-          const id = action.objectId;
-          delete objects[id];
-          delete sizes[id];
-          delete positions[id];
-          const index = order.indexOf(id);
-          if (index !== -1) order.splice(index, 1);
-        } else if (action.type === "add_image") {
-          const width = snap(action.width ?? 320);
-          const height = snap(action.height ?? 240);
-          const id =
-            action.id && !objects[action.id] ? action.id : `o-${nextId++}`;
-          const alt = (action.alt ?? "Image")
-            .replace(/&/g, "&amp;")
-            .replace(/"/g, "&quot;")
-            .replace(/</g, "&lt;");
-          objects[id] = {
-            id,
-            kind: "image",
-            text: "",
-            html: `<img src="${action.src}" alt="${alt}"${action.icon ? ' data-icon="true"' : ""} />`,
-            color: colorForKind("image"),
-          };
-          sizes[id] = { width, height };
-          positions[id] = { x: snap(action.x), y: snap(action.y) };
-          order.push(id);
-        } else if (action.type === "add_text") {
-          addText(action, { text: action.text });
-        } else if (action.type === "add_code_block") {
-          addText(action, {
-            text: action.code,
-            code: true,
-            language: action.language,
-          });
-        } else if (action.type === "resize_object") {
-          const object = objects[action.objectId];
-          if (object) {
-            const width = Math.max(40, snap(action.width));
-            let height = Math.max(40, snap(action.height));
-            if (object.kind === "sticky") {
-              height = stickyHeightForText(
-                object.html,
-                object.text,
-                width,
-                FONT_SIZES[fontSizeOf(object)].px,
-                measureTextHeight,
-              );
-            }
-            sizes[action.objectId] = { width, height };
-            if (action.x !== undefined && action.y !== undefined) {
-              positions[action.objectId] = {
-                x: snap(action.x),
-                y: snap(action.y),
-              };
-            }
-            if (object.kind === "text") object.autoWidth = false;
-          }
-        } else if (action.type === "set_style") {
-          for (const id of action.objectIds) {
-            const object = objects[id];
-            if (!object) continue;
-            if (action.align) object.align = action.align;
-            if (action.fontSize) object.fontSize = action.fontSize;
-            if (action.color) {
-              if (object.kind === "text") {
-                object.textColor = action.color as TextColorId;
-              } else if (object.kind !== "image") {
-                object.color = action.color as ColorId;
-              }
-            }
-          }
-        } else if (action.type === "duplicate_object") {
-          const source = objects[action.objectId];
-          const sourceSize = sizes[action.objectId];
-          const sourcePosition = positions[action.objectId];
-          if (source && sourceSize && sourcePosition) {
-            const id = `o-${nextId++}`;
-            objects[id] = { ...source, id };
-            sizes[id] = { ...sourceSize };
-            positions[id] = {
-              x: snap(sourcePosition.x + (action.offsetX ?? 40)),
-              y: snap(sourcePosition.y + (action.offsetY ?? 40)),
-            };
-            order.push(id);
-          }
-        } else if (action.type === "group_objects") {
-          const ids = action.objectIds.filter(id => objects[id]);
-          if (ids.length > 1) {
-            const index = groups.findIndex(group =>
-              group.objectIds.some(id => ids.includes(id)),
-            );
-            if (index !== -1) groups.splice(index, 1);
-            groups.push({ id: `g-${nextGroupId++}`, objectIds: ids });
-          }
-        } else if (action.type === "ungroup_objects") {
-          for (let i = groups.length - 1; i >= 0; i -= 1) {
-            if (groups[i].objectIds.some(id => action.objectIds.includes(id))) {
-              groups.splice(i, 1);
-            }
-          }
-        } else if (action.type === "reorder_object") {
-          const id = action.objectId;
-          const index = order.indexOf(id);
-          if (index !== -1) {
-            order.splice(index, 1);
-            if (action.direction === "front") order.push(id);
-            else if (action.direction === "back") order.unshift(id);
-            else if (action.direction === "forward") {
-              order.splice(Math.min(order.length, index + 1), 0, id);
-            } else {
-              order.splice(Math.max(0, index - 1), 0, id);
-            }
-          }
-        } else if (action.type === "set_title") {
-          title = action.title;
-        } else if (action.type === "update_connector") {
-          const index = connectors.findIndex(
-            connector => connector.id === action.connectorId,
-          );
-          if (index !== -1) {
-            connectors[index] = {
-              ...connectors[index],
-              label: action.label ?? connectors[index].label,
-              join: action.join ?? connectors[index].join,
-              start: action.start ?? connectors[index].start,
-              end: action.end ?? connectors[index].end,
-            };
-          }
-        } else if (action.type === "delete_connector") {
-          const index = connectors.findIndex(
-            connector => connector.id === action.connectorId,
-          );
-          if (index !== -1) connectors.splice(index, 1);
-        } else if (
-          action.type === "add_connector" &&
-          objects[action.fromId] &&
-          objects[action.toId] &&
-          action.fromId !== action.toId &&
-          !connectors.some(
-            connector =>
-              connector.from.objectId === action.fromId &&
-              connector.to.objectId === action.toId,
-          )
-        ) {
-          const from = localBox(action.fromId);
-          const to = localBox(action.toId);
-          if (from && to) {
-            connectors.push({
-              id: `c-${connectorCounter++}`,
-              from: {
-                objectId: action.fromId,
-                side: action.fromSide ?? sideToward(from, to),
-              },
-              to: {
-                objectId: action.toId,
-                side: action.toSide ?? sideToward(to, from),
-              },
-              label: action.label,
-              join: action.join,
-              start: action.start,
-              end: action.end ?? "arrow",
-            });
-          }
-        }
-      }
-      change(
-        "doc",
-        {
-          ...state.doc,
-          title,
-          objects,
-          sizes,
-          order,
-          groups,
-          connectors: connectors.filter(
-            connector =>
-              objects[connector.from.objectId] &&
-              objects[connector.to.objectId],
-          ),
-        },
-        { reason: "agent" },
-      );
-      change("positions", positions, { reason: "agent" });
+      const result = applyAgentActionsToBoard(state, actions, {
+        objectId: () => `o-${nextId++}`,
+        groupId: () => `g-${nextGroupId++}`,
+        connectorStart: nextConnectorId,
+      });
+      change("doc", result.doc, { reason: "agent" });
+      change("positions", result.positions, { reason: "agent" });
       change("selected", [], { reason: "agent" });
       change("editing", null, { reason: "agent" });
     };
