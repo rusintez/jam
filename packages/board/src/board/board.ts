@@ -135,7 +135,8 @@ import {
   connectorLabelPointFor,
   connectorLabelPositionFor,
 } from "./engine/connector-label";
-import { gapSnapFor } from "./engine/gap-snap";
+import { computeMoveSnap } from "./engine/move-snap";
+import { moveStyleFor, selectionMoveStyleFor } from "./engine/move-style";
 import { createFrameSlots } from "./render/frame-slots";
 import { createObjectSlot } from "./render/object-slot";
 import { createOverlaySlots } from "./render/overlay-slots";
@@ -492,14 +493,6 @@ const boardPrimitive = definePrimitive({
       id: string,
       point: Point,
     ) => nearestSideFor(state, id, point, boxOf);
-    const gapSnap = (
-      state: BoardRenderState,
-      keys: string[],
-      proposed: Box,
-      threshold: number,
-      axis: "x" | "y",
-    ) => gapSnapFor(state, keys, proposed, threshold, axis);
-
     const addObject = (
       kind: ObjectKind,
       at?: Point,
@@ -1755,94 +1748,16 @@ const boardPrimitive = definePrimitive({
       largeStep: () => GRID * 10,
       snap: ({ dx, dy }, { keys }) => {
         const state = store.get();
-        const first = state.positions[keys[0]];
-        if (!first) return { dx, dy };
-        const moving = boundsOf(keys, state.doc, state.positions);
-        if (!moving) return { dx, dy };
-        const zoom = state.viewport.zoom || 1;
-        const threshold = 6 / zoom;
-        const proposed = {
-          x: moving.x + dx,
-          y: moving.y + dy,
-          width: moving.width,
-          height: moving.height,
-        };
-        const canvasCenter = center();
-        const targetX: number[] = [canvasCenter.x];
-        const targetY: number[] = [canvasCenter.y];
-        for (const id of state.doc.order) {
-          if (keys.includes(id)) continue;
-          const bounds = boundsOf([id], state.doc, state.positions);
-          if (!bounds) continue;
-          targetX.push(
-            bounds.x,
-            bounds.x + bounds.width / 2,
-            bounds.x + bounds.width,
-          );
-          targetY.push(
-            bounds.y,
-            bounds.y + bounds.height / 2,
-            bounds.y + bounds.height,
-          );
-        }
-        const movingX = [
-          proposed.x,
-          proposed.x + proposed.width / 2,
-          proposed.x + proposed.width,
-        ];
-        const movingY = [
-          proposed.y,
-          proposed.y + proposed.height / 2,
-          proposed.y + proposed.height,
-        ];
-        let bestX: { delta: number; guide: number } | null = null;
-        let bestY: { delta: number; guide: number } | null = null;
-        for (const target of targetX) {
-          for (const line of movingX) {
-            const delta = target - line;
-            if (
-              Math.abs(delta) <= threshold &&
-              (!bestX || Math.abs(delta) < Math.abs(bestX.delta))
-            ) {
-              bestX = { delta, guide: target };
-            }
-          }
-        }
-        for (const target of targetY) {
-          for (const line of movingY) {
-            const delta = target - line;
-            if (
-              Math.abs(delta) <= threshold &&
-              (!bestY || Math.abs(delta) < Math.abs(bestY.delta))
-            ) {
-              bestY = { delta, guide: target };
-            }
-          }
-        }
-        const gapX = gapSnap(state, keys, proposed, threshold, "x");
-        const gapY = gapSnap(state, keys, proposed, threshold, "y");
-        const useGapX =
-          gapX !== null &&
-          (bestX === null || Math.abs(gapX.delta) <= Math.abs(bestX.delta));
-        const useGapY =
-          gapY !== null &&
-          (bestY === null || Math.abs(gapY.delta) <= Math.abs(bestY.delta));
-        const nextDx = useGapX
-          ? dx + gapX!.delta
-          : bestX !== null
-            ? dx + bestX.delta
-            : snap(first.x + dx) - first.x;
-        const nextDy = useGapY
-          ? dy + gapY!.delta
-          : bestY !== null
-            ? dy + bestY.delta
-            : snap(first.y + dy) - first.y;
-        const guideX = useGapX ? null : (bestX?.guide ?? null);
-        const guideY = useGapY ? null : (bestY?.guide ?? null);
-        const gapGuides = [
-          ...(useGapX ? gapX!.guides : []),
-          ...(useGapY ? gapY!.guides : []),
-        ];
+        const result = computeMoveSnap({
+          state,
+          keys,
+          dx,
+          dy,
+          center: center(),
+          shiftHeld,
+        });
+        const guideX = result.guides?.x ?? null;
+        const guideY = result.guides?.y ?? null;
         if (state.guides?.x !== guideX || state.guides?.y !== guideY) {
           change(
             "guides",
@@ -1852,15 +1767,12 @@ const boardPrimitive = definePrimitive({
             { reason: "snap" },
           );
         }
-        if (JSON.stringify(state.gapGuides) !== JSON.stringify(gapGuides)) {
-          change("gapGuides", gapGuides, { reason: "snap" });
+        if (
+          JSON.stringify(state.gapGuides) !== JSON.stringify(result.gapGuides)
+        ) {
+          change("gapGuides", result.gapGuides, { reason: "snap" });
         }
-        if (shiftHeld) {
-          return Math.abs(nextDx) >= Math.abs(nextDy)
-            ? { dx: nextDx, dy: 0 }
-            : { dx: 0, dy: nextDy };
-        }
-        return { dx: nextDx, dy: nextDy };
+        return { dx: result.dx, dy: result.dy };
       },
       onDraftChange: draft => {
         if (draft && !moveHistoryPushed) {
@@ -3372,39 +3284,10 @@ const boardPrimitive = definePrimitive({
       URL.revokeObjectURL(url);
     };
 
-    const selectionMoveStyle = (state: BoardRenderState, keys: string[]) => {
-      const draft = state.moving ?? state.settling;
-      if (!draft) return undefined;
-      if (!keys.every(key => draft.keys.includes(key))) return undefined;
-      if (!state.moving && state.settling && dragStartPositions) {
-        const settled = keys.every(key => {
-          const start = dragStartPositions?.[key];
-          const current = state.positions[key];
-          return (
-            start && current && (current.x !== start.x || current.y !== start.y)
-          );
-        });
-        if (settled) return undefined;
-      }
-      return `transform:translate(${draft.dx}px,${draft.dy}px)`;
-    };
-
-    const moveStyle = (state: BoardRenderState, key: string) => {
-      const draft = state.moving ?? state.settling;
-      if (!draft?.keys.includes(key)) return undefined;
-      if (!state.moving && state.settling && dragStartPositions) {
-        const start = dragStartPositions[key];
-        const current = state.positions[key];
-        if (
-          start &&
-          current &&
-          (current.x !== start.x || current.y !== start.y)
-        ) {
-          return undefined;
-        }
-      }
-      return `translate:${draft.dx}px ${draft.dy}px;--move-x:${draft.dx}px;--move-y:${draft.dy}px`;
-    };
+    const selectionMoveStyle = (state: BoardRenderState, keys: string[]) =>
+      selectionMoveStyleFor(state, keys, dragStartPositions);
+    const moveStyle = (state: BoardRenderState, key: string) =>
+      moveStyleFor(state, key, dragStartPositions);
 
     return {
       viewport,
