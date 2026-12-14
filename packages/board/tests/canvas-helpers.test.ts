@@ -125,3 +125,51 @@ describe("image failure and escaping", () => {
     }
   });
 });
+
+describe("canvas image failure branches", () => {
+  afterEach(() => {
+    delete (globalThis as { createImageBitmap?: unknown }).createImageBitmap;
+  });
+
+  it("falls back to the source when the canvas context is unavailable", async () => {
+    Object.defineProperty(globalThis, "createImageBitmap", {
+      configurable: true,
+      value: async () => ({
+        width: 2_000,
+        height: 1_000,
+        close: () => undefined,
+      }),
+    });
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = () => null;
+    const file = new File([new Uint8Array(1_000_000)], "big.gif", {
+      type: "image/gif",
+    });
+    const data = await prepareImage(file);
+    assert.match(data ?? "", /^data:image\/gif/);
+    HTMLCanvasElement.prototype.getContext = original;
+  });
+
+  it("falls back when bitmap decoding throws", async () => {
+    Object.defineProperty(globalThis, "createImageBitmap", {
+      configurable: true,
+      value: async () => {
+        throw new Error("decode");
+      },
+    });
+    const file = new File([new Uint8Array(1_000_000)], "big.gif", {
+      type: "image/gif",
+    });
+    assert.match((await prepareImage(file)) ?? "", /^data:image\/gif/);
+  });
+});
+
+describe("code DOM normalization edge", () => {
+  it("leaves a single code block alone", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<pre><code>only</code></pre>";
+    normalizeCodeBlocks(root);
+    assert.equal(root.querySelectorAll("pre code").length, 1);
+    assert.equal(root.querySelector("code")?.textContent, "only");
+  });
+});

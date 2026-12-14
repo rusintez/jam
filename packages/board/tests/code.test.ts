@@ -131,3 +131,27 @@ describe("code highlight failure path", () => {
     spy.mockRestore();
   });
 });
+
+describe("code highlighter cold paths", () => {
+  it("escapes before loading and loads when subscribed eagerly", async () => {
+    vi.resetModules();
+    const cold = await import("../src/board/code");
+    assert.equal(cold.highlightCode("<x>", "typescript"), "&lt;x&gt;");
+    let notified = false;
+    cold.subscribeCodeHighlighter(() => {
+      notified = true;
+    }, true);
+    await cold.loadCodeHighlighter();
+    assert.equal(notified, true);
+    assert.match(cold.highlightCode("const x", "typescript"), /token/);
+  });
+
+  it("handles pre blocks with no direct code child and auto language", async () => {
+    const { highlightRichHtml: renderRich } = await import("../src/board/code");
+    assert.equal(renderRich("<pre>plain</pre>"), "<pre>plain</pre>");
+    assert.match(
+      renderRich("<pre><code>const x = 1</code></pre>"),
+      /language-javascript/,
+    );
+  });
+});

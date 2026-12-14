@@ -83,3 +83,19 @@ describe("agent API helpers", () => {
     await assert.rejects(loadHistory("doc"), /bad/);
   });
 });
+
+describe("agent API defensive branches", () => {
+  it("stringifies object errors and handles invalid JSON", async () => {
+    assert.equal(
+      await readError(respond({ error: { message: "x" } }, 400), "fallback"),
+      '{"message":"x"}',
+    );
+    const invalid = new Response("not json", { status: 500 });
+    assert.equal(await readError(invalid, "fallback"), "fallback");
+  });
+
+  it("ignores markApplied network failures", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    await assert.doesNotReject(markApplied("doc", "msg"));
+  });
+});

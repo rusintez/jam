@@ -366,3 +366,76 @@ describe("saved board round trip", () => {
     localStorage.removeItem(STORAGE_KEY);
   });
 });
+
+describe("model defensive branches", () => {
+  it("normalizes section colors", () => {
+    const section = makeObject({ kind: "section", color: "shape-blue" });
+    normalizeSavedColor(section);
+    assert.equal(section.color, "shape-white");
+    assert.equal(section.textColor, undefined);
+  });
+
+  it("rejects saves with missing fields and bad waypoints", () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ doc: {}, positions: {} }),
+    );
+    assert.equal(loadSaved(), null);
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        doc: { version: 1, objects: {}, sizes: {}, order: ["missing"] },
+        positions: {},
+      }),
+    );
+    assert.equal(loadSaved(), null);
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        doc: {
+          version: 1,
+          objects: { a: makeObject({ id: "a" }) },
+          sizes: { a: { width: 10, height: 10 } },
+          order: ["a"],
+          connectors: [
+            {
+              id: "c-1",
+              from: { objectId: "a", side: "e" },
+              to: { objectId: "a", side: "w" },
+              waypoints: [{ x: 1, y: 1 }, { x: null, y: 2 }, null],
+            },
+          ],
+        },
+        positions: { a: { x: 0, y: 0 } },
+      }),
+    );
+    const saved = loadSaved();
+    assert.deepEqual(saved?.doc.connectors[0]?.waypoints, [{ x: 1, y: 1 }]);
+    localStorage.removeItem(STORAGE_KEY);
+  });
+
+  it("swallows storage write failures", () => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      throw new Error("quota");
+    };
+    try {
+      assert.doesNotThrow(() =>
+        saveNow(
+          {
+            version: 1,
+            title: "x",
+            objects: {},
+            connectors: [],
+            sizes: {},
+            order: [],
+          },
+          {},
+          { x: 0, y: 0, zoom: 1 },
+        ),
+      );
+    } finally {
+      Storage.prototype.setItem = setItem;
+    }
+  });
+});

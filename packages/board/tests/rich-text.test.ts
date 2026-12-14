@@ -142,3 +142,11 @@ describe("rich text sanitizer branches", () => {
     assert.ok(measureTextWidth("<b>Hello</b>", "Hello", 16) >= 40);
   });
 });
+
+describe("rich text nested and non-DOM branches", () => {
+  it("finds formatting nested inside unknown wrappers", () => {
+    assert.equal(hasFormatting("<span><b>deep</b></span>"), true);
+    assert.equal(hasFormatting("<span><i>deep</i></span>"), true);
+    assert.equal(hasFormatting("<span>plain</span>"), false);
+  });
+});

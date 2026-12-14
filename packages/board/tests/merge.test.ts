@@ -86,3 +86,38 @@ describe("three-way board merge", () => {
     assert.deepEqual(merged.doc.order, []);
   });
 });
+
+describe("merge order conflicts", () => {
+  it("unions local and remote order when both diverge from base", () => {
+    const base = doc("Board", 0);
+    const local = doc("Board", 0);
+    const remote = doc("Board", 0);
+    for (const item of [base, local, remote]) {
+      item.doc.objects.b = {
+        id: "b",
+        kind: "sticky",
+        text: "B",
+        color: "sticker-yellow",
+      };
+      item.doc.sizes.b = { width: 50, height: 50 };
+      item.positions.b = { x: 1, y: 1 };
+      item.doc.objects.c = {
+        id: "c",
+        kind: "sticky",
+        text: "C",
+        color: "sticker-yellow",
+      };
+      item.doc.sizes.c = { width: 50, height: 50 };
+      item.positions.c = { x: 2, y: 2 };
+      item.doc.order = ["a", "b", "c"];
+    }
+    local.doc.order = ["b", "a", "c"];
+    remote.doc.order = ["a", "c", "b"];
+    const merged = mergeSnapshots(base, local, remote);
+    assert.deepEqual([...new Set(merged.doc.order)].toSorted(), [
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+});

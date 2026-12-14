@@ -111,3 +111,20 @@ describe("comment API helpers", () => {
     await assert.rejects(addReply("d", "t", "x"), /bad/);
   });
 });
+
+describe("comment API error helpers", () => {
+  it("falls back for non-JSON error bodies", async () => {
+    const response = new Response("not json", { status: 500 });
+    assert.equal(await readError(response, "fallback"), "fallback");
+    const withError = new Response(JSON.stringify({ error: "server" }), {
+      status: 500,
+    });
+    assert.equal(await readError(withError, "fallback"), "server");
+  });
+
+  it("formats old comment timestamps by date", () => {
+    const old = Date.now() - 8 * 24 * 60 * 60 * 1000;
+    assert.notEqual(timeLabel(old), "just now");
+    assert.ok(timeLabel(old).length > 0);
+  });
+});

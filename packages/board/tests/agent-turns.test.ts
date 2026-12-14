@@ -61,3 +61,40 @@ describe("agent turns", () => {
     );
   });
 });
+
+describe("agent turn event placement edges", () => {
+  it("falls back to the first turn and ignores empty turns", () => {
+    const turns = groupAgentTurns(
+      [
+        { id: "a", role: "assistant", createdAt: 10 },
+        { id: "b", role: "user", createdAt: 30 },
+      ],
+      [
+        { seq: 1, kind: "x", data: null, createdAt: 1 },
+        { seq: 2, kind: "y", data: null, createdAt: 40 },
+      ],
+    );
+    assert.deepEqual(
+      turns[0]?.events.map(event => event.seq),
+      [1],
+    );
+    assert.deepEqual(
+      turns[1]?.events.map(event => event.seq),
+      [2],
+    );
+    assert.deepEqual(groupAgentTurns([], []), []);
+  });
+});
+
+describe("agent turn event fallback", () => {
+  it("assigns an early event to the first user turn when every turn starts later", () => {
+    const turns = groupAgentTurns(
+      [{ id: "u", role: "user", createdAt: 100 }],
+      [{ seq: 1, kind: "early", data: null, createdAt: 1 }],
+    );
+    assert.deepEqual(
+      turns[0]?.events.map(event => event.seq),
+      [1],
+    );
+  });
+});

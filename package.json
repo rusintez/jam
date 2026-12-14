@@ -15,7 +15,8 @@
     "format:check": "oxfmt --check .",
     "dev:api": "turbo run dev --filter=@uikit/api",
     "deploy": "pnpm --filter @uikit/api run deploy",
-    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build"
+    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
+    "coverage:gaps": "node scripts/coverage-gaps.mjs"
   },
   "devDependencies": {
     "oxfmt": "^0.81.0",
