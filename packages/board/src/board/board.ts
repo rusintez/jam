@@ -37,13 +37,9 @@ import {
   type BoardSnapshot,
   type BoardStateDoc,
   connectorStyle,
-  canChangeFontSize,
   colorForKind,
   FONT_SIZES,
   fontSizeOf,
-  isShapeColor,
-  isStickerColor,
-  isTextColor,
   type ColorId,
   type TextColorId,
   type ConnectorSide,
@@ -136,6 +132,14 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import {
+  alignSelection,
+  colorSelection,
+  fontSizeSelection,
+  hiddenSelection,
+  lockedSelection,
+  showHiddenObjects,
+} from "./engine/object-style";
 import { applyAgentActionsToBoard } from "./engine/agent-actions";
 import { createBoardClipboard } from "./engine/clipboard";
 import { moveStyleFor, selectionMoveStyleFor } from "./engine/move-style";
@@ -788,30 +792,10 @@ const boardPrimitive = definePrimitive({
     };
 
     const setColor = (color: ColorId | TextColorId) => {
-      const state = store.get();
-      if (!state.selected.length) return;
-      const objects = { ...state.doc.objects };
-      let changed = false;
-      for (const id of state.selected) {
-        const object = objects[id];
-        if (!object) continue;
-        if (object.kind === "text") {
-          if (!isTextColor(color) || object.textColor === color) continue;
-          objects[id] = { ...object, textColor: color };
-        } else if (object.kind === "sticky") {
-          if (!isStickerColor(color) || object.color === color) continue;
-          objects[id] = { ...object, color };
-        } else if (object.kind !== "image") {
-          if (!isShapeColor(color) || object.color === color) continue;
-          objects[id] = { ...object, color };
-        } else {
-          continue;
-        }
-        changed = true;
-      }
-      if (!changed) return;
+      const doc = colorSelection(store.get(), color);
+      if (!doc) return;
       pushHistory();
-      change("doc", { ...state.doc, objects }, { reason: "style" });
+      change("doc", doc, { reason: "style" });
     };
 
     const setTitle = (title: string) => {
@@ -833,60 +817,17 @@ const boardPrimitive = definePrimitive({
     };
 
     const setAlign = (align: "left" | "center" | "right") => {
-      const state = store.get();
-      if (!state.selected.length) return;
-      const objects = { ...state.doc.objects };
-      let changed = false;
-      for (const id of state.selected) {
-        const object = objects[id];
-        if (!object) continue;
-        const current =
-          object.align ??
-          (object.kind === "sticky" || object.kind === "text"
-            ? "left"
-            : "center");
-        if (current === align) continue;
-        objects[id] = { ...object, align };
-        changed = true;
-      }
-      if (!changed) return;
+      const doc = alignSelection(store.get(), align);
+      if (!doc) return;
       pushHistory();
-      change("doc", { ...state.doc, objects }, { reason: "style" });
+      change("doc", doc, { reason: "style" });
     };
 
     const setFontSize = (fontSize: FontSize) => {
-      const state = store.get();
-      if (!state.selected.length) return;
-      const objects = { ...state.doc.objects };
-      const sizes = { ...state.doc.sizes };
-      let changed = false;
-      for (const id of state.selected) {
-        const object = objects[id];
-        if (!object || !canChangeFontSize(object)) continue;
-        if (fontSizeOf(object) === fontSize) continue;
-        objects[id] = { ...object, fontSize };
-        if (object.kind === "text" && object.autoWidth) {
-          const current = sizes[id];
-          if (current) {
-            const size = FONT_SIZES[fontSize].px;
-            const width = measureTextWidth(object.html, object.text, size);
-            const height = measureTextHeight(
-              object.html,
-              object.text,
-              width,
-              size,
-            );
-            sizes[id] = {
-              width: Math.max(40, snapUp(width)),
-              height: Math.max(24, snapUp(height)),
-            };
-          }
-        }
-        changed = true;
-      }
-      if (!changed) return;
+      const doc = fontSizeSelection(store.get(), fontSize);
+      if (!doc) return;
       pushHistory();
-      change("doc", { ...state.doc, objects, sizes }, { reason: "style" });
+      change("doc", doc, { reason: "style" });
     };
 
     const beginEdit = (id: string) => {
@@ -1251,68 +1192,25 @@ const boardPrimitive = definePrimitive({
     };
 
     const setLocked = (locked: boolean) => {
-      const state = store.get();
-      if (!state.selected.length) return;
-      const objects = { ...state.doc.objects };
-      const ids = [
-        ...new Set(
-          state.selected.flatMap(id =>
-            objects[id]?.kind === "section"
-              ? [id, ...sectionContents(id, state.doc, state.positions)]
-              : [id],
-          ),
-        ),
-      ];
-      let changed = false;
-      for (const id of ids) {
-        const object = objects[id];
-        if (!object || Boolean(object.locked) === locked) continue;
-        objects[id] = { ...object, locked: locked || undefined };
-        changed = true;
-      }
-      if (!changed) return;
+      const doc = lockedSelection(store.get(), locked);
+      if (!doc) return;
       pushHistory();
-      change("doc", { ...state.doc, objects }, { reason: "lock" });
+      change("doc", doc, { reason: "lock" });
     };
 
     const setHidden = (hidden: boolean) => {
-      const state = store.get();
-      if (!state.selected.length) return;
-      const objects = { ...state.doc.objects };
-      const ids = [
-        ...new Set(
-          state.selected.flatMap(id =>
-            objects[id]?.kind === "section"
-              ? [id, ...sectionContents(id, state.doc, state.positions)]
-              : [id],
-          ),
-        ),
-      ];
-      let changed = false;
-      for (const id of ids) {
-        const object = objects[id];
-        if (!object || Boolean(object.hidden) === hidden) continue;
-        objects[id] = { ...object, hidden: hidden || undefined };
-        changed = true;
-      }
-      if (!changed) return;
+      const doc = hiddenSelection(store.get(), hidden);
+      if (!doc) return;
       pushHistory();
-      change("doc", { ...state.doc, objects }, { reason: "hide" });
+      change("doc", doc, { reason: "hide" });
       if (hidden) change("selected", [], { reason: "hide" });
     };
 
     const showHidden = () => {
-      const state = store.get();
-      const objects = { ...state.doc.objects };
-      let changed = false;
-      for (const [id, object] of Object.entries(objects)) {
-        if (!object.hidden) continue;
-        objects[id] = { ...object, hidden: undefined };
-        changed = true;
-      }
-      if (!changed) return;
+      const doc = showHiddenObjects(store.get());
+      if (!doc) return;
       pushHistory();
-      change("doc", { ...state.doc, objects }, { reason: "show-hidden" });
+      change("doc", doc, { reason: "show-hidden" });
     };
 
     const beginSectionMove = (event: PointerEvent, id: string) => {
