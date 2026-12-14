@@ -45,11 +45,7 @@ import {
   toolText,
 } from "./agent/context";
 
-import {
-  lastAssistantText,
-  recoverFromEntries,
-  type AgentMessage,
-} from "./agent/messages";
+import { type AgentMessage } from "./agent/messages";
 import {
   activity,
   historyPage,
@@ -75,6 +71,7 @@ import { COMPACTION_SETTINGS } from "./agent/compaction";
 import { createAgentTools } from "./agent/tool-factories";
 import { delegateAgent, spawnAgent } from "./agent/subagent-tools";
 import { handleAgentRequest } from "./agent/routes";
+import { recoverRunningRuns, syncRunningSubagents } from "./agent/recovery";
 import { publishAssistant as publishAssistantFor } from "./agent/suggestions-runtime";
 
 type AgentAttachment = IAgentAttachment;
@@ -407,29 +404,25 @@ export class BoardAgent extends DurableObject<Env> {
   }
 
   private async syncSubagents() {
-    const rows = this.ctx.storage.sql
-      .exec<{ id: string; session_id: string }>(
-        "SELECT id, session_id FROM agent_subagents WHERE status = 'running' AND session_id IS NOT NULL AND created_at <= ? LIMIT 10",
-        Date.now() - 20_000,
-      )
-      .toArray();
-    for (const row of rows) {
-      const session = this.harness.session(row.session_id);
-      if (await session.busy().catch(() => true)) continue;
-      const text = lastAssistantText(await session.messages());
-      if (!text) continue;
-      this.ctx.storage.sql.exec(
-        "UPDATE agent_subagents SET status = 'done', result = ?, updated_at = ? WHERE id = ? AND status = 'running'",
-        text.slice(0, 20_000),
-        Date.now(),
-        row.id,
-      );
-      this.addEvent("subagent", {
-        id: row.id,
-        status: "done",
-        result: text.slice(0, 2_000),
-      });
-    }
+    await syncRunningSubagents(this.recoveryHost());
+  }
+
+  private recoveryHost() {
+    return {
+      sql: () => this.ctx.storage.sql,
+      addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
+      finishActivity: (id: string, status: string, note?: string) =>
+        this.finishActivity(id, status, note),
+      save: (message: AgentMessage) => this.save(message),
+      sessionBusy: (sessionId?: string) =>
+        sessionId
+          ? this.harness.session(sessionId).busy()
+          : this.harness.session().busy(),
+      sessionMessages: (sessionId?: string) =>
+        sessionId
+          ? this.harness.session(sessionId).messages()
+          : this.harness.session().messages(),
+    };
   }
 
   private pendingSubagentResults() {
@@ -441,41 +434,7 @@ export class BoardAgent extends DurableObject<Env> {
   }
 
   private async recoverRuns() {
-    const run = this.ctx.storage.sql
-      .exec<{ id: string; message_id: string }>(
-        "SELECT id, message_id FROM agent_runs WHERE status = 'running' AND started_at <= ? ORDER BY started_at DESC LIMIT 1",
-        Date.now() - 20_000,
-      )
-      .toArray()[0];
-    if (!run) return;
-    if (await this.harness.session().busy()) return;
-    const entries = await this.harness.session().messages();
-    const recovered = recoverFromEntries(entries);
-    if (!recovered) return;
-    const hasReply = this.ctx.storage.sql
-      .exec<{ id: string }>(
-        "SELECT id FROM agent_messages WHERE role = 'assistant' AND created_at > (SELECT created_at FROM agent_messages WHERE id = ?) LIMIT 1",
-        run.message_id,
-      )
-      .toArray()[0];
-    if (hasReply) return;
-    this.save({
-      id: crypto.randomUUID(),
-      role: "assistant",
-      text: recovered.text,
-      actions: recovered.actions,
-      applied: false,
-      createdAt: Date.now(),
-    });
-    this.ctx.storage.sql.exec(
-      "UPDATE agent_runs SET status = 'recovered' WHERE id = ?",
-      run.id,
-    );
-    this.finishActivity(run.id, "done", "Recovered after restart");
-    this.addEvent("run", {
-      status: "recovered",
-      runId: run.id,
-    });
+    await recoverRunningRuns(this.recoveryHost());
   }
 
   private markApplied(messageId: string) {

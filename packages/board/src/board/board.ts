@@ -12,7 +12,6 @@ import {
 import type { IAgentAction } from "@uikit/protocol";
 import { stickyHeightForText } from "./sticky-size";
 import { arrangePositions, type ArrangeMode } from "./arrange";
-import { sectionContents } from "./section";
 import { markdownToHtml, markdownToText, setMarkdownTask } from "./markdown";
 import {
   hasFormatting,
@@ -41,7 +40,7 @@ import {
   type SavedViewport,
   type Tool,
 } from "./model";
-import { GRID, sideNormal, snap, snapUp } from "./engine/geometry";
+import { GRID, sideNormal, snapUp } from "./engine/geometry";
 import {
   focusCode,
   objectAtPoint,
@@ -112,6 +111,7 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import { startSectionMoveGesture } from "./engine/section-gesture";
 import {
   canvasClick as canvasClickFor,
   framePointerDown as framePointerDownFor,
@@ -119,6 +119,7 @@ import {
 import { planObjectCreation } from "./engine/create-object";
 import {
   groupSelectionDoc,
+  nudgePatch,
   reorderSelectionDoc,
   ungroupSelectionDoc,
 } from "./engine/selection-ops";
@@ -970,86 +971,25 @@ const boardPrimitive = definePrimitive({
       change("doc", doc, { reason: "show-hidden" });
     };
 
-    const beginSectionMove = (event: PointerEvent, id: string) => {
-      const state = store.get();
-      const object = state.doc.objects[id];
-      const origin = state.positions[id];
-      const size = state.doc.sizes[id];
-      if (!object || object.locked || !origin || !size) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const ids = [
-        id,
-        ...sectionContents(id, state.doc, state.positions).filter(
-          item => !state.doc.objects[item]?.locked,
-        ),
-      ];
-      const starts = Object.fromEntries(
-        ids.map(item => [item, { ...state.positions[item]! }]),
-      );
-      const startX = event.clientX;
-      const startY = event.clientY;
-      let moved = false;
-      const onMove = (moveEvent: PointerEvent) => {
-        if (
-          !moved &&
-          Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 4
-        ) {
-          return;
-        }
-        if (!moved) {
-          pushHistory();
-          moved = true;
-        }
-        const zoom = viewport.get().zoom || 1;
-        const x = snap(origin.x + (moveEvent.clientX - startX) / zoom);
-        const y = snap(origin.y + (moveEvent.clientY - startY) / zoom);
-        const dx = x - origin.x;
-        const dy = y - origin.y;
-        const positions = { ...store.get().positions };
-        for (const item of ids) {
-          const start = starts[item];
-          if (!start) continue;
-          positions[item] = { x: start.x + dx, y: start.y + dy };
-        }
-        change("positions", positions, { reason: "move" });
-      };
-      const cleanup = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", finish);
-        window.removeEventListener("pointercancel", cleanup);
-      };
-      const finish = () => {
-        cleanup();
-        suppressNextClick();
-      };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", finish);
-      window.addEventListener("pointercancel", cleanup);
-      change("selected", [id], { reason: "select" });
-    };
+    const beginSectionMove = (event: PointerEvent, id: string) =>
+      startSectionMoveGesture(event, id, {
+        getState: () => store.get(),
+        getZoom: () => viewport.get().zoom,
+        setSelected: ids => change("selected", ids, { reason: "select" }),
+        setPositions: positions =>
+          change("positions", positions, { reason: "move" }),
+        pushHistory,
+        suppressNextClick,
+      });
 
     const nudge = (key: string, dx: number, dy: number) => {
       const state = store.get();
-      const ids = (
-        state.selected.includes(key) && state.selected.length > 1
-          ? state.selected
-          : [key]
-      ).filter(id => !state.doc.objects[id]?.locked);
-      const positions = { ...state.positions };
-      for (const id of ids) {
-        const position = positions[id];
-        if (!position) continue;
-        positions[id] = {
-          x: snap(position.x + dx),
-          y: snap(position.y + dy),
-        };
-      }
+      const patch = nudgePatch(state, key, dx, dy);
       pushHistory();
-      if (!state.selected.includes(key)) {
+      if (patch.selectKey) {
         change("selected", [key], { reason: "move-key" });
       }
-      change("positions", positions, { reason: "move-key" });
+      change("positions", patch.positions, { reason: "move-key" });
     };
 
     const resizeGestureDeps = () => ({

@@ -1,4 +1,5 @@
 import type { BoardDoc } from "../model";
+import { snap } from "./geometry";
 import { pruneGroups } from "./dom";
 
 export const groupSelectionDoc = (
@@ -67,4 +68,31 @@ export const reorderSelectionDoc = (
   }
   if (order.every((id, index) => id === doc.order[index])) return null;
   return { ...doc, order };
+};
+
+export const nudgePatch = (
+  state: {
+    doc: BoardDoc;
+    positions: Record<string, { x: number; y: number }>;
+    selected: string[];
+  },
+  key: string,
+  dx: number,
+  dy: number,
+) => {
+  const ids = (
+    state.selected.includes(key) && state.selected.length > 1
+      ? state.selected
+      : [key]
+  ).filter(id => !state.doc.objects[id]?.locked);
+  const positions = { ...state.positions };
+  for (const id of ids) {
+    const position = positions[id];
+    if (!position) continue;
+    positions[id] = {
+      x: snap(position.x + dx),
+      y: snap(position.y + dy),
+    };
+  }
+  return { positions, selectKey: !state.selected.includes(key) };
 };
