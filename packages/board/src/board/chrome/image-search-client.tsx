@@ -1,9 +1,9 @@
 import { wrapIconSvg, type IconSurface } from "@uikit/protocol/icon-surface";
 import type { TypesOf } from "@ui-sdk/core";
 import { board } from "../board";
-import { timeoutSignal } from "../abort";
 import { iconifyIconUrl } from "../iconify";
 import type { ImageSearchResult } from "./image-search-types";
+import { timeoutSignal } from "../abort";
 
 type BoardApi = TypesOf<typeof board>["api"];
 
@@ -284,4 +284,45 @@ export async function searchDirect(query: string) {
     }
   }
   return [];
+}
+
+async function fetchServerImages(value: string) {
+  const response = await fetch(
+    `/api/images/search?q=${encodeURIComponent(value)}`,
+    { signal: timeoutSignal(10_000) },
+  );
+  if (!response.ok) throw new Error("Search failed");
+  const data = (await response.json()) as { results?: ImageSearchResult[] };
+  return data.results ?? [];
+}
+
+async function fallbackSearch(
+  value: string,
+  direct: ImageSearchResult[] | null,
+) {
+  try {
+    return { results: await fetchServerImages(value), error: false };
+  } catch {
+    return direct !== null
+      ? { results: [], error: false }
+      : { results: [], error: true };
+  }
+}
+
+type SearchOutcome = { results: ImageSearchResult[]; error: boolean } | null;
+
+export async function resolveSearch(
+  value: string,
+  iconMode: boolean,
+  current: () => boolean,
+): Promise<SearchOutcome> {
+  const icons = await searchIcons(value, iconMode);
+  if (!current()) return null;
+  if (iconMode) return { results: icons, error: false };
+  const direct = await searchDirect(value);
+  if (!current()) return null;
+  const combined = [...icons, ...(direct ?? [])];
+  if (combined.length) return { results: combined, error: false };
+  const fallback = await fallbackSearch(value, direct);
+  return current() ? fallback : null;
 }
