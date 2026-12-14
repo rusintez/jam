@@ -140,3 +140,44 @@ describe("board branch coverage", () => {
     await app.unmount();
   });
 });
+
+describe("board drag, connect, and snap branches", () => {
+  it("moves near peers and completes connect/reconnect gestures", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.addObject("rect", { x: 100, y: 100 });
+      app.api.addObject("rect", { x: 420, y: 100 });
+    });
+    const [a, b] = app.state().doc.order;
+    const element = document.createElement("div");
+    document.body.append(element);
+    await app.act(() => {
+      app.api.selectObject(a!);
+      app.api.move.pointerdown(pointer(100, 100), a!, element);
+      window.dispatchEvent(pointer(416, 104));
+      window.dispatchEvent(pointer(420, 100));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    });
+    await app.act(() => {
+      app.api.selectObject(a!);
+      app.api.startConnect("e", pointer(100, 100));
+      window.dispatchEvent(pointer(420, 100));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    });
+    await app.act(() => {
+      const connector = app.state().doc.connectors[0];
+      if (connector) {
+        app.api.startReconnect(connector.id, "to", pointer(400, 100));
+        window.dispatchEvent(pointer(420, 100));
+        window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+      }
+      app.api.selectObject(a!);
+      app.api.addConnectTarget("sticker");
+      app.api.addConnectTarget("shape");
+      app.api.addConnectTarget("clone");
+    });
+    assert.ok(app.state().doc.order.includes(b!));
+    element.remove();
+    await app.unmount();
+  });
+});

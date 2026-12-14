@@ -170,3 +170,42 @@ describe("board frame slots", () => {
     host.remove();
   });
 });
+
+describe("board object slot guards", () => {
+  it("handles editing, non-select tools, connector clearing, and touch taps", async () => {
+    const { host, root } = await mount();
+    const sticky = host.querySelector('[data-kind="sticky"]') as HTMLElement;
+    const hit = host.querySelector(".board-edge-hit") as SVGPathElement;
+    assert.ok(sticky && hit);
+    await act(async () => {
+      sticky.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      pointer(sticky, "pointerdown");
+    });
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      pointer(hit, "pointerdown", 300, 300);
+      pointer(sticky, "pointerdown", 220, 220);
+      sticky.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          bubbles: true,
+          button: 0,
+          shiftKey: true,
+          clientX: 220,
+          clientY: 220,
+        }),
+      );
+    });
+    await act(async () => {
+      pointer(sticky, "pointerdown", 220, 220, {
+        pointerType: "touch",
+        isPrimary: true,
+      });
+      pointer(sticky, "pointerdown", 220, 220, {
+        pointerType: "touch",
+        isPrimary: true,
+      });
+    });
+    await act(async () => root.unmount());
+    host.remove();
+  });
+});

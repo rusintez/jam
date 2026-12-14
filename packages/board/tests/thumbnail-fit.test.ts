@@ -29,6 +29,15 @@ describe("thumbnail fit", () => {
     );
   });
 
+  it("uses the limiting dimension even when a board is sub-pixel thin", () => {
+    const fit = thumbnailFit(
+      { x: 0, y: 0, width: 0.5, height: 1000 },
+      400,
+      400,
+    );
+    assert.ok(fit.zoom < 0.5);
+  });
+
   it("never crops the board by zooming above 1", () => {
     assert.equal(
       thumbnailFit({ x: 0, y: 0, width: 10, height: 10 }, 500, 400).zoom,
