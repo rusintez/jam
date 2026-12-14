@@ -1,0 +1,142 @@
+import assert from "node:assert/strict";
+import * as React from "react";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { describe, it } from "vitest";
+import { usePrimitive } from "@ui-sdk/react/primitive";
+import { board } from "../src/board/board";
+import { createKitchenSink } from "../src/board/kitchen-sink";
+
+(
+  globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+const mount = async () => {
+  localStorage.clear();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  let handle: ReturnType<typeof usePrimitive<typeof board>> | null = null;
+  function Probe() {
+    handle = usePrimitive(board, {});
+    return null;
+  }
+  await act(async () => root.render(React.createElement(Probe)));
+  assert.ok(handle);
+  const app = handle as ReturnType<typeof usePrimitive<typeof board>>;
+  return {
+    api: app.api,
+    state: () => app.state,
+    act: (fn: () => void) => act(async () => fn()),
+    unmount: async () => {
+      await act(async () => root.unmount());
+      host.remove();
+    },
+  };
+};
+
+const pointer = (x: number, y: number) => {
+  const event = new MouseEvent("pointermove", {
+    bubbles: true,
+    clientX: x,
+    clientY: y,
+    button: 0,
+  });
+  Object.defineProperty(event, "pointerType", { value: "mouse" });
+  Object.defineProperty(event, "isPrimary", { value: true });
+  return event as unknown as PointerEvent;
+};
+
+describe("board branch coverage", () => {
+  it("exercises images, text fitting, styles, and snapshots", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.addObject("text", { x: 40, y: 40 }, undefined, { text: "Hello" });
+      app.api.addObject("image", { x: 300, y: 40 });
+      app.api.addObject("section", { x: 600, y: 40 });
+      const text = app
+        .state()
+        .doc.order.find(id => app.state().doc.objects[id]?.kind === "text")!;
+      const image = app
+        .state()
+        .doc.order.find(id => app.state().doc.objects[id]?.kind === "image")!;
+      app.api.selectObject(text);
+      for (const color of [
+        "shape-blue",
+        "sticker-yellow",
+        "lavender",
+      ] as const) {
+        app.api.setColor(color);
+        app.api.setAlign("right");
+        app.api.setFontSize("xl");
+      }
+      app.api.normalizeImage(image, 0, 0);
+      app.api.normalizeImage(image, 1000, 500);
+      app.api.fitTextWidth(text, "text", "<b>Hello</b>");
+      app.api.fitStickyHeight(text, "sticky", "");
+      app.api.setTitle("");
+      app.api.showHidden();
+      app.api.setLocked(false);
+      app.api.undo();
+      app.api.redo();
+    });
+    await app.act(() => app.api.fitAll());
+    await app.unmount();
+  });
+
+  it("exercises connector path and label edges", async () => {
+    const app = await mount();
+    await app.act(() => {
+      const fixture = createKitchenSink();
+      app.api.replaceSnapshot(fixture, false);
+    });
+    const state = app.state();
+    const id = state.doc.connectors.find(item => item.join === "elbow")!.id;
+    await app.act(() => {
+      app.api.selectConnector(id);
+      assert.ok(app.api.connectorLabelPoint(app.state(), id, 0));
+      assert.ok(app.api.connectorLabelPoint(app.state(), id, 1));
+      assert.ok(app.api.connectorMidpoint(app.state(), id));
+      app.api.startPathSegment(id, -1, pointer(0, 0));
+      app.api.startPathSegment(id, 999, pointer(0, 0));
+      app.api.startPathJoint(id, 0, pointer(0, 0));
+      app.api.removePathJoint(id, 0);
+      app.api.removePathSegment(id, 999);
+      app.api.dragConnectorLabel(id, pointer(10, 10));
+      app.api.setConnectorLabel(id, "");
+      app.api.deleteConnector(id);
+    });
+    await app.unmount();
+  });
+
+  it("normalizes numeric ids and remote deletions", async () => {
+    const app = await mount();
+    const fixture = createKitchenSink();
+    fixture.doc.objects["9"] = {
+      id: "9",
+      kind: "rect",
+      text: "numeric",
+      color: "shape-blue",
+    };
+    fixture.doc.sizes["9"] = { width: 100, height: 100 };
+    fixture.positions["9"] = { x: 1, y: 1 };
+    fixture.doc.order.push("9");
+    fixture.doc.groups = [{ id: "g-4", objectIds: ["9", "rect"] }];
+    fixture.doc.connectors.push({
+      id: "c-7",
+      from: { objectId: "9", side: "e" },
+      to: { objectId: "rect", side: "w" },
+    });
+    await app.act(() => app.api.replaceSnapshot(fixture, false));
+    await app.act(() => {
+      const remote = app.state();
+      remote.doc.objects.rect = undefined as never;
+      delete remote.doc.objects.rect;
+      delete remote.doc.sizes.rect;
+      delete remote.positions.rect;
+      app.api.applyRemoteSnapshot(remote);
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+});
