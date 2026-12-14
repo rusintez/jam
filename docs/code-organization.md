@@ -5,49 +5,94 @@ only; `BoardSurface` owns board interaction and orchestration.
 
 ## Rules
 
-- One exported React component per `.tsx` file.
-- Private subcomponents may remain in the parent file when they are only used
-  there and the file stays under roughly 250 lines.
+- Group code by **domain/feature** and build deep modules: one module owns a
+  coherent operation, hides its helpers, and exposes a small interface.
+- Target **≤300 lines per source module**. Split at feature boundaries when a
+  file grows; do not split into one-function files.
+- Feature entrypoints such as `board.ts`, `model.ts`, `comments.tsx`,
+  `agent-panel.tsx`, and `connectors/menus.tsx` are stable facades. Do not add
+  broad catch-all barrels; inside a feature import concrete modules.
+- Prefer one primary React component per `.tsx` file. Small cohesive
+  subcomponents may stay together when only used there and the file stays under
+  the 300-line target.
 - Icons are the exception: use the single `Icon`/`TOOL_ICON` module rather than
   one file per glyph.
-- Pure browser helpers live in `.ts`; components and React hooks live in
-  `.tsx`.
-- Do not add barrels. Import from the concrete module to avoid cycles.
-- New files must pass complexity 8 and 50 lines per function without lint
-  overrides. Legacy files being decomposed carry temporary file-level disables;
-  remove them as sections move out.
+- Pure browser/state helpers live in `.ts` (coverage includes `src/**/*.ts`);
+  components and React hooks live in `.tsx`. New `.ts` modules need tests to
+  keep the coverage floor green.
+- New code must stay under complexity 8 and 50 lines per function without lint
+  overrides. Legacy files in `.oxlintrc.json` carry temporary overrides while
+  they are split; remove them as sections move out and never add new files.
+- Large test suites are split by feature when they are next touched.
 
 ## Board layout
 
 ```text
 packages/board/src/board/
   BoardApp.tsx          primitive creation and app composition
-  board.ts              public primitive and reactive behavior
-  model.ts              domain types, colors, seed, persistence
-  app-types.ts          board/cloud/presence types
+  board.ts              primitive composition and remaining API wiring
+  engine/               deep pure modules
+    geometry.ts         sides, curves, snapping, gap math
+    routes.ts           dogleg/normalized connector routes
+    connector-*.ts      connector geometry, labels, drafts, targets
+    path-edit.ts        path segment/joint math and removal
+    path-gesture.ts     path pointer controller
+    connect-gesture.ts  connect pointer controller
+    reconnect-gesture.ts reconnect pointer controller
+    create-gesture.ts   create-drag bounds and pointer controller
+    move-snap.ts        alignment/gap snapping
+    move-style.ts       move/settle transforms
+    resize*.ts          resize math and pointer controllers
+    history.ts          snapshot stack and undo/redo counts
+    clipboard.ts        copy/duplicate/paste planning
+    keyboard.ts         keyboard command handler
+    agent-*.ts          agent action builders/handlers
+    image-ops.ts        image sizing/normalization
+    markdown-ops.ts     markdown mode conversion
+    object-style.ts     color/align/font/lock/hide operations
+    text-commit.ts      text commit sizing and markdown/user text updates
+    touch-state.ts      shared touch pan/tap state
+    types.ts/dom.ts/controls.ts
+  render/               slot definitions and slot-local helpers
+    frame-slots.ts, object-slot.ts, object-attrs.ts,
+    connector-slot.ts, selection-slots.ts, overlay-slots.ts, types.ts
+  model/                domain model split by concern
+    types.ts, colors.ts, objects.ts, seed.ts, saved.ts
   surface/              BoardSurface, presence, sync, export, render
   selection/            selection toolbar and its menus
   canvas/               object rendering, editing, image preparation
   chrome/               toolbar, zoom, status, search, autosave
-  connectors/           connector and context menus
+  connectors/           connector geometry/menus (entrypoint menus.tsx)
   menus/                command palette, definitions, icons
   icons/                shared icons and the tool icon map
   agent/                agent panel, messages, composer, trace, prompts
-  comments/             comments API, formatting, pins, popovers
+  comments/             comments hooks, pins, composer, popovers, API
   versions.tsx          version history panel
+```
+
+The flow primitive follows the same split:
+
+```text
+packages/board/src/flow/
+  flow.ts               primitive composition and slots
+  engine.ts             types, seeds, ports, routing, layout helpers
+  parts.ts              slot mappings
 ```
 
 ## Completed extraction
 
-- `icons/icons.tsx` — all shared icons and `TOOL_ICON`
-- `canvas/` — object rendering/editing, code gutters, image preparation
-- `chrome/` — toolbar, zoom bar, autosave, document status, image search
-- `surface/` — BoardSurface and collaboration hooks
-- `selection/` — selection toolbar
-- `connectors/` — connector/context menus
-- `menus/` — command definitions, dialog, palette composition, icons
-- `agent/` — panel messages, composer, trace, attachments, API, prompts
-- `comments/` — API, formatting, state, avatar, and comments pane
+- `board/engine/` — geometry, connector routes/labels, path edits/gestures,
+  connect/reconnect/create gestures, move snapping/styles, resize logic,
+  history, clipboard, keyboard, agent actions, images, markdown, object styles,
+  text commit, and touch state
+- `board/render/` — frame, object, connector, selection, lasso, and zoom slots
+- `board/model/` — types, colors, object normalization, seed, saved state
+- `board/comments/` — hooks, composer, pins, popovers, shared helpers
+- `board/agent/` — panel view, history/chat/event hooks, composer, messages,
+  proposals, trace, API, prompts
+- `board/connectors/` — popovers, connector menu, path editor, menus facade
+- `flow/engine.ts` — flow types, seeds, ports, routing, layout helpers
+- `icons/icons.tsx`, `canvas/`, `chrome/`, `surface/`, `selection/`, `menus/`
 - `packages/app/src/docs/` — toolbar, cards, library, notifications, account
 - `packages/app/src/login/` — passkeys, account, API, types
 - `packages/api/src/routes/` — agent, board, docs, versions, comments,
@@ -57,18 +102,13 @@ packages/board/src/board/
 ## Current composition
 
 ```text
-BoardApp.tsx                54
-surface/board-surface.tsx   18
-selection/selection-view    45
-app.ts                      69
-agent.ts                   ~1382
+board.ts                1886
+flow.ts                  607
+agent.ts                1382
+App.tsx                  501
+surface/use-cloud-sync   556
 ```
 
-`BoardSurface` is composition over 11 hooks and 9 render/chrome components.
-`SelectionView` is composition over 23 focused selection modules. The API is
-middleware plus routers; the agent runtime is the BoardAgent class plus
-context, storage, tool schemas, and standalone tool helpers.
-
-Remaining work is test coverage for the extracted selection helpers and keeping
-the module boundaries as new behavior lands. The full suite, lint, typecheck,
-and coverage floor must stay green.
+Remaining files above 300 lines are mostly the API runtime and a handful of
+board/surface UI modules; split them by feature in the same pattern. The full
+suite, lint, typecheck, and coverage floor must stay green after each slice.

@@ -147,17 +147,19 @@ pnpm verify
 `pnpm verify` runs lint, format check, typecheck, tests, and build. CI runs the
 same command plus `pnpm test:coverage` for every push and pull request.
 
-Lint is strict: `pnpm lint` fails on any warning. The board coverage floor is 88% statements, 75% branches, 93%
-functions, and 91% lines. The remaining gap is concentrated in the large canvas
-primitives (`board.ts` and `flow.ts`), while extracted state and pure helpers
-are individually well covered.
+Lint is strict: `pnpm lint` fails on any warning. The board coverage floor is
+96% statements, 86% branches, 97% functions, and 97% lines. Coverage is
+concentrated in the extracted `.ts` engine modules as well as the remaining
+canvas primitives (`board.ts` and `flow.ts`). Use `pnpm coverage:gaps` to list
+the exact uncovered locations.
 
 Run individual checks with `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`,
 `pnpm lint`, `pnpm format:check`, and `pnpm build`.
 
 - **Vitest** runs the board, API, and protocol tests.
-- **Oxlint** enforces correctness, complexity 8, and 50 lines per function. A few
-  legacy canvas files are temporarily exempted in `.oxlintrc.json`.
+- **Oxlint** enforces correctness, complexity 8, and 50 lines per function. Only
+  legacy files still being decomposed remain exempted in `.oxlintrc.json`; do
+  not add new files to that override list.
 - **Oxfmt** formats at 80 columns with semicolons, two-space soft tabs, and no
   parentheses for a single arrow parameter.
 
@@ -210,8 +212,11 @@ The current project is deployed at <https://jam.zsx.app>.
 ## Board architecture
 
 The board primitive is [`packages/board/src/board/board.ts`](packages/board/src/board/board.ts).
-The flow primitive is [`packages/board/src/flow/flow.ts`](packages/board/src/flow/flow.ts).
-Slot mappings live beside them in `parts.ts`, and the visual design is plain CSS.
+Its pure state and interaction logic lives in `board/engine/`, render-slot wiring
+in `board/render/`, and domain types/colors/persistence in `board/model/`.
+The flow primitive is [`packages/board/src/flow/flow.ts`](packages/board/src/flow/flow.ts),
+with layout and routing helpers in `flow/engine.ts` and slot mappings in `flow/parts.ts`.
+The visual design is plain CSS.
 
 Key behaviors:
 
