@@ -57,7 +57,6 @@ import {
   snapAngle,
   snapUp,
 } from "./engine/geometry";
-import { doglegEnd, doglegStart, normalizeRoute } from "./engine/routes";
 import {
   focusCode,
   objectAtPoint,
@@ -131,6 +130,12 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import {
+  dragPathJoint,
+  dragPathSegment,
+  jointRemovalRoute,
+  segmentRemovalRoute,
+} from "./engine/path-edit";
 import { handleBoardKey } from "./engine/keyboard";
 import {
   adjustResizedObjects,
@@ -1948,31 +1953,6 @@ const boardPrimitive = definePrimitive({
       change("tool", "select", { reason: "connect" });
     };
 
-    const snapPathValue = (
-      raw: number,
-      axis: "x" | "y",
-      route: Point[],
-      exclude: number[],
-    ) => {
-      const zoom = store.get().viewport.zoom || 1;
-      const threshold = 6 / zoom;
-      let guideValue: number | null = null;
-      let guideDistance = Infinity;
-      route.forEach((point, index) => {
-        if (exclude.includes(index)) return;
-        const candidate = axis === "x" ? point.x : point.y;
-        const nextDistance = Math.abs(candidate - raw);
-        if (nextDistance <= threshold && nextDistance < guideDistance) {
-          guideValue = candidate;
-          guideDistance = nextDistance;
-        }
-      });
-      if (guideValue !== null) {
-        return { value: guideValue, guide: true };
-      }
-      return { value: snap(raw), guide: false };
-    };
-
     const startPathSegment = (
       id: string,
       index: number,
@@ -1997,18 +1977,16 @@ const boardPrimitive = definePrimitive({
         const raw = horizontal
           ? point.y - startPoint.y
           : point.x - startPoint.x;
-        const previousCoordinate = horizontal
-          ? original[index].y
-          : original[index].x;
-        const snapped = snapPathValue(
-          previousCoordinate + raw,
-          horizontal ? "y" : "x",
-          original,
-          [index, index + 1],
-        );
-        const target = snapped.value;
-        const delta = target - previousCoordinate;
-        if (!delta) {
+        const result = dragPathSegment({
+          route: original,
+          index,
+          horizontal,
+          raw,
+          zoom: store.get().viewport.zoom || 1,
+          startNormal,
+          endNormal,
+        });
+        if (!result.delta) {
           if (store.get().pathSnap) {
             change("pathSnap", null, { reason: "path-snap" });
           }
@@ -2020,28 +1998,12 @@ const boardPrimitive = definePrimitive({
         }
         change(
           "pathSnap",
-          snapped.guide
-            ? { axis: horizontal ? "y" : "x", value: target }
+          result.snapped.guide
+            ? { axis: horizontal ? "y" : "x", value: result.snapped.value }
             : null,
           { reason: "path-snap" },
         );
-        let next: Point[];
-        if (index === 0) {
-          next = doglegStart(original, horizontal, target);
-        } else if (index === original.length - 2) {
-          next = doglegEnd(original, horizontal, target);
-        } else {
-          next = original.map(item => ({ ...item }));
-          if (horizontal) {
-            next[index].y += delta;
-            next[index + 1].y += delta;
-          } else {
-            next[index].x += delta;
-            next[index + 1].x += delta;
-          }
-        }
-        const normalized = normalizeRoute(next, startNormal, endNormal);
-        applyWaypoints(id, normalized);
+        if (result.route) applyWaypoints(id, result.route);
       };
 
       const cleanup = () => {
@@ -2074,20 +2036,16 @@ const boardPrimitive = definePrimitive({
 
       const onMove = (moveEvent: PointerEvent) => {
         const point = viewport.toCanvas(moveEvent.clientX, moveEvent.clientY);
-        const dx = point.x - startPoint.x;
-        const dy = point.y - startPoint.y;
-        const axis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
-        const previousCoordinate =
-          axis === "x" ? original[index].x : original[index].y;
-        const snapped = snapPathValue(
-          previousCoordinate + (axis === "x" ? dx : dy),
-          axis,
-          original,
-          [index],
-        );
-        const target = snapped.value;
-        const delta = target - previousCoordinate;
-        if (!delta) {
+        const result = dragPathJoint({
+          route: original,
+          index,
+          dx: point.x - startPoint.x,
+          dy: point.y - startPoint.y,
+          zoom: store.get().viewport.zoom || 1,
+          startNormal,
+          endNormal,
+        });
+        if (!result.delta) {
           if (store.get().pathSnap) {
             change("pathSnap", null, { reason: "path-snap" });
           }
@@ -2097,36 +2055,14 @@ const boardPrimitive = definePrimitive({
           pushHistory();
           pushed = true;
         }
-        change("pathSnap", snapped.guide ? { axis, value: target } : null, {
-          reason: "path-snap",
-        });
-        const next = original.map(item => ({ ...item }));
-        const previous = next[index - 1];
-        const joint = next[index];
-        const following = next[index + 1];
-        const oldX = joint.x;
-        const oldY = joint.y;
-        if (axis === "x") {
-          const previousVertical = previous.x === oldX;
-          const followingVertical = following.x === oldX;
-          joint.x += delta;
-          if (previousVertical && index - 1 > 0) {
-            previous.x += delta;
-          } else if (followingVertical && index + 1 < next.length - 1) {
-            following.x += delta;
-          }
-        } else {
-          const previousHorizontal = previous.y === oldY;
-          const followingHorizontal = following.y === oldY;
-          joint.y += delta;
-          if (previousHorizontal && index - 1 > 0) {
-            previous.y += delta;
-          } else if (followingHorizontal && index + 1 < next.length - 1) {
-            following.y += delta;
-          }
-        }
-        const normalized = normalizeRoute(next, startNormal, endNormal);
-        applyWaypoints(id, normalized);
+        change(
+          "pathSnap",
+          result.snapped.guide
+            ? { axis: result.axis, value: result.snapped.value }
+            : null,
+          { reason: "path-snap" },
+        );
+        if (result.route) applyWaypoints(id, result.route);
       };
 
       const cleanup = () => {
@@ -2146,30 +2082,14 @@ const boardPrimitive = definePrimitive({
     const removePathJoint = (id: string, index: number) => {
       const state = store.get();
       const connector = state.doc.connectors.find(item => item.id === id);
-      const route = connectorRoute(state, id);
-      if (!connector || route.length < 3) return;
-      if (index <= 0 || index >= route.length - 1) return;
-      const startNormal = sideNormal(connector.from.side);
-      const endNormal = sideNormal(connector.to.side);
-      let interior = route.slice(1, -1);
-      const originalCount = interior.length;
-      interior = interior.filter((_, itemIndex) => itemIndex !== index - 1);
-      let normalized = normalizeRoute(
-        [route[0], ...interior, route[route.length - 1]],
-        startNormal,
-        endNormal,
+      if (!connector) return;
+      const normalized = jointRemovalRoute(
+        connectorRoute(state, id),
+        index,
+        sideNormal(connector.from.side),
+        sideNormal(connector.to.side),
       );
-      if (normalized.length - 2 >= originalCount && interior.length) {
-        interior = interior.filter(
-          (_, itemIndex) =>
-            itemIndex !== Math.min(index - 1, interior.length - 1),
-        );
-        normalized = normalizeRoute(
-          [route[0], ...interior, route[route.length - 1]],
-          startNormal,
-          endNormal,
-        );
-      }
+      if (!normalized) return;
       pushHistory();
       applyWaypoints(id, normalized);
     };
@@ -2327,37 +2247,16 @@ const boardPrimitive = definePrimitive({
     const removePathSegment = (id: string, index: number) => {
       const state = store.get();
       const connector = state.doc.connectors.find(item => item.id === id);
-      const route = connectorRoute(state, id);
-      if (!connector || route.length < 3) return;
-      if (index < 0 || index >= route.length - 1) return;
-      const startNormal = sideNormal(connector.from.side);
-      const endNormal = sideNormal(connector.to.side);
-      const original = route.slice(1, -1);
-      const jointIndexes =
-        route.length === 3
-          ? [0]
-          : index === 0
-            ? [0]
-            : index === route.length - 2
-              ? [original.length - 1]
-              : [index - 1, index];
-      let best: Point[] | null = null;
-      for (const jointIndex of jointIndexes) {
-        const interior = original.filter(
-          (_, itemIndex) => itemIndex !== jointIndex,
-        );
-        const normalized = normalizeRoute(
-          [route[0], ...interior, route[route.length - 1]],
-          startNormal,
-          endNormal,
-        );
-        if (!best || normalized.length < best.length) {
-          best = normalized;
-        }
-      }
-      if (!best) return;
+      if (!connector) return;
+      const route = segmentRemovalRoute(
+        connectorRoute(state, id),
+        index,
+        sideNormal(connector.from.side),
+        sideNormal(connector.to.side),
+      );
+      if (!route) return;
       pushHistory();
-      applyWaypoints(id, best);
+      applyWaypoints(id, route);
     };
 
     let stopCreate: (() => void) | null = null;
