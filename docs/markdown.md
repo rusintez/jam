@@ -1,0 +1,48 @@
+# Markdown notes
+
+Sticky notes and text objects support an optional Markdown mode.
+
+## Behavior
+
+- Toggle Markdown from the selection toolbar (`M↓`) when one sticky or text object is selected.
+- Markdown objects edit as source in a monospace textarea.
+- Leaving the editor renders the source into sanitized HTML on the canvas.
+- Markdown source is stored in `BoardObject.markdown`; `html` stays the rendered
+  cache and `text` stays plain text for search/agents.
+- Switching an existing rich object into Markdown converts its HTML with
+  Turndown. Switching back keeps the rendered HTML.
+- Shapes, diamonds, and connector labels keep the existing rich-text path.
+- Code blocks inside sticky/text remain supported.
+
+## Renderer
+
+`marked` 18 renders CommonMark + GFM with hard line breaks. Output passes
+through the same allowlist sanitizer as rich text.
+
+Supported additions: headings, blockquotes, horizontal rules, tables, task-list
+checkboxes, fenced code with language classes, strikethrough.
+
+## Quirks
+
+- Raw HTML is sanitized; event attributes and scripts are removed.
+- Remote Markdown images are rejected; `/api/assets/...` and base64 `data:image`
+  sources are kept.
+- Markdown source is not rendered live while editing; render happens on commit.
+- Frontmatter, MDX/JSX, footnotes, and math are not supported.
+- Task-list checkboxes render disabled; editing task state is done in source.
+- Turndown conversion is lossy for unsupported rich-text styling.
+- Invalid/empty Markdown still falls back to plain text/empty content.
+
+## Benchmark
+
+`pnpm --filter @uikit/board benchmark:markdown`
+
+400 parses of a mixed Markdown fixture on Node 24:
+
+```text
+marked 18      13.9 ms total   28,848 ops/s   8.1 MB/s
+markdown-it 15 17.5 ms total   22,870 ops/s   6.4 MB/s
+```
+
+`marked` was selected for render throughput and smaller surface. `markdown-it`
+remains a dev-only benchmark comparison.

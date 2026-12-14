@@ -3897,3 +3897,93 @@
   color: #b54838;
   font-size: 10px;
 }
+
+/* markdown mode */
+
+.board-editor--markdown {
+  resize: none;
+  height: 100%;
+  min-height: 100%;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 400;
+  overflow: auto;
+}
+
+.board-editor--sticky.board-editor--markdown {
+  font-size: 13px;
+}
+
+.board-editor--text.board-editor--markdown {
+  font-size: 14px;
+}
+
+.board-markdown-action span {
+  font-size: 8px;
+  line-height: 1;
+}
+
+.board-text h1,
+.board-text h2,
+.board-text h3,
+.board-text h4,
+.board-text h5,
+.board-text h6 {
+  margin: 0.35em 0 0.15em;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.board-text h1 {
+  font-size: 1.35em;
+}
+.board-text h2 {
+  font-size: 1.2em;
+}
+.board-text h3 {
+  font-size: 1.1em;
+}
+.board-text h4,
+.board-text h5,
+.board-text h6 {
+  font-size: 1em;
+}
+
+.board-text blockquote {
+  margin: 0.3em 0;
+  padding-left: 0.7em;
+  border-left: 3px solid color-mix(in srgb, currentColor 24%, transparent);
+  color: color-mix(in srgb, currentColor 78%, transparent);
+}
+
+.board-text hr {
+  margin: 0.6em 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.board-text table {
+  border-collapse: collapse;
+  margin: 0.4em 0;
+  font-size: 0.92em;
+}
+
+.board-text th,
+.board-text td {
+  padding: 3px 6px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  text-align: left;
+}
+
+.board-text del {
+  text-decoration: line-through;
+}
+
+.board-text input[type="checkbox"] {
+  margin-right: 4px;
+}

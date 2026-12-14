@@ -57,7 +57,9 @@ const kitchenObjects: BoardDoc["objects"] = {
   sticky: {
     id: "sticky",
     kind: "sticky",
-    text: "Sticky with **rich text**\nand a second line.",
+    text: "Sticky markdown bold item second quote",
+    html: "<h1>Sticky markdown</h1><ul><li><strong>bold</strong> item</li><li>second</li></ul><blockquote><p>quote</p></blockquote>",
+    markdown: "# Sticky markdown\n\n- **bold** item\n- second\n\n> quote",
     color: "sticker-yellow",
   },
   rect: {

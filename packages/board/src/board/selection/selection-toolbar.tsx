@@ -5,6 +5,7 @@ import type { BoardObject } from "../model";
 import { toggleToolbarMenu, type ToolbarMenu } from "../toolbar-menu";
 import { CodeLanguageMenu } from "./code-language-menu";
 import { EditingControls } from "./editing-controls";
+import { MarkdownControl } from "./markdown-control";
 import { SelectionActions } from "./selection-actions";
 import { menuStateOf } from "./selection-menu-state";
 import type { SetToolbarMenu } from "./selection-types";
@@ -46,6 +47,28 @@ const SelectionFooter = ({
   </>
 );
 
+const markdownTarget = (selected: BoardObject[]) =>
+  selected.length === 1 &&
+  (selected[0]?.kind === "sticky" || selected[0]?.kind === "text")
+    ? selected[0]
+    : null;
+
+const MarkdownToggle = ({
+  object,
+  api,
+}: {
+  object: BoardObject | null;
+  api: BoardApi;
+}) =>
+  object ? (
+    <MarkdownControl
+      active={object.markdown !== undefined}
+      onToggle={() =>
+        api.setMarkdownMode(object.id, object.markdown === undefined)
+      }
+    />
+  ) : null;
+
 export const SelectionToolbar = ({
   state,
   api,
@@ -59,6 +82,7 @@ export const SelectionToolbar = ({
   const menu = menuStateOf(selected);
   const editingObject = state.editing ? state.doc.objects[state.editing] : null;
   const editing = Boolean(editingObject);
+  const markdownObject = markdownTarget(selected);
   return (
     <div
       ref={toolbarRef}
@@ -77,6 +101,7 @@ export const SelectionToolbar = ({
           code={code}
         />
       ) : null}
+      <MarkdownToggle object={markdownObject} api={api} />
       <StyleControls
         menu={menu}
         multi={state.selected.length > 1}

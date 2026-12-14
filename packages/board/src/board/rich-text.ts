@@ -18,6 +18,22 @@ const ALLOWED = new Set([
   "PRE",
   "CODE",
   "IMG",
+  "INPUT",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+  "BLOCKQUOTE",
+  "HR",
+  "DEL",
+  "TABLE",
+  "THEAD",
+  "TBODY",
+  "TR",
+  "TH",
+  "TD",
 ]);
 
 const DROP = new Set([
@@ -29,7 +45,6 @@ const DROP = new Set([
   "SVG",
   "MATH",
   "FORM",
-  "INPUT",
   "TEXTAREA",
   "BUTTON",
   "VIDEO",
@@ -51,6 +66,22 @@ const FORMATTING_TAGS = new Set([
   "PRE",
   "CODE",
   "IMG",
+  "INPUT",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+  "BLOCKQUOTE",
+  "HR",
+  "DEL",
+  "TABLE",
+  "THEAD",
+  "TBODY",
+  "TR",
+  "TH",
+  "TD",
 ]);
 
 /**
@@ -107,8 +138,22 @@ export function sanitizeHtml(html: string): string {
       const imageIcon =
         element.tagName === "IMG" &&
         element.getAttribute("data-icon") === "true";
+      const inputType =
+        element.tagName === "INPUT" ? element.getAttribute("type") : null;
+      const inputChecked =
+        element.tagName === "INPUT" && element.hasAttribute("checked");
       for (const attribute of Array.from(element.attributes)) {
         element.removeAttribute(attribute.name);
+      }
+      if (element.tagName === "INPUT") {
+        if (inputType !== "checkbox") {
+          element.remove();
+          continue;
+        }
+        element.setAttribute("type", "checkbox");
+        element.setAttribute("disabled", "");
+        if (inputChecked) element.setAttribute("checked", "");
+        continue;
       }
       if (element.tagName === "A") {
         const safe = href?.trim() ?? "";

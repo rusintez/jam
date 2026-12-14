@@ -129,6 +129,8 @@ export type BoardObject = {
   text: string;
   /** Sanitized rich text, when the object has more than line breaks. */
   html?: string;
+  /** Markdown source for sticky/text objects using Markdown mode. */
+  markdown?: string;
   /** Text objects grow horizontally with their content until resized. */
   autoWidth?: boolean;
   color: ColorId;

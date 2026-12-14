@@ -7,6 +7,7 @@ import {
   subscribeCodeHighlighter,
 } from "../code";
 import { syncCodeGutters } from "./code-dom";
+import { markdownToHtml } from "../markdown";
 import type { TypesOf } from "@ui-sdk/core";
 import { board } from "../board";
 
@@ -22,15 +23,22 @@ function TextBody({
   object: BoardObjectModel;
   className: string;
 }) {
-  const hasCode = Boolean(object.html?.includes("<pre"));
+  const source = React.useMemo(
+    () =>
+      object.markdown === undefined
+        ? object.html
+        : markdownToHtml(object.markdown),
+    [object.html, object.markdown],
+  );
+  const hasCode = Boolean(source?.includes("<pre"));
   const revision = React.useSyncExternalStore(
     listener => subscribeCodeHighlighter(listener, hasCode),
     getCodeHighlighterRevision,
     () => 0,
   );
   const html = React.useMemo(
-    () => highlightRichHtml(object.html, revision),
-    [object.html, revision],
+    () => highlightRichHtml(source, revision),
+    [source, revision],
   );
   const ref = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -42,7 +50,7 @@ function TextBody({
   if (object.kind === "text" && object.textColor) {
     style.color = "var(--label-text, inherit)";
   }
-  if (!object.html) {
+  if (!source) {
     return (
       <div className={className} style={style}>
         {object.text}

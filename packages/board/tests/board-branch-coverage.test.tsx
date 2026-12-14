@@ -331,3 +331,31 @@ describe("reconnect gesture", () => {
     await app.unmount();
   });
 });
+
+describe("markdown board API", () => {
+  it("toggles markdown mode and commits markdown for sticky/text only", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.addObject("sticky", { x: 10, y: 10 }, undefined, {
+        text: "hello",
+      });
+      const id = app.state().doc.order.at(-1)!;
+      app.api.setMarkdownMode(id, true);
+      assert.equal(typeof app.state().doc.objects[id]?.markdown, "string");
+      app.api.commitMarkdown(id, "# Hello\n\n**world**");
+      assert.equal(
+        app.state().doc.objects[id]?.markdown,
+        "# Hello\n\n**world**",
+      );
+      assert.match(app.state().doc.objects[id]?.html ?? "", /<h1>Hello<\/h1>/);
+      app.api.setMarkdownMode(id, false);
+      assert.equal(app.state().doc.objects[id]?.markdown, undefined);
+      app.api.addObject("rect", { x: 50, y: 50 });
+      const rect = app.state().doc.order.at(-1)!;
+      app.api.setMarkdownMode(rect, true);
+      assert.equal(app.state().doc.objects[rect]?.markdown, undefined);
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+});

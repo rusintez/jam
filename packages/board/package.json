@@ -18,7 +18,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:mutation": "stryker run"
+    "test:mutation": "stryker run",
+    "benchmark:markdown": "node scripts/markdown-benchmark.mjs"
   },
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.24",
@@ -26,9 +27,11 @@
     "@uikit/protocol": "workspace:*",
     "html-to-image": "^1.11.13",
     "jspdf": "^4.2.1",
+    "marked": "^18.4.1",
     "prismjs": "^1.30.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "turndown": "^7.2.5",
     "zod": "^4.1.12"
   },
   "devDependencies": {
@@ -38,8 +41,10 @@
     "@types/prismjs": "^1.26.6",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/turndown": "^5.0.6",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^27.0.0",
+    "markdown-it": "^15.0.3",
     "typescript": "~5.9.3",
     "vite": "^7.2.0",
     "vitest": "^5.1.2"

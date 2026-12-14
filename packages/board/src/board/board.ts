@@ -17,6 +17,7 @@ import { stickyHeightForText } from "./sticky-size";
 import { arrangePositions, type ArrangeMode } from "./arrange";
 import { sectionContents } from "./section";
 import { boardInteraction } from "./interaction";
+import { htmlToMarkdown, markdownToHtml, markdownToText } from "./markdown";
 import {
   hasFormatting,
   measureTextHeight,
@@ -1782,6 +1783,7 @@ const boardPrimitive = definePrimitive({
       text: string,
       html: string,
       height?: number,
+      markdown?: string,
     ) => {
       const state = store.get();
       const object = state.doc.objects[id];
@@ -1826,6 +1828,7 @@ const boardPrimitive = definePrimitive({
         ...object,
         text: normalized,
         html: rich,
+        ...(markdown === undefined ? {} : { markdown }),
       };
       if (height && currentSize) {
         if (object.kind === "text") {
@@ -1910,6 +1913,48 @@ const boardPrimitive = definePrimitive({
       change("editing", null, { reason: "edit" });
       editSnapshot = null;
       editHistoryPushed = false;
+    };
+
+    const commitMarkdown = (id: string, markdown: string, height?: number) => {
+      const html = markdownToHtml(markdown);
+      const text = markdownToText(markdown);
+      commitText(id, text, html, height, markdown);
+    };
+
+    const setMarkdownMode = (id: string, enabled: boolean) => {
+      const state = store.get();
+      const object = state.doc.objects[id];
+      if (!object || (object.kind !== "sticky" && object.kind !== "text")) {
+        return;
+      }
+      pushHistory();
+      if (!enabled) {
+        const { markdown: _markdown, ...rest } = object;
+        change(
+          "doc",
+          {
+            ...state.doc,
+            objects: { ...state.doc.objects, [id]: rest },
+          },
+          { reason: "markdown" },
+        );
+        return;
+      }
+      const markdown =
+        object.markdown ?? htmlToMarkdown(object.html ?? object.text);
+      const html = markdownToHtml(markdown);
+      const text = markdownToText(markdown);
+      change(
+        "doc",
+        {
+          ...state.doc,
+          objects: {
+            ...state.doc.objects,
+            [id]: { ...object, markdown, html: html || undefined, text },
+          },
+        },
+        { reason: "markdown" },
+      );
     };
 
     const fitTextWidth = (id: string, text: string, html: string) => {
@@ -4053,6 +4098,8 @@ const boardPrimitive = definePrimitive({
       keyDown,
       beginEdit,
       commitText,
+      commitMarkdown,
+      setMarkdownMode,
       fitStickyHeight,
       fitTextWidth,
       fitCodeHeight,

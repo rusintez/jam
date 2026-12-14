@@ -278,6 +278,57 @@ function EditorSurface({ elementRef, object, ...handlers }: SurfaceProps) {
   );
 }
 
+function MarkdownEditor({
+  id,
+  object,
+  api,
+}: {
+  id: string;
+  object: BoardObjectModel;
+  api: BoardApi;
+}) {
+  const ref = React.useRef<HTMLTextAreaElement>(null);
+  const committed = React.useRef(false);
+  React.useEffect(() => {
+    ref.current?.focus();
+    ref.current?.setSelectionRange(
+      ref.current.value.length,
+      ref.current.value.length,
+    );
+  }, []);
+  const commit = () => {
+    if (committed.current) return;
+    committed.current = true;
+    const element = ref.current;
+    const height = element
+      ? element.scrollHeight + editorPadding(object) * 2
+      : undefined;
+    api.commitMarkdown(id, element?.value ?? object.markdown ?? "", height);
+  };
+  return (
+    <textarea
+      ref={ref}
+      className={`board-editor board-editor--${object.kind} board-editor--markdown`}
+      defaultValue={object.markdown ?? ""}
+      aria-label={`${KIND_LABEL[object.kind]} Markdown`}
+      spellCheck={false}
+      placeholder="Markdown…"
+      onPointerDown={event => event.stopPropagation()}
+      onBlur={commit}
+      onKeyDown={event => {
+        event.stopPropagation();
+        if (
+          event.key === "Escape" ||
+          (event.key === "Enter" && (event.metaKey || event.ctrlKey))
+        ) {
+          event.preventDefault();
+          event.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
+
 export function ObjectEditor({
   id,
   object,
@@ -292,6 +343,9 @@ export function ObjectEditor({
   const fitCode = useCodeFit(id, api);
   useEditorMount(elementRef, object);
   useEditorCodeSync(elementRef, fitCode);
+  if (object.markdown !== undefined) {
+    return <MarkdownEditor id={id} object={object} api={api} />;
+  }
   const commit = () => commitEditor(elementRef, committed, id, object, api);
   return (
     <EditorSurface
