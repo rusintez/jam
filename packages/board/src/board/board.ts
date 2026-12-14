@@ -44,7 +44,7 @@ import {
   type SavedViewport,
   type Tool,
 } from "./model";
-import { GRID, sideNormal, snap, snapAngle, snapUp } from "./engine/geometry";
+import { GRID, sideNormal, snap, snapUp } from "./engine/geometry";
 import {
   focusCode,
   objectAtPoint,
@@ -117,6 +117,7 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import { startReconnectGesture } from "./engine/reconnect-gesture";
 import { startConnectGesture } from "./engine/connect-gesture";
 import { markdownModeDoc } from "./engine/markdown-ops";
 import { imageDisplaySize, normalizeImagePatch } from "./engine/image-ops";
@@ -447,11 +448,6 @@ const boardPrimitive = definePrimitive({
       point: Point,
     ) => connectorLabelPositionFor(state, id, point, boxOf);
     const draftPath = (state: BoardRenderState) => draftPathFor(state, boxOf);
-    const nearestSideToPoint = (
-      state: BoardRenderState,
-      id: string,
-      point: Point,
-    ) => nearestSideFor(state, id, point, boxOf);
     const addObject = (
       kind: ObjectKind,
       at?: Point,
@@ -1875,141 +1871,58 @@ const boardPrimitive = definePrimitive({
       id: string,
       end: "from" | "to",
       event: PointerEvent,
-    ) => {
-      const state = store.get();
-      const connector = state.doc.connectors.find(item => item.id === id);
-      if (!connector) return;
-      const route = connectorRoute(state, id);
-      if (route.length < 2) return;
-      const anchor = end === "from" ? route[0] : route[route.length - 1];
-      event.preventDefault();
-      event.stopPropagation();
-      change(
-        "reconnecting",
-        {
-          id,
-          end,
-          x: anchor.x,
-          y: anchor.y,
-          targetId: null,
-          targetSide: null,
-        },
-        { reason: "reconnect" },
-      );
-      document.documentElement.style.userSelect = "none";
-      let moved = false;
-
-      const onMove = (moveEvent: PointerEvent) => {
-        moved = true;
-        const current = store.get();
-        const draft = current.reconnecting;
-        if (!draft) return;
-        const hovered = objectAtPoint(moveEvent.clientX, moveEvent.clientY);
-        const fixed = draft.end === "from" ? route[route.length - 1] : route[0];
-        const rawPoint = viewport.toCanvas(
-          moveEvent.clientX,
-          moveEvent.clientY,
-        );
-        const point = moveEvent.shiftKey
-          ? snapAngle(fixed, rawPoint)
-          : rawPoint;
-        let targetId: string | null = null;
-        let targetSide: ConnectorSide | null = null;
-        if (hovered) {
-          const sideAt = nearestSideToPoint(current, hovered, rawPoint);
-          const currentEndpoint =
-            draft.end === "from" ? connector.from : connector.to;
-          if (
-            sideAt &&
-            !(
-              hovered === currentEndpoint.objectId &&
-              sideAt === currentEndpoint.side
-            )
-          ) {
-            targetId = hovered;
-            targetSide = sideAt;
-          }
-        }
-        change(
-          "reconnecting",
-          {
-            ...draft,
-            x: point.x,
-            y: point.y,
-            targetId,
-            targetSide,
-          },
-          { reason: "reconnect" },
-        );
-      };
-
-      const cleanup = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", finish);
-        window.removeEventListener("pointercancel", cancel);
-        document.documentElement.style.userSelect = "";
-        stopReconnect = null;
-      };
-
-      const finish = () => {
-        cleanup();
-        const current = store.get();
-        const draft = current.reconnecting;
-        if (!draft) return;
-        if (draft.targetId && draft.targetSide) {
-          const currentConnector = current.doc.connectors.find(
-            item => item.id === draft.id,
+    ) =>
+      startReconnectGesture(id, end, event, {
+        getState: () => store.get(),
+        boxOf,
+        getRoute: (state, routeId) =>
+          computeConnectorGeometry(state, routeId, boxOf)?.points ?? [],
+        setReconnecting: draft =>
+          change("reconnecting", draft, { reason: "reconnect" }),
+        setSelectedConnector: connectorId =>
+          change("selectedConnector", connectorId, { reason: "reconnect" }),
+        applyReconnect: draft => {
+          const current = store.get();
+          change(
+            "doc",
+            {
+              ...current.doc,
+              connectors: current.doc.connectors.map(item =>
+                item.id === draft.id
+                  ? {
+                      ...item,
+                      from:
+                        draft.end === "from"
+                          ? {
+                              objectId: draft.targetId!,
+                              side: draft.targetSide!,
+                            }
+                          : item.from,
+                      to:
+                        draft.end === "to"
+                          ? {
+                              objectId: draft.targetId!,
+                              side: draft.targetSide!,
+                            }
+                          : item.to,
+                      waypoints: undefined,
+                    }
+                  : item,
+              ),
+            },
+            { reason: "reconnect" },
           );
-          if (currentConnector) {
-            pushHistory();
-            change(
-              "doc",
-              {
-                ...current.doc,
-                connectors: current.doc.connectors.map(item =>
-                  item.id === draft.id
-                    ? {
-                        ...item,
-                        from:
-                          draft.end === "from"
-                            ? {
-                                objectId: draft.targetId!,
-                                side: draft.targetSide!,
-                              }
-                            : item.from,
-                        to:
-                          draft.end === "to"
-                            ? {
-                                objectId: draft.targetId!,
-                                side: draft.targetSide!,
-                              }
-                            : item.to,
-                        waypoints: undefined,
-                      }
-                    : item,
-                ),
-              },
-              { reason: "reconnect" },
-            );
-            change("selectedConnector", draft.id, { reason: "reconnect" });
-          }
-        }
-        change("reconnecting", null, { reason: "reconnect" });
-        if (moved) suppressNextClick();
-      };
-
-      const cancel = () => {
-        cleanup();
-        if (store.get().reconnecting) {
-          change("reconnecting", null, { reason: "reconnect" });
-        }
-      };
-
-      stopReconnect = cleanup;
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", finish);
-      window.addEventListener("pointercancel", cancel);
-    };
+        },
+        pushHistory,
+        toCanvas: (x, y) => viewport.toCanvas(x, y),
+        objectAtPoint,
+        nearestSide: (state, connectorId, point) =>
+          nearestSideFor(state, connectorId, point, boxOf),
+        suppressNextClick,
+        setStop: cleanup => {
+          stopReconnect = cleanup;
+        },
+      });
 
     const removePathSegment = (id: string, index: number) => {
       const state = store.get();
