@@ -118,6 +118,11 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import {
+  groupSelectionDoc,
+  reorderSelectionDoc,
+  ungroupSelectionDoc,
+} from "./engine/selection-ops";
 import { startReconnectGesture } from "./engine/reconnect-gesture";
 import { startConnectGesture } from "./engine/connect-gesture";
 import { markdownModeDoc } from "./engine/markdown-ops";
@@ -614,60 +619,32 @@ const boardPrimitive = definePrimitive({
 
     const groupSelection = () => {
       const state = store.get();
-      if (state.selected.length < 2) return;
+      const doc = groupSelectionDoc(
+        state.doc,
+        state.selected,
+        `g-${nextGroupId++}`,
+      );
+      if (!doc) return;
       pushHistory();
-      const groups = pruneGroups(state.doc.groups, new Set(state.selected));
-      groups.push({
-        id: `g-${nextGroupId++}`,
-        objectIds: [...state.selected],
-      });
-      change("doc", { ...state.doc, groups }, { reason: "group" });
+      change("doc", doc, { reason: "group" });
     };
 
     const ungroupSelection = () => {
       const state = store.get();
-      if (!state.doc.groups?.length) return;
-      const groups = state.doc.groups.filter(
-        group => !group.objectIds.some(id => state.selected.includes(id)),
-      );
-      if (groups.length === state.doc.groups.length) return;
+      const doc = ungroupSelectionDoc(state.doc, state.selected);
+      if (!doc) return;
       pushHistory();
-      change("doc", { ...state.doc, groups }, { reason: "ungroup" });
+      change("doc", doc, { reason: "ungroup" });
     };
 
     const reorderSelection = (
       direction: "forward" | "front" | "backward" | "back",
     ) => {
       const state = store.get();
-      if (!state.selected.length) return;
-      const selected = new Set(state.selected);
-      let order = [...state.doc.order];
-      if (direction === "front") {
-        order = [
-          ...order.filter(id => !selected.has(id)),
-          ...order.filter(id => selected.has(id)),
-        ];
-      } else if (direction === "back") {
-        order = [
-          ...order.filter(id => selected.has(id)),
-          ...order.filter(id => !selected.has(id)),
-        ];
-      } else if (direction === "forward") {
-        for (let i = order.length - 2; i >= 0; i -= 1) {
-          if (selected.has(order[i]) && !selected.has(order[i + 1])) {
-            [order[i], order[i + 1]] = [order[i + 1], order[i]];
-          }
-        }
-      } else {
-        for (let i = 1; i < order.length; i += 1) {
-          if (selected.has(order[i]) && !selected.has(order[i - 1])) {
-            [order[i], order[i - 1]] = [order[i - 1], order[i]];
-          }
-        }
-      }
-      if (order.every((id, index) => id === state.doc.order[index])) return;
+      const doc = reorderSelectionDoc(state.doc, state.selected, direction);
+      if (!doc) return;
       pushHistory();
-      change("doc", { ...state.doc, order }, { reason: "reorder" });
+      change("doc", doc, { reason: "reorder" });
     };
 
     const duplicateSelection = () => {

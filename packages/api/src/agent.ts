@@ -1,23 +1,4 @@
 import { BOARD_SKILLS, SYSTEM_PROMPT } from "./agent/prompts";
-import {
-  boardCodeDefinition,
-  boardCommentsDefinition,
-  boardOutlineDefinition,
-  boardReadDefinition,
-  boardRegionDefinition,
-  boardSearchDefinition,
-  delegateDefinition,
-  editBoardDefinition,
-  insertIconDefinition,
-  insertImageDefinition,
-  memoryDefinition,
-  recallDefinition,
-  searchImagesDefinition,
-  shellDefinition,
-  spawnDefinition,
-  spriteSkillDefinition,
-  startPreviewDefinition,
-} from "./agent/tool-schemas";
 import { DurableObject } from "cloudflare:workers";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { deepseekProvider } from "@earendil-works/pi-ai/providers/deepseek";
@@ -55,14 +36,7 @@ import {
 import { eventPayload } from "./events";
 import type { IAgentAttachment } from "./attachments";
 import { parsePageQuery } from "./pagination";
-import {
-  boardOutline,
-  boardRead,
-  boardRegion,
-  boardSearch,
-  parseAgentBoardContext,
-  readBoardCode,
-} from "./board-sense";
+import { parseAgentBoardContext } from "./board-sense";
 import type { Env } from "./env";
 import type { FinalAgentRunStatus } from "./agent-run-state";
 import { initAgentTables } from "./agent/storage";
@@ -108,20 +82,9 @@ import {
   runningRunRows,
   startRunRecord,
 } from "./agent/runs";
-import {
-  appOrigin,
-  insertImageResult,
-  searchImages,
-} from "./agent/tools/images";
-import { insertIconResult } from "./agent/tools/icons";
-import { readBoardComments } from "./agent/tools/comments";
-import { recall, remember } from "./agent/tools/memory";
-import { startPreviewResult } from "./agent/tools/preview";
-import { shellResult } from "./agent/tools/shell";
-import { spriteSkillResult } from "./agent/tools/sprite";
-import { jsonResult, missingBoardResult } from "./agent/tools/result";
 import { credentialStore } from "./agent/credentials";
 import { COMPACTION_SETTINGS } from "./agent/compaction";
+import { createAgentTools } from "./agent/tool-factories";
 
 type AgentAttachment = IAgentAttachment;
 
@@ -241,25 +204,7 @@ export class BoardAgent extends DurableObject<Env> {
     this.registry.install({
       name: "board",
       sections: [{ key: "preamble", render: () => SYSTEM_PROMPT, tag: false }],
-      tools: [
-        this.editTool(),
-        this.searchImagesTool(),
-        this.insertImageTool(),
-        this.insertIconTool(),
-        this.shellTool(),
-        this.startPreviewTool(),
-        this.delegateTool(),
-        this.spawnTool(),
-        this.memoryTool(),
-        this.recallTool(),
-        this.boardOutlineTool(),
-        this.boardReadTool(),
-        this.boardSearchTool(),
-        this.boardRegionTool(),
-        this.boardCodeTool(),
-        this.boardCommentsTool(),
-        this.spriteSkillTool(),
-      ],
+      tools: this.agentTools(),
     });
   }
 
@@ -301,11 +246,26 @@ export class BoardAgent extends DurableObject<Env> {
     });
   }
 
-  private editTool(): ToolRegistration {
-    return {
-      ...editBoardDefinition,
-      execute: async args => this.propose(args),
-    };
+  private agentTools() {
+    return createAgentTools({
+      env: this.env,
+      docId: () => this.docId,
+      sql: () => this.ctx.storage.sql,
+      currentBoard: () => this.currentBoard(),
+      boardRev: () => this.boardRev,
+      pendingActions: () => this.pendingActions,
+      sense: () => ({
+        selected: this.boardSelected,
+        viewport: this.boardViewport,
+      }),
+      canEdit: () => this.canEdit(),
+      onImageAction: action => {
+        this.imageActions.push(action);
+      },
+      propose: args => this.propose(args),
+      spawn: (args, api, context) => this.spawn(args, api, context),
+      delegate: (args, api, context) => this.delegate(args, api, context),
+    });
   }
 
   private propose(args: unknown) {
@@ -426,132 +386,6 @@ export class BoardAgent extends DurableObject<Env> {
       "compaction",
       Date.now(),
     );
-  }
-
-  private boardOutlineTool(): ToolRegistration {
-    return {
-      ...boardOutlineDefinition,
-      execute: async args => {
-        const board = await this.currentBoard();
-        if (!board) return missingBoardResult();
-        const limit = Number((args as { limit?: number }).limit ?? 30);
-        return jsonResult({
-          rev: this.boardRev,
-          queued: this.pendingActions.length,
-          ...boardOutline(
-            board,
-            { selected: this.boardSelected, viewport: this.boardViewport },
-            limit,
-          ),
-        });
-      },
-    };
-  }
-
-  private boardReadTool(): ToolRegistration {
-    return {
-      ...boardReadDefinition,
-      execute: async args => {
-        const board = await this.currentBoard();
-        if (!board) return missingBoardResult();
-        const input = args as { ids?: string[]; fields?: string[] };
-        return jsonResult(
-          boardRead(
-            board,
-            input.ids?.length ? input.ids : this.boardSelected,
-            input.fields,
-          ),
-        );
-      },
-    };
-  }
-
-  private boardSearchTool(): ToolRegistration {
-    return {
-      ...boardSearchDefinition,
-      execute: async args => {
-        const board = await this.currentBoard();
-        if (!board) return missingBoardResult();
-        const input = args as { query: string; limit?: number };
-        return jsonResult(boardSearch(board, input.query, input.limit));
-      },
-    };
-  }
-
-  private boardRegionTool(): ToolRegistration {
-    return {
-      ...boardRegionDefinition,
-      execute: async args => {
-        const board = await this.currentBoard();
-        if (!board) return missingBoardResult();
-        const input = args as {
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-          limit?: number;
-        };
-        return jsonResult(boardRegion(board, input, input.limit));
-      },
-    };
-  }
-
-  private boardCodeTool(): ToolRegistration {
-    return {
-      ...boardCodeDefinition,
-      execute: async args => {
-        const board = await this.currentBoard();
-        if (!board) return missingBoardResult();
-        const input = args as {
-          id: string;
-          startLine?: number;
-          endLine?: number;
-        };
-        const page = readBoardCode(
-          board,
-          input.id,
-          input.startLine,
-          input.endLine,
-        );
-        return page
-          ? jsonResult(page)
-          : {
-              output: [
-                {
-                  type: "text" as const,
-                  text: `No code block ${input.id}.`,
-                },
-              ],
-              isError: true,
-            };
-      },
-    };
-  }
-
-  private boardCommentsTool(): ToolRegistration {
-    return {
-      ...boardCommentsDefinition,
-      execute: async args => this.boardComments(args),
-    };
-  }
-
-  private async boardComments(args: unknown) {
-    const data = await readBoardComments(this.env.DB, this.docId, args);
-    return data ? jsonResult(data) : missingBoardResult();
-  }
-
-  private memoryTool(): ToolRegistration {
-    return {
-      ...memoryDefinition,
-      execute: async args => remember(this.ctx.storage.sql, args),
-    };
-  }
-
-  private recallTool(): ToolRegistration {
-    return {
-      ...recallDefinition,
-      execute: async args => recall(this.ctx.storage.sql, args),
-    };
   }
 
   private addEvent(kind: string, data: unknown) {
@@ -973,24 +807,6 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     return assistant;
   }
 
-  private startPreviewTool(): ToolRegistration {
-    return {
-      ...startPreviewDefinition,
-      execute: async args => this.startPreview(args),
-    };
-  }
-
-  private async startPreview(args: unknown) {
-    return startPreviewResult(this.env, this.docId, this.canEdit(), args);
-  }
-
-  private spawnTool(): ToolRegistration {
-    return {
-      ...spawnDefinition,
-      execute: async (args, api, context) => this.spawn(args, api, context),
-    };
-  }
-
   private startBackground(
     sessionId: string,
     id: string,
@@ -1086,13 +902,6 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     };
   }
 
-  private delegateTool(): ToolRegistration {
-    return {
-      ...delegateDefinition,
-      execute: async (args, api, context) => this.delegate(args, api, context),
-    };
-  }
-
   private async delegate(
     args: unknown,
     api: Parameters<ToolRegistration["execute"]>[1],
@@ -1177,75 +986,6 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
         .map(part => (part.type === "text" ? part.text : ""))
         .join("\n") || "Subagent completed.";
     return { output: [{ type: "text" as const, text }] };
-  }
-
-  private shellTool(): ToolRegistration {
-    return {
-      ...shellDefinition,
-      execute: async args => this.shell(args),
-    };
-  }
-
-  private async shell(args: unknown) {
-    return shellResult(this.env, this.docId, this.canEdit(), args);
-  }
-
-  private spriteSkillTool(): ToolRegistration {
-    return {
-      ...spriteSkillDefinition,
-      execute: async args => this.spriteSkill(args),
-    };
-  }
-
-  private async spriteSkill(args: unknown) {
-    return spriteSkillResult(this.env, this.docId, args);
-  }
-
-  private searchImagesTool(): ToolRegistration {
-    return {
-      ...searchImagesDefinition,
-      execute: async args => this.searchImages(args),
-    };
-  }
-
-  private async searchImages(args: unknown) {
-    return searchImages(args, appOrigin(this.env));
-  }
-
-  private insertIconTool(): ToolRegistration {
-    return {
-      ...insertIconDefinition,
-      execute: async args => this.insertIcon(args),
-    };
-  }
-
-  private async insertIcon(args: unknown) {
-    const { result, action } = await insertIconResult(
-      this.env,
-      this.docId,
-      this.canEdit(),
-      args,
-    );
-    if (action) this.imageActions.push(action);
-    return result;
-  }
-
-  private insertImageTool(): ToolRegistration {
-    return {
-      ...insertImageDefinition,
-      execute: async args => this.insertImage(args),
-    };
-  }
-
-  private async insertImage(args: unknown) {
-    const { result, action } = await insertImageResult(
-      this.env,
-      this.docId,
-      this.canEdit(),
-      args,
-    );
-    if (action) this.imageActions.push(action);
-    return result;
   }
 
   private async prompt(request: Request): Promise<Response> {
