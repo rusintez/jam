@@ -48,7 +48,6 @@ import {
   pruneGroups,
   suppressNextClick,
 } from "./engine/dom";
-import { toolKind } from "./engine/controls";
 import type {
   ConnectDrop,
   ConnectDraft,
@@ -101,7 +100,6 @@ export type {
   ResizeHandle,
 } from "./engine/types";
 
-import { touchState } from "./engine/touch-state";
 import {
   computeConnectorGeometry,
   draftPathFor,
@@ -114,6 +112,10 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import {
+  canvasClick as canvasClickFor,
+  framePointerDown as framePointerDownFor,
+} from "./engine/frame-pointer";
 import { planObjectCreation } from "./engine/create-object";
 import {
   groupSelectionDoc,
@@ -1299,71 +1301,26 @@ const boardPrimitive = definePrimitive({
       }
     };
 
-    const canvasClick = (event: MouseEvent) => {
-      const state = store.get();
-      if (state.tool === "select") {
-        if (!event.shiftKey) clearSelection();
-        return;
-      }
-      if (
-        state.tool === "rect" ||
-        state.tool === "ellipse" ||
-        state.tool === "diamond" ||
-        state.tool === "section"
-      ) {
-        return;
-      }
-      const kind = toolKind(state.tool);
-      if (!kind) return;
-      addObject(kind, viewport.toCanvas(event.clientX, event.clientY));
-    };
+    const frameDeps = () => ({
+      getState: () => store.get(),
+      startCreate,
+      clearSelection,
+      viewport: {
+        pointerdown: (event: PointerEvent) => viewport.pointerdown(event),
+      },
+      lasso: {
+        pointerdown: (event: PointerEvent, el: HTMLElement) =>
+          lasso.pointerdown(event, el),
+      },
+      addObject: (kind: ObjectKind, at: Point) => addObject(kind, at),
+      toCanvas: (x: number, y: number) => viewport.toCanvas(x, y),
+    });
 
-    const framePointerDown = (event: PointerEvent, el: HTMLElement) => {
-      const state = store.get();
-      if (event.button !== 0) return;
-      if (state.tool === "hand") {
-        viewport.pointerdown(event);
-        return;
-      }
-      if (
-        state.tool === "rect" ||
-        state.tool === "ellipse" ||
-        state.tool === "diamond" ||
-        state.tool === "section"
-      ) {
-        startCreate(state.tool, event);
-        return;
-      }
-      if (state.tool === "select") {
-        touchState.lastTap = null;
-        if (event.pointerType !== "mouse") {
-          if (event.isPrimary) {
-            touchState.panMode = true;
-            if (!event.shiftKey && !event.metaKey && !event.ctrlKey) {
-              const active = document.activeElement;
-              if (active instanceof HTMLElement && active.isContentEditable) {
-                active.blur();
-              }
-              clearSelection();
-            }
-            el.focus({ preventScroll: true });
-            viewport.pointerdown(event);
-          } else if (touchState.panMode) {
-            viewport.pointerdown(event);
-          }
-          return;
-        }
-        if (!event.shiftKey && !event.metaKey && !event.ctrlKey) {
-          const active = document.activeElement;
-          if (active instanceof HTMLElement && active.isContentEditable) {
-            active.blur();
-          }
-          clearSelection();
-        }
-        el.focus({ preventScroll: true });
-        lasso.pointerdown(event, el);
-      }
-    };
+    const canvasClick = (event: MouseEvent) =>
+      canvasClickFor(event, frameDeps());
+
+    const framePointerDown = (event: PointerEvent, el: HTMLElement) =>
+      framePointerDownFor(event, el, frameDeps());
 
     let stopConnect: (() => void) | null = null;
 
