@@ -455,3 +455,85 @@ describe("board defensive API branches", () => {
     await app.unmount();
   });
 });
+
+describe("board action and path snap edge branches", () => {
+  it("covers agent action no-ops and overlapping group operations", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.applyAgentActions([
+        { type: "update_text", objectId: "missing", text: "x" },
+        { type: "move_object", objectId: "missing", x: 1, y: 1 },
+        { type: "set_style", objectIds: ["missing"], align: "left" },
+        { type: "group_objects", objectIds: ["missing", "also-missing"] },
+        { type: "ungroup_objects", objectIds: ["missing"] },
+        { type: "reorder_object", objectId: "missing", direction: "front" },
+        { type: "delete_object", objectId: "missing" },
+      ]);
+    });
+    await app.unmount();
+  });
+
+  it("handles canvas clicks, ignored frame buttons, and connect targets", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.addObject("sticky", { x: 100, y: 100 });
+      app.api.addObject("rect", { x: 300, y: 100 });
+    });
+    const [a, b] = app.state().doc.order;
+    await app.act(() => {
+      app.api.selectObject(a!);
+      app.api.toggleObject(b!);
+    });
+    const frame = document.createElement("div");
+    document.body.append(frame);
+    await app.act(() => {
+      app.api.clearSelection();
+      app.api.clearSelection();
+      app.api.canvasClick(
+        new MouseEvent("click", { clientX: 10, clientY: 10 }),
+      );
+      app.api.framePointerDown(
+        new PointerEvent("pointerdown", { button: 2, clientX: 1, clientY: 1 }),
+        frame,
+      );
+      app.api.setTool("rect");
+      app.api.canvasClick(
+        new MouseEvent("click", { clientX: 40, clientY: 40 }),
+      );
+      app.api.setTool("select");
+      app.api.clearSelection();
+      app.api.startConnect("e", pointer(0, 0));
+      app.api.addConnectTarget("shape");
+      app.api.dismissConnectDrop();
+    });
+    assert.ok(app.state().doc);
+    frame.remove();
+    await app.unmount();
+  });
+
+  it("covers zero-delta path drags and joint axis branches", async () => {
+    const app = await mount();
+    await app.act(() => app.api.replaceSnapshot(createKitchenSink(), false));
+    const connector = app
+      .state()
+      .doc.connectors.find(item => item.join === "elbow")!;
+    const route = app.api.connectorRoute(app.state(), connector.id);
+    const start = route[0] ?? { x: 0, y: 0 };
+    await app.act(() => {
+      app.api.startPathSegment(connector.id, 0, pointer(start.x, start.y));
+      window.dispatchEvent(pointer(start.x, start.y));
+      window.dispatchEvent(pointer(start.x + 90, start.y + 90));
+      window.dispatchEvent(pointer(start.x + 90, start.y + 90));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    });
+    await app.act(() => {
+      app.api.startPathJoint(connector.id, 1, pointer(start.x, start.y));
+      window.dispatchEvent(pointer(start.x + 80, start.y));
+      window.dispatchEvent(pointer(start.x, start.y + 80));
+      window.dispatchEvent(pointer(start.x, start.y));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+});
