@@ -157,3 +157,60 @@ describe("flow node and handle keydown branches", () => {
     app.unmount();
   });
 });
+
+describe("flow slot guard handlers", () => {
+  it("handles node modifier presses, key commands, and focus", async () => {
+    const app = mount(flow, {}, markup);
+    const node = app.part("node", "intake")!;
+    const frame = app.part("frame")!;
+    node.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 2,
+        clientX: 10,
+        clientY: 10,
+      }),
+    );
+    node.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        shiftKey: true,
+        clientX: 10,
+        clientY: 10,
+      }),
+    );
+    node.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        metaKey: true,
+        clientX: 10,
+        clientY: 10,
+      }),
+    );
+    node.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    node.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    node.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    node.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Delete", bubbles: true }),
+    );
+    frame.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 2,
+        clientX: 5,
+        clientY: 5,
+      }),
+    );
+    frame.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "x", bubbles: true }),
+    );
+    await app.settle();
+    app.unmount();
+  });
+});
