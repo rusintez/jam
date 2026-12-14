@@ -13,12 +13,7 @@ import type { IAgentAction } from "@uikit/protocol";
 import { stickyHeightForText } from "./sticky-size";
 import { arrangePositions, type ArrangeMode } from "./arrange";
 import { sectionContents } from "./section";
-import {
-  htmlToMarkdown,
-  markdownToHtml,
-  markdownToText,
-  setMarkdownTask,
-} from "./markdown";
+import { markdownToHtml, markdownToText, setMarkdownTask } from "./markdown";
 import {
   hasFormatting,
   measureTextHeight,
@@ -61,7 +56,6 @@ import {
   focusCode,
   objectAtPoint,
   pruneGroups,
-  snapImageSize,
   suppressNextClick,
 } from "./engine/dom";
 import { handleCursor, toolKind } from "./engine/controls";
@@ -130,6 +124,8 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import { markdownModeDoc } from "./engine/markdown-ops";
+import { imageDisplaySize, normalizeImagePatch } from "./engine/image-ops";
 import { planConnectTarget } from "./engine/connect-target";
 import { createDraftBounds } from "./engine/create-gesture";
 import {
@@ -731,12 +727,7 @@ const boardPrimitive = definePrimitive({
       ) {
         return;
       }
-      const longest = Math.max(1, width, height);
-      const scale = Math.min(1, 420 / longest);
-      const displayWidth = Math.max(22, Math.round(width * scale));
-      const displayHeight = Math.max(22, Math.round(height * scale));
-      const chrome = icon ? 0 : 18;
-      const size = snapImageSize(displayWidth + chrome, displayHeight + chrome);
+      const size = imageDisplaySize(width, height, icon);
       const safeAlt = alt
         .replace(/&/g, "&amp;")
         .replace(/"/g, "&quot;")
@@ -752,56 +743,15 @@ const boardPrimitive = definePrimitive({
       naturalWidth: number,
       naturalHeight: number,
     ) => {
-      if (!naturalWidth || !naturalHeight) return;
-      const state = store.get();
-      const object = state.doc.objects[id];
-      const size = state.doc.sizes[id];
-      const position = state.positions[id];
-      if (object?.kind !== "image" || !size || !position) {
-        return;
-      }
-      const chrome = 18;
-      const contentWidth = Math.max(1, size.width - chrome);
-      const contentHeight = Math.max(1, size.height - chrome);
-      const imageAspect = naturalWidth / naturalHeight;
-      const contentAspect = contentWidth / contentHeight;
-      if (Math.abs(imageAspect - contentAspect) < 0.003) return;
-      let nextContentWidth: number;
-      let nextContentHeight: number;
-      if (imageAspect < contentAspect) {
-        nextContentHeight = contentHeight;
-        nextContentWidth = contentHeight * imageAspect;
-      } else {
-        nextContentWidth = contentWidth;
-        nextContentHeight = contentWidth / imageAspect;
-      }
-      const nextSize = snapImageSize(
-        Math.round(nextContentWidth) + chrome,
-        Math.round(nextContentHeight) + chrome,
+      const patch = normalizeImagePatch(
+        store.get(),
+        id,
+        naturalWidth,
+        naturalHeight,
       );
-      const width = nextSize.width;
-      const height = nextSize.height;
-      if (
-        Math.abs(width - size.width) < 0.5 &&
-        Math.abs(height - size.height) < 0.5
-      ) {
-        return;
-      }
-      const x = snap(position.x + (size.width - width) / 2);
-      const y = snap(position.y + (size.height - height) / 2);
-      change(
-        "doc",
-        {
-          ...state.doc,
-          sizes: { ...state.doc.sizes, [id]: { width, height } },
-        },
-        { reason: "image" },
-      );
-      change(
-        "positions",
-        { ...state.positions, [id]: { x, y } },
-        { reason: "image" },
-      );
+      if (!patch) return;
+      change("doc", patch.doc, { reason: "image" });
+      change("positions", patch.positions, { reason: "image" });
     };
 
     const setColor = (color: ColorId | TextColorId) => {
@@ -963,60 +913,10 @@ const boardPrimitive = definePrimitive({
     };
 
     const setMarkdownMode = (id: string, enabled: boolean) => {
-      const state = store.get();
-      const object = state.doc.objects[id];
-      if (!object || (object.kind !== "sticky" && object.kind !== "text")) {
-        return;
-      }
+      const doc = markdownModeDoc(store.get(), id, enabled);
+      if (!doc) return;
       pushHistory();
-      const currentSize = state.doc.sizes[id];
-      const fitSize = (html: string, text: string) =>
-        object.kind === "sticky" && currentSize
-          ? {
-              ...state.doc.sizes,
-              [id]: {
-                ...currentSize,
-                height: stickyHeightForText(
-                  html,
-                  text,
-                  currentSize.width,
-                  FONT_SIZES[fontSizeOf(object)].px,
-                  measureTextHeight,
-                ),
-              },
-            }
-          : state.doc.sizes;
-      if (!enabled) {
-        const { markdown: _markdown, ...rest } = object;
-        const html = rest.html ?? "";
-        const text = rest.text;
-        change(
-          "doc",
-          {
-            ...state.doc,
-            objects: { ...state.doc.objects, [id]: rest },
-            sizes: fitSize(html, text),
-          },
-          { reason: "markdown" },
-        );
-        return;
-      }
-      const markdown =
-        object.markdown ?? htmlToMarkdown(object.html ?? object.text);
-      const html = markdownToHtml(markdown);
-      const text = markdownToText(markdown);
-      change(
-        "doc",
-        {
-          ...state.doc,
-          objects: {
-            ...state.doc.objects,
-            [id]: { ...object, markdown, html: html || undefined, text },
-          },
-          sizes: fitSize(html, text),
-        },
-        { reason: "markdown" },
-      );
+      change("doc", doc, { reason: "markdown" });
     };
 
     const fitTextWidth = (id: string, text: string, html: string) => {
