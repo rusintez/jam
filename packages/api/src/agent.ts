@@ -9,11 +9,8 @@ import {
   ToolTask,
   Harness,
   hook,
-  SubmissionSettled,
-  type SettledSubmissionRecord,
   type ToolRegistration,
 } from "@earendil-works/pi-durable";
-import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { PiHarness, skills as piSkills } from "agents/harness/pi";
 import { webSearchTool } from "agents/websearch/pi";
 import { createWebSearchSource } from "./web-search";
@@ -35,7 +32,6 @@ import {
 } from "./suggestions";
 import { eventPayload } from "./events";
 import type { IAgentAttachment } from "./attachments";
-import { parsePageQuery } from "./pagination";
 import { parseAgentBoardContext } from "./board-sense";
 import type { Env } from "./env";
 import type { FinalAgentRunStatus } from "./agent-run-state";
@@ -48,11 +44,9 @@ import {
 import {
   buildPromptInput,
   fallbackText,
-  parsePromptInput,
   requestText,
   suggestionContext,
   toolText,
-  withBoardContext,
 } from "./agent/context";
 
 import {
@@ -79,12 +73,13 @@ import {
   finishRunRecord,
   hasRunningRunRows,
   hasRunningSubagentRows,
-  runningRunRows,
   startRunRecord,
 } from "./agent/runs";
 import { credentialStore } from "./agent/credentials";
 import { COMPACTION_SETTINGS } from "./agent/compaction";
 import { createAgentTools } from "./agent/tool-factories";
+import { delegateAgent, spawnAgent } from "./agent/subagent-tools";
+import { handleAgentRequest } from "./agent/routes";
 
 type AgentAttachment = IAgentAttachment;
 
@@ -807,56 +802,33 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     return assistant;
   }
 
-  private startBackground(
-    sessionId: string,
-    id: string,
-    title: string,
-    task: string,
-  ) {
-    void this.harness
-      .session(sessionId)
-      .prompt(task)
-      .then(result => {
-        const status = result.status === "done" ? "done" : "error";
-        const text = result.text ?? "";
-        this.ctx.storage.sql.exec(
-          "UPDATE agent_subagents SET status = ?, result = ?, updated_at = ? WHERE id = ?",
-          status,
-          text.slice(0, 20_000),
-          Date.now(),
-          id,
+  private subagentHost() {
+    return {
+      sql: () => this.ctx.storage.sql,
+      addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
+      addActivity: (id: string, kind: string, label: string, status?: string) =>
+        this.addActivity(id, kind, label, status),
+      finishActivity: (id: string, status: string, note?: string) =>
+        this.finishActivity(id, status, note),
+      boardWire: () => this.boardWire,
+      runSession: (sessionId: string, task: string) =>
+        this.harness.session(sessionId).prompt(task),
+      createConversation: async (context: Context) => {
+        const pi = await this.harness.pi();
+        return pi.createConversation(
+          {
+            ownership: { kind: "ownerless" },
+            agent: {
+              model: { provider: "deepseek", modelId: "deepseek-flash" },
+              maxTurns: 200,
+              tools: null,
+              modelTools: null,
+            },
+          },
+          context,
         );
-        this.addEvent("subagent", {
-          id,
-          title,
-          status,
-          result: text.slice(0, 2_000),
-        });
-      })
-      .catch(() => {
-        this.ctx.storage.sql.exec(
-          "UPDATE agent_subagents SET status = 'error', updated_at = ? WHERE id = ?",
-          Date.now(),
-          id,
-        );
-        this.addEvent("subagent", { id, title, status: "error" });
-      });
-  }
-
-  private async createSubagentConversation(context: Context) {
-    const pi = await this.harness.pi();
-    return pi.createConversation(
-      {
-        ownership: { kind: "ownerless" },
-        agent: {
-          model: { provider: "deepseek", modelId: "deepseek-flash" },
-          maxTurns: 200,
-          tools: null,
-          modelTools: null,
-        },
       },
-      context,
-    );
+    };
   }
 
   private async spawn(
@@ -864,42 +836,7 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     api: Parameters<ToolRegistration["execute"]>[1],
     context: Context,
   ) {
-    const task = String((args as { task?: unknown }).task ?? "").trim();
-    if (!task) {
-      return {
-        output: [{ type: "text" as const, text: "A task is required." }],
-        isError: true,
-      };
-    }
-    const title = String(
-      (args as { title?: unknown }).title ?? task.slice(0, 80),
-    );
-    const id = crypto.randomUUID();
-    const now = Date.now();
-    const child = await this.createSubagentConversation(context);
-    this.ctx.storage.sql.exec(
-      "INSERT INTO agent_subagents (id, title, session_id, status, result, created_at, updated_at) VALUES (?, ?, ?, 'running', '', ?, ?)",
-      id,
-      title,
-      String(child.id),
-      now,
-      now,
-    );
-    this.addEvent("subagent", { id, title, status: "running" });
-    this.startBackground(
-      String(child.id),
-      id,
-      title,
-      withBoardContext(this.boardWire, task),
-    );
-    return {
-      output: [
-        {
-          type: "text" as const,
-          text: `Started background subagent ${id}. Continue the conversation; its result will appear in activity.`,
-        },
-      ],
-    };
+    return spawnAgent(this.subagentHost(), args, context);
   }
 
   private async delegate(
@@ -907,216 +844,37 @@ Assistant reply: ${reply.slice(0, 4_000)}`,
     api: Parameters<ToolRegistration["execute"]>[1],
     context: Context,
   ) {
-    const task = String((args as { task?: unknown }).task ?? "").trim();
-    if (!task) {
-      return {
-        output: [{ type: "text" as const, text: "A task is required." }],
-        isError: true,
-      };
-    }
-    const eventId = `subagent:${api.taskId}`;
-    const signal = await api.readSignal(SubmissionSettled, "answered", context);
-    if (signal?.kind === "value") {
-      return this.finishChild(signal.value, eventId, api, context);
-    }
-    const conversation = await this.startChild(api, context);
-    if (!conversation) {
-      return {
-        output: [{ type: "text" as const, text: "Could not start subagent." }],
-        isError: true,
-      };
-    }
-    this.addActivity(eventId, "subagent", `Delegated: ${task}`);
-    await conversation.submit(
-      {
-        type: "input",
-        content: withBoardContext(this.boardWire, task),
-        requestId: `subagent:${api.taskId}`,
-        notify: { taskId: api.taskId, key: "answered" },
-      },
-      context,
-    );
+    return delegateAgent(this.subagentHost(), args, api, context);
+  }
+
+  private routeHost() {
     return {
-      kind: "sleep" as const,
-      signals: [SubmissionSettled.key("answered")],
+      deepseekReady: () => Boolean(this.env.DEEPSEEK_API_KEY),
+      ask: (message: string, context: string, attachments: AgentAttachment[]) =>
+        this.ask(message, context, attachments),
+      sql: () => this.ctx.storage.sql,
+      recoverRuns: () => this.recoverRuns(),
+      syncSubagents: () => this.syncSubagents(),
+      historyPage: (before: number | undefined, limit: number) =>
+        this.historyPage(before, limit),
+      activity: () => this.activity(),
+      recentEvents: () => this.recentEvents(),
+      save: (message: AgentMessage) => this.save(message),
+      addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
+      steerSession: (message: string) => this.harness.session().steer(message),
+      abortHarness: () => this.harness.abort(),
+      finishActivity: (id: string, status: string, note?: string) =>
+        this.finishActivity(id, status, note),
+      markApplied: (id: string) => this.markApplied(id),
+      recoverRoute: () => this.recoverRoute(),
+      timeoutRuns: () => this.timeoutRuns(),
+      compactContext: () => this.compactContext(),
     };
-  }
-
-  private async startChild(
-    api: Parameters<ToolRegistration["execute"]>[1],
-    context: Context,
-  ) {
-    const child = await api.commit(async tx => {
-      const existing = (
-        await tx.scanConversations({ ownerTaskId: api.taskId }, 1)
-      ).items[0];
-      if (existing) return existing.id;
-      const created = await tx.createConversation({
-        ownership: { kind: "task", taskId: api.taskId },
-      });
-      return created.id;
-    }, context);
-    return api.conversation(child, context);
-  }
-
-  private async finishChild(
-    settled: SettledSubmissionRecord,
-    eventId: string,
-    api: Parameters<ToolRegistration["execute"]>[1],
-    context: Context,
-  ) {
-    if (settled.status !== "done" || settled.type === "write") {
-      this.finishActivity(eventId, "error");
-      return {
-        output: [
-          {
-            type: "text" as const,
-            text: `Subagent ended: ${settled.status}`,
-          },
-        ],
-        isError: true,
-      };
-    }
-    const entry = await api.commit(tx => tx.entry(settled.answer), context);
-    const message = entry?.model?.[0] as AssistantMessage | undefined;
-    this.finishActivity(eventId, "done");
-    const text =
-      message?.content
-        .filter(part => part.type === "text")
-        .map(part => (part.type === "text" ? part.text : ""))
-        .join("\n") || "Subagent completed.";
-    return { output: [{ type: "text" as const, text }] };
-  }
-
-  private async prompt(request: Request): Promise<Response> {
-    if (!this.env.DEEPSEEK_API_KEY) {
-      return Response.json(
-        { error: "DeepSeek is not configured" },
-        { status: 503 },
-      );
-    }
-    const body = (await request.json().catch(() => null)) as {
-      message?: string;
-      context?: string;
-    } | null;
-    const prompt = parsePromptInput(body);
-    if (prompt instanceof Response) return prompt;
-    try {
-      const reply = await this.ask(
-        prompt.message,
-        prompt.context,
-        prompt.attachments,
-      );
-      return Response.json({ message: reply });
-    } catch (error) {
-      console.error(error instanceof Error ? error.stack : error);
-      return Response.json({ error: "Agent request failed" }, { status: 502 });
-    }
-  }
-
-  private async handleGet(url: URL) {
-    await this.recoverRuns();
-    await this.syncSubagents();
-    const { before, limit } = parsePageQuery(url);
-    const subagents = this.ctx.storage.sql
-      .exec<{
-        id: string;
-        title: string;
-        status: string;
-        result: string;
-        updated_at: number;
-      }>(
-        "SELECT id, title, status, result, updated_at FROM agent_subagents ORDER BY created_at ASC LIMIT 50",
-      )
-      .toArray()
-      .map(row => ({
-        id: row.id,
-        title: row.title,
-        status: row.status,
-        result: row.result,
-        updatedAt: row.updated_at,
-      }));
-    return Response.json({
-      ...this.historyPage(before, limit),
-      activity: this.activity(),
-      subagents,
-      events: this.recentEvents(),
-    });
-  }
-
-  private async steer(request: Request) {
-    const body = (await request.json().catch(() => null)) as {
-      message?: string;
-    } | null;
-    const message = body?.message?.trim();
-    if (!message) {
-      return Response.json({ error: "Message required" }, { status: 400 });
-    }
-    const user: AgentMessage = {
-      id: crypto.randomUUID(),
-      role: "user",
-      text: message,
-      actions: [],
-      createdAt: Date.now(),
-    };
-    this.save(user);
-    this.addEvent("steer", { message });
-    await this.harness.session().steer(message);
-    return Response.json({ ok: true, message: user });
-  }
-
-  private acknowledgeApplied(path: string) {
-    const messageId = path.slice("/messages/".length, -"/applied".length);
-    this.markApplied(messageId);
-    return Response.json({ ok: true });
-  }
-
-  private async abortRuns() {
-    const running = runningRunRows(this.ctx.storage.sql);
-    await this.harness.abort();
-    for (const run of running) {
-      this.ctx.storage.sql.exec(
-        "UPDATE agent_runs SET status = 'aborted' WHERE id = ? AND status = 'running'",
-        run.id,
-      );
-      this.finishActivity(run.id, "aborted", "Stopped by user");
-    }
-    this.addEvent("run", { status: "aborted" });
-  }
-
-  private async handlePost(request: Request, path: string) {
-    if (path === "/abort") {
-      await this.abortRuns();
-      return Response.json({ ok: true });
-    }
-    if (path === "/steer") {
-      return this.steer(request);
-    }
-    if (path.startsWith("/messages/") && path.endsWith("/applied")) {
-      return this.acknowledgeApplied(path);
-    }
-    if (path === "/recover") {
-      return this.recoverRoute();
-    }
-    if (path === "/timeout") {
-      await this.timeoutRuns();
-      return Response.json({ ok: true });
-    }
-    if (path === "/compact") {
-      await this.compactContext();
-      return Response.json({ ok: true });
-    }
-    return this.prompt(request);
   }
 
   async onRequest(request: Request): Promise<Response> {
     this.docId = request.headers.get("x-uikit-doc-id");
     this.agentRole = request.headers.get("x-uikit-role");
-    const url = new URL(request.url);
-    if (request.method === "GET") return this.handleGet(url);
-    if (request.method !== "POST") {
-      return Response.json({ error: "Method not allowed" }, { status: 405 });
-    }
-    return this.handlePost(request, url.pathname);
+    return handleAgentRequest(this.routeHost(), request);
   }
 }
