@@ -10,15 +10,9 @@ import {
   type Viewport,
 } from "@ui-sdk/core";
 import type { IAgentAction } from "@uikit/protocol";
-import { stickyHeightForText } from "./sticky-size";
 import { arrangePositions, type ArrangeMode } from "./arrange";
-import { markdownToHtml, markdownToText, setMarkdownTask } from "./markdown";
-import {
-  hasFormatting,
-  measureTextHeight,
-  measureTextWidth,
-  sanitizeHtml,
-} from "./rich-text";
+import { setMarkdownTask } from "./markdown";
+import { hasFormatting, sanitizeHtml } from "./rich-text";
 import {
   boundsOf,
   createSeed,
@@ -28,8 +22,6 @@ import {
   type BoardSnapshot,
   type BoardStateDoc,
   connectorStyle,
-  FONT_SIZES,
-  fontSizeOf,
   type ColorId,
   type TextColorId,
   type ConnectorSide,
@@ -40,7 +32,7 @@ import {
   type SavedViewport,
   type Tool,
 } from "./model";
-import { GRID, sideNormal, snapUp } from "./engine/geometry";
+import { GRID, sideNormal } from "./engine/geometry";
 import {
   focusCode,
   objectAtPoint,
@@ -111,6 +103,12 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import {
+  codeBlockModeDoc,
+  fitCodeHeightDoc,
+  fitTextWidthDoc,
+  markdownParts,
+} from "./engine/text-fit";
 import { startSectionMoveGesture } from "./engine/section-gesture";
 import {
   canvasClick as canvasClickFor,
@@ -821,21 +819,12 @@ const boardPrimitive = definePrimitive({
     };
 
     const commitMarkdown = (id: string, markdown: string, height?: number) => {
-      const html = markdownToHtml(markdown);
-      const text = markdownToText(markdown);
-      const state = store.get();
-      const object = state.doc.objects[id];
-      const size = state.doc.sizes[id];
-      const fitted =
-        object?.kind === "sticky" && size
-          ? stickyHeightForText(
-              html,
-              text,
-              size.width,
-              FONT_SIZES[fontSizeOf(object)].px,
-              measureTextHeight,
-            )
-          : height;
+      const { html, text, fitted } = markdownParts(
+        store.get(),
+        id,
+        markdown,
+        height,
+      );
       commitText(id, text, html, fitted, markdown);
     };
 
@@ -860,80 +849,25 @@ const boardPrimitive = definePrimitive({
     };
 
     const fitTextWidth = (id: string, text: string, html: string) => {
-      const state = store.get();
-      const object = state.doc.objects[id];
-      const current = state.doc.sizes[id];
-      if (!object || !current || object.kind !== "text" || !object.autoWidth) {
-        return;
-      }
-      const normalized = text.replace(/\u00a0/g, " ").replace(/\u200b/g, "");
-      const sanitized = sanitizeHtml(html);
-      const rich = hasFormatting(sanitized) ? sanitized : undefined;
-      if (/<pre[\s>]/i.test(sanitized)) return;
-      const size = FONT_SIZES[fontSizeOf(object)].px;
-      const width = measureTextWidth(rich, normalized, size);
-      if (Math.abs(width - current.width) < 0.5) return;
+      const doc = fitTextWidthDoc(store.get(), id, text, html);
+      if (!doc) return;
       if (editSnapshot && !editHistoryPushed) {
         pushSnapshot(editSnapshot);
         editHistoryPushed = true;
       }
-      change(
-        "doc",
-        {
-          ...state.doc,
-          sizes: { ...state.doc.sizes, [id]: { ...current, width } },
-        },
-        { reason: "edit" },
-      );
+      change("doc", doc, { reason: "edit" });
     };
 
     const fitCodeHeight = (id: string, height: number) => {
-      const state = store.get();
-      const object = state.doc.objects[id];
-      const current = state.doc.sizes[id];
-      if (!object || !current || object.kind !== "text" || object.autoWidth) {
-        return;
-      }
-      const nextHeight = Math.max(40, Math.ceil(height));
-      if (Math.abs(nextHeight - current.height) < 0.5) return;
-      change(
-        "doc",
-        {
-          ...state.doc,
-          sizes: {
-            ...state.doc.sizes,
-            [id]: { ...current, height: nextHeight },
-          },
-        },
-        { reason: "edit" },
-      );
+      const doc = fitCodeHeightDoc(store.get(), id, height);
+      if (!doc) return;
+      change("doc", doc, { reason: "edit" });
     };
 
     const setCodeBlockMode = (id: string) => {
-      const state = store.get();
-      const object = state.doc.objects[id];
-      const current = state.doc.sizes[id];
-      if (!object || !current || object.kind !== "text" || !object.autoWidth) {
-        return;
-      }
-      change(
-        "doc",
-        {
-          ...state.doc,
-          objects: {
-            ...state.doc.objects,
-            [id]: { ...object, autoWidth: false },
-          },
-          sizes: {
-            ...state.doc.sizes,
-            [id]: {
-              width: snapUp(420),
-              height: Math.max(180, current.height),
-            },
-          },
-        },
-        { reason: "edit" },
-      );
+      const doc = codeBlockModeDoc(store.get(), id);
+      if (!doc) return;
+      change("doc", doc, { reason: "edit" });
     };
 
     const arrangeSelection = (mode: ArrangeMode) => {
