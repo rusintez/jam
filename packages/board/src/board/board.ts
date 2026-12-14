@@ -122,13 +122,12 @@ import { startConnectGesture } from "./engine/connect-gesture";
 import { markdownModeDoc } from "./engine/markdown-ops";
 import { imageDisplaySize, normalizeImagePatch } from "./engine/image-ops";
 import { planConnectTarget } from "./engine/connect-target";
-import { createDraftBounds } from "./engine/create-gesture";
+import { startCreateGesture } from "./engine/create-gesture";
+import { jointRemovalRoute, segmentRemovalRoute } from "./engine/path-edit";
 import {
-  dragPathJoint,
-  dragPathSegment,
-  jointRemovalRoute,
-  segmentRemovalRoute,
-} from "./engine/path-edit";
+  startPathJointGesture,
+  startPathSegmentGesture,
+} from "./engine/path-gesture";
 import { handleBoardKey } from "./engine/keyboard";
 import {
   adjustResizedObjects,
@@ -1716,131 +1715,24 @@ const boardPrimitive = definePrimitive({
       change("tool", "select", { reason: "connect" });
     };
 
-    const startPathSegment = (
-      id: string,
-      index: number,
-      event: PointerEvent,
-    ) => {
-      const state = store.get();
-      const connector = state.doc.connectors.find(item => item.id === id);
-      const route = connectorRoute(state, id);
-      if (!connector || route.length < 2) return;
-      if (index < 0 || index >= route.length - 1) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const original = route.map(point => ({ ...point }));
-      const startPoint = viewport.toCanvas(event.clientX, event.clientY);
-      const horizontal = original[index].y === original[index + 1].y;
-      const startNormal = sideNormal(connector.from.side);
-      const endNormal = sideNormal(connector.to.side);
-      let pushed = false;
+    const pathGestureDeps = () => ({
+      getState: () => store.get(),
+      getRoute: (state: IConnectorState, id: string) =>
+        computeConnectorGeometry(state, id, boxOf)?.points ?? [],
+      setPathSnap: (pathSnap: { axis: "x" | "y"; value: number } | null) =>
+        change("pathSnap", pathSnap, { reason: "path-snap" }),
+      applyWaypoints,
+      pushHistory,
+      toCanvas: (x: number, y: number) => viewport.toCanvas(x, y),
+      suppressNextClick,
+      setStop: () => undefined,
+    });
 
-      const onMove = (moveEvent: PointerEvent) => {
-        const point = viewport.toCanvas(moveEvent.clientX, moveEvent.clientY);
-        const raw = horizontal
-          ? point.y - startPoint.y
-          : point.x - startPoint.x;
-        const result = dragPathSegment({
-          route: original,
-          index,
-          horizontal,
-          raw,
-          zoom: store.get().viewport.zoom || 1,
-          startNormal,
-          endNormal,
-        });
-        if (!result.delta) {
-          if (store.get().pathSnap) {
-            change("pathSnap", null, { reason: "path-snap" });
-          }
-          return;
-        }
-        if (!pushed) {
-          pushHistory();
-          pushed = true;
-        }
-        change(
-          "pathSnap",
-          result.snapped.guide
-            ? { axis: horizontal ? "y" : "x", value: result.snapped.value }
-            : null,
-          { reason: "path-snap" },
-        );
-        if (result.route) applyWaypoints(id, result.route);
-      };
+    const startPathSegment = (id: string, index: number, event: PointerEvent) =>
+      startPathSegmentGesture(id, index, event, pathGestureDeps());
 
-      const cleanup = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", cleanup);
-        window.removeEventListener("pointercancel", cleanup);
-        if (pushed) suppressNextClick();
-        if (store.get().pathSnap) {
-          change("pathSnap", null, { reason: "path-snap" });
-        }
-      };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", cleanup);
-      window.addEventListener("pointercancel", cleanup);
-    };
-
-    const startPathJoint = (id: string, index: number, event: PointerEvent) => {
-      const state = store.get();
-      const connector = state.doc.connectors.find(item => item.id === id);
-      const route = connectorRoute(state, id);
-      if (!connector || route.length < 3) return;
-      if (index <= 0 || index >= route.length - 1) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const original = route.map(point => ({ ...point }));
-      const startPoint = viewport.toCanvas(event.clientX, event.clientY);
-      const startNormal = sideNormal(connector.from.side);
-      const endNormal = sideNormal(connector.to.side);
-      let pushed = false;
-
-      const onMove = (moveEvent: PointerEvent) => {
-        const point = viewport.toCanvas(moveEvent.clientX, moveEvent.clientY);
-        const result = dragPathJoint({
-          route: original,
-          index,
-          dx: point.x - startPoint.x,
-          dy: point.y - startPoint.y,
-          zoom: store.get().viewport.zoom || 1,
-          startNormal,
-          endNormal,
-        });
-        if (!result.delta) {
-          if (store.get().pathSnap) {
-            change("pathSnap", null, { reason: "path-snap" });
-          }
-          return;
-        }
-        if (!pushed) {
-          pushHistory();
-          pushed = true;
-        }
-        change(
-          "pathSnap",
-          result.snapped.guide
-            ? { axis: result.axis, value: result.snapped.value }
-            : null,
-          { reason: "path-snap" },
-        );
-        if (result.route) applyWaypoints(id, result.route);
-      };
-
-      const cleanup = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", cleanup);
-        window.removeEventListener("pointercancel", cleanup);
-        if (pushed) suppressNextClick();
-        if (store.get().pathSnap) {
-          change("pathSnap", null, { reason: "path-snap" });
-        }
-      };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", cleanup);
-      window.addEventListener("pointercancel", cleanup);
-    };
+    const startPathJoint = (id: string, index: number, event: PointerEvent) =>
+      startPathJointGesture(id, index, event, pathGestureDeps());
 
     const removePathJoint = (id: string, index: number) => {
       const state = store.get();
@@ -1949,65 +1841,18 @@ const boardPrimitive = definePrimitive({
       }
     };
 
-    const startCreate = (kind: ObjectKind, event: PointerEvent) => {
-      event.preventDefault();
-      const start = viewport.toCanvas(event.clientX, event.clientY);
-      const startX = event.clientX;
-      const startY = event.clientY;
-      let moved = false;
-      const onMove = (moveEvent: PointerEvent) => {
-        if (
-          !moved &&
-          Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) <=
-            4
-        ) {
-          return;
-        }
-        moved = true;
-        const point = viewport.toCanvas(moveEvent.clientX, moveEvent.clientY);
-        const bounds = createDraftBounds({
-          kind,
-          start,
-          point,
-          shiftKey: moveEvent.shiftKey,
-        });
-        change("creating", { kind, ...bounds }, { reason: "create" });
-      };
-
-      const cleanup = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", finish);
-        window.removeEventListener("pointercancel", cancel);
-        stopCreate = null;
-      };
-
-      const finish = () => {
-        cleanup();
-        const state = store.get();
-        const draft = state.creating;
-        if (moved && draft) {
-          addObject(kind, undefined, draft);
-        } else {
-          addObject(kind, start);
-        }
-        if (store.get().creating) {
-          change("creating", null, { reason: "create" });
-        }
-        suppressNextClick();
-      };
-
-      const cancel = () => {
-        cleanup();
-        if (store.get().creating) {
-          change("creating", null, { reason: "create" });
-        }
-      };
-
-      stopCreate = cleanup;
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", finish);
-      window.addEventListener("pointercancel", cancel);
-    };
+    const startCreate = (kind: ObjectKind, event: PointerEvent) =>
+      startCreateGesture(kind, event, {
+        getState: () => store.get(),
+        toCanvas: (x, y) => viewport.toCanvas(x, y),
+        setCreating: draft => change("creating", draft, { reason: "create" }),
+        addObject: (createdKind, at, bounds) =>
+          addObject(createdKind, at, bounds),
+        suppressNextClick,
+        setStop: cleanup => {
+          stopCreate = cleanup;
+        },
+      });
 
     const keyDown = (event: KeyboardEvent) =>
       handleBoardKey(event, {
