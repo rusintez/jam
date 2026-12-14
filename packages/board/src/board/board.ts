@@ -131,6 +131,11 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import {
+  adjustResizedObjects,
+  resizeGroupLayout,
+  resizeImageRect,
+} from "./engine/resize";
 import { computeTextCommit, stickyHeightForObject } from "./engine/text-commit";
 import {
   alignSelection,
@@ -1213,11 +1218,6 @@ const boardPrimitive = definePrimitive({
       event.stopPropagation();
       const startX = event.clientX;
       const startY = event.clientY;
-      const start = { ...position, ...size };
-      const chrome = 18;
-      const startWidth = Math.max(1, size.width - chrome);
-      const startHeight = Math.max(1, size.height - chrome);
-      const aspect = startWidth / startHeight;
       let pushed = false;
       const previousCursor = document.documentElement.style.cursor;
       const previousSelect = document.documentElement.style.userSelect;
@@ -1226,29 +1226,13 @@ const boardPrimitive = definePrimitive({
 
       const onMove = (moveEvent: PointerEvent) => {
         const zoom = store.get().viewport.zoom || 1;
-        const dx = (moveEvent.clientX - startX) / zoom;
-        const dy = (moveEvent.clientY - startY) / zoom;
-        const proposedWidth = start.width + (handle.includes("e") ? dx : -dx);
-        const proposedHeight = start.height + (handle.includes("s") ? dy : -dy);
-        const contentWidth = Math.max(1, proposedWidth - chrome);
-        const contentHeight = Math.max(1, proposedHeight - chrome);
-        const scaleX = contentWidth / startWidth;
-        const scaleY = contentHeight / startHeight;
-        const dominant =
-          Math.abs(scaleX - 1) >= Math.abs(scaleY - 1) ? scaleX : scaleY;
-        const minScale = Math.max(22 / startWidth, 22 / startHeight);
-        const scale = Math.max(minScale, dominant);
-        const nextWidth = Math.round(startWidth * scale);
-        const nextHeight = Math.max(22, Math.round(nextWidth / aspect));
-        const nextSize = snapImageSize(nextWidth + chrome, nextHeight + chrome);
-        const width = nextSize.width;
-        const height = nextSize.height;
-        const x = snap(
-          handle.includes("w") ? start.x + start.width - width : start.x,
-        );
-        const y = snap(
-          handle.includes("n") ? start.y + start.height - height : start.y,
-        );
+        const rect = resizeImageRect({
+          position,
+          size,
+          handle,
+          dx: (moveEvent.clientX - startX) / zoom,
+          dy: (moveEvent.clientY - startY) / zoom,
+        });
         if (!pushed) {
           pushHistory();
           pushed = true;
@@ -1256,7 +1240,7 @@ const boardPrimitive = definePrimitive({
         const current = store.get();
         change(
           "positions",
-          { ...current.positions, [id]: { x, y } },
+          { ...current.positions, [id]: { x: rect.x, y: rect.y } },
           { reason: "resize" },
         );
         change(
@@ -1265,7 +1249,7 @@ const boardPrimitive = definePrimitive({
             ...current.doc,
             sizes: {
               ...current.doc.sizes,
-              [id]: { width, height },
+              [id]: { width: rect.width, height: rect.height },
             },
           },
           { reason: "resize" },
@@ -1317,80 +1301,33 @@ const boardPrimitive = definePrimitive({
 
       const onMove = (moveEvent: PointerEvent) => {
         const zoom = store.get().viewport.zoom || 1;
-        const dx = (moveEvent.clientX - startX) / zoom;
-        const dy = (moveEvent.clientY - startY) / zoom;
-        let { x, y, width, height } = startBounds;
-        if (handle.includes("e")) width = startBounds.width + dx;
-        if (handle.includes("w")) {
-          x = startBounds.x + dx;
-          width = startBounds.width - dx;
-        }
-        if (handle.includes("s")) height = startBounds.height + dy;
-        if (handle.includes("n")) {
-          y = startBounds.y + dy;
-          height = startBounds.height - dy;
-        }
-        const minWidth = 40;
-        const minHeight = 40;
-        if (width < minWidth) {
-          if (handle.includes("w"))
-            x = startBounds.x + startBounds.width - minWidth;
-          width = minWidth;
-        }
-        if (height < minHeight) {
-          if (handle.includes("n"))
-            y = startBounds.y + startBounds.height - minHeight;
-          height = minHeight;
-        }
-        x = snap(x);
-        y = snap(y);
-        width = Math.max(minWidth, snap(width));
-        height = Math.max(minHeight, snap(height));
-        const sx = width / startBounds.width;
-        const sy = height / startBounds.height;
-        const positions: Record<string, Point> = { ...store.get().positions };
-        const sizes = { ...store.get().doc.sizes };
-        for (const item of items) {
-          positions[item.id] = {
-            x: snap(x + (item.x - startBounds.x) * sx),
-            y: snap(y + (item.y - startBounds.y) * sy),
-          };
-          sizes[item.id] = {
-            width: Math.max(8, snap(item.width * sx)),
-            height: Math.max(8, snap(item.height * sy)),
-          };
-        }
+        const layout = resizeGroupLayout({
+          bounds: startBounds,
+          items,
+          handle,
+          dx: (moveEvent.clientX - startX) / zoom,
+          dy: (moveEvent.clientY - startY) / zoom,
+        });
+        const stateNow = store.get();
+        const positions = { ...stateNow.positions, ...layout.positions };
+        const sizes = { ...stateNow.doc.sizes, ...layout.sizes };
         if (!pushed) {
           pushHistory();
           pushed = true;
         }
         change("positions", positions, { reason: "resize" });
         const current = store.get();
-        const objects = { ...current.doc.objects };
-        for (const item of items) {
-          const object = objects[item.id];
-          if (object?.kind === "text" && object.autoWidth) {
-            objects[item.id] = { ...object, autoWidth: false };
-          }
-          if (
-            object?.kind === "sticky" &&
-            (handle.includes("e") || handle.includes("w"))
-          ) {
-            const size = sizes[item.id];
-            if (!size) continue;
-            sizes[item.id] = {
-              ...size,
-              height: stickyHeightForText(
-                object.html,
-                object.text,
-                size.width,
-                FONT_SIZES[fontSizeOf(object)].px,
-                measureTextHeight,
-              ),
-            };
-          }
-        }
-        change("doc", { ...current.doc, sizes, objects }, { reason: "resize" });
+        const adjusted = adjustResizedObjects(
+          current.doc.objects,
+          sizes,
+          items.map(item => item.id),
+          layout.handleX,
+        );
+        change(
+          "doc",
+          { ...current.doc, sizes: adjusted.sizes, objects: adjusted.objects },
+          { reason: "resize" },
+        );
       };
 
       const finish = () => {
