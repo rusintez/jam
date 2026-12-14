@@ -14,9 +14,9 @@ import { Icon, TrashIcon } from "../icons/icons";
 
 type BoardApi = TypesOf<typeof board>["api"];
 type BoardState = StateOf<typeof board, "root">;
+type MenuKey = "start" | "middle" | "end" | "shape" | "color" | null;
+type Toggle = (menu: MenuKey) => void;
 
-/* Moved legacy connector/context menus; split their sections in a follow-up. */
-/* oxlint-disable complexity, max-lines-per-function */
 export const CAP_OPTIONS: { value: ConnectorCap; label: string }[] = [
   { value: "none", label: "None" },
   { value: "arrow", label: "Arrow" },
@@ -58,6 +58,260 @@ export const JOIN_OPTIONS: {
   },
 ];
 
+function EdgeTrigger({
+  label,
+  open,
+  onToggle,
+  children,
+}: {
+  label: string;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="board-edge-trigger"
+      aria-label={label}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      title={label}
+      data-open={open ? "" : undefined}
+      onClick={onToggle}
+    >
+      {children}
+      <span className="board-edge-caret" aria-hidden="true">
+        ▾
+      </span>
+    </button>
+  );
+}
+
+function EdgeCapMenu({
+  side,
+  current,
+  open,
+  toggle,
+  choose,
+}: {
+  side: "start" | "end";
+  current: ConnectorCap;
+  open: boolean;
+  toggle: () => void;
+  choose: (cap: ConnectorCap) => void;
+}) {
+  const label = side === "start" ? "Start cap" : "End cap";
+  return (
+    <div className="board-edge-menu-group">
+      <EdgeTrigger label={label} open={open} onToggle={toggle}>
+        <CapIcon cap={current} side={side} />
+      </EdgeTrigger>
+      {open ? (
+        <div className="board-edge-popover" role="menu">
+          {CAP_OPTIONS.map(option => (
+            <button
+              key={option.value}
+              type="button"
+              role="menuitemradio"
+              aria-checked={current === option.value}
+              aria-label={`${label} ${option.label}`}
+              title={`${label} ${option.label}`}
+              onClick={() => choose(option.value)}
+            >
+              <CapIcon cap={option.value} side={side} />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function EdgeDashMenu({
+  dashed,
+  open,
+  toggle,
+  choose,
+}: {
+  dashed: boolean;
+  open: boolean;
+  toggle: () => void;
+  choose: (dashed: boolean) => void;
+}) {
+  return (
+    <div className="board-edge-menu-group">
+      <EdgeTrigger label="Line style" open={open} onToggle={toggle}>
+        <LineStyleIcon dashed={dashed} />
+      </EdgeTrigger>
+      {open ? (
+        <div className="board-edge-popover" role="menu">
+          {[false, true].map(value => (
+            <button
+              key={String(value)}
+              type="button"
+              role="menuitemradio"
+              aria-checked={dashed === value}
+              aria-label={value ? "Dashed line" : "Solid line"}
+              title={value ? "Dashed line" : "Solid line"}
+              onClick={() => choose(value)}
+            >
+              <LineStyleIcon dashed={value} />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function EdgeShapeMenu({
+  join,
+  open,
+  toggle,
+  choose,
+}: {
+  join: ConnectorJoin;
+  open: boolean;
+  toggle: () => void;
+  choose: (join: ConnectorJoin) => void;
+}) {
+  const active = JOIN_OPTIONS.find(option => option.value === join);
+  return (
+    <div className="board-edge-menu-group">
+      <EdgeTrigger label="Edge shape" open={open} onToggle={toggle}>
+        {active?.icon}
+      </EdgeTrigger>
+      {open ? (
+        <div className="board-edge-popover" role="menu">
+          {JOIN_OPTIONS.map(option => (
+            <button
+              key={option.value}
+              type="button"
+              role="menuitemradio"
+              aria-checked={join === option.value}
+              aria-label={`${option.label} edge`}
+              title={`${option.label} edge`}
+              onClick={() => choose(option.value)}
+            >
+              {option.icon}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function EdgeColorMenu({
+  color,
+  open,
+  toggle,
+  choose,
+}: {
+  color: keyof typeof EDGE_COLORS;
+  open: boolean;
+  toggle: () => void;
+  choose: (color: keyof typeof EDGE_COLORS) => void;
+}) {
+  return (
+    <div className="board-edge-menu-group">
+      <EdgeTrigger label="Edge color" open={open} onToggle={toggle}>
+        <span
+          className="board-edge-dot"
+          style={{ background: EDGE_COLORS[color].stroke }}
+        />
+      </EdgeTrigger>
+      {open ? (
+        <div
+          className="board-edge-popover board-edge-popover--colors"
+          role="menu"
+        >
+          {[SHAPE_SOLID_COLOR_IDS, SHAPE_TINT_COLOR_IDS].map((row, index) => (
+            <div className="board-edge-color-row" key={index}>
+              {row.map(item => (
+                <button
+                  key={item}
+                  type="button"
+                  className="board-edge-swatch"
+                  style={{ background: EDGE_COLORS[item].stroke }}
+                  data-active={color === item ? "" : undefined}
+                  aria-label={`Edge color ${EDGE_COLORS[item].label}`}
+                  title={EDGE_COLORS[item].label}
+                  onClick={() => choose(item)}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ConnectorGroups({
+  style,
+  openMenu,
+  toggle,
+  choose,
+}: {
+  style: ReturnType<typeof connectorStyle>;
+  openMenu: MenuKey;
+  toggle: Toggle;
+  choose: (patch: Parameters<BoardApi["setConnectorStyle"]>[1]) => void;
+}) {
+  return (
+    <>
+      <EdgeCapMenu
+        side="start"
+        current={style.start}
+        open={openMenu === "start"}
+        toggle={() => toggle("start")}
+        choose={start => choose({ start })}
+      />
+      <EdgeDashMenu
+        dashed={style.dash === "dashed"}
+        open={openMenu === "middle"}
+        toggle={() => toggle("middle")}
+        choose={dash => choose({ dash: dash ? "dashed" : "solid" })}
+      />
+      <EdgeCapMenu
+        side="end"
+        current={style.end}
+        open={openMenu === "end"}
+        toggle={() => toggle("end")}
+        choose={end => choose({ end })}
+      />
+      <EdgeShapeMenu
+        join={style.join}
+        open={openMenu === "shape"}
+        toggle={() => toggle("shape")}
+        choose={join => choose({ join })}
+      />
+      <EdgeColorMenu
+        color={style.color}
+        open={openMenu === "color"}
+        toggle={() => toggle("color")}
+        choose={color => choose({ color })}
+      />
+    </>
+  );
+}
+
+function ConnectorDelete({ id, api }: { id: string; api: BoardApi }) {
+  return (
+    <button
+      type="button"
+      className="board-sel-action board-sel-action--danger"
+      aria-label="Delete connection"
+      title="Delete connection"
+      onClick={() => api.deleteConnector(id)}
+    >
+      {TrashIcon}
+    </button>
+  );
+}
+
 export function ConnectorMenu({
   state,
   api,
@@ -65,9 +319,7 @@ export function ConnectorMenu({
   state: BoardState;
   api: BoardApi;
 }) {
-  const [openMenu, setOpenMenu] = React.useState<
-    "start" | "middle" | "end" | "shape" | "color" | null
-  >(null);
+  const [openMenu, setOpenMenu] = React.useState<MenuKey>(null);
   const id = state.selectedConnector;
   const connector = id
     ? state.doc.connectors.find(item => item.id === id)
@@ -82,212 +334,148 @@ export function ConnectorMenu({
     x: (Math.min(...xs) + Math.max(...xs)) / 2,
     y: Math.min(...ys),
   };
-  const join = JOIN_OPTIONS.find(option => option.value === style.join);
-  const toggle = (menu: typeof openMenu) =>
+  const toggle: Toggle = menu =>
     setOpenMenu(current => (current === menu ? null : menu));
   const choose = (patch: Parameters<typeof api.setConnectorStyle>[1]) => {
     api.setConnectorStyle(id, patch);
     setOpenMenu(null);
   };
-
   return (
     <div className="board-edge-menu-anchor" style={{ left: mid.x, top: mid.y }}>
       <div
         className="board-edge-menu"
         onPointerDown={event => event.stopPropagation()}
       >
-        <div className="board-edge-menu-group">
-          <button
-            type="button"
-            className="board-edge-trigger"
-            aria-label="Start cap"
-            aria-haspopup="menu"
-            aria-expanded={openMenu === "start"}
-            title="Start cap"
-            data-open={openMenu === "start" ? "" : undefined}
-            onClick={() => toggle("start")}
-          >
-            <CapIcon cap={style.start} side="start" />
-            <span className="board-edge-caret" aria-hidden="true">
-              ▾
-            </span>
-          </button>
-          {openMenu === "start" ? (
-            <div className="board-edge-popover" role="menu">
-              {CAP_OPTIONS.map(option => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={style.start === option.value}
-                  aria-label={`Start ${option.label}`}
-                  title={`Start ${option.label}`}
-                  onClick={() => choose({ start: option.value })}
-                >
-                  <CapIcon cap={option.value} side="start" />
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <div className="board-edge-menu-group">
-          <button
-            type="button"
-            className="board-edge-trigger"
-            aria-label="Line style"
-            aria-haspopup="menu"
-            aria-expanded={openMenu === "middle"}
-            title="Line style"
-            data-open={openMenu === "middle" ? "" : undefined}
-            onClick={() => toggle("middle")}
-          >
-            <LineStyleIcon dashed={style.dash === "dashed"} />
-            <span className="board-edge-caret" aria-hidden="true">
-              ▾
-            </span>
-          </button>
-          {openMenu === "middle" ? (
-            <div className="board-edge-popover" role="menu">
-              {[false, true].map(dashed => (
-                <button
-                  key={String(dashed)}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={(style.dash === "dashed") === dashed}
-                  aria-label={dashed ? "Dashed line" : "Solid line"}
-                  title={dashed ? "Dashed line" : "Solid line"}
-                  onClick={() => choose({ dash: dashed ? "dashed" : "solid" })}
-                >
-                  <LineStyleIcon dashed={dashed} />
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <div className="board-edge-menu-group">
-          <button
-            type="button"
-            className="board-edge-trigger"
-            aria-label="End cap"
-            aria-haspopup="menu"
-            aria-expanded={openMenu === "end"}
-            title="End cap"
-            data-open={openMenu === "end" ? "" : undefined}
-            onClick={() => toggle("end")}
-          >
-            <CapIcon cap={style.end} side="end" />
-            <span className="board-edge-caret" aria-hidden="true">
-              ▾
-            </span>
-          </button>
-          {openMenu === "end" ? (
-            <div className="board-edge-popover" role="menu">
-              {CAP_OPTIONS.map(option => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={style.end === option.value}
-                  aria-label={`End ${option.label}`}
-                  title={`End ${option.label}`}
-                  onClick={() => choose({ end: option.value })}
-                >
-                  <CapIcon cap={option.value} side="end" />
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <div className="board-edge-menu-group">
-          <button
-            type="button"
-            className="board-edge-trigger"
-            aria-label="Edge shape"
-            aria-haspopup="menu"
-            aria-expanded={openMenu === "shape"}
-            title="Edge shape"
-            data-open={openMenu === "shape" ? "" : undefined}
-            onClick={() => toggle("shape")}
-          >
-            {join?.icon}
-            <span className="board-edge-caret" aria-hidden="true">
-              ▾
-            </span>
-          </button>
-          {openMenu === "shape" ? (
-            <div className="board-edge-popover" role="menu">
-              {JOIN_OPTIONS.map(option => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={style.join === option.value}
-                  aria-label={`${option.label} edge`}
-                  title={`${option.label} edge`}
-                  onClick={() => choose({ join: option.value })}
-                >
-                  {option.icon}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        <div className="board-edge-menu-group">
-          <button
-            type="button"
-            className="board-edge-trigger"
-            aria-label="Edge color"
-            aria-haspopup="menu"
-            aria-expanded={openMenu === "color"}
-            title="Edge color"
-            data-open={openMenu === "color" ? "" : undefined}
-            onClick={() => toggle("color")}
-          >
-            <span
-              className="board-edge-dot"
-              style={{ background: EDGE_COLORS[style.color].stroke }}
-            />
-            <span className="board-edge-caret" aria-hidden="true">
-              ▾
-            </span>
-          </button>
-          {openMenu === "color" ? (
-            <div
-              className="board-edge-popover board-edge-popover--colors"
-              role="menu"
-            >
-              {[SHAPE_SOLID_COLOR_IDS, SHAPE_TINT_COLOR_IDS].map(
-                (row, index) => (
-                  <div className="board-edge-color-row" key={index}>
-                    {row.map(color => (
-                      <button
-                        key={color}
-                        type="button"
-                        className="board-edge-swatch"
-                        style={{ background: EDGE_COLORS[color].stroke }}
-                        data-active={style.color === color ? "" : undefined}
-                        aria-label={`Edge color ${EDGE_COLORS[color].label}`}
-                        title={EDGE_COLORS[color].label}
-                        onClick={() => choose({ color })}
-                      />
-                    ))}
-                  </div>
-                ),
-              )}
-            </div>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          className="board-sel-action board-sel-action--danger"
-          aria-label="Delete connection"
-          title="Delete connection"
-          onClick={() => api.deleteConnector(id)}
-        >
-          {TrashIcon}
-        </button>
+        <ConnectorGroups
+          style={style}
+          openMenu={openMenu}
+          toggle={toggle}
+          choose={choose}
+        />
+        <ConnectorDelete id={id} api={api} />
       </div>
     </div>
+  );
+}
+
+function PathEndpoints({
+  id,
+  route,
+  api,
+}: {
+  id: string;
+  route: { x: number; y: number }[];
+  api: BoardApi;
+}) {
+  const start = route[0]!;
+  const end = route[route.length - 1]!;
+  return (
+    <>
+      {[
+        { point: start, side: "from" as const, label: "start" },
+        { point: end, side: "to" as const, label: "end" },
+      ].map(({ point, side, label }) => (
+        <button
+          key={side}
+          type="button"
+          className={`board-path-endpoint${side === "to" ? " board-path-endpoint--end" : ""}`}
+          style={{ left: point.x, top: point.y }}
+          aria-label={`Move ${label} endpoint`}
+          title={`Drag to reattach the ${label}`}
+          tabIndex={-1}
+          onPointerDown={event => {
+            event.preventDefault();
+            event.stopPropagation();
+            api.startReconnect(id, side, event.nativeEvent);
+          }}
+        />
+      ))}
+    </>
+  );
+}
+
+function PathSegments({
+  id,
+  route,
+  api,
+}: {
+  id: string;
+  route: { x: number; y: number }[];
+  api: BoardApi;
+}) {
+  return (
+    <>
+      {route.slice(0, -1).map((point, index) => {
+        const next = route[index + 1]!;
+        const length = Math.hypot(next.x - point.x, next.y - point.y);
+        if (length < 18) return null;
+        const horizontal = point.y === next.y;
+        return (
+          <button
+            key={`segment-${index}`}
+            type="button"
+            className={`board-path-segment board-path-segment--${horizontal ? "h" : "v"}`}
+            style={{
+              left: (point.x + next.x) / 2,
+              top: (point.y + next.y) / 2,
+            }}
+            aria-label={`Move ${horizontal ? "horizontal" : "vertical"} segment`}
+            title="Drag to move · double-click to merge away"
+            tabIndex={-1}
+            onPointerDown={event => {
+              event.preventDefault();
+              event.stopPropagation();
+              api.startPathSegment(id, index, event.nativeEvent);
+            }}
+            onDoubleClick={event => {
+              event.preventDefault();
+              event.stopPropagation();
+              api.removePathSegment(id, index);
+            }}
+          >
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M6 1.5v9M3.5 4 6 1.5 8.5 4M3.5 8 6 10.5 8.5 8" />
+            </svg>
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+function PathJoints({
+  id,
+  route,
+  api,
+}: {
+  id: string;
+  route: { x: number; y: number }[];
+  api: BoardApi;
+}) {
+  return (
+    <>
+      {route.slice(1, -1).map((point, index) => (
+        <button
+          key={`joint-${index}`}
+          type="button"
+          className="board-path-joint"
+          style={{ left: point.x, top: point.y }}
+          aria-label={`Joint ${index + 1}`}
+          title="Drag joint · double-click to remove"
+          tabIndex={-1}
+          onPointerDown={event => {
+            event.preventDefault();
+            event.stopPropagation();
+            api.startPathJoint(id, index + 1, event.nativeEvent);
+          }}
+          onDoubleClick={event => {
+            event.preventDefault();
+            event.stopPropagation();
+            api.removePathJoint(id, index + 1);
+          }}
+        />
+      ))}
+    </>
   );
 }
 
@@ -306,100 +494,15 @@ export function ConnectorPathEditor({
   const style = connectorStyle(connector);
   const route = api.connectorRoute(state, id);
   if (route.length < 2) return null;
-  const start = route[0];
-  const end = route[route.length - 1];
-
   return (
     <div className="board-path-editor">
-      <button
-        type="button"
-        className="board-path-endpoint"
-        style={{ left: start.x, top: start.y }}
-        aria-label="Move start endpoint"
-        title="Drag to reattach the start"
-        tabIndex={-1}
-        onPointerDown={event => {
-          event.preventDefault();
-          event.stopPropagation();
-          api.startReconnect(id, "from", event.nativeEvent);
-        }}
-      />
-      <button
-        type="button"
-        className="board-path-endpoint board-path-endpoint--end"
-        style={{ left: end.x, top: end.y }}
-        aria-label="Move end endpoint"
-        title="Drag to reattach the end"
-        tabIndex={-1}
-        onPointerDown={event => {
-          event.preventDefault();
-          event.stopPropagation();
-          api.startReconnect(id, "to", event.nativeEvent);
-        }}
-      />
-      {style.join === "elbow"
-        ? route.slice(0, -1).map((point, index) => {
-            const next = route[index + 1];
-            const length = Math.hypot(next.x - point.x, next.y - point.y);
-            if (length < 18) return null;
-            const horizontal = point.y === next.y;
-            return (
-              <button
-                key={`segment-${index}`}
-                type="button"
-                className={`board-path-segment board-path-segment--${
-                  horizontal ? "h" : "v"
-                }`}
-                style={{
-                  left: (point.x + next.x) / 2,
-                  top: (point.y + next.y) / 2,
-                }}
-                aria-label={`Move ${
-                  horizontal ? "horizontal" : "vertical"
-                } segment`}
-                title="Drag to move · double-click to merge away"
-                tabIndex={-1}
-                onPointerDown={event => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  api.startPathSegment(id, index, event.nativeEvent);
-                }}
-                onDoubleClick={event => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  api.removePathSegment(id, index);
-                }}
-              >
-                <svg viewBox="0 0 12 12" aria-hidden="true">
-                  <path d="M6 1.5v9M3.5 4 6 1.5 8.5 4M3.5 8 6 10.5 8.5 8" />
-                </svg>
-              </button>
-            );
-          })
-        : null}
-      {style.join === "elbow"
-        ? route.slice(1, -1).map((point, index) => (
-            <button
-              key={`joint-${index}`}
-              type="button"
-              className="board-path-joint"
-              style={{ left: point.x, top: point.y }}
-              aria-label={`Joint ${index + 1}`}
-              title="Drag joint · double-click to remove"
-              tabIndex={-1}
-              onPointerDown={event => {
-                event.preventDefault();
-                event.stopPropagation();
-                api.startPathJoint(id, index + 1, event.nativeEvent);
-              }}
-              onDoubleClick={event => {
-                event.preventDefault();
-                event.stopPropagation();
-                api.removePathJoint(id, index + 1);
-              }}
-            />
-          ))
-        : null}
+      <PathEndpoints id={id} route={route} api={api} />
+      {style.join === "elbow" ? (
+        <PathSegments id={id} route={route} api={api} />
+      ) : null}
+      {style.join === "elbow" ? (
+        <PathJoints id={id} route={route} api={api} />
+      ) : null}
     </div>
   );
 }
