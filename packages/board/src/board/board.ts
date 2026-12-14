@@ -21,7 +21,6 @@ import {
   type BoardDoc,
   type BoardSnapshot,
   type BoardStateDoc,
-  connectorStyle,
   type ColorId,
   type TextColorId,
   type ConnectorSide,
@@ -98,6 +97,12 @@ import {
 } from "./engine/connector-label";
 import { createMoveDraftHandler, snapMoveDraft } from "./engine/move-draft";
 import { createBoardHistory } from "./engine/history";
+import {
+  connectorDeletedDoc,
+  connectorLabelAtDoc,
+  connectorLabelDoc,
+  connectorStyleDoc,
+} from "./engine/connector-ops";
 import { startConnectorLabelGesture } from "./engine/label-gesture";
 import {
   codeBlockModeDoc,
@@ -1097,44 +1102,17 @@ const boardPrimitive = definePrimitive({
     };
 
     const setConnectorStyle = (id: string, patch: Partial<ConnectorStyle>) => {
-      const state = store.get();
-      const connector = state.doc.connectors.find(item => item.id === id);
-      if (!connector) return;
-      const current = connectorStyle(connector);
-      const changed = (Object.keys(patch) as (keyof ConnectorStyle)[]).some(
-        key => current[key] !== patch[key],
-      );
-      if (!changed) return;
+      const doc = connectorStyleDoc(store.get(), id, patch);
+      if (!doc) return;
       pushHistory();
-      change(
-        "doc",
-        {
-          ...state.doc,
-          connectors: state.doc.connectors.map(item =>
-            item.id === id ? { ...item, ...patch } : item,
-          ),
-        },
-        { reason: "connector-style" },
-      );
+      change("doc", doc, { reason: "connector-style" });
     };
 
     const setConnectorLabel = (id: string, label: string) => {
-      const state = store.get();
-      const connector = state.doc.connectors.find(item => item.id === id);
-      if (!connector) return;
-      const next = label.trim();
-      if ((connector.label ?? "") === next) return;
+      const doc = connectorLabelDoc(store.get(), id, label);
+      if (!doc) return;
       pushHistory();
-      change(
-        "doc",
-        {
-          ...state.doc,
-          connectors: state.doc.connectors.map(item =>
-            item.id === id ? { ...item, label: next || undefined } : item,
-          ),
-        },
-        { reason: "connector-label" },
-      );
+      change("doc", doc, { reason: "connector-label" });
     };
 
     const dragConnectorLabel = (id: string, event: PointerEvent) =>
@@ -1146,17 +1124,9 @@ const boardPrimitive = definePrimitive({
           connectorLabelPosition(state as BoardRenderState, connectorId, point),
         pushHistory,
         setLabelAt: (connectorId, at) => {
-          const current = store.get();
-          change(
-            "doc",
-            {
-              ...current.doc,
-              connectors: current.doc.connectors.map(item =>
-                item.id === connectorId ? { ...item, labelAt: at } : item,
-              ),
-            },
-            { reason: "connector-label-position" },
-          );
+          change("doc", connectorLabelAtDoc(store.get().doc, connectorId, at), {
+            reason: "connector-label-position",
+          });
         },
       });
 
@@ -1168,20 +1138,10 @@ const boardPrimitive = definePrimitive({
 
     const deleteConnector = (id: string) => {
       const state = store.get();
-      if (!state.doc.connectors.some(connector => connector.id === id)) {
-        return;
-      }
+      const doc = connectorDeletedDoc(state.doc, id);
+      if (!doc) return;
       pushHistory();
-      change(
-        "doc",
-        {
-          ...state.doc,
-          connectors: state.doc.connectors.filter(
-            connector => connector.id !== id,
-          ),
-        },
-        { reason: "delete-connector" },
-      );
+      change("doc", doc, { reason: "delete-connector" });
       if (state.selectedConnector === id) {
         change("selectedConnector", null, { reason: "delete-connector" });
       }
