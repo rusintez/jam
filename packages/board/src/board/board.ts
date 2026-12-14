@@ -115,7 +115,7 @@ const snapUp = (value: number) => Math.ceil(value / GRID) * GRID;
 const overlap = (a1: number, a2: number, b1: number, b2: number) =>
   Math.min(a2, b2) - Math.max(a1, b1);
 
-const toolKind = (tool: Tool): ObjectKind | null => {
+export const toolKind = (tool: Tool): ObjectKind | null => {
   if (tool === "sticky") return "sticky";
   if (tool === "text") return "text";
   return null;
@@ -132,7 +132,7 @@ const handleCursor: Record<ResizeHandle, string> = {
   w: "ew-resize",
 };
 
-const sidePoint = (
+export const sidePoint = (
   box: { x: number; y: number; width: number; height: number },
   side: ConnectorSide,
 ): Point => {
@@ -142,14 +142,14 @@ const sidePoint = (
   return { x: box.x, y: box.y + box.height / 2 };
 };
 
-const sideNormal = (side: ConnectorSide): Point => {
+export const sideNormal = (side: ConnectorSide): Point => {
   if (side === "n") return { x: 0, y: -1 };
   if (side === "s") return { x: 0, y: 1 };
   if (side === "e") return { x: 1, y: 0 };
   return { x: -1, y: 0 };
 };
 
-const curveControls = (
+export const curveControls = (
   a: Point,
   b: Point,
   fromNormal: Point,
@@ -168,7 +168,7 @@ const curveControls = (
   };
 };
 
-const roundedPath = (points: Point[], radius = 8) => {
+export const roundedPath = (points: Point[], radius = 8) => {
   const last = points[points.length - 1];
   if (points.length < 3) {
     return `M ${points[0].x} ${points[0].y} L ${last.x} ${last.y}`;
@@ -194,7 +194,7 @@ const roundedPath = (points: Point[], radius = 8) => {
   return `${d} L ${last.x} ${last.y}`;
 };
 
-const polylineMidpoint = (points: Point[]) => {
+export const polylineMidpoint = (points: Point[]) => {
   const segments = points.slice(1).map((point, index) => {
     const previous = points[index];
     return {
@@ -218,7 +218,7 @@ const polylineMidpoint = (points: Point[]) => {
   return points[points.length - 1];
 };
 
-const elbowPoints = (
+export const elbowPoints = (
   a: Point,
   b: Point,
   fromNormal: Point,
@@ -255,7 +255,7 @@ const elbowPoints = (
   );
 };
 
-const simplifyRoute = (points: Point[]) => {
+export const simplifyRoute = (points: Point[]) => {
   const out: Point[] = [];
   for (const point of points) {
     const last = out[out.length - 1];
@@ -279,7 +279,7 @@ const simplifyRoute = (points: Point[]) => {
   return out;
 };
 
-const trimTo = (from: Point, to: Point, amount: number): Point => {
+export const trimTo = (from: Point, to: Point, amount: number): Point => {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = Math.hypot(dx, dy);
@@ -291,7 +291,7 @@ const trimTo = (from: Point, to: Point, amount: number): Point => {
   };
 };
 
-const curveSamples = (
+export const curveSamples = (
   a: Point,
   c1: Point,
   c2: Point,
@@ -315,7 +315,7 @@ const curveSamples = (
     };
   });
 
-const snapAngle = (origin: Point, point: Point): Point => {
+export const snapAngle = (origin: Point, point: Point): Point => {
   const dx = point.x - origin.x;
   const dy = point.y - origin.y;
   const length = Math.hypot(dx, dy);
@@ -328,7 +328,7 @@ const snapAngle = (origin: Point, point: Point): Point => {
   };
 };
 
-const gapDeltaFor = (
+export const gapDeltaFor = (
   candidate: GapCandidate,
   proposed: Box,
   axis: "x" | "y",
@@ -386,13 +386,13 @@ const gapDeltaFor = (
   return best;
 };
 
-const objectAtPoint = (clientX: number, clientY: number) => {
+export const objectAtPoint = (clientX: number, clientY: number) => {
   const element = document.elementFromPoint(clientX, clientY);
   const host = element?.closest("[data-object-id]");
   return host?.getAttribute("data-object-id") ?? null;
 };
 
-const focusCode = () => {
+export const focusCode = () => {
   const editor = document.querySelector<HTMLElement>(
     ".board-object[data-editing] .board-editor",
   );
@@ -408,7 +408,10 @@ const focusCode = () => {
   return true;
 };
 
-const pruneGroups = (groups: BoardDoc["groups"] = [], removed: Set<string>) =>
+export const pruneGroups = (
+  groups: BoardDoc["groups"] = [],
+  removed: Set<string>,
+) =>
   groups
     .map(group => ({
       ...group,
@@ -416,12 +419,12 @@ const pruneGroups = (groups: BoardDoc["groups"] = [], removed: Set<string>) =>
     }))
     .filter(group => group.objectIds.length > 1);
 
-const snapImageSize = (width: number, height: number) => ({
+export const snapImageSize = (width: number, height: number) => ({
   width: Math.max(40, snap(width)),
   height: Math.max(40, snap(height)),
 });
 
-const suppressNextClick = () => {
+export const suppressNextClick = () => {
   const stop = (event: MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -433,7 +436,11 @@ const suppressNextClick = () => {
   }, 0);
 };
 
-const doglegStart = (route: Point[], horizontal: boolean, target: number) => {
+export const doglegStart = (
+  route: Point[],
+  horizontal: boolean,
+  target: number,
+) => {
   const start = route[0];
   const next = route[1];
   if (horizontal) {
@@ -458,7 +465,11 @@ const doglegStart = (route: Point[], horizontal: boolean, target: number) => {
   return [start, a, b, c, ...route.slice(1)];
 };
 
-const doglegEnd = (route: Point[], horizontal: boolean, target: number) => {
+export const doglegEnd = (
+  route: Point[],
+  horizontal: boolean,
+  target: number,
+) => {
   const end = route[route.length - 1];
   const previous = route[route.length - 2];
   if (horizontal) {
@@ -477,7 +488,7 @@ const doglegEnd = (route: Point[], horizontal: boolean, target: number) => {
   return [...route.slice(0, -1), a, b, c, end];
 };
 
-const curvePath = (
+export const curvePath = (
   a: Point,
   b: Point,
   fromNormal: Point,
@@ -487,7 +498,7 @@ const curvePath = (
   return `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
 };
 
-const normalizeRoute = (
+export const normalizeRoute = (
   input: Point[],
   startNormal: Point,
   endNormal: Point,
@@ -537,7 +548,7 @@ const normalizeRoute = (
   return simplifyRoute(out);
 };
 
-const customElbowRoute = (
+export const customElbowRoute = (
   start: Point,
   end: Point,
   startNormal: Point,
