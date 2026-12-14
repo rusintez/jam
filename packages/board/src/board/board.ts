@@ -56,27 +56,13 @@ import {
 } from "./model";
 import {
   GRID,
-  SIDES,
-  curveControls,
-  curveSamples,
-  gapDeltaFor,
-  overlap,
-  polylineMidpoint,
-  roundedPath,
   sideNormal,
   sidePoint,
   snap,
   snapAngle,
   snapUp,
-  trimTo,
 } from "./engine/geometry";
-import {
-  curvePath,
-  doglegEnd,
-  doglegStart,
-  normalizeRoute,
-  customElbowRoute,
-} from "./engine/routes";
+import { doglegEnd, doglegStart, normalizeRoute } from "./engine/routes";
 import {
   focusCode,
   objectAtPoint,
@@ -90,7 +76,6 @@ import type {
   ConnectDrop,
   ConnectDraft,
   CreateDraft,
-  GapCandidate,
   GapGuide,
   ReconnectDraft,
   ResizeHandle,
@@ -140,6 +125,17 @@ export type {
 } from "./engine/types";
 
 import { touchState } from "./engine/touch-state";
+import {
+  computeConnectorGeometry,
+  draftPathFor,
+  nearestSideFor,
+  type IConnectorState,
+} from "./engine/connector-geometry";
+import {
+  connectorLabelPointFor,
+  connectorLabelPositionFor,
+} from "./engine/connector-label";
+import { gapSnapFor } from "./engine/gap-snap";
 import { createFrameSlots } from "./render/frame-slots";
 import { createObjectSlot } from "./render/object-slot";
 import { createOverlaySlots } from "./render/overlay-slots";
@@ -433,7 +429,7 @@ const boardPrimitive = definePrimitive({
 
     type BoardRenderState = ReturnType<typeof store.get>;
 
-    const boxOf = (state: BoardRenderState, id: string) => {
+    const boxOf = (state: IConnectorState, id: string) => {
       const position = state.positions[id];
       const size = state.doc.sizes[id];
       if (!position || !size) return null;
@@ -470,334 +466,39 @@ const boardPrimitive = definePrimitive({
       );
     };
 
-    const arrowInset = 10;
-
-    const connectorPoints = (
-      state: BoardRenderState,
-      connector: BoardRenderState["doc"]["connectors"][number],
-    ) => {
-      const from = boxOf(state, connector.from.objectId);
-      const to = boxOf(state, connector.to.objectId);
-      if (!from || !to) return null;
-      const draft =
-        state.reconnecting?.id === connector.id ? state.reconnecting : null;
-      if (!draft) {
-        return {
-          a: sidePoint(from, connector.from.side),
-          b: sidePoint(to, connector.to.side),
-          fromNormal: sideNormal(connector.from.side),
-          toNormal: sideNormal(connector.to.side),
-        };
-      }
-      const target = draft.targetId ? boxOf(state, draft.targetId) : null;
-      if (draft.end === "from") {
-        return {
-          a:
-            target && draft.targetSide
-              ? sidePoint(target, draft.targetSide)
-              : { x: draft.x, y: draft.y },
-          b: sidePoint(to, connector.to.side),
-          fromNormal: sideNormal(
-            target && draft.targetSide ? draft.targetSide : connector.from.side,
-          ),
-          toNormal: sideNormal(connector.to.side),
-        };
-      }
-      return {
-        a: sidePoint(from, connector.from.side),
-        b:
-          target && draft.targetSide
-            ? sidePoint(target, draft.targetSide)
-            : { x: draft.x, y: draft.y },
-        fromNormal: sideNormal(connector.from.side),
-        toNormal: sideNormal(
-          target && draft.targetSide ? draft.targetSide : connector.to.side,
-        ),
-      };
-    };
-
-    const connectorGeometry = (state: BoardRenderState, id: string) => {
-      const connector = state.doc.connectors.find(item => item.id === id);
-      if (!connector) return null;
-      const points = connectorPoints(state, connector);
-      if (!points) return null;
-      const { a, b, fromNormal, toNormal } = points;
-      const style = connectorStyle(connector);
-      if (style.join === "straight") {
-        const lineA = style.start === "arrow" ? trimTo(a, b, arrowInset) : a;
-        const lineB = style.end === "arrow" ? trimTo(b, a, arrowInset) : b;
-        return {
-          path: `M ${a.x} ${a.y} L ${b.x} ${b.y}`,
-          linePath: `M ${lineA.x} ${lineA.y} L ${lineB.x} ${lineB.y}`,
-          mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-          points: [a, b],
-          samples: [a, b],
-        };
-      }
-      if (style.join === "elbow") {
-        const routePoints = customElbowRoute(
-          a,
-          b,
-          fromNormal,
-          toNormal,
-          connector.waypoints,
-        );
-        const linePoints = routePoints.map(point => ({ ...point }));
-        if (style.start === "arrow") {
-          linePoints[0] = trimTo(linePoints[0], linePoints[1], arrowInset);
-        }
-        if (style.end === "arrow") {
-          const last = linePoints.length - 1;
-          linePoints[last] = trimTo(
-            linePoints[last],
-            linePoints[last - 1],
-            arrowInset,
-          );
-        }
-        return {
-          path: roundedPath(routePoints),
-          linePath: roundedPath(linePoints),
-          mid: polylineMidpoint(routePoints),
-          points: routePoints,
-          samples: routePoints,
-        };
-      }
-      const { c1, c2 } = curveControls(a, b, fromNormal, toNormal);
-      const lineA = style.start === "arrow" ? trimTo(a, c1, arrowInset) : a;
-      const lineB = style.end === "arrow" ? trimTo(b, c2, arrowInset) : b;
-      return {
-        path: `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`,
-        linePath: `M ${lineA.x} ${lineA.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${lineB.x} ${lineB.y}`,
-        mid: {
-          x: (a.x + 3 * c1.x + 3 * c2.x + b.x) / 8,
-          y: (a.y + 3 * c1.y + 3 * c2.y + b.y) / 8,
-        },
-        points: [a, b],
-        samples: curveSamples(a, c1, c2, b),
-      };
-    };
-
+    const connectorGeometry = (state: BoardRenderState, id: string) =>
+      computeConnectorGeometry(state, id, boxOf);
     const connectorPath = (state: BoardRenderState, id: string) =>
       connectorGeometry(state, id)?.path ?? "";
-
     const connectorLinePath = (state: BoardRenderState, id: string) =>
       connectorGeometry(state, id)?.linePath ?? "";
-
     const connectorMidpoint = (state: BoardRenderState, id: string) =>
       connectorGeometry(state, id)?.mid ?? null;
-
     const connectorRoute = (state: BoardRenderState, id: string) =>
       connectorGeometry(state, id)?.points ?? [];
-
     const connectorLabelPoint = (
       state: BoardRenderState,
       id: string,
       at = 0.5,
-    ) => {
-      const samples = connectorGeometry(state, id)?.samples ?? [];
-      if (samples.length < 2) return null;
-      const lengths = samples
-        .slice(1)
-        .map((point, index) =>
-          Math.hypot(point.x - samples[index].x, point.y - samples[index].y),
-        );
-      const total = lengths.reduce((sum, length) => sum + length, 0);
-      if (total <= 0.001) return samples[0];
-      let target = Math.min(0.95, Math.max(0.05, at)) * total;
-      for (let index = 0; index < lengths.length; index += 1) {
-        if (target <= lengths[index]) {
-          const u = lengths[index] ? target / lengths[index] : 0;
-          return {
-            x: samples[index].x + (samples[index + 1].x - samples[index].x) * u,
-            y: samples[index].y + (samples[index + 1].y - samples[index].y) * u,
-          };
-        }
-        target -= lengths[index];
-      }
-      return samples[samples.length - 1];
-    };
-
+    ) => connectorLabelPointFor(state, id, boxOf, at);
     const connectorLabelPosition = (
       state: BoardRenderState,
       id: string,
       point: Point,
-    ) => {
-      const samples = connectorGeometry(state, id)?.samples ?? [];
-      if (samples.length < 2) return null;
-      let travelled = 0;
-      let total = 0;
-      let best = { distance: Infinity, at: 0.5 };
-      for (let index = 0; index < samples.length - 1; index += 1) {
-        const a = samples[index];
-        const b = samples[index + 1];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const length = Math.hypot(dx, dy);
-        if (length <= 0.001) continue;
-        const u = Math.max(
-          0,
-          Math.min(
-            1,
-            ((point.x - a.x) * dx + (point.y - a.y) * dy) / (length * length),
-          ),
-        );
-        const x = a.x + dx * u;
-        const y = a.y + dy * u;
-        const distance = Math.hypot(point.x - x, point.y - y);
-        if (distance < best.distance) {
-          best = { distance, at: travelled + length * u };
-        }
-        travelled += length;
-        total += length;
-      }
-      if (total <= 0.001) return 0.5;
-      return Math.min(0.95, Math.max(0.05, best.at / total));
-    };
-
-    const draftPath = (state: BoardRenderState) => {
-      const draft = state.connecting;
-      if (!draft) return "";
-      const from = boxOf(state, draft.fromId);
-      if (!from) return "";
-      const a = sidePoint(from, draft.fromSide);
-      const target = draft.targetId ? boxOf(state, draft.targetId) : null;
-      const b =
-        target && draft.targetSide
-          ? sidePoint(target, draft.targetSide)
-          : { x: draft.x, y: draft.y };
-      return curvePath(
-        a,
-        b,
-        sideNormal(draft.fromSide),
-        target && draft.targetSide ? sideNormal(draft.targetSide) : null,
-      );
-    };
-
+    ) => connectorLabelPositionFor(state, id, point, boxOf);
+    const draftPath = (state: BoardRenderState) => draftPathFor(state, boxOf);
     const nearestSideToPoint = (
       state: BoardRenderState,
       id: string,
       point: Point,
-    ): ConnectorSide | null => {
-      const box = boxOf(state, id);
-      if (!box) return null;
-      let best: ConnectorSide | null = null;
-      let distance = Infinity;
-      for (const side of SIDES) {
-        const anchor = sidePoint(box, side);
-        const next = Math.hypot(anchor.x - point.x, anchor.y - point.y);
-        if (next < distance) {
-          distance = next;
-          best = side;
-        }
-      }
-      return best;
-    };
-
-    const gapCandidates = (
-      state: BoardRenderState,
-      keys: string[],
-    ): GapCandidate[] => {
-      const boxes: Box[] = [];
-      for (const id of state.doc.order) {
-        if (keys.includes(id)) continue;
-        const box = boundsOf([id], state.doc, state.positions);
-        if (box) boxes.push(box);
-      }
-      const candidates: GapCandidate[] = [];
-      for (let i = 0; i < boxes.length; i += 1) {
-        for (let j = i + 1; j < boxes.length; j += 1) {
-          const a = boxes[i];
-          const b = boxes[j];
-          const yOverlap = overlap(a.y, a.y + a.height, b.y, b.y + b.height);
-          if (yOverlap > 0) {
-            const y = Math.max(a.y, b.y) + yOverlap / 2;
-            if (a.x + a.width <= b.x) {
-              candidates.push({
-                axis: "x",
-                gap: b.x - (a.x + a.width),
-                x1: a.x + a.width,
-                y1: y,
-                x2: b.x,
-                y2: y,
-                before: a,
-                after: b,
-              });
-            } else if (b.x + b.width <= a.x) {
-              candidates.push({
-                axis: "x",
-                gap: a.x - (b.x + b.width),
-                x1: b.x + b.width,
-                y1: y,
-                x2: a.x,
-                y2: y,
-                before: b,
-                after: a,
-              });
-            }
-          }
-          const xOverlap = overlap(a.x, a.x + a.width, b.x, b.x + b.width);
-          if (xOverlap > 0) {
-            const x = Math.max(a.x, b.x) + xOverlap / 2;
-            if (a.y + a.height <= b.y) {
-              candidates.push({
-                axis: "y",
-                gap: b.y - (a.y + a.height),
-                x1: x,
-                y1: a.y + a.height,
-                x2: x,
-                y2: b.y,
-                before: a,
-                after: b,
-              });
-            } else if (b.y + b.height <= a.y) {
-              candidates.push({
-                axis: "y",
-                gap: a.y - (b.y + b.height),
-                x1: x,
-                y1: b.y + b.height,
-                x2: x,
-                y2: a.y,
-                before: b,
-                after: a,
-              });
-            }
-          }
-        }
-      }
-      return candidates;
-    };
-
+    ) => nearestSideFor(state, id, point, boxOf);
     const gapSnap = (
       state: BoardRenderState,
       keys: string[],
       proposed: Box,
       threshold: number,
       axis: "x" | "y",
-    ): { delta: number; guides: GapGuide[] } | null => {
-      const candidates = gapCandidates(state, keys).filter(
-        candidate => candidate.axis === axis,
-      );
-      let best: { delta: number; gap: number } | null = null;
-      for (const candidate of candidates) {
-        const delta = gapDeltaFor(candidate, proposed, axis);
-        if (delta === null || Math.abs(delta) > threshold) continue;
-        if (!best || Math.abs(delta) < Math.abs(best.delta)) {
-          best = { delta, gap: candidate.gap };
-        }
-      }
-      if (!best) return null;
-      const guides = candidates
-        .filter(candidate => Math.abs(candidate.gap - best!.gap) < 0.5)
-        .map(({ axis: guideAxis, gap, x1, y1, x2, y2 }) => ({
-          axis: guideAxis,
-          gap,
-          x1,
-          y1,
-          x2,
-          y2,
-        }));
-      return { delta: best.delta, guides };
-    };
+    ) => gapSnapFor(state, keys, proposed, threshold, axis);
 
     const addObject = (
       kind: ObjectKind,
