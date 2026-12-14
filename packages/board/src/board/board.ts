@@ -27,6 +27,7 @@ import {
   KIND_LABEL,
   loadSaved,
   MIN_SIZE,
+  type BoardDoc,
   type BoardObject,
   type BoardSnapshot,
   type BoardStateDoc,
@@ -51,7 +52,7 @@ import {
   pruneGroups,
   suppressNextClick,
 } from "./engine/dom";
-import { handleCursor, toolKind } from "./engine/controls";
+import { toolKind } from "./engine/controls";
 import type {
   ConnectDrop,
   ConnectDraft,
@@ -130,10 +131,9 @@ import {
 } from "./engine/path-gesture";
 import { handleBoardKey } from "./engine/keyboard";
 import {
-  adjustResizedObjects,
-  resizeGroupLayout,
-  resizeImageRect,
-} from "./engine/resize";
+  startResizeImageGesture,
+  startResizeSelectGesture,
+} from "./engine/resize-gesture";
 import { computeTextCommit, stickyHeightForObject } from "./engine/text-commit";
 import {
   alignSelection,
@@ -1102,142 +1102,30 @@ const boardPrimitive = definePrimitive({
       change("positions", positions, { reason: "move-key" });
     };
 
+    const resizeGestureDeps = () => ({
+      getState: () => store.get(),
+      applyPositions: (positions: Record<string, Point>) =>
+        change("positions", positions, { reason: "resize" }),
+      applyDoc: (doc: BoardDoc) => change("doc", doc, { reason: "resize" }),
+      pushHistory,
+    });
+
     const resizeImage = (
       id: string,
       handle: ResizeHandle,
       event: PointerEvent,
-    ) => {
-      const state = store.get();
-      const position = state.positions[id];
-      const size = state.doc.sizes[id];
-      if (!position || !size) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const startX = event.clientX;
-      const startY = event.clientY;
-      let pushed = false;
-      const previousCursor = document.documentElement.style.cursor;
-      const previousSelect = document.documentElement.style.userSelect;
-      document.documentElement.style.cursor = handleCursor[handle];
-      document.documentElement.style.userSelect = "none";
-
-      const onMove = (moveEvent: PointerEvent) => {
-        const zoom = store.get().viewport.zoom || 1;
-        const rect = resizeImageRect({
-          position,
-          size,
-          handle,
-          dx: (moveEvent.clientX - startX) / zoom,
-          dy: (moveEvent.clientY - startY) / zoom,
-        });
-        if (!pushed) {
-          pushHistory();
-          pushed = true;
-        }
-        const current = store.get();
-        change(
-          "positions",
-          { ...current.positions, [id]: { x: rect.x, y: rect.y } },
-          { reason: "resize" },
-        );
-        change(
-          "doc",
-          {
-            ...current.doc,
-            sizes: {
-              ...current.doc.sizes,
-              [id]: { width: rect.width, height: rect.height },
-            },
-          },
-          { reason: "resize" },
-        );
-      };
-
-      const finish = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", finish);
-        window.removeEventListener("pointercancel", finish);
-        document.documentElement.style.cursor = previousCursor;
-        document.documentElement.style.userSelect = previousSelect;
-      };
-
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", finish);
-      window.addEventListener("pointercancel", finish);
-    };
+    ) => startResizeImageGesture(id, handle, event, resizeGestureDeps());
 
     const resizeSelect = (handle: ResizeHandle, event: PointerEvent) => {
       const state = store.get();
       if (state.selected.length === 1) {
         const id = state.selected[0];
-        const object = state.doc.objects[id];
-        if (object?.kind === "image") {
+        if (state.doc.objects[id]?.kind === "image") {
           resizeImage(id, handle, event);
           return;
         }
       }
-      if (!state.selected.length) return;
-      const bounds = boundsOf(state.selected, state.doc, state.positions);
-      if (!bounds) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const startX = event.clientX;
-      const startY = event.clientY;
-      const startBounds = { ...bounds };
-      const items = state.selected.flatMap(id => {
-        const position = state.positions[id];
-        const size = state.doc.sizes[id];
-        if (!position || !size) return [];
-        return [{ id, ...position, ...size }];
-      });
-      let pushed = false;
-      const previousCursor = document.documentElement.style.cursor;
-      const previousSelect = document.documentElement.style.userSelect;
-      document.documentElement.style.cursor = handleCursor[handle];
-      document.documentElement.style.userSelect = "none";
-
-      const onMove = (moveEvent: PointerEvent) => {
-        const zoom = store.get().viewport.zoom || 1;
-        const layout = resizeGroupLayout({
-          bounds: startBounds,
-          items,
-          handle,
-          dx: (moveEvent.clientX - startX) / zoom,
-          dy: (moveEvent.clientY - startY) / zoom,
-        });
-        const stateNow = store.get();
-        const positions = { ...stateNow.positions, ...layout.positions };
-        const sizes = { ...stateNow.doc.sizes, ...layout.sizes };
-        if (!pushed) {
-          pushHistory();
-          pushed = true;
-        }
-        change("positions", positions, { reason: "resize" });
-        const current = store.get();
-        const adjusted = adjustResizedObjects(
-          current.doc.objects,
-          sizes,
-          items.map(item => item.id),
-          layout.handleX,
-        );
-        change(
-          "doc",
-          { ...current.doc, sizes: adjusted.sizes, objects: adjusted.objects },
-          { reason: "resize" },
-        );
-      };
-
-      const finish = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", finish);
-        window.removeEventListener("pointercancel", finish);
-        document.documentElement.style.cursor = previousCursor;
-        document.documentElement.style.userSelect = previousSelect;
-      };
-
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", finish);
-      window.addEventListener("pointercancel", finish);
+      startResizeSelectGesture(handle, event, resizeGestureDeps());
     };
 
     const move = createMove(context, {
