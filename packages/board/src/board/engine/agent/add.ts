@@ -1,7 +1,7 @@
-import { DEFAULT_SIZE, colorForKind, type ConnectorSide } from "../model";
-import { markdownToHtml, markdownToText } from "../markdown";
-import { snap } from "./geometry";
-import type { ActionOf, IAgentBuild } from "./agent-action-types";
+import { DEFAULT_SIZE, colorForKind, type ConnectorSide } from "../../model";
+import { markdownToHtml, markdownToText } from "../../markdown";
+import { snap } from "../geometry";
+import type { ActionOf, IAgentBuild } from "./types";
 
 export const sideToward = (
   box: { x: number; y: number; width: number; height: number },

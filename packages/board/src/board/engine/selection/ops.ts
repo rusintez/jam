@@ -1,6 +1,6 @@
-import type { BoardDoc } from "../model";
-import { snap } from "./geometry";
-import { pruneGroups } from "./dom";
+import type { BoardDoc } from "../../model";
+import { snap } from "../geometry";
+import { pruneGroups } from "../dom";
 
 export const groupSelectionDoc = (
   doc: BoardDoc,

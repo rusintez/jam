@@ -90,20 +90,20 @@ import {
   draftPathFor,
   nearestSideFor,
   type IConnectorState,
-} from "./engine/connector-geometry";
+} from "./engine/connectors/geometry";
 import {
   connectorLabelPointFor,
   connectorLabelPositionFor,
-} from "./engine/connector-label";
-import { createMoveDraftHandler, snapMoveDraft } from "./engine/move-draft";
+} from "./engine/connectors/label";
+import { createMoveDraftHandler, snapMoveDraft } from "./engine/move/draft";
 import { createBoardHistory } from "./engine/history";
 import {
   connectorDeletedDoc,
   connectorLabelAtDoc,
   connectorLabelDoc,
   connectorStyleDoc,
-} from "./engine/connector-ops";
-import { startConnectorLabelGesture } from "./engine/label-gesture";
+} from "./engine/connectors/ops";
+import { startConnectorLabelGesture } from "./engine/connectors/label-gesture";
 import {
   codeBlockModeDoc,
   fitCodeHeightDoc,
@@ -122,18 +122,21 @@ import {
   nudgePatch,
   reorderSelectionDoc,
   ungroupSelectionDoc,
-} from "./engine/selection-ops";
-import { startReconnectGesture } from "./engine/reconnect-gesture";
-import { startConnectGesture } from "./engine/connect-gesture";
+} from "./engine/selection/ops";
+import { startReconnectGesture } from "./engine/connectors/reconnect";
+import { startConnectGesture } from "./engine/connectors/gesture";
 import { markdownModeDoc } from "./engine/markdown-ops";
 import { imageDisplaySize, normalizeImagePatch } from "./engine/image-ops";
-import { planConnectTarget } from "./engine/connect-target";
+import { planConnectTarget } from "./engine/connectors/target";
 import { startCreateGesture } from "./engine/create-gesture";
-import { jointRemovalRoute, segmentRemovalRoute } from "./engine/path-edit";
+import {
+  jointRemovalRoute,
+  segmentRemovalRoute,
+} from "./engine/connectors/path-edit";
 import {
   startPathJointGesture,
   startPathSegmentGesture,
-} from "./engine/path-gesture";
+} from "./engine/connectors/path-gesture";
 import { handleBoardKey } from "./engine/keyboard";
 import {
   startResizeImageGesture,
@@ -148,9 +151,9 @@ import {
   lockedSelection,
   showHiddenObjects,
 } from "./engine/object-style";
-import { applyAgentActionsToBoard } from "./engine/agent-actions";
+import { applyAgentActionsToBoard } from "./engine/agent/actions";
 import { createBoardClipboard } from "./engine/clipboard";
-import { moveStyleFor, selectionMoveStyleFor } from "./engine/move-style";
+import { moveStyleFor, selectionMoveStyleFor } from "./engine/move/style";
 import { createFrameSlots } from "./render/frame-slots";
 import { createObjectSlot } from "./render/object-slot";
 import { createOverlaySlots } from "./render/overlay-slots";

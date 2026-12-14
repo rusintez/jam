@@ -6,7 +6,7 @@ import type {
   Connector,
   Point,
   Size,
-} from "../model";
+} from "../../model";
 
 export type IAgentState = {
   doc: BoardDoc;

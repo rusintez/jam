@@ -31,34 +31,31 @@ only; `BoardSurface` owns board interaction and orchestration.
 packages/board/src/board/
   BoardApp.tsx          primitive creation and app composition
   board.ts              primitive composition and remaining API wiring
-  engine/               deep pure modules
+  engine/               deep feature modules
+    connectors/         geometry, labels, ops, target, gesture, reconnect,
+                        label gesture, path edit/gesture
+    agent/              action types, actions, add, transform
+    move/               draft, snap, style
+    selection/          ops (group/ungroup/reorder/nudge/delete patches)
     geometry.ts         sides, curves, snapping, gap math
     routes.ts           dogleg/normalized connector routes
-    connector-*.ts      connector geometry, labels, drafts, targets
-    path-edit.ts        path segment/joint math and removal
-    path-gesture.ts     path pointer controller
-    connect-gesture.ts  connect pointer controller
-    reconnect-gesture.ts reconnect pointer controller
-    create-gesture.ts   create-drag bounds and pointer controller
-    move-snap.ts        alignment/gap snapping
-    move-style.ts       move/settle transforms
-    resize*.ts          resize math and pointer controllers
     history.ts          snapshot stack and undo/redo counts
     clipboard.ts        copy/duplicate/paste planning
     keyboard.ts         keyboard command handler
-    agent-*.ts          agent action builders/handlers
-    image-ops.ts        image sizing/normalization
-    markdown-ops.ts     markdown mode conversion
-    object-style.ts     color/align/font/lock/hide operations
-    text-commit.ts      text commit sizing and markdown/user text updates
-    touch-state.ts      shared touch pan/tap state
-    types.ts/dom.ts/controls.ts
+    create-object.ts / create-gesture.ts
+    frame-pointer.ts / section-gesture.ts
+    resize.ts / resize-gesture.ts
+    text-commit.ts / text-fit.ts
+    image-ops.ts / markdown-ops.ts / object-style.ts
+    gap-snap.ts / touch-state.ts / types.ts / dom.ts / controls.ts
   render/               slot definitions and slot-local helpers
     frame-slots.ts, object-slot.ts, object-attrs.ts,
     connector-slot.ts, selection-slots.ts, overlay-slots.ts, types.ts
   model/                domain model split by concern
     types.ts, colors.ts, objects.ts, seed.ts, saved.ts
   surface/              BoardSurface, presence, sync, export, render
+    cloud/              sync types, engine, hooks
+    use-cloud-sync.tsx  stable facade
   selection/            selection toolbar and its menus
   canvas/               object rendering, editing, image preparation
   chrome/               toolbar, zoom, status, search, autosave
@@ -102,11 +99,11 @@ packages/board/src/flow/
 ## Current composition
 
 ```text
-board.ts                1886
-flow.ts                  607
-agent.ts                1382
+board.ts                1495
+flow.ts                  293
+agent.ts                 799
 App.tsx                  501
-surface/use-cloud-sync   556
+surface/use-cloud-sync     1 (facade; cloud engine/hooks split)
 ```
 
 Remaining files above 300 lines are mostly the API runtime and a handful of

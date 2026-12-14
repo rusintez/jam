@@ -1,7 +1,7 @@
-import { type Connector, type ConnectorSide, type Point } from "../model";
-import { sidePoint, snapAngle } from "./geometry";
-import type { BoxOf, IConnectorState } from "./connector-geometry";
-import type { ConnectDraft, ConnectDrop } from "./types";
+import { type Connector, type ConnectorSide, type Point } from "../../model";
+import { sidePoint, snapAngle } from "../geometry";
+import type { BoxOf, IConnectorState } from "./geometry";
+import type { ConnectDraft, ConnectDrop } from "../types";
 
 type IConnectState = IConnectorState & {
   selected: string[];

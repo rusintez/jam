@@ -1,6 +1,6 @@
-import type { Connector, Point } from "../model";
-import { sideNormal } from "./geometry";
-import type { IConnectorState } from "./connector-geometry";
+import type { Connector, Point } from "../../model";
+import { sideNormal } from "../geometry";
+import type { IConnectorState } from "./geometry";
 import { dragPathJoint, dragPathSegment } from "./path-edit";
 
 type IPathSnap = { axis: "x" | "y"; value: number };

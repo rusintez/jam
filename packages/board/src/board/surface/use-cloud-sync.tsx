@@ -1,1 +1,1 @@
-export { useCloudSync } from "./cloud-sync-hooks";
+export { useCloudSync } from "./cloud/hooks";

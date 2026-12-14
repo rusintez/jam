@@ -1,9 +1,9 @@
-import type { Point } from "../model";
+import type { Point } from "../../model";
 import {
   computeConnectorGeometry,
   type BoxOf,
   type IConnectorState,
-} from "./connector-geometry";
+} from "./geometry";
 
 const labelSamples = (state: IConnectorState, id: string, boxOf: BoxOf) =>
   computeConnectorGeometry(state, id, boxOf)?.samples ?? [];

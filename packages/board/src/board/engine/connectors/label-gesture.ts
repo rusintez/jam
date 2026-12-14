@@ -1,4 +1,4 @@
-import type { Point } from "../model";
+import type { Point } from "../../model";
 
 export type ILabelGestureDeps = {
   getState: () => unknown;

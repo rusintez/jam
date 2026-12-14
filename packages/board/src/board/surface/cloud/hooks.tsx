@@ -1,9 +1,9 @@
 import * as React from "react";
-import type { BoardStateDoc } from "../model";
-import type { BoardState } from "./board-types";
-import { clearPendingSave, writePendingSave } from "../pending-save";
-import { shouldSkipCloudSave } from "../save-guard";
-import { withTimeout } from "../with-timeout";
+import type { BoardStateDoc } from "../../model";
+import type { BoardState } from "../board-types";
+import { clearPendingSave, writePendingSave } from "../../pending-save";
+import { shouldSkipCloudSave } from "../../save-guard";
+import { withTimeout } from "../../with-timeout";
 import {
   activateCloud,
   disposeCloud,
@@ -14,7 +14,7 @@ import {
   setCloudReady,
   setRetrySave,
   timestamp,
-} from "./cloud-sync-engine";
+} from "./engine";
 import type {
   ICloudContext,
   ICloudRuntime,
@@ -22,7 +22,7 @@ import type {
   ICloudStatus,
   ICloudSyncArgs,
   IPendingCloudSave,
-} from "./cloud-sync-types";
+} from "./types";
 
 function useCloudRuntime({
   stateRef,

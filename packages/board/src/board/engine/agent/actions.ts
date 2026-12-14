@@ -7,7 +7,7 @@ import {
   addSticky,
   addTextAction,
   updateText,
-} from "./agent-add";
+} from "./add";
 import {
   deleteConnector,
   deleteObject,
@@ -18,14 +18,9 @@ import {
   setStyle,
   ungroupObjects,
   updateConnector,
-} from "./agent-transform";
-import type {
-  ActionOf,
-  IAgentBuild,
-  IAgentIds,
-  IAgentState,
-} from "./agent-action-types";
-import { snap } from "./geometry";
+} from "./transform";
+import type { ActionOf, IAgentBuild, IAgentIds, IAgentState } from "./types";
+import { snap } from "../geometry";
 
 const handlers: {
   [K in IAgentAction["type"]]: (ctx: IAgentBuild, action: ActionOf<K>) => void;

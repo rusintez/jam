@@ -5,15 +5,11 @@ import {
   type BoardObject,
   type ObjectKind,
   type Point,
-} from "../model";
-import { snap } from "./geometry";
-import {
-  nearestSideFor,
-  type BoxOf,
-  type IConnectorState,
-} from "./connector-geometry";
-import { sidePoint } from "./geometry";
-import type { ConnectDrop } from "./types";
+} from "../../model";
+import { snap } from "../geometry";
+import { nearestSideFor, type BoxOf, type IConnectorState } from "./geometry";
+import { sidePoint } from "../geometry";
+import type { ConnectDrop } from "../types";
 
 type IConnectTargetState = IConnectorState & {
   connectDrop: ConnectDrop | null;

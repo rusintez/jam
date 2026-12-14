@@ -6,7 +6,7 @@ import {
   type ConnectorSide,
   type ConnectorStyle,
   type Point,
-} from "../model";
+} from "../../model";
 import {
   SIDES,
   curveControls,
@@ -16,9 +16,9 @@ import {
   sideNormal,
   sidePoint,
   trimTo,
-} from "./geometry";
-import { curvePath, customElbowRoute } from "./routes";
-import type { Box, ConnectDraft, ReconnectDraft } from "./types";
+} from "../geometry";
+import { curvePath, customElbowRoute } from "../routes";
+import type { Box, ConnectDraft, ReconnectDraft } from "../types";
 
 export type IConnectorState = {
   doc: BoardDoc;

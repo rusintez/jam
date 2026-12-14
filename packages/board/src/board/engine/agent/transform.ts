@@ -3,11 +3,11 @@ import {
   fontSizeOf,
   type ColorId,
   type TextColorId,
-} from "../model";
-import { measureTextHeight } from "../rich-text";
-import { stickyHeightForText } from "../sticky-size";
-import { snap } from "./geometry";
-import type { ActionOf, IAgentBuild } from "./agent-action-types";
+} from "../../model";
+import { measureTextHeight } from "../../rich-text";
+import { stickyHeightForText } from "../../sticky-size";
+import { snap } from "../geometry";
+import type { ActionOf, IAgentBuild } from "./types";
 
 export const deleteObject = (ctx: IAgentBuild, id: string) => {
   delete ctx.objects[id];

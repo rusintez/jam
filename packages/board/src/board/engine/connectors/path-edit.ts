@@ -1,6 +1,6 @@
-import type { Point } from "../model";
-import { snap } from "./geometry";
-import { doglegEnd, doglegStart, normalizeRoute } from "./routes";
+import type { Point } from "../../model";
+import { snap } from "../geometry";
+import { doglegEnd, doglegStart, normalizeRoute } from "../routes";
 
 export const snapPathValueFor = (
   raw: number,

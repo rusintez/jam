@@ -1,7 +1,7 @@
 import type { MoveDraft } from "@ui-sdk/core";
-import type { BoardDoc, Point } from "../model";
-import { computeMoveSnap } from "./move-snap";
-import type { GapGuide } from "./types";
+import type { BoardDoc, Point } from "../../model";
+import { computeMoveSnap } from "./snap";
+import type { GapGuide } from "../types";
 
 type IGuides = { x: number | null; y: number | null } | null;
 

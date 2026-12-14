@@ -1,5 +1,5 @@
 import type { MoveDraft } from "@ui-sdk/core";
-import type { Point } from "../model";
+import type { Point } from "../../model";
 
 type IMoveStyleState = {
   moving: MoveDraft | null;

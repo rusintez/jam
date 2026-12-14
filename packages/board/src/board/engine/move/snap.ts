@@ -1,7 +1,7 @@
-import { boundsOf, type BoardDoc, type Point } from "../model";
-import { snap } from "./geometry";
-import { gapSnapFor } from "./gap-snap";
-import type { GapGuide } from "./types";
+import { boundsOf, type BoardDoc, type Point } from "../../model";
+import { snap } from "../geometry";
+import { gapSnapFor } from "../gap-snap";
+import type { GapGuide } from "../types";
 
 type IMoveSnapState = {
   doc: BoardDoc;

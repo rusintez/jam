@@ -1,4 +1,8 @@
-import { connectorStyle, type BoardDoc, type ConnectorStyle } from "../model";
+import {
+  connectorStyle,
+  type BoardDoc,
+  type ConnectorStyle,
+} from "../../model";
 
 type IConnectorState = { doc: BoardDoc };
 

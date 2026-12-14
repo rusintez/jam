@@ -1,12 +1,12 @@
-import type { BoardStateDoc } from "../model";
-import { mergeSnapshots } from "../merge";
+import type { BoardStateDoc } from "../../model";
+import { mergeSnapshots } from "../../merge";
 import {
   clearPendingSave,
   readPendingSave,
   writePendingSave,
-} from "../pending-save";
-import { withTimeout } from "../with-timeout";
-import type { ICloudContext, ICloudRuntime } from "./cloud-sync-types";
+} from "../../pending-save";
+import { withTimeout } from "../../with-timeout";
+import type { ICloudContext, ICloudRuntime } from "./types";
 
 export const timestamp = () => Date.now();
 

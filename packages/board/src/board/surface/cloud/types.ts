@@ -1,7 +1,7 @@
 import type * as React from "react";
-import type { IBoardCloud } from "../app-types";
-import type { BoardStateDoc } from "../model";
-import type { BoardApi, BoardState } from "./board-types";
+import type { IBoardCloud } from "../../app-types";
+import type { BoardStateDoc } from "../../model";
+import type { BoardApi, BoardState } from "../board-types";
 
 export type ICloudStatus = "idle" | "loading" | "ready" | "saving" | "error";
 

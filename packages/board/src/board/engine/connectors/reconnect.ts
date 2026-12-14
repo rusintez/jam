@@ -1,7 +1,7 @@
-import type { ConnectorSide, Point } from "../model";
-import { snapAngle } from "./geometry";
-import type { BoxOf, IConnectorState } from "./connector-geometry";
-import type { ReconnectDraft } from "./types";
+import type { ConnectorSide, Point } from "../../model";
+import { snapAngle } from "../geometry";
+import type { BoxOf, IConnectorState } from "./geometry";
+import type { ReconnectDraft } from "../types";
 
 type IReconnectState = IConnectorState & {
   selectedConnector: string | null;
