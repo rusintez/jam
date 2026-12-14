@@ -32,3 +32,24 @@ export function markdownPreview(markdown: string, limit = 120): string {
   const text = markdownToText(markdown).replace(/\s+/g, " ").trim();
   return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
 }
+
+const TASK_LINE = /^(\s*(?:[-*+]|\d+\.)\s+\[)([ xX])(\])/;
+
+export function setMarkdownTask(
+  markdown: string,
+  index: number,
+  checked: boolean,
+): string {
+  let taskIndex = 0;
+  return markdown
+    .split("\n")
+    .map(line => {
+      const match = TASK_LINE.exec(line);
+      if (!match) return line;
+      const current = taskIndex;
+      taskIndex += 1;
+      if (current !== index) return line;
+      return `${match[1]}${checked ? "x" : " "}${match[3]}${line.slice(match[0].length)}`;
+    })
+    .join("\n");
+}

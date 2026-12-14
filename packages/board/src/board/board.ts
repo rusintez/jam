@@ -17,7 +17,12 @@ import { stickyHeightForText } from "./sticky-size";
 import { arrangePositions, type ArrangeMode } from "./arrange";
 import { sectionContents } from "./section";
 import { boardInteraction } from "./interaction";
-import { htmlToMarkdown, markdownToHtml, markdownToText } from "./markdown";
+import {
+  htmlToMarkdown,
+  markdownToHtml,
+  markdownToText,
+  setMarkdownTask,
+} from "./markdown";
 import {
   hasFormatting,
   measureTextHeight,
@@ -1932,6 +1937,19 @@ const boardPrimitive = definePrimitive({
             )
           : height;
       commitText(id, text, html, fitted, markdown);
+    };
+
+    const toggleMarkdownTask = (
+      id: string,
+      index: number,
+      checked: boolean,
+    ) => {
+      const state = store.get();
+      const object = state.doc.objects[id];
+      if (!object || object.markdown === undefined) return;
+      const next = setMarkdownTask(object.markdown, index, checked);
+      if (next === object.markdown) return;
+      commitMarkdown(id, next);
     };
 
     const setMarkdownMode = (id: string, enabled: boolean) => {
@@ -4137,6 +4155,7 @@ const boardPrimitive = definePrimitive({
       beginEdit,
       commitText,
       commitMarkdown,
+      toggleMarkdownTask,
       setMarkdownMode,
       fitStickyHeight,
       fitTextWidth,

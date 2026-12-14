@@ -4034,3 +4034,8 @@
   border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
   border-left: 0;
 }
+
+.board-text input[type="checkbox"] {
+  cursor: pointer;
+  accent-color: var(--b-accent);
+}

@@ -16,12 +16,52 @@ type BoardApi = TypesOf<typeof board>["api"];
 export const DIAMOND_PATH =
   "M51.27 3.27 L96.73 48.73 Q98 50 96.73 51.27 L51.27 96.73 Q50 98 48.73 96.73 L3.27 51.27 Q2 50 3.27 48.73 L48.73 3.27 Q50 2 51.27 3.27 Z";
 
+function useTaskToggle(
+  ref: React.RefObject<HTMLDivElement | null>,
+  object: BoardObjectModel,
+  api: BoardApi,
+) {
+  return React.useCallback(
+    (event: React.MouseEvent<HTMLDivElement>) => {
+      if (object.markdown === undefined) return;
+      const target = event.target;
+      if (
+        !(target instanceof HTMLInputElement) ||
+        target.type !== "checkbox" ||
+        !ref.current
+      ) {
+        return;
+      }
+      const boxes = Array.from(
+        ref.current.querySelectorAll<HTMLInputElement>(
+          'input[type="checkbox"]',
+        ),
+      );
+      const index = boxes.indexOf(target);
+      if (index >= 0) api.toggleMarkdownTask(object.id, index, target.checked);
+    },
+    [api, object.id, object.markdown, ref],
+  );
+}
+
+const textStyle = (object: BoardObjectModel): React.CSSProperties => {
+  const style: React.CSSProperties = { textAlign: alignOf(object) };
+  const size = fontSizePx(object);
+  if (size) style.fontSize = size;
+  if (object.kind === "text" && object.textColor) {
+    style.color = "var(--label-text, inherit)";
+  }
+  return style;
+};
+
 function TextBody({
   object,
   className,
+  api,
 }: {
   object: BoardObjectModel;
   className: string;
+  api: BoardApi;
 }) {
   const source = React.useMemo(
     () =>
@@ -41,15 +81,11 @@ function TextBody({
     [source, revision],
   );
   const ref = React.useRef<HTMLDivElement>(null);
+  const toggleTask = useTaskToggle(ref, object, api);
   React.useEffect(() => {
     if (ref.current) syncCodeGutters(ref.current);
   });
-  const style: React.CSSProperties = { textAlign: alignOf(object) };
-  const size = fontSizePx(object);
-  if (size) style.fontSize = size;
-  if (object.kind === "text" && object.textColor) {
-    style.color = "var(--label-text, inherit)";
-  }
+  const style = textStyle(object);
   if (!source) {
     return (
       <div className={className} style={style}>
@@ -62,6 +98,7 @@ function TextBody({
       ref={ref}
       className={`${className} board-text--rich`}
       style={style}
+      onClick={toggleTask}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -141,7 +178,7 @@ export function ObjectContent({
   if (object.kind === "section") return <SectionContent object={object} />;
   if (object.kind === "image")
     return <ImageContent object={object} api={api} />;
-  return <TextBody object={object} className={textClass(object)} />;
+  return <TextBody object={object} className={textClass(object)} api={api} />;
 }
 
 export function ObjectView({

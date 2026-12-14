@@ -23,8 +23,8 @@ Sticky notes and text objects support an optional Markdown mode.
 `marked` 18 renders CommonMark + GFM with hard line breaks. Output passes
 through the same allowlist sanitizer as rich text.
 
-Supported additions: headings, blockquotes, horizontal rules, tables, task-list
-checkboxes, fenced code with language classes, strikethrough.
+Supported additions: headings, blockquotes, horizontal rules, tables, interactive
+task-list checkboxes, fenced code with language classes, strikethrough.
 
 ## Quirks
 
@@ -33,7 +33,7 @@ checkboxes, fenced code with language classes, strikethrough.
   sources are kept.
 - The editor renders a live preview beside the source; the canvas commits on blur.
 - Frontmatter, MDX/JSX, footnotes, and math are not supported.
-- Task-list checkboxes render disabled; editing task state is done in source.
+- Task-list checkboxes are interactive; clicking one rewrites the matching `- [ ]` / `- [x]` source line and refits the note.
 - Turndown conversion is lossy for unsupported rich-text styling.
 - Invalid/empty Markdown still falls back to plain text/empty content.
 

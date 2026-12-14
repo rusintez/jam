@@ -151,7 +151,6 @@ export function sanitizeHtml(html: string): string {
           continue;
         }
         element.setAttribute("type", "checkbox");
-        element.setAttribute("disabled", "");
         if (inputChecked) element.setAttribute("checked", "");
         continue;
       }

@@ -397,3 +397,27 @@ describe("markdown persistence", () => {
     await app.unmount();
   });
 });
+
+describe("markdown task API", () => {
+  it("toggles task lines and ignores non-markdown objects", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.addObject("sticky", { x: 10, y: 10 });
+      const id = app.state().doc.order.at(-1)!;
+      app.api.setMarkdownMode(id, true);
+      app.api.commitMarkdown(id, "- [ ] one\n- [x] two");
+      app.api.toggleMarkdownTask(id, 0, true);
+      assert.equal(
+        app.state().doc.objects[id]?.markdown,
+        "- [x] one\n- [x] two",
+      );
+      app.api.addObject("rect", { x: 20, y: 20 });
+      const rect = app.state().doc.order.at(-1)!;
+      app.api.toggleMarkdownTask(rect, 0, true);
+      app.api.toggleMarkdownTask("missing", 0, true);
+      app.api.toggleMarkdownTask(id, 99, true);
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+});

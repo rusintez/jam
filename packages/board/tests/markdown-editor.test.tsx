@@ -23,13 +23,13 @@ const snapshot = () => {
   return fixture;
 };
 
-const mount = async () => {
+const mount = async (fixture = snapshot()) => {
   const host = document.createElement("div");
   host.style.width = "1200px";
   host.style.height = "800px";
   document.body.append(host);
   const root = createRoot(host);
-  await act(async () => root.render(<BoardApp initialSnapshot={snapshot()} />));
+  await act(async () => root.render(<BoardApp initialSnapshot={fixture} />));
   return {
     host,
     root,
@@ -96,6 +96,44 @@ describe("markdown editing toolbar", () => {
       view.host.querySelector('[aria-label="Add or remove link"]'),
       null,
     );
+    await view.unmount();
+  });
+});
+
+describe("markdown task checkboxes", () => {
+  it("clicking a rendered checkbox updates the source", async () => {
+    const fixture = createKitchenSink();
+    fixture.doc.objects.sticky = {
+      id: "sticky",
+      kind: "sticky",
+      text: "one two",
+      markdown: "- [ ] one\n- [ ] two",
+      color: "sticker-yellow",
+    };
+    const view = await mount(fixture);
+    const boxes = Array.from(
+      view.host.querySelectorAll<HTMLInputElement>(
+        '.board-object[data-kind="sticky"] input[type="checkbox"]',
+      ),
+    );
+    assert.equal(boxes.length, 2);
+    await act(async () => boxes[0]!.click());
+    const updated = Array.from(
+      view.host.querySelectorAll<HTMLInputElement>(
+        '.board-object[data-kind="sticky"] input[type="checkbox"]',
+      ),
+    );
+    assert.equal(updated[0]?.checked, true);
+    assert.equal(updated[1]?.checked, false);
+    await act(async () =>
+      (
+        view.host.querySelector('[data-kind="sticky"]') as HTMLElement
+      ).dispatchEvent(new MouseEvent("dblclick", { bubbles: true })),
+    );
+    const editor = view.host.querySelector(
+      "textarea.board-editor--markdown",
+    ) as HTMLTextAreaElement;
+    assert.match(editor.value, /- \[x\] one/);
     await view.unmount();
   });
 });

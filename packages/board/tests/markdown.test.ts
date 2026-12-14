@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
   htmlToMarkdown,
+  setMarkdownTask,
   markdownPreview,
   markdownToHtml,
   markdownToText,
@@ -43,8 +44,8 @@ describe("markdown rendering", () => {
   it("supports task lists without enabling arbitrary inputs", () => {
     const html = markdownToHtml("- [x] done\n- [ ] todo");
     assert.match(html, /type="checkbox"/);
-    assert.match(html, /disabled/);
     assert.match(html, /checked/);
+    assert.doesNotMatch(html, /disabled/);
     assert.doesNotMatch(html, /<input(?![^>]*type="checkbox")/);
   });
 
@@ -139,5 +140,28 @@ describe("markdown quirks", () => {
   it("renders safe data images copied from the image tool", () => {
     const html = markdownToHtml("![dot](data:image/png;base64,AAAA)");
     assert.match(html, /data:image\/png;base64,AAAA/);
+  });
+});
+
+describe("markdown task toggling", () => {
+  it("updates only the requested task line", () => {
+    const source = "- [ ] one\n- [x] two\n- [ ] three";
+    assert.equal(
+      setMarkdownTask(source, 0, true),
+      "- [x] one\n- [x] two\n- [ ] three",
+    );
+    assert.equal(
+      setMarkdownTask(source, 1, false),
+      "- [ ] one\n- [ ] two\n- [ ] three",
+    );
+    assert.equal(setMarkdownTask(source, 9, true), source);
+  });
+
+  it("handles ordered and indented task lists", () => {
+    const source = "1. [ ] one\n  - [x] nested";
+    assert.equal(
+      setMarkdownTask(source, 1, false),
+      "1. [ ] one\n  - [ ] nested",
+    );
   });
 });
