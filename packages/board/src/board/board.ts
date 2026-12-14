@@ -10,7 +10,6 @@ import {
   type Viewport,
 } from "@ui-sdk/core";
 import type { IAgentAction } from "@uikit/protocol";
-import { codeBlockHeight, countCodeLines, readCodeText } from "./code-text";
 import { stickyHeightForText } from "./sticky-size";
 import { arrangePositions, type ArrangeMode } from "./arrange";
 import { sectionContents } from "./section";
@@ -132,6 +131,7 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import { computeTextCommit, stickyHeightForObject } from "./engine/text-commit";
 import {
   alignSelection,
   colorSelection,
@@ -851,16 +851,7 @@ const boardPrimitive = definePrimitive({
       const object = state.doc.objects[id];
       const currentSize = state.doc.sizes[id];
       if (!object || object.kind !== "sticky" || !currentSize) return;
-      const normalized = text.replace(/\u00a0/g, " ").replace(/\u200b/g, "");
-      const sanitized = sanitizeHtml(html);
-      const rich = hasFormatting(sanitized) ? sanitized : undefined;
-      const height = stickyHeightForText(
-        rich,
-        normalized,
-        currentSize.width,
-        FONT_SIZES[fontSizeOf(object)].px,
-        measureTextHeight,
-      );
+      const height = stickyHeightForObject(object, currentSize, text, html);
       if (Math.abs(height - currentSize.height) < 0.5) return;
       change(
         "doc",
@@ -883,126 +874,40 @@ const boardPrimitive = definePrimitive({
       markdown?: string,
     ) => {
       const state = store.get();
-      const object = state.doc.objects[id];
-      if (!object) {
+      const result = computeTextCommit(state, id, {
+        text,
+        html,
+        height,
+        markdown,
+      });
+      if (result.kind === "missing") {
         change("editing", null, { reason: "edit" });
         return;
       }
-      const normalized = text.replace(/\u00a0/g, " ").replace(/\u200b/g, "");
-      const sanitized = sanitizeHtml(html);
-      if (
-        object.kind === "text" &&
-        !normalized.trim() &&
-        !hasFormatting(sanitized)
-      ) {
-        if (!editHistoryPushed && editSnapshot) {
-          pushSnapshot(editSnapshot);
-        }
+      if (result.kind === "remove") {
+        if (!editHistoryPushed && editSnapshot) pushSnapshot(editSnapshot);
         removeObject(id, false);
         editSnapshot = null;
         editHistoryPushed = false;
         return;
       }
-      const rich = hasFormatting(sanitized) ? sanitized : undefined;
-      const hasCode = !!rich && /<pre[\s>]/i.test(rich);
-      let codeOnlyHeight: number | null = null;
-      if (rich) {
-        const template = document.createElement("template");
-        template.innerHTML = rich;
-        const only = template.content.children[0];
-        if (template.content.children.length === 1 && only?.tagName === "PRE") {
-          const code = only.querySelector("code");
-          if (code) {
-            codeOnlyHeight = codeBlockHeight(
-              countCodeLines(readCodeText(code)),
-            );
-          }
-        }
-      }
-      const currentSize = state.doc.sizes[id];
-      let nextSize = currentSize;
-      let nextObject: BoardObject = {
-        ...object,
-        text: normalized,
-        html: rich,
-        ...(markdown === undefined ? {} : { markdown }),
-      };
-      if (height && currentSize) {
-        if (object.kind === "text") {
-          if (object.autoWidth && hasCode) {
-            nextObject = { ...nextObject, autoWidth: false };
-            nextSize = {
-              width: snapUp(420),
-              height: Math.max(
-                MIN_SIZE.text.height,
-                codeOnlyHeight ?? snapUp(height),
-              ),
-            };
-          } else if (object.autoWidth) {
-            const size = FONT_SIZES[fontSizeOf(object)].px;
-            const width = measureTextWidth(rich, normalized, size);
-            const measuredHeight = measureTextHeight(
-              rich,
-              normalized,
-              width,
-              size,
-            );
-            nextSize = {
-              width: Math.max(40, snapUp(width)),
-              height: Math.max(24, snapUp(measuredHeight)),
-            };
-          } else {
-            nextSize = {
-              ...currentSize,
-              height: Math.max(
-                MIN_SIZE.text.height,
-                codeOnlyHeight ??
-                  (hasCode ? Math.ceil(height) : snapUp(height)),
-              ),
-            };
-          }
-        } else if (object.kind === "sticky") {
-          nextSize = {
-            ...currentSize,
-            height: stickyHeightForText(
-              rich,
-              normalized,
-              currentSize.width,
-              FONT_SIZES[fontSizeOf(object)].px,
-              measureTextHeight,
-            ),
-          };
-        }
-      }
-      const sizeChanged =
-        !!currentSize &&
-        !!nextSize &&
-        (Math.abs(nextSize.width - currentSize.width) > 0.5 ||
-          Math.abs(nextSize.height - currentSize.height) > 0.5);
-      if (
-        normalized === object.text &&
-        rich === object.html &&
-        nextObject.autoWidth === object.autoWidth &&
-        !sizeChanged
-      ) {
+      if (result.kind === "unchanged") {
         change("editing", null, { reason: "edit" });
         editSnapshot = null;
         editHistoryPushed = false;
         return;
       }
-      if (!editHistoryPushed && editSnapshot) {
-        pushSnapshot(editSnapshot);
-      }
+      if (!editHistoryPushed && editSnapshot) pushSnapshot(editSnapshot);
       change(
         "doc",
         {
           ...state.doc,
           objects: {
             ...state.doc.objects,
-            [id]: nextObject,
+            [id]: result.object,
           },
-          sizes: nextSize
-            ? { ...state.doc.sizes, [id]: nextSize }
+          sizes: result.size
+            ? { ...state.doc.sizes, [id]: result.size }
             : state.doc.sizes,
         },
         { reason: "edit" },
