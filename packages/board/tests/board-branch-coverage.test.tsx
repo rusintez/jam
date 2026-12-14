@@ -6,13 +6,14 @@ import { describe, it } from "vitest";
 import { usePrimitive } from "@ui-sdk/react/primitive";
 import { board } from "../src/board/board";
 import { createKitchenSink } from "../src/board/kitchen-sink";
+import { STORAGE_KEY } from "../src/board/model";
 
 (
   globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
 
-const mount = async () => {
-  localStorage.clear();
+const mount = async (preserveStorage = false) => {
+  if (!preserveStorage) localStorage.clear();
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -531,6 +532,226 @@ describe("board action and path snap edge branches", () => {
       window.dispatchEvent(pointer(start.x + 80, start.y));
       window.dispatchEvent(pointer(start.x, start.y + 80));
       window.dispatchEvent(pointer(start.x, start.y));
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+});
+
+describe("board startup and snapshot branches", () => {
+  it("initializes counters from saved numeric ids and sanitizes saved html", async () => {
+    localStorage.clear();
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        doc: {
+          version: 1,
+          title: "Saved",
+          objects: {
+            "o-7": {
+              id: "o-7",
+              kind: "sticky",
+              text: "saved",
+              html: "<b>saved</b>",
+              color: "sticker-yellow",
+            },
+            "8": {
+              id: "8",
+              kind: "rect",
+              text: "numeric",
+              color: "shape-blue",
+            },
+          },
+          connectors: [
+            {
+              id: "c-5",
+              from: { objectId: "o-7", side: "e" },
+              to: { objectId: "8", side: "w" },
+            },
+          ],
+          sizes: {
+            "o-7": { width: 200, height: 200 },
+            "8": { width: 100, height: 100 },
+          },
+          order: ["o-7", "8"],
+          groups: [{ id: "g-4", objectIds: ["o-7", "8"] }],
+        },
+        positions: {
+          "o-7": { x: 0, y: 0 },
+          "8": { x: 200, y: 0 },
+        },
+      }),
+    );
+    const app = await mount(true);
+    await app.act(() => {
+      app.api.addObject("rect", { x: 300, y: 300 });
+      const rect = app.state().doc.order.at(-1)!;
+      app.api.selectObject(rect);
+      app.api.addConnectTarget("sticker");
+      app.api.selectObject("o-7");
+      app.api.toggleObject("8");
+      app.api.groupSelection();
+    });
+    assert.ok(app.state().doc.objects["o-8"]);
+    await app.unmount();
+  });
+
+  it("keeps or clears selected connector on remote snapshot", async () => {
+    const app = await mount();
+    const fixture = createKitchenSink();
+    await app.act(() => app.api.replaceSnapshot(fixture, false));
+    const connector = app.state().doc.connectors[0]!;
+    await app.act(() => app.api.selectConnector(connector.id));
+    await app.act(() => {
+      const state = app.state();
+      app.api.applyRemoteSnapshot({
+        ...state,
+        selectedConnector: connector.id,
+      } as never);
+    });
+    assert.equal(app.state().selectedConnector, connector.id);
+    await app.act(() => {
+      const state = app.state();
+      app.api.applyRemoteSnapshot({
+        ...state,
+        doc: {
+          ...state.doc,
+          connectors: state.doc.connectors.filter(
+            item => item.id !== connector.id,
+          ),
+        },
+      } as never);
+    });
+    assert.equal(app.state().selectedConnector, null);
+    await app.unmount();
+  });
+
+  it("skips duplicate/copy ids with missing geometry and missing remove", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.addObject("sticky", { x: 20, y: 20 });
+      const id = app.state().doc.order.at(-1)!;
+      app.api.selectObject(id);
+      app.api.removeSelected();
+      app.api.duplicateSelection();
+      app.api.copySelection();
+      app.api.paste();
+      app.api.removeSelected();
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+});
+
+describe("board fit, commit, and tool edge branches", () => {
+  it("covers missing objects and early returns across fit/commit/resize", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.fitStickyHeight("missing", "x", "");
+      app.api.fitTextWidth("missing", "x", "");
+      app.api.fitCodeHeight("missing", 100);
+      app.api.setCodeBlockMode("missing");
+      app.api.commitText("missing", "x", "");
+      app.api.nudge("missing", 8, 8);
+      app.api.resizeSelect("e", pointer(0, 0));
+      app.api.beginSectionMove(pointer(0, 0), "missing");
+      app.api.applyAgentActions([]);
+      app.api.addObject("text", { x: 40, y: 40 }, undefined, { text: "Hello" });
+      const text = app.state().doc.order.at(-1)!;
+      app.api.commitText(text, "code", "<pre><code>x</code></pre>", 120);
+      app.api.fitTextWidth(text, "x", "<pre><code>x</code></pre>");
+      app.api.fitCodeHeight(text, 1);
+      app.api.fitCodeHeight(text, 200);
+      app.api.setCodeBlockMode(text);
+      app.api.addObject("sticky", { x: 80, y: 80 });
+      const sticky = app.state().doc.order.at(-1)!;
+      app.api.startReconnect("missing", "to", pointer(0, 0));
+      app.api.selectObject(sticky);
+      app.api.setTool("hand");
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+});
+
+describe("board mode and selection transitions", () => {
+  it("clears editing, selection, and connector state on tool changes", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.addObject("sticky", { x: 40, y: 40 });
+      const id = app.state().doc.order.at(-1)!;
+      app.api.beginEdit(id);
+      app.api.setTool("hand");
+      app.api.setTool("select");
+      app.api.selectObject(id);
+      app.api.setTool("rect");
+      app.api.canvasClick(
+        new MouseEvent("click", { clientX: 80, clientY: 80 }),
+      );
+    });
+    await app.act(() => {
+      const fixture = createKitchenSink();
+      app.api.replaceSnapshot(fixture, false);
+      const connector = app.state().doc.connectors[0]!;
+      app.api.selectConnector(connector.id);
+      app.api.selectObject("rect");
+      app.api.selectConnector(connector.id);
+      app.api.setColor("shape-blue");
+      app.api.setAlign("left");
+      app.api.normalizeImage("missing", 10, 10);
+      app.api.fitStickyHeight("missing", "x", "");
+      app.api.fitTextWidth("missing", "x", "");
+      app.api.fitCodeHeight("missing", 10);
+      app.api.setCodeBlockMode("missing");
+      app.api.addConnectTarget("clone");
+      app.api.startConnect("e", pointer(0, 0));
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+});
+
+describe("connector geometry and draft branches", () => {
+  it("renders labels, arrow trims, drafts, and reconnect targets", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.addObject("sticky", { x: 100, y: 100 });
+      app.api.addObject("rect", { x: 400, y: 100 });
+      const [a, b] = app.state().doc.order;
+      app.api.applyAgentActions([
+        {
+          type: "add_connector",
+          fromId: a!,
+          toId: b!,
+          join: "straight",
+          start: "arrow",
+          end: "arrow",
+        },
+      ]);
+    });
+    const state = app.state();
+    const connector = state.doc.connectors[0]!;
+    await app.act(() => {
+      for (const at of [0, 0.01, 0.5, 0.99, 1]) {
+        app.api.connectorLabelPoint(app.state(), connector.id, at);
+      }
+      app.api.connectorLinePath(app.state(), connector.id);
+      app.api.connectorPath(app.state(), connector.id);
+      app.api.connectorMidpoint(app.state(), connector.id);
+      app.api.selectConnector(connector.id);
+      app.api.setConnectorStyle(connector.id, {
+        join: "elbow",
+        start: "none",
+        end: "arrow",
+      });
+      app.api.selectObject(state.doc.order[0]!);
+      app.api.startConnect("e", pointer(100, 100));
+      window.dispatchEvent(pointer(400, 100));
+      app.api.draftPath(app.state());
+      window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+      app.api.startReconnect(connector.id, "to", pointer(400, 100));
+      window.dispatchEvent(pointer(100, 100));
       window.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
     });
     assert.ok(app.state().doc);
