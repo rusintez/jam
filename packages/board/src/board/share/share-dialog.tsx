@@ -1,9 +1,7 @@
 import * as React from "react";
-import { copyText } from "../clipboard";
-import { timeoutSignal } from "../abort";
 import type { BoardRole } from "./types";
-
-type ShareRole = "private" | "viewer" | "editor";
+import { useShareSettings, type ShareRole } from "./use-share-settings";
+import { useShareFocus } from "./use-share-focus";
 
 const SHARE_OPTIONS: { value: ShareRole; label: string; detail: string }[] = [
   { value: "private", label: "Private", detail: "Only members can open" },
@@ -40,8 +38,148 @@ function ShareLoadError({
   );
 }
 
-// The legacy dialog is moved intact; split its hooks in a follow-up.
-// oxlint-disable-next-line max-lines-per-function complexity
+function ShareOptions({
+  shareRole,
+  loaded,
+  loading,
+  saving,
+  canManage,
+  onChange,
+}: {
+  shareRole: ShareRole;
+  loaded: boolean;
+  loading: boolean;
+  saving: boolean;
+  canManage: boolean;
+  onChange: (role: ShareRole) => void;
+}) {
+  return (
+    <div className="board-share-options" role="group" aria-label="Board access">
+      {SHARE_OPTIONS.map(option => (
+        <button
+          type="button"
+          key={option.value}
+          className="board-share-option"
+          data-active={shareRole === option.value ? "" : undefined}
+          aria-pressed={shareRole === option.value}
+          disabled={!canManage || !loaded || loading || saving}
+          onClick={() => void onChange(option.value)}
+        >
+          <span>{option.label}</span>
+          <small>{option.detail}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ShareLink({
+  docId,
+  copied,
+  onCopy,
+}: {
+  docId: string;
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  return (
+    <div className="board-share-link">
+      <input
+        readOnly
+        value={`${window.location.origin}/board/${docId}`}
+        aria-label="Board link"
+      />
+      <button type="button" onClick={onCopy}>
+        {copied ? "Copied" : "Copy link"}
+      </button>
+    </div>
+  );
+}
+
+function ShareHeader({ onClose }: { onClose: () => void }) {
+  return (
+    <header>
+      <div>
+        <h2 id="share-title">Share board</h2>
+        <p>Control who can open this link.</p>
+      </div>
+      <button type="button" onClick={onClose} aria-label="Close">
+        ×
+      </button>
+    </header>
+  );
+}
+
+function ShareNotes({
+  canManage,
+  error,
+  onRetry,
+}: {
+  canManage: boolean;
+  error: string;
+  onRetry: () => void;
+}) {
+  return (
+    <>
+      {!canManage ? (
+        <p className="board-share-note">Only the owner can change access.</p>
+      ) : null}
+      {error ? <ShareLoadError message={error} onRetry={onRetry} /> : null}
+    </>
+  );
+}
+
+function ShareCard({
+  docId,
+  role,
+  cardRef,
+  onClose,
+  state,
+}: {
+  docId: string;
+  role: BoardRole;
+  cardRef: React.RefObject<HTMLElement | null>;
+  onClose: () => void;
+  state: ReturnType<typeof useShareSettings>;
+}) {
+  const canManage = role === "owner";
+  return (
+    <section
+      ref={cardRef}
+      className="board-share-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="share-title"
+      aria-busy={state.loading || state.saving}
+    >
+      <ShareHeader onClose={onClose} />
+      {state.loading ? (
+        <p className="board-share-note" role="status">
+          Loading…
+        </p>
+      ) : null}
+      <ShareOptions
+        shareRole={state.shareRole}
+        loaded={state.loaded}
+        loading={state.loading}
+        saving={state.saving}
+        canManage={canManage}
+        onChange={next => void state.change(next)}
+      />
+      <ShareLink
+        docId={docId}
+        copied={state.copied}
+        onCopy={() => void state.copy()}
+      />
+      <ShareNotes
+        canManage={canManage}
+        error={state.error}
+        onRetry={state.retry}
+      />
+    </section>
+  );
+}
+
 export function ShareDialog({
   docId,
   role,
@@ -51,138 +189,9 @@ export function ShareDialog({
   role: BoardRole;
   onClose: () => void;
 }) {
-  const [shareRole, setShareRole] = React.useState<ShareRole>("private");
-  const [loaded, setLoaded] = React.useState(false);
-  const [loading, setLoading] = React.useState(true);
-  const [saving, setSaving] = React.useState(false);
-  const [copied, setCopied] = React.useState(false);
-  const [error, setError] = React.useState("");
-  const [attempt, setAttempt] = React.useState(0);
-  const copyTimer = React.useRef<number | null>(null);
   const cardRef = React.useRef<HTMLElement>(null);
-  const savingRef = React.useRef(false);
-  const canManage = role === "owner";
-
-  React.useEffect(() => {
-    const previous =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    const node = cardRef.current;
-    const focusable = node
-      ? [
-          ...node.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-          ),
-        ]
-      : [];
-    focusable[0]?.focus();
-    return () => {
-      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-      if (previous?.isConnected) previous.focus();
-    };
-  }, []);
-
-  React.useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Tab" || !cardRef.current) return;
-      const focusable = [
-        ...cardRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ];
-      if (!focusable.length) return;
-      const first = focusable[0]!;
-      const last = focusable[focusable.length - 1]!;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
-
-  React.useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  React.useEffect(() => {
-    let active = true;
-    void fetch(`/api/docs/${docId}/share`, {
-      signal: timeoutSignal(10_000),
-    })
-      .then(response => (response.ok ? response.json() : Promise.reject()))
-      .then((data: { shareRole?: ShareRole }) => {
-        if (!active) return;
-        setLoaded(true);
-        if (data.shareRole) setShareRole(data.shareRole);
-      })
-      .catch(() => {
-        if (active) setError("Could not load sharing settings");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-    // attempt is a deliberate retry trigger.
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies
-  }, [docId, attempt]);
-
-  const change = async (next: ShareRole) => {
-    if (!canManage || next === shareRole || savingRef.current) return;
-    savingRef.current = true;
-    setSaving(true);
-    setError("");
-    try {
-      const response = await fetch(`/api/docs/${docId}/share`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ shareRole: next }),
-        signal: timeoutSignal(10_000),
-      });
-      if (!response.ok) throw new Error("Could not update sharing");
-      setShareRole(next);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Update failed");
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
-  };
-
-  const retryLoad = () => {
-    setError("");
-    setLoaded(false);
-    setLoading(true);
-    setAttempt(value => value + 1);
-  };
-
-  const copy = async () => {
-    setError("");
-    setCopied(false);
-    const ok = await copyText(`${window.location.origin}/board/${docId}`);
-    if (!ok) {
-      setError("Could not copy the link");
-      return;
-    }
-    setCopied(true);
-    if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-    copyTimer.current = window.setTimeout(() => {
-      copyTimer.current = null;
-      setCopied(false);
-    }, 1_600);
-  };
-
+  const state = useShareSettings(docId, role === "owner");
+  useShareFocus(cardRef, onClose);
   return (
     <div
       className="board-share-backdrop"
@@ -190,63 +199,13 @@ export function ShareDialog({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <section
-        ref={cardRef}
-        className="board-share-card"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="share-title"
-        aria-busy={loading || saving}
-      >
-        <header>
-          <div>
-            <h2 id="share-title">Share board</h2>
-            <p>Control who can open this link.</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close">
-            ×
-          </button>
-        </header>
-        {loading ? (
-          <p className="board-share-note" role="status">
-            Loading…
-          </p>
-        ) : null}
-        <div
-          className="board-share-options"
-          role="group"
-          aria-label="Board access"
-        >
-          {SHARE_OPTIONS.map(option => (
-            <button
-              type="button"
-              key={option.value}
-              className="board-share-option"
-              data-active={shareRole === option.value ? "" : undefined}
-              aria-pressed={shareRole === option.value}
-              disabled={!canManage || !loaded || loading || saving}
-              onClick={() => void change(option.value)}
-            >
-              <span>{option.label}</span>
-              <small>{option.detail}</small>
-            </button>
-          ))}
-        </div>
-        <div className="board-share-link">
-          <input
-            readOnly
-            value={`${window.location.origin}/board/${docId}`}
-            aria-label="Board link"
-          />
-          <button type="button" onClick={() => void copy()}>
-            {copied ? "Copied" : "Copy link"}
-          </button>
-        </div>
-        {!canManage ? (
-          <p className="board-share-note">Only the owner can change access.</p>
-        ) : null}
-        {error ? <ShareLoadError message={error} onRetry={retryLoad} /> : null}
-      </section>
+      <ShareCard
+        docId={docId}
+        role={role}
+        cardRef={cardRef}
+        onClose={onClose}
+        state={state}
+      />
     </div>
   );
 }
