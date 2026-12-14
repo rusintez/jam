@@ -131,6 +131,7 @@ import {
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
 import { createBoardHistory } from "./engine/history";
+import { handleBoardKey } from "./engine/keyboard";
 import {
   adjustResizedObjects,
   resizeGroupLayout,
@@ -2451,135 +2452,30 @@ const boardPrimitive = definePrimitive({
       window.addEventListener("pointercancel", cancel);
     };
 
-    const keyDown = (event: KeyboardEvent) => {
-      const state = store.get();
-      if (state.creating) {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          cancelCreate();
-        }
-        return;
-      }
-      if (state.connecting) {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          cancelConnect();
-        }
-        return;
-      }
-      if (state.reconnecting) {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          cancelReconnect();
-        }
-        return;
-      }
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.isContentEditable ||
-          target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT")
-      ) {
-        return;
-      }
-      const mod = event.metaKey || event.ctrlKey;
-      const key = event.key.toLowerCase();
-
-      if (mod && key === "z") {
-        event.preventDefault();
-        if (event.shiftKey) redo();
-        else undo();
-        return;
-      }
-      if (mod && key === "d") {
-        event.preventDefault();
-        duplicateSelection();
-        return;
-      }
-      if (mod && key === "g") {
-        event.preventDefault();
-        if (event.shiftKey) ungroupSelection();
-        else groupSelection();
-        return;
-      }
-      if (mod && key === "a") {
-        event.preventDefault();
-        change("selected", [...state.doc.order], { reason: "select-all" });
-        return;
-      }
-      if (mod && key === "c") {
-        if (copySelection()) event.preventDefault();
-        return;
-      }
-      if (mod && key === "x") {
-        if (copySelection()) {
-          event.preventDefault();
-          removeSelected();
-        }
-        return;
-      }
-      if (key === "delete" || key === "backspace") {
-        event.preventDefault();
-        if (state.selectedConnector) {
-          deleteConnector(state.selectedConnector);
-          return;
-        }
-        removeSelected();
-        return;
-      }
-      if (key === "escape") {
-        clearSelection();
-        change("tool", "select", { reason: "escape" });
-        return;
-      }
-      if (mod && (event.key === "+" || event.key === "=")) {
-        event.preventDefault();
-        viewport.zoomBy(1.2);
-        return;
-      }
-      if (mod && event.key === "-") {
-        event.preventDefault();
-        viewport.zoomBy(1 / 1.2);
-        return;
-      }
-      if (!mod && event.key === "0") {
-        viewport.zoomTo(1);
-        return;
-      }
-      if (!mod && !event.altKey) {
-        const tool: Tool | null =
-          key === "v"
-            ? "select"
-            : key === "h"
-              ? "hand"
-              : key === "s"
-                ? "sticky"
-                : key === "t"
-                  ? "text"
-                  : key === "r"
-                    ? "rect"
-                    : key === "o"
-                      ? "ellipse"
-                      : key === "d"
-                        ? "diamond"
-                        : null;
-        if (tool) {
-          event.preventDefault();
-          setTool(tool);
-          return;
-        }
-      }
-      if (!state.selected.length && event.key.startsWith("Arrow")) {
-        event.preventDefault();
-        const amount = event.shiftKey ? 120 : 40;
-        if (event.key === "ArrowLeft") viewport.panBy(amount, 0);
-        if (event.key === "ArrowRight") viewport.panBy(-amount, 0);
-        if (event.key === "ArrowUp") viewport.panBy(0, amount);
-        if (event.key === "ArrowDown") viewport.panBy(0, -amount);
-      }
-    };
+    const keyDown = (event: KeyboardEvent) =>
+      handleBoardKey(event, {
+        state: store.get(),
+        cancelCreate,
+        cancelConnect,
+        cancelReconnect,
+        undo,
+        redo,
+        duplicateSelection,
+        groupSelection,
+        ungroupSelection,
+        selectAll: () =>
+          change("selected", [...store.get().doc.order], {
+            reason: "select-all",
+          }),
+        copySelection,
+        removeSelected,
+        deleteConnector,
+        clearSelection,
+        setTool,
+        zoomBy: factor => viewport.zoomBy(factor),
+        zoomTo: zoom => viewport.zoomTo(zoom),
+        panBy: (x, y) => viewport.panBy(x, y),
+      });
 
     const mount = () => {
       if (!store.get().needsFit) return;
