@@ -101,7 +101,7 @@ import {
   connectorLabelPointFor,
   connectorLabelPositionFor,
 } from "./engine/connector-label";
-import { computeMoveSnap } from "./engine/move-snap";
+import { createMoveDraftHandler, snapMoveDraft } from "./engine/move-draft";
 import { createBoardHistory } from "./engine/history";
 import {
   codeBlockModeDoc,
@@ -249,10 +249,6 @@ const boardPrimitive = definePrimitive({
       window.removeEventListener("blur", clearShift);
     });
 
-    let moveHistoryPushed = false;
-    let lastMoveDraft: MoveDraft | null = null;
-    let dragStartPositions: Record<string, Point> | null = null;
-    let settleFrame = 0;
     let editSnapshot: BoardSnapshot | null = null;
     let editHistoryPushed = false;
     const clipboard = createBoardClipboard();
@@ -390,6 +386,26 @@ const boardPrimitive = definePrimitive({
       );
     };
 
+    const moveDraft = createMoveDraftHandler({
+      getPositions: () => store.get().positions,
+      getGapGuides: () => store.get().gapGuides,
+      getSettling: () => store.get().settling,
+      pushHistory: () => pushHistory(),
+      setGuidesNull: () => change("guides", null, { reason: "snap" }),
+      clearGapGuides: () => change("gapGuides", [], { reason: "snap" }),
+      setSettling: draft => change("settling", draft, { reason: "settle" }),
+    });
+
+    const moveSnapHost = () => ({
+      getState: () => store.get(),
+      center,
+      shiftHeld: () => shiftHeld,
+      setGuides: (guides: { x: number | null; y: number | null } | null) =>
+        change("guides", guides, { reason: "snap" }),
+      setGapGuides: (guides: GapGuide[]) =>
+        change("gapGuides", guides, { reason: "snap" }),
+    });
+
     type BoardRenderState = ReturnType<typeof store.get>;
 
     const boxOf = (state: IConnectorState, id: string) => {
@@ -399,8 +415,9 @@ const boardPrimitive = definePrimitive({
       const activeMove = state.moving ?? state.settling;
       let offset =
         activeMove && activeMove.keys.includes(id) ? activeMove : null;
-      if (!state.moving && state.settling && offset && dragStartPositions) {
-        const start = dragStartPositions[id];
+      const starts = moveDraft.dragStartPositions();
+      if (!state.moving && state.settling && offset && starts) {
+        const start = starts[id];
         if (start && (position.x !== start.x || position.y !== start.y)) {
           offset = null;
         }
@@ -956,7 +973,7 @@ const boardPrimitive = definePrimitive({
       key: "positions",
       draft: "moving",
       set: (value, details) => {
-        moveHistoryPushed = false;
+        moveDraft.resetHistory();
         return change("positions", value, details);
       },
       group: key => {
@@ -968,96 +985,9 @@ const boardPrimitive = definePrimitive({
       // committed offset again would knock it off the guide.
       step: () => 1,
       largeStep: () => GRID * 10,
-      snap: ({ dx, dy }, { keys }) => {
-        const state = store.get();
-        const result = computeMoveSnap({
-          state,
-          keys,
-          dx,
-          dy,
-          center: center(),
-          shiftHeld,
-        });
-        const guideX = result.guides?.x ?? null;
-        const guideY = result.guides?.y ?? null;
-        if (state.guides?.x !== guideX || state.guides?.y !== guideY) {
-          change(
-            "guides",
-            guideX === null && guideY === null
-              ? null
-              : { x: guideX, y: guideY },
-            { reason: "snap" },
-          );
-        }
-        if (
-          JSON.stringify(state.gapGuides) !== JSON.stringify(result.gapGuides)
-        ) {
-          change("gapGuides", result.gapGuides, { reason: "snap" });
-        }
-        return { dx: result.dx, dy: result.dy };
-      },
-      onDraftChange: draft => {
-        if (draft && !moveHistoryPushed) {
-          pushHistory();
-          moveHistoryPushed = true;
-        }
-        if (!draft) {
-          moveHistoryPushed = false;
-          change("guides", null, { reason: "snap" });
-          if (store.get().gapGuides.length) {
-            change("gapGuides", [], { reason: "snap" });
-          }
-        }
-        if (draft) {
-          if (settleFrame) {
-            cancelAnimationFrame(settleFrame);
-            settleFrame = 0;
-          }
-          if (!lastMoveDraft) {
-            const current = store.get().positions;
-            dragStartPositions = {};
-            for (const key of draft.keys) {
-              if (current[key]) {
-                dragStartPositions[key] = { ...current[key] };
-              }
-            }
-          }
-          lastMoveDraft = draft;
-          if (store.get().settling) {
-            change("settling", null, { reason: "settle" });
-          }
-          return;
-        }
-        const last = lastMoveDraft;
-        const start = dragStartPositions;
-        lastMoveDraft = null;
-        if (!last || (!last.dx && !last.dy) || !start) {
-          dragStartPositions = null;
-          return;
-        }
-        change("settling", last, { reason: "settle" });
-        let frames = 0;
-        const check = () => {
-          const positions = store.get().positions;
-          const moved = Object.keys(start).some(
-            key =>
-              positions[key] &&
-              (positions[key].x !== start[key].x ||
-                positions[key].y !== start[key].y),
-          );
-          frames += 1;
-          if (moved || frames > 3) {
-            settleFrame = 0;
-            dragStartPositions = null;
-            if (store.get().settling) {
-              change("settling", null, { reason: "settle" });
-            }
-            return;
-          }
-          settleFrame = requestAnimationFrame(check);
-        };
-        settleFrame = requestAnimationFrame(check);
-      },
+      snap: ({ dx, dy }, { keys }) =>
+        snapMoveDraft(moveSnapHost(), { dx, dy }, keys),
+      onDraftChange: draft => moveDraft.onDraftChange(draft),
       label: key => {
         const text = store.get().doc.objects[key]?.text.trim();
         return text
@@ -1569,9 +1499,9 @@ const boardPrimitive = definePrimitive({
     };
 
     const selectionMoveStyle = (state: BoardRenderState, keys: string[]) =>
-      selectionMoveStyleFor(state, keys, dragStartPositions);
+      selectionMoveStyleFor(state, keys, moveDraft.dragStartPositions());
     const moveStyle = (state: BoardRenderState, key: string) =>
-      moveStyleFor(state, key, dragStartPositions);
+      moveStyleFor(state, key, moveDraft.dragStartPositions());
 
     return {
       viewport,
