@@ -4,7 +4,7 @@ import { AgentErrorBoundary } from "../agent-boundary";
 import { CommentsPane } from "../comments";
 import { CommandPalette } from "../menus/command-palette";
 import { ImageSearchDialog } from "../chrome/image-search";
-import { ObjectContextMenu } from "../connectors/menus";
+import { ObjectContextMenu } from "../connectors/context-menu";
 import { ShareDialog } from "../share/share-dialog";
 import { VersionPanel } from "../versions";
 import { BoardCloudScreens } from "./board-cloud-screens";

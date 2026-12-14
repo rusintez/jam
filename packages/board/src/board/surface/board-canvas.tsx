@@ -3,11 +3,11 @@ import { ObjectView } from "../canvas/object-view";
 import { DIAMOND_PATH } from "../canvas/object-content";
 import { AdaptiveGrid, AlignmentGuides } from "../chrome/canvas-overlays";
 import { CommentPins } from "../comments";
+import { ConnectDropMenu } from "../connectors/connect-drop";
+import { GapGuides } from "../connectors/context-menu";
 import {
   ConnectorMenu,
   ConnectorPathEditor,
-  ConnectDropMenu,
-  GapGuides,
   PathSnapGuide,
 } from "../connectors/menus";
 import { gridWorldSpacing } from "../model";
