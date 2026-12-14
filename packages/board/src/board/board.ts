@@ -36,7 +36,6 @@ import {
   KIND_LABEL,
   loadSaved,
   MIN_SIZE,
-  type BoardDoc,
   type BoardObject,
   type BoardSnapshot,
   type BoardStateDoc,
@@ -60,516 +59,104 @@ import {
   type SavedViewport,
   type Tool,
 } from "./model";
+import {
+  GRID,
+  SIDES,
+  curveControls,
+  curveSamples,
+  gapDeltaFor,
+  overlap,
+  polylineMidpoint,
+  roundedPath,
+  sideNormal,
+  sidePoint,
+  snap,
+  snapAngle,
+  snapUp,
+  trimTo,
+} from "./engine/geometry";
+import {
+  curvePath,
+  doglegEnd,
+  doglegStart,
+  normalizeRoute,
+  customElbowRoute,
+} from "./engine/routes";
+import {
+  focusCode,
+  objectAtPoint,
+  pruneGroups,
+  snapImageSize,
+  suppressNextClick,
+} from "./engine/dom";
+import { handleCursor, toolKind } from "./engine/controls";
+import type {
+  Box,
+  ConnectDrop,
+  ConnectDraft,
+  CreateDraft,
+  GapCandidate,
+  GapGuide,
+  ReconnectDraft,
+  ResizeHandle,
+} from "./engine/types";
+export {
+  GRID,
+  SIDES,
+  curveControls,
+  curveSamples,
+  elbowPoints,
+  gapDeltaFor,
+  overlap,
+  polylineMidpoint,
+  roundedPath,
+  sideNormal,
+  sidePoint,
+  simplifyRoute,
+  snap,
+  snapAngle,
+  snapUp,
+  trimTo,
+} from "./engine/geometry";
+export {
+  curvePath,
+  doglegEnd,
+  doglegStart,
+  normalizeRoute,
+  customElbowRoute,
+} from "./engine/routes";
+export { handleCursor, toolKind } from "./engine/controls";
+export {
+  focusCode,
+  objectAtPoint,
+  pruneGroups,
+  snapImageSize,
+  suppressNextClick,
+} from "./engine/dom";
+export type {
+  Box,
+  ConnectDrop,
+  ConnectDraft,
+  CreateDraft,
+  GapCandidate,
+  GapGuide,
+  ReconnectDraft,
+  ResizeHandle,
+} from "./engine/types";
 
-type ResizeHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
-
-type ConnectDraft = {
-  fromId: string;
-  fromSide: ConnectorSide;
-  x: number;
-  y: number;
-  targetId: string | null;
-  targetSide: ConnectorSide | null;
-};
-
-type CreateDraft = {
-  kind: ObjectKind;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
-
-type Box = { x: number; y: number; width: number; height: number };
-
-type GapGuide = {
-  axis: "x" | "y";
-  gap: number;
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-};
-
-type GapCandidate = GapGuide & {
-  before: Box;
-  after: Box;
-};
-
-type ConnectDrop = {
-  fromId: string;
-  fromSide: ConnectorSide;
-  x: number;
-  y: number;
-};
-
-type ReconnectDraft = {
-  id: string;
-  end: "from" | "to";
-  x: number;
-  y: number;
-  targetId: string | null;
-  targetSide: ConnectorSide | null;
-};
-
-const SIDES: ConnectorSide[] = ["n", "e", "s", "w"];
-const GRID = 8;
 let lastTouchTap: { id: string; time: number } | null = null;
 let touchPanMode = false;
-const snap = (value: number) => Math.round(value / GRID) * GRID;
-const snapUp = (value: number) => Math.ceil(value / GRID) * GRID;
-const overlap = (a1: number, a2: number, b1: number, b2: number) =>
-  Math.min(a2, b2) - Math.max(a1, b1);
 
-export const toolKind = (tool: Tool): ObjectKind | null => {
-  if (tool === "sticky") return "sticky";
-  if (tool === "text") return "text";
-  return null;
-};
-
-const handleCursor: Record<ResizeHandle, string> = {
-  nw: "nwse-resize",
-  n: "ns-resize",
-  ne: "nesw-resize",
-  e: "ew-resize",
-  se: "nwse-resize",
-  s: "ns-resize",
-  sw: "nesw-resize",
-  w: "ew-resize",
-};
-
-export const sidePoint = (
-  box: { x: number; y: number; width: number; height: number },
-  side: ConnectorSide,
-): Point => {
-  if (side === "n") return { x: box.x + box.width / 2, y: box.y };
-  if (side === "s") return { x: box.x + box.width / 2, y: box.y + box.height };
-  if (side === "e") return { x: box.x + box.width, y: box.y + box.height / 2 };
-  return { x: box.x, y: box.y + box.height / 2 };
-};
-
-export const sideNormal = (side: ConnectorSide): Point => {
-  if (side === "n") return { x: 0, y: -1 };
-  if (side === "s") return { x: 0, y: 1 };
-  if (side === "e") return { x: 1, y: 0 };
-  return { x: -1, y: 0 };
-};
-
-export const curveControls = (
-  a: Point,
-  b: Point,
-  fromNormal: Point,
-  toNormal: Point | null,
-) => {
-  const distance = Math.hypot(b.x - a.x, b.y - a.y);
-  const bend = Math.max(36, Math.min(180, distance * 0.45));
-  return {
-    c1: {
-      x: a.x + fromNormal.x * bend,
-      y: a.y + fromNormal.y * bend,
-    },
-    c2: toNormal
-      ? { x: b.x + toNormal.x * bend, y: b.y + toNormal.y * bend }
-      : b,
-  };
-};
-
-export const roundedPath = (points: Point[], radius = 8) => {
-  const last = points[points.length - 1];
-  if (points.length < 3) {
-    return `M ${points[0].x} ${points[0].y} L ${last.x} ${last.y}`;
-  }
-  let d = `M ${points[0].x} ${points[0].y}`;
-  for (let index = 1; index < points.length - 1; index += 1) {
-    const point = points[index];
-    const previous = points[index - 1];
-    const next = points[index + 1];
-    const inLength = Math.hypot(point.x - previous.x, point.y - previous.y);
-    const outLength = Math.hypot(next.x - point.x, next.y - point.y);
-    const corner = Math.min(radius, inLength / 2, outLength / 2);
-    if (corner < 0.5) {
-      d += ` L ${point.x} ${point.y}`;
-      continue;
-    }
-    const startX = point.x + ((previous.x - point.x) / inLength) * corner;
-    const startY = point.y + ((previous.y - point.y) / inLength) * corner;
-    const endX = point.x + ((next.x - point.x) / outLength) * corner;
-    const endY = point.y + ((next.y - point.y) / outLength) * corner;
-    d += ` L ${startX} ${startY} Q ${point.x} ${point.y} ${endX} ${endY}`;
-  }
-  return `${d} L ${last.x} ${last.y}`;
-};
-
-export const polylineMidpoint = (points: Point[]) => {
-  const segments = points.slice(1).map((point, index) => {
-    const previous = points[index];
-    return {
-      from: previous,
-      to: point,
-      length: Math.hypot(point.x - previous.x, point.y - previous.y),
-    };
-  });
-  const total = segments.reduce((sum, segment) => sum + segment.length, 0);
-  let remaining = total / 2;
-  for (const segment of segments) {
-    if (remaining <= segment.length && segment.length > 0) {
-      const t = remaining / segment.length;
-      return {
-        x: segment.from.x + (segment.to.x - segment.from.x) * t,
-        y: segment.from.y + (segment.to.y - segment.from.y) * t,
-      };
-    }
-    remaining -= segment.length;
-  }
-  return points[points.length - 1];
-};
-
-export const elbowPoints = (
-  a: Point,
-  b: Point,
-  fromNormal: Point,
-  toNormal: Point,
-) => {
-  const stub = 24;
-  const a2 = {
-    x: a.x + fromNormal.x * stub,
-    y: a.y + fromNormal.y * stub,
-  };
-  const b2 = {
-    x: b.x + toNormal.x * stub,
-    y: b.y + toNormal.y * stub,
-  };
-  const fromHorizontal = Math.abs(fromNormal.x) > 0.5;
-  const toHorizontal = Math.abs(toNormal.x) > 0.5;
-  let points: Point[];
-  if (fromHorizontal && toHorizontal) {
-    const midX = (a2.x + b2.x) / 2;
-    points = [a, a2, { x: midX, y: a2.y }, { x: midX, y: b2.y }, b2, b];
-  } else if (!fromHorizontal && !toHorizontal) {
-    const midY = (a2.y + b2.y) / 2;
-    points = [a, a2, { x: a2.x, y: midY }, { x: b2.x, y: midY }, b2, b];
-  } else if (fromHorizontal) {
-    points = [a, a2, { x: a2.x, y: b2.y }, b2, b];
-  } else {
-    points = [a, a2, { x: b2.x, y: a2.y }, b2, b];
-  }
-  return points.filter(
-    (point, index) =>
-      index === 0 ||
-      Math.hypot(point.x - points[index - 1].x, point.y - points[index - 1].y) >
-        0.5,
-  );
-};
-
-export const simplifyRoute = (points: Point[]) => {
-  const out: Point[] = [];
-  for (const point of points) {
-    const last = out[out.length - 1];
-    if (last && last.x === point.x && last.y === point.y) continue;
-    out.push({ x: point.x, y: point.y });
-  }
-  let index = 1;
-  while (index < out.length - 1) {
-    const previous = out[index - 1];
-    const point = out[index];
-    const next = out[index + 1];
-    if (
-      (previous.x === point.x && point.x === next.x) ||
-      (previous.y === point.y && point.y === next.y)
-    ) {
-      out.splice(index, 1);
-    } else {
-      index += 1;
-    }
-  }
-  return out;
-};
-
-export const trimTo = (from: Point, to: Point, amount: number): Point => {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const length = Math.hypot(dx, dy);
-  if (length <= 0.001) return { ...from };
-  const step = Math.min(amount, length / 2);
-  return {
-    x: from.x + (dx / length) * step,
-    y: from.y + (dy / length) * step,
-  };
-};
-
-export const curveSamples = (
-  a: Point,
-  c1: Point,
-  c2: Point,
-  b: Point,
-  steps = 36,
-): Point[] =>
-  Array.from({ length: steps + 1 }, (_, index) => {
-    const t = index / steps;
-    const u = 1 - t;
-    return {
-      x:
-        u * u * u * a.x +
-        3 * u * u * t * c1.x +
-        3 * u * t * t * c2.x +
-        t * t * t * b.x,
-      y:
-        u * u * u * a.y +
-        3 * u * u * t * c1.y +
-        3 * u * t * t * c2.y +
-        t * t * t * b.y,
-    };
-  });
-
-export const snapAngle = (origin: Point, point: Point): Point => {
-  const dx = point.x - origin.x;
-  const dy = point.y - origin.y;
-  const length = Math.hypot(dx, dy);
-  if (length < 1) return point;
-  const step = Math.PI / 4;
-  const angle = Math.round(Math.atan2(dy, dx) / step) * step;
-  return {
-    x: origin.x + Math.cos(angle) * length,
-    y: origin.y + Math.sin(angle) * length,
-  };
-};
-
-export const gapDeltaFor = (
-  candidate: GapCandidate,
-  proposed: Box,
-  axis: "x" | "y",
-): number | null => {
-  const before = candidate.before;
-  const after = candidate.after;
-  let best: number | null = null;
-  const consider = (target: number) => {
-    const delta = target - (axis === "x" ? proposed.x : proposed.y);
-    if (best === null || Math.abs(delta) < Math.abs(best)) best = delta;
-  };
-  if (axis === "x") {
-    if (
-      overlap(
-        proposed.y,
-        proposed.y + proposed.height,
-        before.y,
-        before.y + before.height,
-      ) > 0
-    ) {
-      consider(before.x - candidate.gap - proposed.width);
-    }
-    if (
-      overlap(
-        proposed.y,
-        proposed.y + proposed.height,
-        after.y,
-        after.y + after.height,
-      ) > 0
-    ) {
-      consider(after.x + after.width + candidate.gap);
-    }
-  } else {
-    if (
-      overlap(
-        proposed.x,
-        proposed.x + proposed.width,
-        before.x,
-        before.x + before.width,
-      ) > 0
-    ) {
-      consider(before.y - candidate.gap - proposed.height);
-    }
-    if (
-      overlap(
-        proposed.x,
-        proposed.x + proposed.width,
-        after.x,
-        after.x + after.width,
-      ) > 0
-    ) {
-      consider(after.y + after.height + candidate.gap);
-    }
-  }
-  return best;
-};
-
-export const objectAtPoint = (clientX: number, clientY: number) => {
-  const element = document.elementFromPoint(clientX, clientY);
-  const host = element?.closest("[data-object-id]");
-  return host?.getAttribute("data-object-id") ?? null;
-};
-
-export const focusCode = () => {
-  const editor = document.querySelector<HTMLElement>(
-    ".board-object[data-editing] .board-editor",
-  );
-  const code = editor?.querySelector("pre code");
-  if (!editor || !code) return false;
-  editor.focus();
-  const range = document.createRange();
-  range.selectNodeContents(code);
-  range.collapse(false);
-  const selection = window.getSelection();
-  selection?.removeAllRanges();
-  selection?.addRange(range);
-  return true;
-};
-
-export const pruneGroups = (
-  groups: BoardDoc["groups"] = [],
-  removed: Set<string>,
-) =>
-  groups
-    .map(group => ({
-      ...group,
-      objectIds: group.objectIds.filter(item => !removed.has(item)),
-    }))
-    .filter(group => group.objectIds.length > 1);
-
-export const snapImageSize = (width: number, height: number) => ({
-  width: Math.max(40, snap(width)),
-  height: Math.max(40, snap(height)),
-});
-
-export const suppressNextClick = () => {
-  const stop = (event: MouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    window.removeEventListener("click", stop, true);
-  };
-  window.addEventListener("click", stop, true);
-  window.setTimeout(() => {
-    window.removeEventListener("click", stop, true);
-  }, 0);
-};
-
-export const doglegStart = (
-  route: Point[],
-  horizontal: boolean,
-  target: number,
-) => {
-  const start = route[0];
-  const next = route[1];
-  if (horizontal) {
-    const direction = Math.sign(next.x - start.x) || 1;
-    const stub = Math.min(24, Math.abs(next.x - start.x) / 2);
-    const a = {
-      x: snap(start.x + direction * stub),
-      y: start.y,
-    };
-    const b = { x: a.x, y: target };
-    const c = { x: next.x, y: target };
-    return [start, a, b, c, ...route.slice(1)];
-  }
-  const direction = Math.sign(next.y - start.y) || 1;
-  const stub = Math.min(24, Math.abs(next.y - start.y) / 2);
-  const a = {
-    x: start.x,
-    y: snap(start.y + direction * stub),
-  };
-  const b = { x: target, y: a.y };
-  const c = { x: target, y: next.y };
-  return [start, a, b, c, ...route.slice(1)];
-};
-
-export const doglegEnd = (
-  route: Point[],
-  horizontal: boolean,
-  target: number,
-) => {
-  const end = route[route.length - 1];
-  const previous = route[route.length - 2];
-  if (horizontal) {
-    const direction = Math.sign(end.x - previous.x) || 1;
-    const stub = Math.min(24, Math.abs(end.x - previous.x) / 2);
-    const a = { x: previous.x, y: target };
-    const b = { x: snap(end.x - direction * stub), y: target };
-    const c = { x: b.x, y: end.y };
-    return [...route.slice(0, -1), a, b, c, end];
-  }
-  const direction = Math.sign(end.y - previous.y) || 1;
-  const stub = Math.min(24, Math.abs(end.y - previous.y) / 2);
-  const a = { x: target, y: previous.y };
-  const b = { x: target, y: snap(end.y - direction * stub) };
-  const c = { x: end.x, y: b.y };
-  return [...route.slice(0, -1), a, b, c, end];
-};
-
-export const curvePath = (
-  a: Point,
-  b: Point,
-  fromNormal: Point,
-  toNormal: Point | null,
-) => {
-  const { c1, c2 } = curveControls(a, b, fromNormal, toNormal);
-  return `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
-};
-
-export const normalizeRoute = (
-  input: Point[],
-  startNormal: Point,
-  endNormal: Point,
-) => {
-  if (input.length < 2) return input;
-  const route = input.map(point => ({ ...point }));
-  const start = route[0];
-  const end = route[route.length - 1];
-  if (startNormal.x !== 0 && route[1].y !== start.y) {
-    route.splice(1, 0, {
-      x: start.x + startNormal.x * 24,
-      y: start.y,
-    });
-  } else if (startNormal.y !== 0 && route[1].x !== start.x) {
-    route.splice(1, 0, {
-      x: start.x,
-      y: start.y + startNormal.y * 24,
-    });
-  }
-  const lastIndex = route.length - 1;
-  if (endNormal.x !== 0 && route[lastIndex - 1].y !== end.y) {
-    route.splice(lastIndex, 0, {
-      x: end.x + endNormal.x * 24,
-      y: end.y,
-    });
-  } else if (endNormal.y !== 0 && route[lastIndex - 1].x !== end.x) {
-    route.splice(lastIndex, 0, {
-      x: end.x,
-      y: end.y + endNormal.y * 24,
-    });
-  }
-  const out: Point[] = [route[0]];
-  for (let index = 1; index < route.length; index += 1) {
-    const point = route[index];
-    const previous = out[out.length - 1];
-    if (previous.x !== point.x && previous.y !== point.y) {
-      const before = out[out.length - 2];
-      const horizontal = before ? before.y === previous.y : startNormal.x !== 0;
-      out.push(
-        horizontal
-          ? { x: point.x, y: previous.y }
-          : { x: previous.x, y: point.y },
-      );
-    }
-    out.push(point);
-  }
-  return simplifyRoute(out);
-};
-
-export const customElbowRoute = (
-  start: Point,
-  end: Point,
-  startNormal: Point,
-  endNormal: Point,
-  waypoints: Point[] | undefined,
-) => {
-  const base =
-    waypoints === undefined
-      ? [
-          start,
-          ...elbowPoints(start, end, startNormal, endNormal).slice(1, -1),
-          end,
-        ]
-      : [start, ...waypoints, end];
-  return normalizeRoute(base, startNormal, endNormal);
+const sideToward = (box: Box, target: Box): ConnectorSide => {
+  const dx = target.x + target.width / 2 - (box.x + box.width / 2);
+  const dy = target.y + target.height / 2 - (box.y + box.height / 2);
+  return Math.abs(dx) >= Math.abs(dy)
+    ? dx >= 0
+      ? "e"
+      : "w"
+    : dy >= 0
+      ? "s"
+      : "n";
 };
 
 const boardPrimitive = definePrimitive({
@@ -3000,18 +2587,6 @@ const boardPrimitive = definePrimitive({
           const from = localBox(action.fromId);
           const to = localBox(action.toId);
           if (from && to) {
-            const sideToward = (box: Box, target: Box): ConnectorSide => {
-              const dx = target.x + target.width / 2 - (box.x + box.width / 2);
-              const dy =
-                target.y + target.height / 2 - (box.y + box.height / 2);
-              return Math.abs(dx) >= Math.abs(dy)
-                ? dx >= 0
-                  ? "e"
-                  : "w"
-                : dy >= 0
-                  ? "s"
-                  : "n";
-            };
             connectors.push({
               id: `c-${connectorCounter++}`,
               from: {
