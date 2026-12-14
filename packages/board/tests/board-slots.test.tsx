@@ -209,3 +209,91 @@ describe("board object slot guards", () => {
     host.remove();
   });
 });
+
+describe("board slot handler guards", () => {
+  it("covers tool guards, modifier selection, keyboard commands, and focus", async () => {
+    const { host, root } = await mount();
+    const sticky = host.querySelector('[data-kind="sticky"]') as HTMLElement;
+    await act(async () =>
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "r" })),
+    );
+    await act(async () => pointer(sticky, "pointerdown"));
+    await act(async () =>
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "v" })),
+    );
+    await act(async () => {
+      sticky.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      pointer(sticky, "pointerdown", 220, 220, { metaKey: true });
+      sticky.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
+      );
+      sticky.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }),
+      );
+      sticky.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "d",
+          metaKey: true,
+          bubbles: true,
+        }),
+      );
+      sticky.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      sticky.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "F2", bubbles: true }),
+      );
+      sticky.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+    });
+    await act(async () => root.unmount());
+    host.remove();
+  });
+
+  it("covers section touch taps and touch-pan guard", async () => {
+    const { host, root } = await mount();
+    const section = host.querySelector('[data-kind="section"]') as HTMLElement;
+    const frame = host.querySelector(".board-frame") as HTMLElement;
+    await act(async () => {
+      pointer(frame, "pointerdown", 10, 10, {
+        pointerType: "touch",
+        isPrimary: true,
+      });
+      pointer(section, "pointerdown", 150, 150, {
+        pointerType: "touch",
+        isPrimary: false,
+      });
+    });
+    await act(async () => {
+      pointer(section, "pointerdown", 150, 150, {
+        pointerType: "touch",
+        isPrimary: true,
+      });
+      pointer(section, "pointerdown", 150, 150, {
+        pointerType: "touch",
+        isPrimary: true,
+      });
+    });
+    await act(async () => root.unmount());
+    host.remove();
+  });
+
+  it("hides connectors whose endpoints are hidden", async () => {
+    const fixture = createKitchenSink();
+    fixture.doc.connectors.push({
+      id: "hidden-edge",
+      from: { objectId: "hidden", side: "e" },
+      to: { objectId: "rect", side: "w" },
+    });
+    const host = document.createElement("div");
+    host.style.width = "1200px";
+    host.style.height = "800px";
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () => root.render(<BoardApp initialSnapshot={fixture} />));
+    assert.equal(host.querySelectorAll(".board-edge-hit").length, 8);
+    await act(async () => root.unmount());
+    host.remove();
+  });
+});
