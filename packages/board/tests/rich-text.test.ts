@@ -150,3 +150,13 @@ describe("rich text nested and non-DOM branches", () => {
     assert.equal(hasFormatting("<span>plain</span>"), false);
   });
 });
+
+describe("rich text input sanitizer", () => {
+  it("drops non-checkbox inputs but keeps task checkboxes", () => {
+    assert.equal(sanitizeHtml('<input type="text" value="x">'), "");
+    assert.match(
+      sanitizeHtml('<input type="checkbox" checked>'),
+      /type="checkbox"/,
+    );
+  });
+});

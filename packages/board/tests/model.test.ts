@@ -439,3 +439,18 @@ describe("model defensive branches", () => {
     }
   });
 });
+
+describe("saved board malformed field branches", () => {
+  it("rejects missing positions, objects, sizes, and order", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ doc: { version: 1 } }));
+    assert.equal(loadSaved(), null);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ positions: {} }));
+    assert.equal(loadSaved(), null);
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ doc: { version: 1 }, positions: {} }),
+    );
+    assert.equal(loadSaved(), null);
+    localStorage.removeItem(STORAGE_KEY);
+  });
+});

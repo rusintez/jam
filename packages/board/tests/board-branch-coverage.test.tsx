@@ -421,3 +421,37 @@ describe("markdown task API", () => {
     await app.unmount();
   });
 });
+
+describe("board defensive API branches", () => {
+  it("covers invalid path, connector, and selection gestures", async () => {
+    const app = await mount();
+    await app.act(() => app.api.replaceSnapshot(createKitchenSink(), false));
+    await app.act(() => {
+      const connector = app
+        .state()
+        .doc.connectors.find(item => item.join === "elbow")!;
+      app.api.clearSelection();
+      app.api.startConnect("e", pointer(0, 0));
+      app.api.startReconnect(connector.id, "to", pointer(0, 0));
+      app.api.startPathSegment(connector.id, -1, pointer(0, 0));
+      app.api.startPathSegment(connector.id, 999, pointer(0, 0));
+      app.api.startPathSegment("missing", 0, pointer(0, 0));
+      app.api.startPathJoint(connector.id, 0, pointer(0, 0));
+      app.api.startPathJoint(connector.id, 999, pointer(0, 0));
+      app.api.startPathJoint("missing", 1, pointer(0, 0));
+      app.api.removePathSegment(connector.id, -1);
+      app.api.removePathSegment(connector.id, 999);
+      app.api.removePathJoint(connector.id, 0);
+      app.api.removePathJoint(connector.id, 999);
+      app.api.setConnectorLabel(connector.id, connector.label ?? "");
+      app.api.setConnectorLabel("missing", "x");
+      app.api.addConnectTarget("sticker");
+      app.api.dismissConnectDrop();
+      app.api.selectConnector(connector.id);
+      app.api.deleteConnector(connector.id);
+      app.api.deleteConnector(connector.id);
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+});
