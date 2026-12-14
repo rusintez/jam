@@ -136,6 +136,8 @@ import {
   connectorLabelPositionFor,
 } from "./engine/connector-label";
 import { computeMoveSnap } from "./engine/move-snap";
+import { createBoardHistory } from "./engine/history";
+import { createBoardClipboard } from "./engine/clipboard";
 import { moveStyleFor, selectionMoveStyleFor } from "./engine/move-style";
 import { createFrameSlots } from "./render/frame-slots";
 import { createObjectSlot } from "./render/object-slot";
@@ -212,8 +214,9 @@ const boardPrimitive = definePrimitive({
   api: context => {
     const change = createChange(context);
     const store = context.store;
-    const past: BoardSnapshot[] = [];
-    const future: BoardSnapshot[] = [];
+    const history = createBoardHistory((past, future) =>
+      change("history", { past, future }, { reason: "history" }),
+    );
     let nextId = 1;
     for (const id of Object.keys(store.get().doc.objects)) {
       const match = /^o-(\d+)$/.exec(id);
@@ -254,11 +257,7 @@ const boardPrimitive = definePrimitive({
     let settleFrame = 0;
     let editSnapshot: BoardSnapshot | null = null;
     let editHistoryPushed = false;
-    let clipboard: {
-      object: BoardObject;
-      size: { width: number; height: number };
-      position: Point;
-    }[] = [];
+    const clipboard = createBoardClipboard();
 
     const viewport = createViewport(context, {
       key: "viewport",
@@ -267,31 +266,9 @@ const boardPrimitive = definePrimitive({
       maxZoom: () => 4,
     });
 
-    const snapshot = (): BoardSnapshot => {
-      const state = store.get();
-      return {
-        doc: structuredClone(state.doc),
-        positions: structuredClone(state.positions),
-        selected: [...state.selected],
-      };
-    };
-
-    const syncHistory = () => {
-      change(
-        "history",
-        { past: past.length, future: future.length },
-        { reason: "history" },
-      );
-    };
-
-    const pushSnapshot = (entry: BoardSnapshot) => {
-      past.push(entry);
-      if (past.length > 100) past.shift();
-      future.length = 0;
-      syncHistory();
-    };
-
-    const pushHistory = () => pushSnapshot(snapshot());
+    const snapshot = (): BoardSnapshot => history.snapshot(store.get());
+    const { pushSnapshot } = history;
+    const pushHistory = () => history.push(store.get());
 
     const restore = (entry: BoardSnapshot) => {
       change("doc", entry.doc, { reason: "history" });
@@ -318,19 +295,8 @@ const boardPrimitive = definePrimitive({
       change("editing", null, { reason: "history" });
     };
 
-    const undo = () => {
-      if (!past.length) return;
-      future.push(snapshot());
-      restore(past.pop()!);
-      syncHistory();
-    };
-
-    const redo = () => {
-      if (!future.length) return;
-      past.push(snapshot());
-      restore(future.pop()!);
-      syncHistory();
-    };
+    const undo = () => history.undo(store.get(), restore);
+    const redo = () => history.redo(store.get(), restore);
 
     const fitAll = () => {
       const state = store.get();
@@ -368,10 +334,8 @@ const boardPrimitive = definePrimitive({
     };
 
     const replaceSnapshot = (incoming: BoardStateDoc, fit = true) => {
-      past.length = 0;
-      future.length = 0;
-      clipboard = [];
-      syncHistory();
+      history.clear();
+      clipboard.clear();
       change("doc", incoming.doc, { reason: "load" });
       change("positions", incoming.positions, { reason: "load" });
       change("selected", [], { reason: "load" });
@@ -720,112 +684,33 @@ const boardPrimitive = definePrimitive({
       const state = store.get();
       if (!state.selected.length) return;
       pushHistory();
-      const objects = { ...state.doc.objects };
-      const sizes = { ...state.doc.sizes };
-      const positions = { ...state.positions };
-      const order = [...state.doc.order];
-      const clones: string[] = [];
-      for (const id of state.doc.order) {
-        if (!state.selected.includes(id)) continue;
-        const source = state.doc.objects[id];
-        const size = state.doc.sizes[id];
-        const position = state.positions[id];
-        if (!source || !size || !position) continue;
-        const cloneId = `o-${nextId++}`;
-        objects[cloneId] = { ...source, id: cloneId };
-        sizes[cloneId] = { ...size };
-        positions[cloneId] = {
-          x: snap(position.x + 24),
-          y: snap(position.y + 24),
-        };
-        order.push(cloneId);
-        clones.push(cloneId);
-      }
-      if (!clones.length) return;
-      change(
-        "doc",
-        { ...state.doc, objects, sizes, order },
-        { reason: "duplicate" },
-      );
-      change("positions", positions, { reason: "duplicate" });
-      change("selected", clones, { reason: "duplicate" });
+      const result = clipboard.duplicate(state, () => `o-${nextId++}`);
+      if (!result) return;
+      change("doc", result.doc, { reason: "duplicate" });
+      change("positions", result.positions, { reason: "duplicate" });
+      change("selected", result.selected, { reason: "duplicate" });
       change("editing", null, { reason: "duplicate" });
     };
 
-    const copySelection = () => {
-      const state = store.get();
-      if (!state.selected.length) return false;
-      const bounds = boundsOf(state.selected, state.doc, state.positions);
-      if (!bounds) return false;
-      clipboard = state.selected.flatMap(id => {
-        const object = state.doc.objects[id];
-        const size = state.doc.sizes[id];
-        const position = state.positions[id];
-        if (!object || !size || !position) return [];
-        return [
-          {
-            object,
-            size,
-            position: {
-              x: position.x - bounds.x,
-              y: position.y - bounds.y,
-            },
-          },
-        ];
-      });
-      return clipboard.length > 0;
-    };
+    const copySelection = () => clipboard.copy(store.get());
 
     const paste = () => {
-      if (!clipboard.length) return;
-      const state = store.get();
-      const at = center();
-      const selectedBounds = boundsOf(
-        state.selected,
-        state.doc,
-        state.positions,
+      const result = clipboard.paste(
+        store.get(),
+        center(),
+        () => `o-${nextId++}`,
       );
-      const width = Math.max(
-        ...clipboard.map(item => item.position.x + item.size.width),
-      );
-      const height = Math.max(
-        ...clipboard.map(item => item.position.y + item.size.height),
-      );
-      const origin = selectedBounds
-        ? { x: selectedBounds.x + 24, y: selectedBounds.y + 24 }
-        : { x: at.x - width / 2, y: at.y - height / 2 };
-      const objects = { ...state.doc.objects };
-      const sizes = { ...state.doc.sizes };
-      const positions = { ...state.positions };
-      const order = [...state.doc.order];
-      const pasted: string[] = [];
-      for (const item of clipboard) {
-        const id = `o-${nextId++}`;
-        objects[id] = { ...item.object, id };
-        sizes[id] = { ...item.size };
-        positions[id] = {
-          x: snap(origin.x + item.position.x),
-          y: snap(origin.y + item.position.y),
-        };
-        order.push(id);
-        pasted.push(id);
-      }
+      if (!result) return;
       pushHistory();
-      change(
-        "doc",
-        { ...state.doc, objects, sizes, order },
-        { reason: "paste" },
-      );
-      change("positions", positions, { reason: "paste" });
-      change("selected", pasted, { reason: "paste" });
+      change("doc", result.doc, { reason: "paste" });
+      change("positions", result.positions, { reason: "paste" });
+      change("selected", result.selected, { reason: "paste" });
       change("editing", null, { reason: "paste" });
     };
 
-    const canPaste = () => clipboard.length > 0;
+    const canPaste = () => clipboard.canPaste();
 
-    const clearClipboard = () => {
-      clipboard = [];
-    };
+    const clearClipboard = () => clipboard.clear();
 
     const addImage = (
       src: string,
