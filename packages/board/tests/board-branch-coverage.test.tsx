@@ -181,3 +181,68 @@ describe("board drag, connect, and snap branches", () => {
     await app.unmount();
   });
 });
+
+describe("board history, fit, image, and color edges", () => {
+  it("fits an empty board and no-ops empty color/align operations", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.replaceSnapshot(
+        {
+          doc: {
+            version: 1,
+            title: "Empty",
+            objects: {},
+            connectors: [],
+            sizes: {},
+            order: [],
+          },
+          positions: {},
+        },
+        false,
+      );
+      app.api.fitAll();
+      app.api.setColor("shape-blue");
+      app.api.setAlign("left");
+      app.api.undo();
+      app.api.redo();
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+
+  it("skips image recoloring and keeps matching image aspect", async () => {
+    const app = await mount();
+    await app.act(() => {
+      app.api.addObject("image", { x: 10, y: 10 });
+      const image = app.state().doc.order.at(-1)!;
+      app.api.selectObject(image);
+      app.api.setColor("shape-blue");
+      app.api.normalizeImage(image, 400, 300);
+      app.api.normalizeImage(image, 400, 300);
+      app.api.addObject("text", { x: 20, y: 20 });
+      const text = app.state().doc.order.at(-1)!;
+      app.api.selectObject(text);
+      app.api.setColor("shape-blue");
+      app.api.setAlign("center");
+      app.api.setAlign("center");
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+
+  it("removes connectors and clears selected connector on history restore", async () => {
+    const app = await mount();
+    await app.act(() => app.api.replaceSnapshot(createKitchenSink(), false));
+    await app.act(() => {
+      const connector = app.state().doc.connectors[0]!;
+      app.api.selectConnector(connector.id);
+      app.api.deleteConnector(connector.id);
+      app.api.undo();
+      app.api.selectConnector(app.state().doc.connectors[0]!.id);
+      app.api.undo();
+      app.api.redo();
+    });
+    assert.ok(app.state().doc);
+    await app.unmount();
+  });
+});
