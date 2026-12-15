@@ -11,9 +11,7 @@ import {
   KIND_LABEL,
   type BoardSnapshot,
   type BoardStateDoc,
-  type Tool,
 } from "./model";
-import { GRID } from "./engine/geometry";
 import type { GapGuide, ResizeHandle } from "./engine/types";
 export {
   GRID,
@@ -80,8 +78,9 @@ import { createEditingActions } from "./engine/editing-actions";
 import { createCreateInteractions } from "./engine/create-interactions";
 import { createManipulationActions } from "./engine/manipulation-actions";
 import { createObjectCreationActions } from "./engine/object-creation";
+import { createShellActions } from "./engine/shell-actions";
+import { createBoardMoveOptions } from "./engine/move-options";
 import { createConnectorInteractions } from "./engine/connectors/interactions";
-import { handleBoardKey } from "./engine/keyboard";
 import { createBoardClipboard } from "./engine/clipboard";
 import { moveStyleFor, selectionMoveStyleFor } from "./engine/move/style";
 import { createFrameSlots } from "./render/frame-slots";
@@ -299,32 +298,23 @@ const boardPrimitive = definePrimitive({
     ) => connectorLabelPointFor(state, id, boxOf, at);
     const draftPath = (state: BoardRenderState) => draftPathFor(state, boxOf);
 
-    const move = createMove(context, {
-      key: "positions",
-      draft: "moving",
-      set: (value, details) => {
-        moveDraft.resetHistory();
-        return change("positions", value, details);
-      },
-      group: key => {
-        const selected = store.get().selected;
-        return selected.includes(key) && selected.length > 1 ? selected : [key];
-      },
-      scale: () => store.get().viewport.zoom,
-      // The snap callback already resolves grid/guide alignment; rounding the
-      // committed offset again would knock it off the guide.
-      step: () => 1,
-      largeStep: () => GRID * 10,
-      snap: ({ dx, dy }, { keys }) =>
-        snapMoveDraft(moveSnapHost(), { dx, dy }, keys),
-      onDraftChange: draft => moveDraft.onDraftChange(draft),
-      label: key => {
-        const text = store.get().doc.objects[key]?.text.trim();
-        return text
-          ? text.slice(0, 40)
-          : KIND_LABEL[store.get().doc.objects[key]?.kind ?? "text"];
-      },
-    });
+    const move = createMove(
+      context,
+      createBoardMoveOptions({
+        getState: () => store.get(),
+        setPositions: (value, details) => change("positions", value, details),
+        resetHistory: () => moveDraft.resetHistory(),
+        snap: (_state, offset, keys) =>
+          snapMoveDraft(moveSnapHost(), offset, keys),
+        onDraftChange: draft => moveDraft.onDraftChange(draft),
+        label: key => {
+          const text = store.get().doc.objects[key]?.text.trim();
+          return text
+            ? text.slice(0, 40)
+            : KIND_LABEL[store.get().doc.objects[key]?.kind ?? "text"];
+        },
+      }),
+    );
 
     const selection = createSelection(context, {
       key: "selected",
@@ -369,74 +359,24 @@ const boardPrimitive = definePrimitive({
       getZoom: () => viewport.get().zoom,
     });
 
-    const setTool = (tool: Tool) => {
-      if (tool !== "select") {
-        const state = store.get();
-        if (state.editing) {
-          const active = document.activeElement;
-          if (active instanceof HTMLElement && active.isContentEditable) {
-            active.blur();
-          }
-        }
-        if (state.selected.length) {
-          change("selected", [], { reason: "tool" });
-        }
-        if (state.selectedConnector) {
-          change("selectedConnector", null, { reason: "tool" });
-        }
-        if (state.editing) {
-          change("editing", null, { reason: "tool" });
-        }
-      }
-      change("tool", tool, { reason: "tool" });
-    };
-
-    const keyDown = (event: KeyboardEvent) =>
-      handleBoardKey(event, {
-        state: store.get(),
-        cancelCreate,
-        cancelConnect,
-        cancelReconnect,
-        undo,
-        redo,
-        duplicateSelection,
-        groupSelection,
-        ungroupSelection,
-        selectAll: () =>
-          change("selected", [...store.get().doc.order], {
-            reason: "select-all",
-          }),
-        copySelection,
-        removeSelected,
-        deleteConnector,
-        clearSelection,
-        setTool,
-        zoomBy: factor => viewport.zoomBy(factor),
-        zoomTo: zoom => viewport.zoomTo(zoom),
-        panBy: (x, y) => viewport.panBy(x, y),
-      });
-
-    const mount = () => {
-      if (!store.get().needsFit) return;
-      fitAll();
-      change("needsFit", false, { reason: "mount" });
-    };
-
-    const exportJson = () => {
-      const state = store.get();
-      const payload = JSON.stringify(
-        { doc: state.doc, positions: state.positions },
-        null,
-        2,
-      );
-      const blob = new Blob([payload], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${state.doc.title.replace(/\s+/g, "-").toLowerCase()}.json`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-    };
+    const shellActions = createShellActions({
+      getState: () => store.get(),
+      setValue: setBoardValue,
+      cancelCreate,
+      cancelConnect,
+      cancelReconnect,
+      undo,
+      redo,
+      duplicateSelection,
+      groupSelection,
+      ungroupSelection,
+      copySelection,
+      removeSelected,
+      deleteConnector,
+      clearSelection,
+      viewport,
+      fitAll,
+    });
 
     const selectionMoveStyle = (state: BoardRenderState, keys: string[]) =>
       selectionMoveStyleFor(state, keys, moveDraft.dragStartPositions());
@@ -450,9 +390,8 @@ const boardPrimitive = definePrimitive({
       selectionMoveStyle,
       selection,
       lasso,
-      setTool,
-      keyDown,
       ...objectActions,
+      ...shellActions,
       ...boardActions,
       ...editingApi,
       ...connectorInteractions,
@@ -469,8 +408,6 @@ const boardPrimitive = definePrimitive({
       fitAll,
       replaceSnapshot,
       applyRemoteSnapshot,
-      mount,
-      exportJson,
     };
   },
   slots: slot => ({
