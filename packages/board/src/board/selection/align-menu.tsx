@@ -58,7 +58,7 @@ const AlignMenuPopover = ({
     className="board-popover board-align-menu"
     role="menu"
     aria-label="Text alignment"
-    onMouseDown={event => event.stopPropagation()}
+    onPointerDown={event => event.stopPropagation()}
   >
     {ALIGN_OPTIONS.map(option => (
       <button
@@ -66,7 +66,7 @@ const AlignMenuPopover = ({
         type="button"
         role="menuitemradio"
         aria-checked={activeAlign === option.value}
-        onMouseDown={event => {
+        onPointerDown={event => {
           event.preventDefault();
           onSelect(option.value);
         }}
@@ -97,7 +97,7 @@ export const AlignMenu = ({
         aria-expanded={open}
         title={active.label}
         data-mixed={activeAlign ? undefined : ""}
-        onMouseDown={event => {
+        onPointerDown={event => {
           event.preventDefault();
           onToggle();
         }}

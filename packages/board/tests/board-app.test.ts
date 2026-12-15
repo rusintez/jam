@@ -92,7 +92,9 @@ describe("board app interactions", () => {
     const buttons = Array.from(host.querySelectorAll(".board-format-btn"));
     for (const button of buttons.slice(0, 5)) {
       await act(async () => {
-        button.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+        button.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
+        );
       });
     }
     await act(async () => root.unmount());

@@ -30,7 +30,7 @@ const LinkPopover = ({
       event.preventDefault();
       onApply();
     }}
-    onMouseDown={event => event.stopPropagation()}
+    onPointerDown={event => event.stopPropagation()}
   >
     <input
       autoFocus
@@ -68,7 +68,7 @@ export const LinkControl = ({ open, onOpen, onClose }: ILinkControlProps) => {
         aria-haspopup="dialog"
         aria-expanded={open}
         title="Link"
-        onMouseDown={event => {
+        onPointerDown={event => {
           event.preventDefault();
           link.toggle();
         }}

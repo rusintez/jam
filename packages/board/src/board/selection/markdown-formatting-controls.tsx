@@ -34,7 +34,7 @@ export const MarkdownFormattingControls = () => (
         className={`board-format-btn ${button.className ?? ""}`.trim()}
         aria-label={button.title}
         title={button.title}
-        onMouseDown={event => {
+        onPointerDown={event => {
           event.preventDefault();
           applyMarkdownCommand(button.command);
         }}

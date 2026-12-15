@@ -26,7 +26,7 @@ const FormatButton = ({ command, label, title }: IFormatButtonProps) => (
     aria-label={title}
     title={title}
     style={formatStyle(command)}
-    onMouseDown={event => {
+    onPointerDown={event => {
       event.preventDefault();
       formatTextCommand(command);
     }}
@@ -52,7 +52,7 @@ const ListButton = ({
     className={className}
     aria-label={title}
     title={title}
-    onMouseDown={event => {
+    onPointerDown={event => {
       event.preventDefault();
       formatTextCommand(command);
     }}

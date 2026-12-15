@@ -348,6 +348,7 @@
   overflow-wrap: anywhere;
   cursor: text;
   user-select: text;
+  -webkit-user-select: text;
   font: inherit;
   color: inherit;
 }
@@ -2685,19 +2686,22 @@
 
   .board-format-btn,
   .board-menu-trigger {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
+    touch-action: manipulation;
   }
 
   .board-font-size,
   .board-code-lang {
-    height: 30px;
-    min-width: 36px;
+    height: 36px;
+    min-width: 42px;
+    touch-action: manipulation;
   }
 
   .board-sel-action {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
+    touch-action: manipulation;
   }
 
   .board-sel-divider {
@@ -2746,8 +2750,24 @@
   .board-font-menu button,
   .board-align-menu button,
   .board-code-menu button {
-    padding: 7px 9px;
-    font-size: 12px;
+    min-height: 36px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .board-font-menu {
+    min-width: 104px;
+  }
+
+  .board-color-choice {
+    width: 34px;
+    height: 34px;
+    touch-action: manipulation;
+  }
+
+  .board-color-choice .board-color-dot {
+    width: 28px;
+    height: 28px;
   }
 
   .board-edge-icon-btn {

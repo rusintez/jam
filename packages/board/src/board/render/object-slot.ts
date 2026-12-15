@@ -33,7 +33,7 @@ const touchTap = (event: PointerEvent, ctx: ObjectCtx) => {
   const now = Date.now();
   if (
     ctx.api.touch.lastTap?.id === ctx.key &&
-    now - ctx.api.touch.lastTap.time < 350
+    now - ctx.api.touch.lastTap.time < 500
   ) {
     event.preventDefault();
     ctx.api.touch.lastTap = null;

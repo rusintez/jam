@@ -30,15 +30,17 @@ type ISelectionFooterProps = {
   api: BoardApi;
   code: ICodeSelection;
   codeMenuOpen: boolean;
+  onEdit?: () => void;
 };
 
 const SelectionFooter = ({
   api,
   code,
   codeMenuOpen,
+  onEdit,
 }: ISelectionFooterProps) => (
   <>
-    <SelectionActions api={api} />
+    <SelectionActions api={api} onEdit={onEdit} />
     {codeMenuOpen && code.inCode ? (
       <CodeLanguageMenu
         language={code.language}
@@ -70,6 +72,52 @@ const MarkdownToggle = ({
     />
   ) : null;
 
+const EditingModeControls = ({
+  editing,
+  markdownEditing,
+  activeMenu,
+  setActiveMenu,
+  code,
+}: {
+  editing: boolean;
+  markdownEditing: boolean;
+  activeMenu: ToolbarMenu;
+  setActiveMenu: SetToolbarMenu;
+  code: ICodeSelection;
+}) => {
+  if (!editing) return null;
+  if (markdownEditing) return <MarkdownFormattingControls />;
+  return (
+    <EditingControls
+      linkOpen={activeMenu === "link"}
+      onLinkOpen={() => setActiveMenu("link")}
+      onLinkClose={() => setActiveMenu(null)}
+      codeMenuOpen={activeMenu === "code"}
+      onToggleCodeMenu={() =>
+        setActiveMenu(current => toggleToolbarMenu(current, "code"))
+      }
+      code={code}
+    />
+  );
+};
+
+const editableTarget = (
+  selected: BoardObject[],
+  editing: boolean,
+): BoardObject | null => {
+  if (editing || selected.length !== 1) return null;
+  const object = selected[0];
+  if (
+    !object ||
+    object.locked ||
+    object.kind === "image" ||
+    object.kind === "section"
+  ) {
+    return null;
+  }
+  return object;
+};
+
 export const SelectionToolbar = ({
   state,
   api,
@@ -83,28 +131,21 @@ export const SelectionToolbar = ({
   const menu = menuStateOf(selected);
   const editingObject = state.editing ? state.doc.objects[state.editing] : null;
   const editing = Boolean(editingObject);
-  const markdownEditing = editingObject?.markdown !== undefined;
-  const markdownObject = markdownTarget(selected);
+  const editTarget = editableTarget(selected, editing);
   return (
     <div
       ref={toolbarRef}
       className="board-sel-toolbar"
       onPointerDown={event => event.stopPropagation()}
     >
-      {editing && markdownEditing ? <MarkdownFormattingControls /> : null}
-      {editing && !markdownEditing ? (
-        <EditingControls
-          linkOpen={activeMenu === "link"}
-          onLinkOpen={() => setActiveMenu("link")}
-          onLinkClose={() => setActiveMenu(null)}
-          codeMenuOpen={activeMenu === "code"}
-          onToggleCodeMenu={() =>
-            setActiveMenu(current => toggleToolbarMenu(current, "code"))
-          }
-          code={code}
-        />
-      ) : null}
-      <MarkdownToggle object={markdownObject} api={api} />
+      <EditingModeControls
+        editing={editing}
+        markdownEditing={editingObject?.markdown !== undefined}
+        activeMenu={activeMenu}
+        setActiveMenu={setActiveMenu}
+        code={code}
+      />
+      <MarkdownToggle object={markdownTarget(selected)} api={api} />
       <StyleControls
         menu={menu}
         multi={state.selected.length > 1}
@@ -116,6 +157,7 @@ export const SelectionToolbar = ({
         api={api}
         code={code}
         codeMenuOpen={activeMenu === "code"}
+        onEdit={editTarget ? () => api.beginEdit(editTarget.id) : undefined}
       />
     </div>
   );

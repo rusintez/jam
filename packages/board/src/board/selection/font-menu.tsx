@@ -18,7 +18,7 @@ const FontMenuPopover = ({ activeFont, onSelect }: IFontMenuPopoverProps) => (
     className="board-font-menu"
     role="menu"
     aria-label="Font size"
-    onMouseDown={event => event.stopPropagation()}
+    onPointerDown={event => event.stopPropagation()}
   >
     {FONT_SIZE_OPTIONS.map(size => (
       <button
@@ -26,7 +26,7 @@ const FontMenuPopover = ({ activeFont, onSelect }: IFontMenuPopoverProps) => (
         type="button"
         role="menuitemradio"
         aria-checked={activeFont === size}
-        onMouseDown={event => {
+        onPointerDown={event => {
           event.preventDefault();
           onSelect(size);
         }}
@@ -56,7 +56,7 @@ export const FontMenu = ({
       aria-haspopup="menu"
       aria-expanded={open}
       title="Font size"
-      onMouseDown={event => {
+      onPointerDown={event => {
         event.preventDefault();
         onToggle();
       }}

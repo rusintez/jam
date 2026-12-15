@@ -78,7 +78,7 @@ describe("markdown formatting controls", () => {
     const bold = host.querySelector('[aria-label="Markdown bold"]')!;
     await act(async () => {
       bold.dispatchEvent(
-        new MouseEvent("mousedown", { bubbles: true, cancelable: true }),
+        new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),
       );
     });
     assert.equal(editor.value, "**hi**");

@@ -1,16 +1,32 @@
 import * as React from "react";
 import type { TypesOf } from "@ui-sdk/core";
 import { board } from "../board";
-import { DuplicateIcon, TrashIcon } from "../icons/icons";
+import { DuplicateIcon, EditIcon, TrashIcon } from "../icons/icons";
 
 type BoardApi = TypesOf<typeof board>["api"];
 
 type ISelectionActionsProps = {
   api: BoardApi;
+  onEdit?: () => void;
 };
 
-export const SelectionActions = ({ api }: ISelectionActionsProps) => (
+export const SelectionActions = ({ api, onEdit }: ISelectionActionsProps) => (
   <>
+    {onEdit ? (
+      <button
+        type="button"
+        className="board-sel-action"
+        aria-label="Edit text"
+        title="Edit text"
+        onPointerDown={event => {
+          event.preventDefault();
+          event.stopPropagation();
+          onEdit();
+        }}
+      >
+        {EditIcon}
+      </button>
+    ) : null}
     <button
       type="button"
       className="board-sel-action"

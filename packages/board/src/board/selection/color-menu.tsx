@@ -42,7 +42,7 @@ const ColorChoices = ({ ids, activeColor, onPick }: IColorChoicesProps) => (
           aria-checked={activeColor === color}
           aria-label={`Set color ${label}`}
           title={label}
-          onMouseDown={event => {
+          onPointerDown={event => {
             event.preventDefault();
             onPick(color);
           }}
@@ -88,7 +88,7 @@ const ColorMenuPopover = ({
     className="board-popover board-color-menu"
     role="menu"
     aria-label={label}
-    onMouseDown={event => event.stopPropagation()}
+    onPointerDown={event => event.stopPropagation()}
   >
     {palette === "shape" ? (
       <>
@@ -136,7 +136,7 @@ const ColorMenuTrigger = ({
     aria-expanded={open}
     title={label}
     data-mixed={mixed ? "" : undefined}
-    onMouseDown={event => {
+    onPointerDown={event => {
       event.preventDefault();
       onToggle();
     }}

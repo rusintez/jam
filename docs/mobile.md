@@ -9,8 +9,15 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
   44px on touch. Dense board chrome uses 36px minimum; primary actions such as
   comment submit are 40px+. Never rely on hover or tiny 20px icon buttons.
 - **Tap, don't hover:** use pointer/click handlers that work without hover.
-  Keep `pointer-events: auto` on overlay controls and avoid blocking taps with
+  Selection-toolbar controls and menus must use pointer events
+  (`onPointerDown` with `preventDefault`) rather than `onMouseDown`; touch taps
+  do not reliably synthesize mouse events inside the canvas. Keep
+  `pointer-events: auto` on overlay controls and avoid blocking taps with
   invisible layers.
+- **Editing text on touch:** double-tap enters editing, and the selection
+  toolbar also exposes an explicit **Edit text** action for editable objects.
+  Keep contenteditable editors at ≥16px with both `user-select: text` and
+  `-webkit-user-select: text` so mobile browsers allow typing.
 - **Inputs must not zoom iOS:** set input, textarea, select, and contenteditable
   title/editor font sizes to at least 16px on mobile contexts. Keep the submit
   action visible next to the input.
@@ -65,6 +72,9 @@ Checklist:
 3. The created pin is tappable, opens the thread, and the reply textarea plus
    reply button stay visible with the reduced viewport.
 4. Close the thread via the × button; tap a comment pin to reopen it.
-5. Canvas pan, object tap/double-tap edit, and toolbar tool switching still work
+5. Select a sticky, tap **Edit text**, type into the focused editor, and blur
+   to commit. Select a shape/text object and open the **Font size** menu; choose
+   a size and confirm it applies.
+6. Canvas pan, object tap/double-tap edit, and toolbar tool switching still work
    with the mobile chrome.
-6. Run `pnpm verify` and `pnpm test:coverage`.
+7. Run `pnpm verify` and `pnpm test:coverage`.

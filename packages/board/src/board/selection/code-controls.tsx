@@ -23,7 +23,7 @@ export const CodeControls = ({
       className="board-format-btn"
       aria-label="Insert code block"
       title="Code block"
-      onMouseDown={event => {
+      onPointerDown={event => {
         event.preventDefault();
         onInsert();
       }}
@@ -37,7 +37,7 @@ export const CodeControls = ({
         aria-label="Code language"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
-        onMouseDown={event => {
+        onPointerDown={event => {
           event.preventDefault();
           onToggleMenu();
         }}

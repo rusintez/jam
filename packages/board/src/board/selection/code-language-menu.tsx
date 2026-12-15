@@ -14,7 +14,7 @@ export const CodeLanguageMenu = ({
     className="board-code-menu"
     role="menu"
     aria-label="Code language"
-    onMouseDown={event => event.stopPropagation()}
+    onPointerDown={event => event.stopPropagation()}
   >
     {CODE_LANGUAGES.map(item => (
       <button
@@ -22,7 +22,7 @@ export const CodeLanguageMenu = ({
         type="button"
         role="menuitemradio"
         aria-checked={language === item.value}
-        onMouseDown={event => {
+        onPointerDown={event => {
           event.preventDefault();
           onSelect(item.value);
         }}

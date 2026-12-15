@@ -33,14 +33,14 @@ const ArrangeMenuPopover = ({ onSelect }: IArrangeMenuPopoverProps) => (
     className="board-popover board-align-menu board-arrange-menu"
     role="menu"
     aria-label="Arrange selection"
-    onMouseDown={event => event.stopPropagation()}
+    onPointerDown={event => event.stopPropagation()}
   >
     {ARRANGE_OPTIONS.map(option => (
       <button
         key={option.mode}
         type="button"
         role="menuitem"
-        onMouseDown={event => {
+        onPointerDown={event => {
           event.preventDefault();
           onSelect(option.mode);
         }}
@@ -76,7 +76,7 @@ export const ArrangeMenu = ({
         aria-haspopup="menu"
         aria-expanded={open}
         title="Arrange"
-        onMouseDown={event => {
+        onPointerDown={event => {
           event.preventDefault();
           onToggle();
         }}
