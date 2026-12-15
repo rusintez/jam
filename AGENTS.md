@@ -49,6 +49,44 @@ exploration for architecture, flows, callers, impact, and "where is X?":
   --format package` to see the monorepo split. Do not commit machine-specific
   MCP config.
 
+## Structural search and rewrite with ast-grep
+
+Use ast-grep (`pnpm exec ast-grep`, or `pnpm sg` as the shortcut script) when
+you need syntax-aware searches or mechanical rewrites across the feature tree.
+It understands AST patterns rather than text, so metavariables like `$X` and
+`$$$ARGS` match expressions safely:
+
+```bash
+# Search (read-only)
+pnpm exec ast-grep run -p 'old($A)' -l ts packages
+pnpm exec ast-grep run -p 'if ($A) { $$$BODY }' -l tsx packages/board/src
+
+# Rewrite (preview first; -U applies all matches, -i opens an interactive review)
+pnpm exec ast-grep run -p 'old($A)' -r 'new($A)' -l ts packages
+pnpm exec ast-grep run -p 'old($A)' -r 'new($A)' -l ts --interactive packages
+
+# Structure outline for a file or directory
+pnpm exec ast-grep outline packages/board/src/board/board.ts
+```
+
+Prefer ast-grep over regex/sed for code transformations, review `git diff`,
+and run `pnpm verify`. Do not use it to hand-wave semantic/type refactors that
+need compiler feedback.
+
+## High-level snapshots with Repomix
+
+For a compact whole-repo architectural snapshot, generate a compressed Repomix
+pack (declarations and structure, not full bodies):
+
+```bash
+pnpm snapshot                 # writes repomix-output.md (gitignored)
+pnpm exec repomix --compress --style markdown --stdout
+```
+
+Use snapshots to orient on package/module boundaries and review architecture;
+they are derived summaries, not source of truth. Read the concrete modules and
+verify with tests before editing. `repomix-output.*` is ignored in git.
+
 ## Commands
 
 - `pnpm dev` starts the Vite app through Turbo.

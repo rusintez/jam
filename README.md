@@ -191,6 +191,27 @@ pnpm codegraph:sync
 pnpm codegraph:reindex
 ```
 
+## Structural edits and architecture snapshots
+
+Two additional local tools are available as root dev dependencies:
+
+```bash
+# ast-grep: syntax-aware search and mechanical rewrite (sg alias).
+pnpm exec ast-grep run -p 'old($A)' -l ts packages
+pnpm exec ast-grep run -p 'old($A)' -r 'new($A)' -l ts --interactive packages
+pnpm exec ast-grep outline packages/board/src/board/board.ts
+
+# Repomix: compact whole-repo architecture snapshot.
+pnpm snapshot
+pnpm exec repomix --compress --style markdown --stdout
+```
+
+`ast-grep` (`pnpm sg` is a shortcut script) handles structural search and
+replace using AST patterns; prefer it over regex for code edits. Repomix with
+`--compress` keeps declarations and structure while dropping bodies; use it for
+orientation, not as a source of truth. Generated `repomix-output.*` files are
+gitignored. Detailed agent guidance is in [`AGENTS.md`](AGENTS.md).
+
 If your agent supports MCP, configure the CodeGraph server with
 `codegraph serve --mcp` (project-local fallback:
 `pnpm exec codegraph serve --mcp`) and use its `codegraph_explore` tool before

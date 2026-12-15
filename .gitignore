@@ -16,3 +16,4 @@ coverage
 *.key
 .stryker-tmp/
 reports/
+repomix-output.*

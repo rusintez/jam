@@ -20,12 +20,18 @@
     "codegraph:status": "codegraph status",
     "codegraph:sync": "codegraph sync",
     "codegraph:reindex": "codegraph index",
-    "codegraph:explore": "codegraph explore"
+    "codegraph:explore": "codegraph explore",
+    "sg": "ast-grep",
+    "ast-grep": "ast-grep",
+    "sg:outline": "ast-grep outline",
+    "snapshot": "repomix --compress --style markdown --output repomix-output.md"
   },
   "devDependencies": {
+    "@ast-grep/cli": "^0.51.4",
     "@colbymchenry/codegraph": "^1.6.7",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
+    "repomix": "^1.19.0",
     "turbo": "^2.11.13",
     "typescript": "~5.9.3"
   },
