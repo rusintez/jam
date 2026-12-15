@@ -3,7 +3,8 @@ import type { TypesOf } from "@ui-sdk/core";
 import type { IconSurface } from "@uikit/protocol/icon-surface";
 import { board } from "../board";
 import { createLatestGate } from "../latest-gate";
-import { insertSearchImage, resolveSearch } from "./image-search-client";
+import { insertSearchImage } from "./image-search/insert";
+import { resolveSearch } from "./image-search/search";
 import type { ImageSearchResult } from "./image-search-types";
 
 type BoardApi = TypesOf<typeof board>["api"];
