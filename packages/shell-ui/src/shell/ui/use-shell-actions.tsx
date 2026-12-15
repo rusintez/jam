@@ -94,3 +94,12 @@ export const useDemoMode = (transport: IShellTransport, demo: boolean) => {
     onToggleDemo: canToggle ? toggleDemo : undefined,
   };
 };
+
+export const useContextPanelToggle = (api: ShellApi) =>
+  React.useCallback(() => {
+    const compact =
+      typeof globalThis.matchMedia === "function" &&
+      globalThis.matchMedia("(max-width: 1080px)").matches;
+    if (compact) api.toggleContext();
+    else api.toggleContextCollapsed();
+  }, [api]);

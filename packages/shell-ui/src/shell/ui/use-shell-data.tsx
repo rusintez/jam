@@ -5,6 +5,7 @@ import { resolveWorkspace } from "../engine/workspaces";
 import type { IShellTransport } from "../transport/types";
 import type { IFixtureMode } from "../transport/fixture-data";
 import { SIDEBAR_WIDTH_STORAGE_KEY } from "../engine/sidebar";
+import { CONTEXT_WIDTH_STORAGE_KEY } from "../engine/context";
 
 type ShellApi = TypesOf<typeof shell>["api"];
 
@@ -124,20 +125,23 @@ export const useThreadSnapshot = (
   }, [api, threadId, transport]);
 };
 
-export const usePersistSidebarWidth = (width: number) => {
+export const useShellUiEffects = (
+  sidebarWidth: number,
+  contextWidth: number,
+) => {
+  useDocumentTitle();
   React.useEffect(() => {
     try {
       globalThis.localStorage?.setItem(
         SIDEBAR_WIDTH_STORAGE_KEY,
-        String(width),
+        String(sidebarWidth),
+      );
+      globalThis.localStorage?.setItem(
+        CONTEXT_WIDTH_STORAGE_KEY,
+        String(contextWidth),
       );
     } catch {
       // Storage can be unavailable in private or embedded contexts.
     }
-  }, [width]);
-};
-
-export const useShellUiEffects = (sidebarWidth: number) => {
-  useDocumentTitle();
-  usePersistSidebarWidth(sidebarWidth);
+  }, [sidebarWidth, contextWidth]);
 };

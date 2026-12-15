@@ -5,6 +5,11 @@ import {
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_WIDTH_STORAGE_KEY,
 } from "./engine/sidebar";
+import {
+  parseContextWidth,
+  CONTEXT_DEFAULT_WIDTH,
+  CONTEXT_WIDTH_STORAGE_KEY,
+} from "./engine/context";
 import type { IShellState } from "./model/types";
 
 const storedSidebarWidth = () => {
@@ -14,6 +19,16 @@ const storedSidebarWidth = () => {
     );
   } catch {
     return SIDEBAR_DEFAULT_WIDTH;
+  }
+};
+
+const storedContextWidth = () => {
+  try {
+    return parseContextWidth(
+      globalThis.localStorage?.getItem(CONTEXT_WIDTH_STORAGE_KEY),
+    );
+  } catch {
+    return CONTEXT_DEFAULT_WIDTH;
   }
 };
 
@@ -28,6 +43,8 @@ const initialState = (): IShellState => ({
   sidebarCollapsed: false,
   sidebarWidth: storedSidebarWidth(),
   contextOpen: false,
+  contextCollapsed: false,
+  contextWidth: storedContextWidth(),
   composer: "",
   inviteOpen: false,
   loading: true,
@@ -69,6 +86,7 @@ export const shell = definePrimitive({
     context: slot({
       attrs: state => ({
         "data-open": state.contextOpen ? "" : undefined,
+        "data-collapsed": state.contextCollapsed ? "" : undefined,
       }),
     }),
   }),

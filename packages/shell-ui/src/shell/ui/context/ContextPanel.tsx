@@ -28,6 +28,7 @@ import {
 import { shell } from "../../shell";
 import { capabilitiesForWorkspace } from "../../engine/permissions";
 import { canLinkResourceUiStub } from "./context-capabilities";
+import { useContextPanelToggle } from "../use-shell-actions";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -159,12 +160,13 @@ export function ContextPanel({
 }) {
   const snapshot = state.snapshot;
   const me = state.me;
+  const toggleContext = useContextPanelToggle(api);
   if (!snapshot || !me) return null;
   const capabilities = capabilitiesForWorkspace(me, state.home);
   const canLink = canLinkResourceUiStub(capabilities, snapshot.thread);
   return (
     <div className="shell-context-inner">
-      <ContextHeader onClose={() => api.toggleContext()} />
+      <ContextHeader onClose={toggleContext} />
       <ScrollArea className="shell-context-scroll">
         <ScrollAreaViewport className="shell-context-viewport">
           <ScrollAreaContent className="shell-context-content">

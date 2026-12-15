@@ -11,6 +11,7 @@ import {
 } from "./engine/snapshot";
 import type { IShellNavItem } from "./engine/permissions";
 import { clampSidebarWidth } from "./engine/sidebar";
+import { clampContextWidth } from "./engine/context";
 import type { IShellHydrateInput, IShellState } from "./model/types";
 
 export type IShellGet = () => IShellState;
@@ -164,6 +165,10 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   setSidebarWidth: (width: number) =>
     set({ sidebarWidth: clampSidebarWidth(width) }),
   toggleContext: () => toggleContext(get, set),
+  toggleContextCollapsed: () =>
+    set({ contextCollapsed: !get().contextCollapsed }),
+  setContextWidth: (width: number) =>
+    set({ contextWidth: clampContextWidth(width) }),
   openInvite: () => set({ inviteOpen: true }),
   closeInvite: () => set({ inviteOpen: false }),
 });

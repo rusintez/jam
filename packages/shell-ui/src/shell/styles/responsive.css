@@ -1,4 +1,8 @@
 @media (max-width: 1080px) {
+  .shell-context-resizer {
+    display: none;
+  }
+
   .shell-context {
     position: fixed;
     top: 0;
@@ -18,6 +22,18 @@
   .shell-context-close,
   .shell-context-toggle {
     display: inline-flex;
+  }
+}
+
+@media (min-width: 1081px) {
+  .shell-context[data-collapsed] {
+    display: none;
+  }
+}
+
+@media (max-width: 1080px) {
+  .shell-sidebar-resizer {
+    display: none;
   }
 }
 

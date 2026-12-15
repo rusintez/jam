@@ -8,7 +8,17 @@ import { InboxView } from "./InboxView";
 import { InviteDialog } from "./InviteDialog";
 import { LibraryPlaceholder } from "./LibraryPlaceholder";
 import { Sidebar } from "./sidebar/Sidebar";
-import { SidebarResizer } from "./sidebar-resizer";
+import { PanelResizer } from "./panel-resizer";
+import {
+  CONTEXT_MAX_WIDTH,
+  CONTEXT_MIN_WIDTH,
+  clampContextWidth,
+} from "../engine/context";
+import {
+  SIDEBAR_MAX_WIDTH,
+  SIDEBAR_MIN_WIDTH,
+  clampSidebarWidth,
+} from "../engine/sidebar";
 import { ThreadView } from "./thread/ThreadView";
 import { Topbar } from "./Topbar";
 
@@ -127,11 +137,62 @@ function ShellOverlays({
   );
 }
 
-export function ShellLayout(props: IShellLayoutProps) {
-  const { state, api, onInvite } = props;
+function LayoutSidebar({ state, api }: { state: ShellState; api: ShellApi }) {
+  return (
+    <ShellSidebar
+      className="shell-sidebar"
+      style={
+        {
+          "--shell-sidebar-width": `${state.sidebarWidth}px`,
+        } as React.CSSProperties
+      }
+    >
+      <Sidebar state={state} api={api} />
+      <PanelResizer
+        width={state.sidebarWidth}
+        min={SIDEBAR_MIN_WIDTH}
+        max={SIDEBAR_MAX_WIDTH}
+        side="left"
+        label="Resize sidebar"
+        className="shell-sidebar-resizer"
+        clamp={clampSidebarWidth}
+        onResize={api.setSidebarWidth}
+      />
+    </ShellSidebar>
+  );
+}
+
+function LayoutContext({ state, api }: { state: ShellState; api: ShellApi }) {
   const showContext =
     (state.activeNav === "thread" || state.activeNav === "cos") &&
     Boolean(state.snapshot);
+  if (!showContext) return null;
+  return (
+    <ShellContext
+      className="shell-context"
+      style={
+        {
+          "--shell-context-width": `${state.contextWidth}px`,
+        } as React.CSSProperties
+      }
+    >
+      <ContextPanel state={state} api={api} />
+      <PanelResizer
+        width={state.contextWidth}
+        min={CONTEXT_MIN_WIDTH}
+        max={CONTEXT_MAX_WIDTH}
+        side="right"
+        label="Resize thread context"
+        className="shell-context-resizer"
+        clamp={clampContextWidth}
+        onResize={api.setContextWidth}
+      />
+    </ShellContext>
+  );
+}
+
+export function ShellLayout(props: IShellLayoutProps) {
+  const { state, api, onInvite } = props;
   return (
     <>
       <button
@@ -141,20 +202,7 @@ export function ShellLayout(props: IShellLayoutProps) {
         aria-label="Close sidebar"
         onClick={() => api.toggleSidebar()}
       />
-      <ShellSidebar
-        className="shell-sidebar"
-        style={
-          {
-            "--shell-sidebar-width": `${state.sidebarWidth}px`,
-          } as React.CSSProperties
-        }
-      >
-        <Sidebar state={state} api={api} />
-        <SidebarResizer
-          width={state.sidebarWidth}
-          onResize={api.setSidebarWidth}
-        />
-      </ShellSidebar>
+      <LayoutSidebar state={state} api={api} />
       <MainColumn
         state={state}
         api={api}
@@ -164,11 +212,7 @@ export function ShellLayout(props: IShellLayoutProps) {
         onSend={props.onSend}
         onCancelRun={props.onCancelRun}
       />
-      {showContext ? (
-        <ShellContext className="shell-context">
-          <ContextPanel state={state} api={api} />
-        </ShellContext>
-      ) : null}
+      <LayoutContext state={state} api={api} />
       <ShellOverlays state={state} api={api} onInvite={onInvite} />
     </>
   );

@@ -18,6 +18,7 @@ import {
   capabilitiesForWorkspace,
 } from "../../engine/permissions";
 import { activeRuns } from "../../engine/runs";
+import { useContextPanelToggle } from "../use-shell-actions";
 import { MessageItem } from "./MessageItem";
 import { RunCard } from "./RunCard";
 
@@ -45,6 +46,7 @@ function ThreadCollaborators({
 function ThreadActions({ state, api }: { state: ShellState; api: ShellApi }) {
   const me = state.me;
   const thread = state.snapshot?.thread;
+  const toggleContext = useContextPanelToggle(api);
   if (!me || !thread) return null;
   const capabilities = capabilitiesForWorkspace(me, state.home);
   const canInvite = canInviteToThreadUi(thread, capabilities);
@@ -61,7 +63,7 @@ function ThreadActions({ state, api }: { state: ShellState; api: ShellApi }) {
         <TooltipTrigger
           className="shell-context-toggle"
           aria-label="Toggle thread context"
-          onClick={() => api.toggleContext()}
+          onClick={toggleContext}
         >
           <PanelRightIcon size={15} />
         </TooltipTrigger>

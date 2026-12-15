@@ -17,6 +17,8 @@ export type IShellState = {
   sidebarCollapsed: boolean;
   sidebarWidth: number;
   contextOpen: boolean;
+  contextCollapsed: boolean;
+  contextWidth: number;
   composer: string;
   inviteOpen: boolean;
   loading: boolean;

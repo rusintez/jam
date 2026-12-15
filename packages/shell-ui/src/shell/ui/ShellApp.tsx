@@ -39,7 +39,7 @@ export function ShellApp({
     [provided],
   );
   const { demoMode, onToggleDemo } = useDemoMode(transport, demo);
-  useShellUiEffects(viewState.sidebarWidth);
+  useShellUiEffects(viewState.sidebarWidth, viewState.contextWidth);
   useBootstrapShell(transport, demo, demoMode, api);
   useWorkspaceHome(
     transport,

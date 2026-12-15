@@ -16,10 +16,6 @@
   background: var(--ui-background);
 }
 
-.shell-context-toggle {
-  display: none;
-}
-
 .shell-topbar-title {
   display: flex;
   min-width: 0;
