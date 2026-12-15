@@ -1,0 +1,346 @@
+# Shell frontend architecture (`packages/shell-ui`)
+
+Read [README.md](README.md) and [architecture.md](architecture.md) first.
+Framework and module conventions follow the existing repo: feature folders, deep
+modules, source ≤300 lines, functions ≤50 lines, complexity ≤8, pure `.ts`
+logic tested, React/ui-sdk `.tsx`, plain CSS, no broad barrels.
+
+## 1. Package role and constraints
+
+- Package name: `@uikit/shell-ui` (workspace package, exports TS source
+  directly from `src/index.ts`; no library build).
+- Owns an **isolated Vite dev harness** (`vite.config.ts`, `index.html`,
+  `src/dev/main.tsx`) so the two-package plan needs no third app package. Later
+  the existing app can mount the exported shell entry.
+- Must not import `packages/board`, `packages/app`, `packages/api`, or
+  `packages/api-client` in this phase.
+- Allowed shared dependency: browser-safe `@uikit/shell-api/contracts` types and
+  Zod schemas (pure TS; no `cloudflare:workers` imports).
+- UI stack: React 19, `@ui-sdk/core`, `@ui-sdk/react`, plain CSS. No Tailwind,
+  Radix, AI SDK, Chat SDK, or `@cloudflare/ai-chat` runtime by default.
+- AI Elements/shadcn components are reference/source inspiration for
+  presentational chat patterns only; interactions should use ui-sdk parts.
+
+## 2. Product surfaces
+
+### 2.1 Desktop layout
+
+```text
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ Workspace switcher ▾   [thread title / breadcrumb]        invite · account  │
+├───────────────────┬─────────────────────────────────────┬───────────────────┤
+│ SIDEBAR           │ THREAD MAIN                         │ THREAD CONTEXT    │
+│                   │                                     │                   │
+│  Inbox      (12)  │  Name                [read-only]    │  Linked resources  │
+│  CoS              │  avatars: 🧔🏻 +3   [Invite]         │  (stub for now)   │
+│  Library          │                                     │                   │
+│  ─────────────    │  ┌───────────────────────────────┐  │  + Link resource  │
+│  PROJECTS         │  │ Message timeline              │  │  inspector/permi  │
+│  ├─ Launch        │  │ thoughts · progress · tools   │  │                   │
+│  │  ├ Thread A    │  │ rich parts · jam embed later  │  │                   │
+│  │  └ Thread B    │  └───────────────────────────────┘  │                   │
+│  └─ Personal      │                                     │                   │
+│     └ Thread C    │  ┌───────────────────────────────┐  │                   │
+│                   │  │ Composer · @mentions · files  │  │                   │
+│                   │  └───────────────────────────────┘  │                   │
+└───────────────────┴─────────────────────────────────────┴───────────────────┘
+```
+
+Mobile: sidebar becomes a drawer; right context becomes a slide-over/sheet; the
+composer respects the visual viewport (`--board-vv-*` pattern adapted for
+shell) and 16px input font size.
+
+### 2.2 Principal vs member UI
+
+**Principal** (account owner):
+
+- Workspace switcher lists all account workspaces plus account/billing/manage
+  actions.
+- Sidebar shows **Inbox**, **CoS**, **Library**, projects, and all workspace
+  threads.
+- Can create/rename/delete projects and threads, invite members to a thread,
+  link resources into a thread, open CoS/Library.
+
+**Member** (invited teammate):
+
+- Workspace switcher lists only workspaces containing threads shared with
+  them; no account billing/workspace management.
+- Sidebar shows **Inbox** and a **Shared with me** thread list grouped by
+  workspace/project; **CoS and Library are not rendered** and their endpoints
+  return 403.
+- Can read shared threads, follow live runs, and post in non-read-only shared
+  threads. Cannot create/delete threads/projects, invite, link resources, or
+  manage workspace.
+- Only sees resources explicitly linked into a shared thread (context aside).
+
+Role/capability gating is both a UI projection and server-enforced. UI hiding
+is convenience only.
+
+### 2.3 Sidebar surfaces
+
+- **Workspace switcher** (top-left): current workspace name/badge, personal vs
+  team/account label, list of accessible workspaces with role/principal hint,
+  switch action resets route scope `/w/:workspaceId/...` and destroys old
+  workspace/thread sockets/state; manage/account links principal-only.
+- **Inbox**: derived feed of recent replies across accessible threads,
+  Gmail-style:
+  - order by recency (`last_message_at` desc)
+  - first line/summary snippet from thread summary (`last_summary`)
+  - author/avatar + thread name; click opens thread and anchors latest reply
+  - live updates via WorkspaceDO invalidation or optimistic insertion; refetch
+    from API on reconnect.
+  - Not a separate message store.
+- **CoS**: pinned principal-only system thread entry; opens the workspace's
+  CoS thread (same timeline/composer UI, special tool/approval cards).
+- **Library**: principal-only sidebar entry; first pass can show a placeholder
+  or minimal resource list shell; resource management deferred.
+- **Projects / threads**: projects are lightweight named groups; thread rows
+  show name, read-only indicator (icon/badge + title/aria label), collaborator
+  avatars with overflow (`+N`), active state. Member view uses shared threads
+  only, grouped by project if present.
+
+### 2.4 Thread main
+
+- Header: title, read-only badge, collaborator avatars + overflow, Invite
+  button (principal only, hidden/disabled on read-only), context toggle on
+  mobile.
+- Timeline: chronological messages from AI and teammates. Show author,
+  avatar, timestamp; streaming/live run block with thoughts, progress, tool
+  call cards, approval actions, artifacts; final message content.
+- Message part registry:
+
+```text
+MessagePart =
+  | text
+  | markdown
+  | thought / reasoning
+  | progress / status
+  | tool_call / tool_result
+  | approval_request
+  | artifact { kind: file | site | design | jam_board | ... }
+  | resource_card { resourceId }
+  | jam_board_embed { resourceId }   (future adapter)
+```
+
+- Composer: plain text initial; later @mentions, attachments; disabled for
+  read-only and for viewers/unauthorized; supports optimistic send with
+  `clientMutationId`, cancel while queued/running where allowed, retry failed
+  sends.
+- Thread scroll behavior: stick to bottom for own sends/live streaming unless
+  user scrolled up; show “new messages” jump; do not fight mobile keyboard.
+
+### 2.5 Right context aside
+
+- Lists `thread_resource_links` (cards: icon/name/kind/status/access).
+- Principal can open link picker and manage access/tools per link; member sees
+  only linked resources shared into this thread, read-only/inspect as allowed.
+- Resource link inspector/panel entrypoints designed as adapter slots; full
+  Library implementation deferred. Jam board eventually renders via resource
+  adapter/embed launcher.
+- Empty state explains linking resources; member does not get add/link button.
+
+### 2.6 Invite flows
+
+- Principal invite dialog: email, role note, shows account seat availability;
+  creates thread-scoped invite. On accept, server adds/uses account member
+  (role `member`) + thread membership.
+- Later share links can wrap the same invite token model.
+- UI shows pending/expired/accepted states; invite failures inline.
+
+## 3. ui-sdk primitive and state architecture
+
+`packages/shell-ui/src/shell/shell.ts` composes the shell primitive from slots
+and stable facades; architecture mirrors `packages/board` but isolated.
+
+```text
+shell/
+  shell.ts                 primitive composition + api wiring (small facade)
+  model/                   view/domain models: sidebar, thread, run, parts
+  engine/                  pure .ts modules, tested:
+    session.ts             current user/account/principal flag/capabilities
+    workspaces.ts          workspace switching/route scope/capability gates
+    inbox.ts               derive/sort/filter inbox rows
+    threads.ts             group by project, shared-only filtering, icons
+    messages.ts            optimistic send/reconcile/dedupe, ordering
+    runs.ts                live run event folding/status projection
+    permissions.ts         principal/member thread capability checks
+    resource-links.ts      context link view state (stub)
+    transport-protocol.ts  client frame handling/reconnect cursor
+  render/                  ui-sdk slots
+    workspace-slot.ts      layout, chosen workspace, sidebar/context state
+    thread-slot.ts         active thread, snapshot, replay cursor, composer
+    workspace-events-slot.ts presence/inbox/sidebar invalidations
+  ui/
+    shell-layout.tsx       frame/grid/sidebar/main/context composition
+    sidebar/               workspace switcher, inbox, nav, projects/threads
+    thread/                header, timeline, run blocks, composer
+    context/               linked resources, link picker, inspector stub
+    overlays/              invite, workspace menu, command/search later
+    library/               placeholder (principal-only)
+  messages/                part renderers + registry
+  transport/
+    http.ts                ShellHttpClient
+    socket.ts              reconnect/resume/subscription client
+    fixture.ts             local fixture transport for shell-ui dev/tests
+    types.ts               ITransport interface
+  styles/                  plain CSS tokens/layout/components/mobile
+  dev/                     isolated Vite entry
+```
+
+### 3.1 State model
+
+Use explicit view/state slices projected by pure engine helpers; avoid one giant
+monolith state. Suggested state shape:
+
+```text
+Session:
+  user, account, isPrincipal, accessibleWorkspaces[], capabilities
+
+Workspace UI:
+  currentWorkspaceId, workspaceList, projects[], threadSummaries[],
+  inboxRows[], connectionStatus
+
+Thread UI:
+  activeThreadId, snapshot { seq, thread, messages[], runs[], links[], presence },
+  composerText, pendingMutations[], liveEvents cursor, scrollMode
+
+Overlays:
+  inviteOpen, contextOpen, workspaceMenuOpen, ...
+```
+
+- Pure `.ts` modules own derivations (inbox sort, project grouping, run folding,
+  optimistic reconciliation, permissions) and are unit-tested.
+- React/ui-sdk slots own layout/rendering and call `IShellApi` actions.
+- Transient UI state can stay component-local, while shared selection/menu
+  state follows board patterns (reset on selection/workspace change, dismiss on
+  outside/Escape/window blur).
+- Switching workspace or logout clears all workspace/thread state, pending
+  optimistic mutations, transport subscriptions, and PWA caches.
+
+### 3.2 Transport interface (frontend)
+
+```ts
+type ITransport = {
+  getMe(): Promise<IMeResponse>;
+  listWorkspace(workspaceId: string): Promise<IWorkspaceShellData>; // inbox/projects/threads
+  getThreadSnapshot(threadId: string, after?: number): Promise<IThreadSnapshot>;
+  createThread?(input: ICreateThreadInput): Promise<IThreadSummary>;
+  updateThread?(
+    threadId: string,
+    patch: IUpdateThreadInput,
+  ): Promise<IThreadSummary>;
+  sendMessage(
+    threadId: string,
+    input: ISendMessageInput,
+  ): Promise<ISendMessageResult>;
+  inviteToThread?(input: IInviteInput): Promise<IInviteResult>;
+  subscribeWorkspace(
+    workspaceId: string,
+    onEvent: (event: IWorkspaceEvent) => void,
+  ): () => void;
+  subscribeThread(
+    threadId: string,
+    after: number,
+    onEvent: (event: IThreadEvent) => void,
+  ): () => void;
+  cancelRun?(threadId: string, runId: string): Promise<void>;
+  resolveApproval?(
+    threadId: string,
+    approvalId: string,
+    decision: IApprovalDecision,
+  ): Promise<void>;
+};
+```
+
+First pass: **fixture transport** supplies deterministic local data and live
+simulated run events so `shell-ui` is browsable without backend. HTTP/socket
+transport implements the same interface later against `shell-api`.
+
+Message send contract:
+
+```text
+sendMessage -> { clientMutationId, messageId, seq } (accepted)
+WebSocket -> message.created / run.* events; reconcile optimistic message by
+             clientMutationId/messageId; ignore duplicates; reconnect with
+             last applied seq.
+```
+
+### 3.3 Events and reconciliation invariants
+
+- All server events carry `seq` per thread; apply in seq order, dedupe.
+- Optimistic message appears immediately with `clientMutationId`; server
+  authoritative message replaces it idempotently on reconcile.
+- On reconnect, resubscribe with `after=lastSeq`; snapshot fills gaps; never
+  lose or duplicate messages.
+- Workspace events are invalidations/updates; refetch D1-backed lists on
+  reconnect.
+- Live run folding is pure (`runs.ts`) so tests cover start/progress/thought/
+  tool/approval/artifact/completed/error/abort transitions.
+- Read-only/member/principal capability checks filter/hide UI actions; server
+  remains authority.
+
+## 4. Component research / reuse mapping
+
+| Need                       | Approach                                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Chat timeline/conversation | AI Elements-style `Conversation`, `Message`, `Response` structures adapted to our CSS/ui-sdk parts                           |
+| Prompt input               | AI Elements-style `PromptInput` layout + ui-sdk behavior, visual viewport/mobile rules                                       |
+| Reasoning / progress       | Collapsible thought/progress blocks with streaming state; ui-sdk disclosure behavior if interactive                          |
+| Tool calls / approvals     | Structured tool cards + approve/deny actions; ui-sdk buttons/dialog patterns                                                 |
+| Markdown/code              | Simple markdown renderer + code highlighting (defer rich markdown/code to message-part renderer; avoid premature heavy deps) |
+| Attachments/files          | File cards/chips; resource-card/artifact placeholder; upload HTTP later                                                      |
+| Dialogs/menus/popovers     | ui-sdk primitives + repo-style outside/Escape/blur dismissal and viewport clamping                                           |
+| Icons                      | Shared SVG icon module (single cohesive icon file/module like board)                                                         |
+
+Avoid importing Tailwind/Radix/AI Elements as runtime dependencies unless a
+future explicit decision changes the styling stack.
+
+## 5. Mobile and PWA readiness
+
+- Follow repo mobile guidance (`docs/mobile.md`): 36px+ touch targets, 16px
+  inputs, pointer events not mouse-only, safe areas, visual viewport variables.
+- Sidebar: `position: fixed` overlay drawer on small screens with backdrop;
+  context aside slide-over/sheet; thread composer stays above keyboard; menu/
+  popover dismissal rules.
+- PWA (deferred): `manifest.webmanifest`, icons, theme color, service worker
+  asset shell cache, IndexedDB snapshot/outbox keyed by workspace/user, clear on
+  logout/switch, Web Push later for inbox/replies. Do not add service worker
+  until contracts/API stabilize.
+
+## 6. Folder layout and conventions
+
+```text
+packages/shell-ui/
+  package.json               @uikit/shell-ui, dev/typecheck/test/format scripts
+  vite.config.ts             isolated dev host; proxy /api → shell-api 8788
+  index.html
+  tsconfig.json
+  src/
+    index.ts                 stable export (ShellApp / types)
+    shell.tsx / ShellApp.tsx composition only
+    shell/
+      model/ engine/ render/ ui/ messages/ transport/ styles/
+    dev/                     local dev entry + fixture transport wiring
+  tests/                     pure engine + component/slot tests
+```
+
+- Pure `.ts` engine modules get unit tests (`node:assert/strict`) from the
+  start; avoid coverage gaps in new packages.
+- React components in `.tsx`, one primary component/file unless cohesive local
+  subcomponents stay small; no new lint overrides.
+- No broad catch-all barrels; stable facades only.
+- CSS: plain CSS tokens/classes scoped under `.shell-root` to avoid clashing
+  with Jam if mounted later.
+
+## 7. Frontend implementation sequence (see plan.md)
+
+1. Shell primitive skeleton + fixture transport + shell layout (principal and
+   member views), workspace switcher/sidebar/thread/context placeholders.
+2. Inbox/thread grouping/read-only/avatar overflow + pure engine tests.
+3. Thread timeline + message part renderers + mock streaming run + composer
+   optimistic send.
+4. Real HTTP/WebSocket transport client + reconnect/replay + D1/ThreadAgent
+   integration.
+5. Invite dialog + member view + CoS thread entry + context resource-link stub.
+6. Mobile drawer/sheets + viewport/keyboard polish.
+7. PWA layer later.

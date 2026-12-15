@@ -1,0 +1,248 @@
+# Shell implementation plan
+
+Read [README.md](README.md), [architecture.md](architecture.md), and the
+relevant frontend/backend doc first.
+
+## Status
+
+- **Date:** 2026-12-15
+- **State:** architecture and plan documented; **implementation not started**.
+- **Next step:** M0/M1 — scaffold isolated `packages/shell-ui` and
+  `packages/shell-api`, browser-safe contracts, D1 migration, and a minimal
+  end-to-end thread fixture/transport.
+- **Existing Jam packages:** unchanged; all checks currently green on `main`.
+- Do not create product code in `packages/board`, `packages/app`, or
+  `packages/api` for Shell. Keep both new packages isolated from day one.
+
+## Milestones
+
+### M0 — Package scaffolds and tooling
+
+Deliverables:
+
+- `packages/shell-api/`: `package.json` (`@uikit/shell-api`), `tsconfig.json`,
+  `wrangler.jsonc`, `src/index.ts`, `src/app.ts`, `src/env.ts`,
+  `migrations/0001_init.sql`, test setup.
+- `packages/shell-ui/`: `package.json` (`@uikit/shell-ui`), `tsconfig.json`,
+  isolated `vite.config.ts` + `index.html` dev host, `src/index.ts`,
+  `src/dev/main.tsx`, test setup.
+- Root scripts/workspace integration if needed (pnpm auto-detects
+  `packages/*`; add shell dev/test commands only when they don't break existing
+  `pnpm verify`/deploy). Existing package scripts and deploy stay untouched.
+- Base lint/format/typecheck/tests for new packages follow repo rules:
+  source ≤300 lines, functions ≤50 lines, complexity ≤8, pure `.ts` tested,
+  no broad barrels, no new lint overrides.
+
+Acceptance:
+
+- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`,
+  `pnpm build` stay green for the monorepo.
+- `packages/shell-api` wrangler config uses isolated resource names; no Jam D1
+  / R2 / DO bindings or imports.
+- `packages/shell-ui` Vite dev page renders isolated shell placeholder.
+
+### M1 — Contracts and pure engine foundations
+
+Deliverables:
+
+- `packages/shell-api/src/contracts/`: browser-safe Zod schemas/types for
+  tenancy/user/workspace/thread/message parts/run events/WS frames/resources
+  stubs; export `./contracts` from package.json with no Worker imports.
+- `packages/shell-ui/src/shell/engine/`: pure `.ts` modules + tests for
+  session/capabilities, workspace switching, inbox sorting/filtering, project
+  grouping, message optimistic reconciliation, run event folding, reconnect
+  cursor, permissions projection.
+- Contract/event fixtures shared via fixture transport.
+
+Acceptance:
+
+- All pure engine modules have `node:assert/strict` unit tests.
+- Principal vs member capabilities tested: CoS/Library/manage/create/invite
+  hidden and denied for members; read-only rejects writes.
+- Inbox ordering/summary derivation tested; message optimistic dedupe/out-of-
+  order event reconciliation tested.
+
+### M2 — shell-api foundations: auth, tenancy, D1, WorkspaceDO
+
+Deliverables:
+
+- D1 migration `0001_init.sql` matching [backend.md](backend.md) schema
+  (users/sessions/accounts/account_members/workspaces/projects/threads/
+  thread_members/invites/resources/thread_resource_links/computers/
+  audit_events), with unique partial principal index.
+- Isolated session auth + dev user + `GET /api/shell/me`.
+- Tenancy/authz helpers and routes for:
+  - principal workspace creation/list/home
+  - member home limited to shared threads
+  - project/thread list/create/update/delete (principal only)
+  - thread invite create/accept (thread-scoped member invite)
+- `WorkspaceDO` (presence + invalidation hub) using `agents/websockets` or DO
+  WebSockets; Worker authz before forwarding.
+- R2 prefix helpers `workspaces/{workspaceId}/...`; stubs only for uploads.
+- Unit tests for authorization/invite rules; Worker route tests where practical.
+
+Acceptance:
+
+- Member requests to CoS/Library/workspace-admin endpoints return 403.
+- Member `/me` lists only shared workspaces/threads; principal sees account
+  workspaces and all threads.
+- Invite accept creates/uses `account_members(member)` + `thread_members` and
+  is idempotent.
+- D1/R2/DO bindings isolated from Jam resources.
+
+### M3 — shell-ui shell layout with fixture transport
+
+Deliverables:
+
+- `shell.ts`/`ShellApp.tsx` ui-sdk primitive composition; slots/render layer.
+- Principal layout: workspace switcher, sidebar (Inbox, CoS, Library, projects,
+  threads), thread main placeholder, context aside placeholder, invite stub.
+- Member layout: workspace switcher limited to shared workspaces, Inbox +
+  Shared-with-me threads; no CoS/Library/manage controls.
+- Workspace switcher route scope/reset and state clearing.
+- Thread rows with read-only indicator and avatar overflow `+N`.
+- Fixture transport with deterministic principal/member/readout/read-only data
+  and simulated streaming run.
+- Plain CSS tokens/components; mobile drawer/sheet baseline.
+
+Acceptance:
+
+- Both principal and member views browsable in `shell-ui` dev with fixtures.
+- Inbox/thread/read-only/avatar overflow render from pure engine outputs.
+- No behavioral dependency on Radix/Tailwind/AI SDK/Chat SDK.
+- Mobile layout usable at 390px/320px with 36px targets and 16px inputs.
+
+### M4 — ThreadAgent + pi-durable multiplayer thread
+
+Deliverables:
+
+- `ThreadAgent` DO with SQLite tables (`thread_events`, `thread_messages`,
+  `thread_runs`, `thread_meta`), `agents` `WebSockets`/`Lifecycle`,
+  `PiHarness`/`pi-durable` Harness, DeepSeek model setup, hooks emitting
+  run events, onWake alarm resume pattern.
+- Browser HTTP/socket transport in `shell-ui/transport` (replace fixture
+  progressively), optimistic send/reconcile, reconnect `after=seq`.
+- Thread HTTP/WS routes with Worker authz + read-only enforcement; all
+  participants get live run events; summary updates to D1 + WorkspaceDO.
+- Mock or real agent provider run for local dev; read-only internal-import
+  append path tested.
+
+Acceptance:
+
+- Multiple clients connected to one thread observe messages and run events live.
+- Disconnect/reconnect resumes from `seq` without duplicates/gaps.
+- Duplicate `clientMutationId` does not create duplicate messages/runs.
+- Read-only thread rejects participant writes/runs at Worker and DO.
+- D1 Inbox/thread summary updates after completion; live invalidation works.
+- Crash/resume behavior exercised with a restarted DO/harness test if feasible.
+
+### M5 — Invites, member experience, CoS entry, resource-link stub
+
+Deliverables:
+
+- Invite dialog/accept flow in shell-ui; member sign-in sees shared thread +
+  Inbox only; principal sees invite state.
+- Principal/member UI reflects server capabilities rather than local assumptions.
+- CoS entry/thread principal-only (`CoSAgent` or shared runtime with COS
+  namespace) with basic orchestration tools; approvals/audit events.
+- Context aside resource-link contracts/stub: principal add/link stub, member
+  read-only view of shared links; no real resource implementations yet.
+- Thread header avatars/invite; read-only badge.
+
+Acceptance:
+
+- Principal can create a thread, invite a member, member sees only that thread
+  and its shared context, contributes when editable.
+- Member cannot access CoS/Library endpoints/UI.
+- CoS actions respect principal scope, require approvals for destructive
+  changes, and write audit events.
+- Context links enforce principal-add/member-view-only.
+
+### M6 — Library/resources foundation (deferred until reviewed)
+
+- Resource registry/adapter interface in `shell-api` and `shell-ui`.
+- Principal Library screens and management; no resource functionality leaks to
+  members except thread-shared resources.
+- First resource kinds (per future review) can implement adapters; Jam board
+  adapter stays a boundary without importing board internals until approved.
+
+### M7 — ComputerDO + Fly Sprites (later)
+
+- Workspace-scoped Computer resources, Fly Sprite lifecycle, server-side
+  secret injection, VNC ticket/proxy auth, thread link capability checks,
+  audit, idle cleanup, isolation tests.
+- Reference: existing [`packages/api/src/sprites.ts`](../../packages/api/src/sprites.ts)
+  pattern, adapted/isolated in `shell-api/computers`.
+
+### M8 — PWA (later)
+
+- Manifest/icons/theme/install flow, service worker shell cache,
+  workspace/user-scoped IndexedDB snapshots + outbox, reconnect/offline banner,
+  Web Push hooks for inbox/replies; verify no cross-workspace cache leakage on
+  logout/switch. No PWA work before contracts/API stabilize.
+
+## Guardrails (do not violate)
+
+1. **No team CoS / no member Library / no workspace-wide member access.** Only
+   account principal has CoS, Library, workspace/account admin. Members are
+   thread-scoped via `thread_members` and see only resources linked into shared
+   threads.
+2. **Read-only threads fully immutable** to participants/agents; only trusted
+   internal import writes.
+3. **Isolation:** no imports between new packages and `packages/board/app/api/
+   api-client` in this phase. No Jam D1/R2/DO reuse.
+4. **No core AI SDK/Chat SDK/`@cloudflare/ai-chat` runtime** unless a new
+   recorded decision changes it. Keep custom HTTP+WebSocket shell transport
+   and pi-durable/agents backend.
+5. **No Tailwind/Radix runtime** by default; ui-sdk + plain CSS; AI
+   Elements/shadcn only as reference/source inspiration.
+6. **No secrets in prompts/messages/browser/logs**; secret injection only
+   server-side. No client trust for identity/role; Worker authz + DO re-check.
+7. **Data scoping:** all queries/DO IDs/R2 keys scoped by account/workspace;
+   clear client state/PWA caches on workspace switch/logout.
+8. **Module rules:** ≤300 lines/source file, ≤50 lines/function, complexity ≤8,
+   pure `.ts` tested, stable facades only, no broad barrels, no new lint
+   overrides, existing `pnpm verify` green.
+
+## Decision log
+
+| Date       | Decision                                                                                                                                |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-15 | Library name; principal-only Library/CoS; resources deferred                                                                            |
+| 2026-12-15 | Packages `shell-ui` + `shell-api`; isolated Vite dev host in shell-ui; browser-safe contracts from shell-api/contracts                  |
+| 2026-12-15 | Tenancy: one account principal + members; membership role fields; members invited to individual threads only; no team CoS               |
+| 2026-12-15 | Read-only threads non-interactive but linkable as reference context                                                                     |
+| 2026-12-15 | UI: ui-sdk + plain CSS; AI Elements/shadcn references; no AI SDK/Chat SDK/ai-chat core                                                  |
+| 2026-12-15 | Backend: Worker/Hono/D1/R2/DOs, WorkspaceDO/ThreadAgent/CoSAgent/ComputerDO, pi-durable + agents, custom WS protocol, Fly Sprites later |
+| 2026-12-15 | PWA deferred; workspace-scoped cache isolation planned                                                                                  |
+| 2026-12-15 | Docs set created (`docs/shell/*`) as durable compaction record                                                                          |
+
+## Open / deferred decisions
+
+- CoS scope: workspace-scoped per principal initially (default); may become
+  account-wide later.
+- Billing/seat enforcement details and account transfer flow.
+- Google OAuth/passkeys timeline in shell auth (dev user first; isolated
+  session/cookie design fixed).
+- Library/resource kinds and Jam board embed adapter design (deferred).
+- Billing/plan quotas/rate limits.
+- PWA timing.
+
+## Verification / handoff checklist after compaction
+
+1. Read `docs/shell/README.md`, `architecture.md`, and relevant doc/plan section.
+2. Check `git log -5 --oneline` and `git status` for actual implemented state;
+   update **Status** above when a milestone completes.
+3. For code changes, run:
+   ```bash
+   pnpm lint
+   pnpm format:check
+   pnpm typecheck
+   pnpm test
+   pnpm build
+   ```
+   Also run package tests/coverage as they are added.
+4. Record any architecture/decision change in `architecture.md` and this plan;
+   do not let decisions live only in chat.
+5. Keep the existing Jam board working; no JS/CSS/layout regressions in
+   `https://jam.zsx.app` (deploy only when changes touch existing packages).

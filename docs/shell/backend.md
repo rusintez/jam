@@ -1,0 +1,575 @@
+# Shell backend architecture (`packages/shell-api`)
+
+Read [README.md](README.md) and [architecture.md](architecture.md) first.
+This package is isolated from `packages/api` from day one. Reuse patterns and
+versions from existing code where useful, but copy/adapt into `shell-api`; do
+not import Jam API modules or share Jam D1/R2/DO bindings.
+
+## 1. Stack
+
+| Layer          | Choice                                                                         |
+| -------------- | ------------------------------------------------------------------------------ |
+| Runtime        | Cloudflare Workers + Durable Objects (SQLite-backed)                           |
+| HTTP           | Hono + Zod contracts                                                           |
+| Auth           | Isolated shell sessions/users (cookies; Google OAuth/passkeys later; dev user) |
+| D1             | `uikit-shell` relational control plane                                         |
+| R2             | `uikit-shell-assets` workspace-prefixed assets                                 |
+| Agent runtime  | `agents` + `@earendil-works/pi-durable` + `@earendil-works/pi-ai`              |
+| Model provider | `deepseek` via pi-ai (same provider family as existing API); pluggable later   |
+| Web tools      | `agents/websearch/pi`, `agents/webfetch/pi` + `env.AI`                         |
+| Sandboxes      | Fly Sprites server-side API (`SPRITE_TOKEN`), later                            |
+| Tooling        | Wrangler, TypeScript strict, Vitest                                            |
+
+Exact dependency families mirror existing API: `agents@0.35.1`,
+`@earendil-works/pi-durable@1.8.0`, `@earendil-works/pi-ai@1.8.0`,
+`@earendil-works/pi-schema@1.8.0`, `@earendil-works/chord@1.8.0`, `hono`,
+`zod`; dev: `wrangler`, `@cloudflare/workers-types`, `vitest`.
+
+**Not core dependencies in v1:** `ai`, `@ai-sdk/react`, `@cloudflare/ai-chat`,
+`chat` (Vercel Chat SDK). Shell uses its own typed event protocol and
+pi-durable harness. Later connectors/WhatsApp bridges may use Chat SDK
+adapters behind isolated resource modules.
+
+## 2. Topology
+
+```text
+Browser (shell-ui)
+  │ HTTPS /api/shell/*                  WebSocket /api/shell/...
+  ▼
+┌──────────────────────────────────────────────────────────────────────────┐
+│ shell-api Worker (Hono)                                                  │
+│  session auth → tenancy/authz → route/DO dispatch                        │
+│  strip untrusted identity headers; pass verified internal context        │
+└──────┬──────────────────────┬───────────────────────┬───────────────────┘
+       │                      │                       │
+       ▼                      ▼                       ▼
+┌──────────────┐      ┌───────────────┐      ┌─────────────────────────────┐
+│ D1           │      │ R2            │      │ Durable Objects             │
+│ uikit-shell  │      │ uikit-shell-  │      │                             │
+│              │      │ assets        │      │ WORKSPACE → WorkspaceDO     │
+│ users        │      │               │      │   presence + invalidation   │
+│ sessions     │      │ workspaces/   │      │                             │
+│ accounts     │      │   {wsId}/...  │      │ THREAD    → ThreadAgent     │
+│ account_     │      └───────────────┘      │   event log + pi-durable    │
+│  members     │                             │   messages/runs/WS          │
+│ workspaces   │                             │                             │
+│ projects     │                             │ COS       → CoSAgent        │
+│ threads      │                             │   principal-only, same      │
+│ thread_      │                             │   runtime + tools           │
+│  members     │                             │                             │
+│ invites      │                             │ COMPUTER  → ComputerDO      │
+│ resources    │                             │   Fly Sprites/VNC/secrets   │
+│ thread_      │                             │   (later)                   │
+│  resource_   │                             └─────────────────────────────┘
+│  links       │
+│ computers    │
+│ audit_events │
+└──────────────┘
+
+D1 = relation/control-plane + list/inbox summaries
+ThreadAgent DO SQLite = authoritative room event log + pi-durable state
+WorkspaceDO = live hub; no LLM; does not own durable message content
+```
+
+## 3. Bindings (`wrangler.jsonc`)
+
+Planned isolated Worker name: `uikit-shell-api`, own custom domain/route later.
+No shared DB/R2/DO bindings with Jam.
+
+```jsonc
+{
+  "name": "uikit-shell-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "ENVIRONMENT": "production",
+    "SHELL_APP_ORIGIN": "https://shell.example",
+    "AUTH_ORIGIN": "https://shell.example",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "uikit-shell",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "uikit-shell-assets" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "WORKSPACE", "class_name": "WorkspaceDO" },
+      { "name": "THREAD", "class_name": "ThreadAgent" },
+      { "name": "COS", "class_name": "CoSAgent" },
+      { "name": "COMPUTER", "class_name": "ComputerDO" },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "WorkspaceDO",
+        "ThreadAgent",
+        "CoSAgent",
+        "ComputerDO",
+      ],
+    },
+  ],
+  "ai": { "binding": "AI" },
+}
+```
+
+Secrets: `SESSION_SECRET`, `DEEPSEEK_API_KEY`, `GOOGLE_CLIENT_ID`,
+`GOOGLE_CLIENT_SECRET`, `SPRITE_TOKEN` (when computers ship). Dev config uses
+`ENVIRONMENT=development` + dev user or explicit dev login; never enable dev
+auth in production.
+
+## 4. Tenancy, auth, and authorization
+
+### 4.1 Roles
+
+- `account_members.role`: `principal` | `member`. Exactly one `principal` per
+  account; enforce with unique partial index. Extend via migration later.
+- `thread_members.role`: default `member`; include a `role` column now so
+  editor/viewer/owner can be added later without reshaping tables.
+- Principal access is derived from `accounts.principal_user_id` (and principal
+  membership row). Members are account members for seat accounting but **do
+  not** get workspace-wide access.
+- A member's workspace/thread visibility:
+  - threads via `thread_members(thread_id, user_id)`
+  - resources only via `thread_resource_links` of threads they can access
+  - workspace switcher list = distinct workspaces of their accessible threads
+- No CoS/Library routes or data for members. Enforce 403 at Worker.
+
+### 4.2 Auth
+
+- Isolated shell `users` + `sessions` tables and cookie (HttpOnly, Secure,
+  SameSite=Lax, signed/HMAC or random session id hashed in DB). Origin/CSRF
+  checks on mutating routes.
+- Initial production login can follow Jam's Google OAuth + optional passkeys
+  patterns, but in shell's own tables/routes. Dev mode: development-only user
+  seeding (`SHELL_DEV_USER_EMAIL`).
+- Invites are tokenized (random secret, store only hash + expiry); accepting
+  verifies session email / requires sign-in.
+
+### 4.3 Authz middleware
+
+Worker middleware resolves:
+
+```text
+requireUser(session) -> { userId, email, ... }
+requirePrincipal(accountId) -> account.principal_user_id === user.id
+requireThreadAccess(threadId) -> principal OR thread_members row
+requireThreadWrite(threadId) -> not readOnly + principal/editor permission
+requireWorkspacePrincipal(workspaceId) -> account principal only
+```
+
+All browser-facing routes validate session and tenancy. Before forwarding to a
+DO, the Worker strips any client-supplied identity/role headers and adds
+verified internal context (`x-shell-user-id`, `x-shell-account-id`,
+`x-shell-workspace-id`, `x-shell-role`, `x-shell-principal`) plus optional HMAC
+signature. DOs trust only Worker-forwarded requests and re-check invariants
+(e.g. read-only rejection).
+
+## 5. D1 schema
+
+```sql
+CREATE TABLE users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL DEFAULT '',
+  picture TEXT,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE sessions (
+  id TEXT PRIMARY KEY,          -- hashed session token or random id
+  user_id TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE accounts (
+  id TEXT PRIMARY KEY,
+  principal_user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  plan TEXT NOT NULL DEFAULT 'free',
+  seat_limit INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE account_members (
+  account_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('principal', 'member')),
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (account_id, user_id)
+);
+CREATE UNIQUE INDEX account_single_principal
+  ON account_members(account_id) WHERE role = 'principal';
+
+CREATE TABLE workspaces (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE projects (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE threads (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  project_id TEXT,
+  kind TEXT NOT NULL DEFAULT 'thread' CHECK (kind IN ('thread', 'cos')),
+  title TEXT NOT NULL,
+  read_only INTEGER NOT NULL DEFAULT 0,
+  created_by TEXT NOT NULL,
+  last_message_at INTEGER,
+  last_summary TEXT,
+  last_author_name TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX threads_workspace_activity ON threads(workspace_id, last_message_at DESC);
+
+CREATE TABLE thread_members (
+  thread_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'member',
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (thread_id, user_id)
+);
+
+CREATE TABLE invites (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  workspace_id TEXT NOT NULL,
+  thread_id TEXT NOT NULL,
+  email TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'member',
+  token_hash TEXT NOT NULL UNIQUE,
+  invited_by TEXT NOT NULL,
+  expires_at INTEGER NOT NULL,
+  accepted_at INTEGER
+);
+
+-- Library/resource contracts are deferred, but keep the tables ready.
+CREATE TABLE resources (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  config_json TEXT NOT NULL DEFAULT '{}',
+  owner_user_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE thread_resource_links (
+  thread_id TEXT NOT NULL,
+  resource_id TEXT NOT NULL,
+  access_json TEXT NOT NULL DEFAULT '{}',
+  added_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (thread_id, resource_id)
+);
+
+CREATE TABLE computers (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  sprite_name TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'stopped',
+  created_by TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE audit_events (
+  id TEXT PRIMARY KEY,
+  account_id TEXT,
+  workspace_id TEXT,
+  thread_id TEXT,
+  actor_user_id TEXT,
+  kind TEXT NOT NULL,
+  data_json TEXT NOT NULL DEFAULT '{}',
+  created_at INTEGER NOT NULL
+);
+```
+
+D1 is the relational/control plane and list index; ThreadAgent DO SQLite is
+authoritative for room messages/events/runs. Thread summary columns in D1
+(`last_message_at`, `last_summary`, `last_author_name`) drive Inbox/thread-list
+ordering and are updated by ThreadAgent after message/run completion; live
+clients get an invalidation and refetch on reconnect.
+
+## 6. Durable Objects
+
+### 6.1 `WorkspaceDO` (binding `WORKSPACE`)
+
+- ID: `env.WORKSPACE.idFromName("workspace:" + workspaceId)`.
+- Lightweight live hub; no pi-durable/LLM.
+- WebSocket presence/connections + live invalidation fanout:
+  thread created/updated, inbox updated, project changed, member presence.
+- Principal/member auth happens in Worker before forwarding; member sockets only
+  receive events for threads they can access (or workspace events are
+  refetch-oriented and filtered by API authz).
+- Uses `agents/websockets` or DO WebSocket hibernation; ephemeral presence is
+  in memory/attachments, not D1 source of truth.
+
+### 6.2 `ThreadAgent` (binding `THREAD`)
+
+- ID: `env.THREAD.idFromName("thread:" + threadId)`.
+- Extends `DurableObject<Env>` with SQLite storage; isolated adaptation of
+  existing `packages/api/src/agent.ts` pattern:
+  - `createModels` + deepseek provider + API key credentials
+  - `createRegistry` with shell tool/hook extensions
+  - `webSockets = new WebSockets(...)` (thread event replay + broadcasts)
+  - `harness = new PiHarness({ harness: Harness.open(storage, instrument(...)), defaults: ... })`
+  - `Lifecycle.install(this).use(webSockets).use(harness)`
+  - `initThreadTables(ctx.storage.sql)` (shell tables; pi-durable manages its
+    own SQLite tables in the same DO storage)
+- Own SQLite tables:
+
+```sql
+CREATE TABLE thread_events (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  type TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE thread_messages (
+  id TEXT PRIMARY KEY,
+  seq INTEGER NOT NULL,
+  author_kind TEXT NOT NULL,      -- 'user' | 'agent' | 'system' | 'imported'
+  author_id TEXT,
+  author_name TEXT,
+  parts_json TEXT NOT NULL,
+  run_id TEXT,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE thread_runs (
+  id TEXT PRIMARY KEY,
+  request_id TEXT UNIQUE,
+  status TEXT NOT NULL,           -- queued/running/completed/error/aborted
+  started_at INTEGER NOT NULL,
+  finished_at INTEGER,
+  error TEXT
+);
+
+CREATE TABLE thread_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+```
+
+- **Submit flow**:
+  1. Worker validates session/thread access and read-only; forwards POST/WS
+     message to DO with verified headers and `clientMutationId`.
+  2. DO dedupes `clientMutationId`/message id, appends `message.created` event
+     - message row, broadcasts to all thread sockets.
+  3. DO calls pi-durable submit with `requestId = clientMutationId` (durable
+     idempotency).
+  4. Registry hooks on `GenerationTask`/`ToolTask`/`CompactionTask` append and
+     broadcast `run.started`, `run.thought`, `run.progress`, `run.tool`,
+     `run.approval_requested`, `run.artifact`, `run.completed`/`run.error`.
+  5. Final assistant entry/message committed with `runId`; update D1 summary and
+     notify WorkspaceDO; all participants receive events.
+- **Crash/resume**: pi-durable stores submissions/tasks/checkpoints in DO
+  SQLite; DO arms alarm via `onWake`/`wake` pattern; resumed runs emit
+  continuation events, reconciled against `requestId`/`runId` so message/event
+  log stays consistent. One active AI run per thread initially; queued
+  submissions run in order.
+- **Approvals/signals**: pi-durable sleeps/signals; thread approval event has
+  `approvalId`; POST/WS approval validates participant permission then signals
+  the durable task; audit event recorded.
+- **Read-only**: DO rejects participant message writes and pi-durable submits;
+  only internal import service can append imported messages/events.
+- **Replay**: WebSocket connect with `after=seq` sends events from
+  `thread_events` after seq plus current snapshot metadata; event payloads are
+  Zod-typed in `contracts/`.
+
+### 6.3 `CoSAgent` (binding `COS`)
+
+- ID: `env.COS.idFromName("cos:" + workspaceId + ":" + principalUserId)` — one
+  principal-only CoS per workspace initially.
+- Shares thread runtime modules (SQLite event log, sockets, pi-durable harness)
+  with `ThreadAgent` but lives in its own DO namespace/class for isolation.
+- Endpoints/WS reject non-principal sessions with 403. Only principal can read
+  or post; no member visibility.
+- Principal-scoped orchestration tools (implemented as shell-api internal
+  service/tool modules, not direct browser calls):
+  - read/search principal Inbox and thread summaries
+  - create/move/rename projects and threads
+  - summarize threads / start follow-up work
+  - inspect Library/resource catalog and link resources (stub now, later)
+  - manage workspace settings (principal only)
+- Destructive/orchestration changes emit approval cards in CoS thread and
+  `audit_events`; tool execution uses principal identity, never broader
+  service-role bypass.
+- CoS thread is `kind='cos'` in D1 but hidden from normal thread lists and
+  inaccessible to members.
+
+### 6.4 `ComputerDO` (binding `COMPUTER`, later)
+
+- ID: `env.COMPUTER.idFromName("computer:" + computerId)`.
+- Owns Fly Sprite lifecycle: create/resume/destroy/idle timeout; name
+  `shell-{workspaceId}-{computerId}` sanitized; `SPRITE_TOKEN` secret.
+- Injects vault secrets server-side at launch; never sends secret values to
+  model prompts, thread messages, browser, or logs.
+- VNC/web-terminal access via short-lived signed tickets and Worker/DO proxy
+  after verifying thread link capability + user access; audit sessions/commands.
+- Thread tool calls validate a `thread_resource_links` row for that computer +
+  permission before RPC to `ComputerDO`.
+- Existing [`packages/api/src/sprites.ts`](../../packages/api/src/sprites.ts)
+  is a reference for Fly Sprites HTTP API calls (`/v1/sprites`, exec streaming);
+  copy/adapt in `shell-api/computers`, do not import Jam modules.
+
+## 7. HTTP + WebSocket surface
+
+### 7.1 HTTP
+
+```text
+GET  /api/shell/me
+  -> { user, isPrincipal, account, workspaces[], sharedWorkspaces[], capabilities }
+
+GET  /api/shell/workspaces/:workspaceId/home
+  -> { workspace, projects[], threads[], inbox[] }   (principal or shared member scope)
+
+GET  /api/shell/workspaces/:workspaceId/inbox
+  -> recent reply rows sorted by recency (derived from threads summary columns)
+
+GET  /api/shell/workspaces/:workspaceId/threads
+GET  /api/shell/workspaces/:workspaceId/projects
+POST /api/shell/accounts/:accountId/workspaces            principal only
+POST /api/shell/threads                                   principal only
+PATCH /api/shell/threads/:threadId                        principal only
+DELETE /api/shell/threads/:threadId                       principal only
+POST /api/shell/threads/:threadId/members/invite          principal only
+POST /api/shell/threads/:threadId/resources               principal only (stub)
+GET  /api/shell/threads/:threadId/snapshot?after=seq
+POST /api/shell/threads/:threadId/messages                shared non-read-only
+POST /api/shell/threads/:threadId/runs/:runId/cancel
+POST /api/shell/threads/:threadId/approvals/:approvalId   { decision }
+GET/POST /api/shell/workspaces/:workspaceId/cos/*         principal only
+```
+
+Members only receive shared-thread/snapshot/send/cancel/approval routes and
+Inbox/home scoped to their shared threads. Any principal endpoint returns 403
+for members. Read-only threads reject POST messages/runs/approvals.
+
+### 7.2 WebSocket protocol
+
+Paths:
+
+- `/api/shell/workspaces/:workspaceId/ws` — workspace presence + sidebar/inbox
+  invalidations for principal/member (filtered to accessible threads).
+- `/api/shell/threads/:threadId/ws?after=seq` — thread snapshot + ordered live
+  events; Worker validates access + read-only context, then forwards upgrade to
+  `ThreadAgent` with verified headers.
+- CoS socket path/headers principal-only.
+
+Client frames (Zod): `subscribe { after }`, `send_message { clientMutationId,
+parts }`, `cancel_run { runId }`, `resolve_approval { approvalId, decision }`,
+`presence { state? }`.
+
+Server frames/events:
+
+```text
+snapshot { thread, seq, messages[], runs[], resourceLinks[], presence[] }
+message.created / message.updated { message, seq }
+run.started / run.thought / run.progress / run.tool /
+run.approval_requested / run.artifact / run.completed / run.error
+presence.updated
+thread.updated
+inbox.updated / workspace.invalidated
+error { code, message }
+```
+
+All thread events carry monotonically increasing `seq` from `thread_events`.
+Reconnect sends `after=lastSeq` and gets missing events; idempotent send uses
+`clientMutationId`. Socket auth/token: Worker validates session cookie on
+upgrade; do not trust client-provided user/role fields.
+
+## 8. Security and correctness invariants
+
+- Tenant isolation: every D1 query/route checks session membership; DO IDs are
+  derived from server-validated IDs; R2 keys prefixed
+  `workspaces/{workspaceId}/...`; no client-controlled DO names.
+- Authz checks at Worker; DO re-checks role/read-only and never trusts body
+  identity.
+- Members cannot reach CoS/Library/workspace admin/account routes; principal
+  flag derives from `account_members`/accounts.
+- Read-only threads are immutable to participants/agents; only trusted internal
+  import writes.
+- Secrets: never in prompts/messages/browser/logs; Worker-side injection only;
+  audit secrets access; session/invite tokens stored hashed.
+- Idempotency/ordering: `requestId`/`clientMutationId` dedupe; thread `seq`
+  ordering; run transitions guarded/terminal statuses protected (same lessons as
+  BoardAgent state-machine audit).
+- D1 summary writes are derived projections; ThreadAgent event log/messages are
+  source of truth for a thread; reconnect/refetch reconciles D1 lists.
+- Validate all inputs with Zod; cap message/attachment sizes; rate-limit/abuse
+  guards later.
+
+## 9. Local dev and test layout
+
+```text
+packages/shell-api/
+  package.json
+  wrangler.jsonc
+  tsconfig.json
+  migrations/0001_init.sql
+  src/
+    index.ts
+    app.ts
+    env.ts
+    contracts/
+      tenancy.ts threads.ts messages.ts runs.ts transport.ts resources.ts
+    auth/          session.ts routes.ts middleware.ts dev-user.ts
+    tenancy/       accounts.ts workspaces.ts memberships.ts invites.ts authz.ts
+    routes/        http routes + ws upgrade
+    workspace/     WorkspaceDO.ts, events.ts
+    thread/        ThreadAgent.ts, runtime.ts, tables.ts, events.ts, sockets.ts, tools.ts
+    cos/           CoSAgent.ts, runtime.ts, tools.ts, prompts.ts
+    computers/     ComputerDO.ts, sprites.ts, tickets.ts (later)
+    resources/     registry.ts, link-contracts.ts (stub)
+    db/            migrations helper/queries
+    transport/     protocol.ts, replay.ts
+  tests/           contracts/authz/event-folding; DO integration tests
+```
+
+Commands planned:
+
+```bash
+pnpm --filter @uikit/shell-api db:migrate:local
+pnpm --filter @uikit/shell-api dev -- --port 8788   # or wrangler dev --port 8788
+```
+
+D1/R2/DO names are isolated (`uikit-shell`, `uikit-shell-assets`,
+`uikit-shell-api`). Do not use existing Jam bindings or migrations.
+
+Testing:
+
+- Pure `.ts` modules (authz rules, event folding, contracts, replay) get
+  `node:assert/strict` unit tests.
+- Worker/DO integration tests (Miniflare/Workers Vitest) for thread event
+  ordering, replay after seq, idempotent sends, read-only rejection,
+  principal/member 403 boundaries, invite acceptance.
+- Keep new packages' typecheck/lint/test in root verification when added;
+  don't break existing `pnpm verify`.
+
+## 10. Deferred backend work
+
+- Library/resource implementations (sites, skills, connectors, jam boards,
+  designs, files, mailboxes, vaults/secrets, computers management UI).
+- Jam board resource/embed adapter.
+- Fly Sprites `ComputerDO` implementation and vault secret injection.
+- Production OAuth/passkeys if not in first slice; billing/seat enforcement.
+- PWA push notifications and offline sync endpoints.
+- CRDT/co-editing for rich docs/jam boards (separate design later).

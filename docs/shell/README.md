@@ -1,0 +1,140 @@
+# Shell: multiplayer AI workspace
+
+> Durable design record for the new Codex/ChatGPT-desktop-style web app.
+> **Status (2026-12-15): architecture agreed; implementation not started.**
+> No `packages/shell-ui` or `packages/shell-api` source exists yet.
+
+This directory is the source of truth for the Shell product. Read it in this
+order:
+
+| Doc                                | Covers                                                                                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [architecture.md](architecture.md) | Product model, decisions, package boundaries, access model, shared diagrams, research conclusions                                        |
+| [frontend.md](frontend.md)         | `shell-ui`: ui-sdk primitive/slots, UI surfaces, state, transport client, components, mobile/PWA, testing                                |
+| [backend.md](backend.md)           | `shell-api`: Cloudflare Worker, D1 schema/authz, WorkspaceDO, ThreadAgent/pi-durable, CoSAgent, ComputerDO/Fly Sprites, APIs/WS protocol |
+| [plan.md](plan.md)                 | Phased implementation plan, acceptance criteria, guardrails, decision log, compaction handoff checklist                                  |
+
+Update these docs whenever a decision or milestone changes; do not rely on chat
+history for architecture context.
+
+## Product
+
+Shell is a multiplayer ChatGPT/Codex-like web workspace:
+
+- The **principal** (account owner) has a workspace switcher, Inbox, CoS,
+  Library, projects, and threads.
+- The **principal invites teammates (members) to individual threads**. Members
+  never get CoS, Library, workspace management, or workspace-wide access. They
+  see only the threads they were invited to (plus Inbox entries for those
+  threads) and resources explicitly shared into those threads.
+- **Threads** are shared rooms with messages from AI and teammates, streaming
+  progress/thoughts, tool calls/approvals, and rich content.
+- **Jam boards** are planned as a rich content/resource type, attached to a
+  thread and collaborative. Integration is deferred and isolated behind a
+  resource adapter; do not import `packages/board` into the new packages yet.
+- **Inbox** is a Gmail-style derived view of recent replies across all threads
+  the user can access, ordered by recency with a first-line/summary snippet.
+- **CoS** (Chief of Staff) is a principal-only pinned system thread that
+  orchestrates the principal's inbox, threads, projects, and resources.
+- **Library** is the normal-person-friendly umbrella for resources (sites,
+  skills, connectors, jam boards, designs, files, mailboxes, vaults/secrets,
+  computers, future plugins). Resource implementation is deferred.
+- **Workspace switcher** distinguishes the principal's workspaces from shared
+  contexts; members only see workspaces containing threads shared with them.
+- **PWA** conversion is planned later; architecture must keep offline/cache and
+  installability viable, with workspace-scoped cache isolation.
+
+## Locked decisions
+
+1. **Library** is the sidebar label for the resource hub. Resources are
+   principal-only; members only get resources explicitly shared into a thread.
+2. Two packages: **`packages/shell-ui`** (`@uikit/shell-ui`) and
+   **`packages/shell-api`** (`@uikit/shell-api`). `shell-ui` owns its own
+   isolated Vite dev harness; no third app package is required.
+3. **Read-only threads** are completely read-only: no composer, invites,
+   context edits, or agent mutations. They can still be linked as reference
+   context.
+4. Permissions start at **thread level**. The account principal and member are
+   the initial account roles; membership relation tables include a `role`
+   column for future extension (admin/editor/viewer/etc.).
+5. Library/resources implementation is **deferred**. Only contracts/stubs now.
+6. **CoS is principal-only and unidirectional.** No team CoS. Members are
+   invited to individual threads only. CoS is initially workspace-scoped per
+   principal.
+7. No Jam integration in the first pass; `shell-ui` and `shell-api` stay
+   isolated from existing Jam packages and code.
+8. Frontend stack: **ui-sdk + plain CSS**; borrow AI Elements/shadcn component
+   ideas/structures where useful, but do not add Tailwind/Radix behavior layers
+   by default. No AI SDK/Chat SDK/`@cloudflare/ai-chat` core runtime in v1.
+9. Backend: Cloudflare Worker (Hono, Zod) + D1 + R2 + Durable Objects +
+   `agents` helpers + `@earendil-works/pi-durable` + Fly Sprites.
+10. PWA conversion is deferred; keep routes, caching, reconnect/resume, and
+    workspace isolation PWA-ready.
+
+## Terminology
+
+| Term                 | Meaning                                                                             |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| **User**             | Global authenticated identity                                                       |
+| **Account**          | Billing/ownership boundary with exactly one **principal**                           |
+| **Principal**        | Account owner (single user); full access to CoS, Library, workspace management      |
+| **Member**           | Invited teammate account membership; only thread-scoped access via `thread_members` |
+| **Workspace**        | Container of projects, threads, resources, owned by an account                      |
+| **Project**          | Lightweight named grouping shell for threads                                        |
+| **Thread**           | Multiplayer conversation room (`kind: "thread"` or `"cos"`)                         |
+| **Message**          | Ordered authored content with rich `parts[]`                                        |
+| **Run**              | One AI execution in a thread; durable via pi-durable; shared live events            |
+| **Resource**         | A Library entity; linked into threads via `thread_resource_links`                   |
+| **Library**          | Principal-only resource management surface                                          |
+| **CoS**              | Principal-only pinned orchestration thread                                          |
+| **Inbox**            | Derived recent-reply feed scoped to accessible threads                              |
+| **Read-only thread** | Imported/external conversation; server rejects writes and runs                      |
+| **Computer**         | Fly Sprite-backed isolated runtime resource                                         |
+| **Thread event log** | Ordered `seq` log in ThreadAgent DO SQLite; room source of truth                    |
+
+## Package boundary (must remain isolated)
+
+```text
+packages/shell-ui   React 19 + @ui-sdk/core + @ui-sdk/react + plain CSS
+      │ imports browser-safe schemas/types only
+      ▼
+packages/shell-api/contracts   pure TS/Zod (no cloudflare:workers imports)
+      ▲
+      │
+packages/shell-api   Cloudflare Worker + D1/R2 + DOs + pi-durable + Fly Sprites
+```
+
+Do **not** import `packages/board`, `packages/app`, `packages/api`, or
+`packages/api-client` into `shell-ui`/`shell-api` in the isolated first pass.
+Jam integration later goes through explicit adapter boundaries.
+
+## Research conclusions
+
+- **ui-sdk** is the behavior/accessibility/state primitive foundation.
+- **AI Elements** (Vercel, shadcn-style copy-in chat components) is a strong
+  reference/source for chat presentation; adapt to plain CSS + ui-sdk parts.
+- **AI SDK `useChat` / Vercel Chat SDK / `@cloudflare/ai-chat`** are not the
+  core room transport: our room is a shared ordered event log with multiple
+  authors, shared live runs, presence, approvals, and rich content. The repo
+  already uses `agents` + `pi-durable` directly in `BoardAgent`; reuse that
+  pattern in isolated `shell-api` code.
+- **pi-durable** is the durable agent runtime per thread (`Harness`, tasks,
+  submissions, crash resume, alarms, signals, subagents, compaction).
+- **Fly Sprites** are isolation units for computer resources, controlled only
+  by `shell-api`; secrets are injected server-side and never sent to models or
+  clients.
+
+## Compaction protocol
+
+When resuming this work after context loss:
+
+1. Read this file and [plan.md](plan.md).
+2. Read [architecture.md](architecture.md), then the relevant frontend/backend
+   doc for the task.
+3. Check `git status` / latest commit and update the **Status** line above or
+   the current milestone in `plan.md` when completing work.
+4. Do not make unrecorded architecture decisions. Record decisions in
+   `architecture.md` (Decision log) and `plan.md` (Status / next step).
+5. Keep existing Jam packages green: `pnpm verify` must pass for repo changes.
+   New packages must keep source modules ≤300 lines, functions ≤50 lines,
+   complexity ≤8, and pure `.ts` modules tested.

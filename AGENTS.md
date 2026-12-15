@@ -30,6 +30,21 @@ Before changing anything that uses ui-sdk:
   Keep tap targets usable, prevent iOS input zoom with 16px inputs, and respect
   the visual viewport when the keyboard is open.
 
+## Shell (isolated product, docs-first)
+
+A new multiplayer ChatGPT/Codex-style web workspace is planned in two isolated
+packages: `packages/shell-ui` and `packages/shell-api`. Do not import existing
+Jam packages into them or reuse Jam bindings. Before any Shell work, read:
+
+- [docs/shell/README.md](docs/shell/README.md) — locked decisions, glossary, compaction protocol
+- [docs/shell/architecture.md](docs/shell/architecture.md) — product/tenancy/system architecture
+- [docs/shell/frontend.md](docs/shell/frontend.md) — `shell-ui` architecture and ui-sdk/component plan
+- [docs/shell/backend.md](docs/shell/backend.md) — `shell-api` Cloudflare/D1/DO/pi-durable/Fly Sprites design
+- [docs/shell/plan.md](docs/shell/plan.md) — milestones, acceptance criteria, guardrails and next step
+
+Update `docs/shell/plan.md` status and decision log as work progresses so
+future sessions can resume without chat history.
+
 ## Code navigation with CodeGraph
 
 This repo has a local CodeGraph index (`.codegraph/`, gitignored database; its
