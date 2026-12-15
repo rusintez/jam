@@ -13,14 +13,12 @@ import {
   type BoardDoc,
   type BoardSnapshot,
   type BoardStateDoc,
-  type ConnectorSide,
-  type ConnectorStyle,
   type ObjectKind,
   type Point,
   type Tool,
 } from "./model";
-import { GRID, sideNormal } from "./engine/geometry";
-import { focusCode, objectAtPoint, suppressNextClick } from "./engine/dom";
+import { GRID } from "./engine/geometry";
+import { focusCode, suppressNextClick } from "./engine/dom";
 import type { GapGuide, ResizeHandle } from "./engine/types";
 export {
   GRID,
@@ -69,13 +67,9 @@ export type {
 import {
   computeConnectorGeometry,
   draftPathFor,
-  nearestSideFor,
   type IConnectorState,
 } from "./engine/connectors/geometry";
-import {
-  connectorLabelPointFor,
-  connectorLabelPositionFor,
-} from "./engine/connectors/label";
+import { connectorLabelPointFor } from "./engine/connectors/label";
 import { createMoveDraftHandler, snapMoveDraft } from "./engine/move/draft";
 import { createBoardHistory } from "./engine/history";
 import { createBoardIds } from "./engine/ids";
@@ -87,13 +81,7 @@ import {
 } from "./engine/snapshot-controller";
 import { createInitialBoardState } from "./engine/initial-state";
 import { createBoardActions } from "./engine/selection/actions";
-import {
-  connectorDeletedDoc,
-  connectorLabelAtDoc,
-  connectorLabelDoc,
-  connectorStyleDoc,
-} from "./engine/connectors/ops";
-import { startConnectorLabelGesture } from "./engine/connectors/label-gesture";
+import { createConnectorInteractions } from "./engine/connectors/interactions";
 import {
   codeBlockModeDoc,
   fitCodeHeightDoc,
@@ -107,20 +95,9 @@ import {
 } from "./engine/frame-pointer";
 import { planObjectCreation } from "./engine/create-object";
 import { nudgePatch } from "./engine/selection/ops";
-import { startReconnectGesture } from "./engine/connectors/reconnect";
-import { startConnectGesture } from "./engine/connectors/gesture";
 import { markdownModeDoc } from "./engine/markdown-ops";
 import { imageDisplaySize, normalizeImagePatch } from "./engine/image-ops";
-import { planConnectTarget } from "./engine/connectors/target";
 import { startCreateGesture } from "./engine/create-gesture";
-import {
-  jointRemovalRoute,
-  segmentRemovalRoute,
-} from "./engine/connectors/path-edit";
-import {
-  startPathJointGesture,
-  startPathSegmentGesture,
-} from "./engine/connectors/path-gesture";
 import { handleBoardKey } from "./engine/keyboard";
 import {
   startResizeImageGesture,
@@ -316,21 +293,31 @@ const boardPrimitive = definePrimitive({
       };
     };
 
-    const applyWaypoints = (id: string, points: Point[]) => {
-      const state = store.get();
-      const connector = state.doc.connectors.find(item => item.id === id);
-      if (!connector) return;
-      change(
-        "doc",
-        {
-          ...state.doc,
-          connectors: state.doc.connectors.map(item =>
-            item.id === id ? { ...item, waypoints: points.slice(1, -1) } : item,
-          ),
-        },
-        { reason: "path" },
-      );
-    };
+    const connectorInteractions = createConnectorInteractions({
+      getState: () => store.get(),
+      setValue: setBoardValue,
+      pushHistory,
+      ids: boardIds,
+      toCanvas: (x, y) => viewport.toCanvas(x, y),
+      boxOf,
+    });
+    const {
+      selectConnector,
+      setConnectorStyle,
+      setConnectorLabel,
+      deleteConnector,
+      dragConnectorLabel,
+      startConnect,
+      cancelConnect,
+      dismissConnectDrop,
+      addConnectTarget,
+      startPathSegment,
+      startPathJoint,
+      removePathJoint,
+      removePathSegment,
+      startReconnect,
+      cancelReconnect,
+    } = connectorInteractions;
 
     const connectorGeometry = (state: BoardRenderState, id: string) =>
       computeConnectorGeometry(state, id, boxOf);
@@ -347,11 +334,6 @@ const boardPrimitive = definePrimitive({
       id: string,
       at = 0.5,
     ) => connectorLabelPointFor(state, id, boxOf, at);
-    const connectorLabelPosition = (
-      state: BoardRenderState,
-      id: string,
-      point: Point,
-    ) => connectorLabelPositionFor(state, id, point, boxOf);
     const draftPath = (state: BoardRenderState) => draftPathFor(state, boxOf);
     const addObject = (
       kind: ObjectKind,
@@ -739,243 +721,6 @@ const boardPrimitive = definePrimitive({
 
     const framePointerDown = (event: PointerEvent, el: HTMLElement) =>
       framePointerDownFor(event, el, frameDeps());
-
-    let stopConnect: (() => void) | null = null;
-
-    const cancelConnect = () => {
-      stopConnect?.();
-      stopConnect = null;
-      if (store.get().connecting) {
-        change("connecting", null, { reason: "connect" });
-      }
-      if (store.get().connectDrop) {
-        change("connectDrop", null, { reason: "connect" });
-      }
-    };
-
-    const setConnectorStyle = (id: string, patch: Partial<ConnectorStyle>) => {
-      const doc = connectorStyleDoc(store.get(), id, patch);
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "connector-style" });
-    };
-
-    const setConnectorLabel = (id: string, label: string) => {
-      const doc = connectorLabelDoc(store.get(), id, label);
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "connector-label" });
-    };
-
-    const dragConnectorLabel = (id: string, event: PointerEvent) =>
-      startConnectorLabelGesture(id, event, {
-        getState: () => store.get(),
-        selectConnector,
-        toCanvas: (x, y) => viewport.toCanvas(x, y),
-        labelPosition: (state, connectorId, point) =>
-          connectorLabelPosition(state as BoardRenderState, connectorId, point),
-        pushHistory,
-        setLabelAt: (connectorId, at) => {
-          change("doc", connectorLabelAtDoc(store.get().doc, connectorId, at), {
-            reason: "connector-label-position",
-          });
-        },
-      });
-
-    const selectConnector = (id: string | null) => {
-      change("selected", [], { reason: "connector-press" });
-      change("editing", null, { reason: "connector-press" });
-      change("selectedConnector", id, { reason: "connector-press" });
-    };
-
-    const deleteConnector = (id: string) => {
-      const state = store.get();
-      const doc = connectorDeletedDoc(state.doc, id);
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "delete-connector" });
-      if (state.selectedConnector === id) {
-        change("selectedConnector", null, { reason: "delete-connector" });
-      }
-    };
-
-    const startConnect = (side: ConnectorSide, event: PointerEvent) =>
-      startConnectGesture(side, event, {
-        getState: () => store.get(),
-        boxOf,
-        setConnecting: draft =>
-          change("connecting", draft, { reason: "connect" }),
-        setConnectDrop: drop =>
-          change("connectDrop", drop, { reason: "connect" }),
-        setSelected: ids => change("selected", ids, { reason: "connect" }),
-        setSelectedConnector: id =>
-          change("selectedConnector", id, { reason: "connect" }),
-        addConnector: connector => {
-          const current = store.get();
-          change(
-            "doc",
-            {
-              ...current.doc,
-              connectors: [...current.doc.connectors, connector],
-            },
-            { reason: "connect" },
-          );
-        },
-        pushHistory,
-        toCanvas: (x, y) => viewport.toCanvas(x, y),
-        objectAtPoint,
-        nearestSide: (state, id, point) =>
-          nearestSideFor(state, id, point, boxOf),
-        nextConnectorId: () => boardIds.connectorId(),
-        setStop: cleanup => {
-          stopConnect = cleanup;
-        },
-      });
-
-    const dismissConnectDrop = () => {
-      if (store.get().connectDrop) {
-        change("connectDrop", null, { reason: "connect" });
-      }
-    };
-
-    const addConnectTarget = (choice: "sticker" | "shape" | "clone") => {
-      const state = store.get();
-      const drop = state.connectDrop;
-      if (!drop) return;
-      const result = planConnectTarget({
-        state,
-        drop,
-        choice,
-        nextObjectId: boardIds.objectId,
-        nextConnectorId: () => boardIds.connectorId(),
-        boxOf,
-      });
-      if (!result) return;
-      pushHistory();
-      change("doc", result.doc, { reason: "connect" });
-      change("positions", result.positions, { reason: "connect" });
-      change("selected", [result.id], { reason: "connect" });
-      change("selectedConnector", null, { reason: "connect" });
-      change("connectDrop", null, { reason: "connect" });
-      change("editing", null, { reason: "connect" });
-      change("tool", "select", { reason: "connect" });
-    };
-
-    const pathGestureDeps = () => ({
-      getState: () => store.get(),
-      getRoute: (state: IConnectorState, id: string) =>
-        computeConnectorGeometry(state, id, boxOf)?.points ?? [],
-      setPathSnap: (pathSnap: { axis: "x" | "y"; value: number } | null) =>
-        change("pathSnap", pathSnap, { reason: "path-snap" }),
-      applyWaypoints,
-      pushHistory,
-      toCanvas: (x: number, y: number) => viewport.toCanvas(x, y),
-      suppressNextClick,
-      setStop: () => undefined,
-    });
-
-    const startPathSegment = (id: string, index: number, event: PointerEvent) =>
-      startPathSegmentGesture(id, index, event, pathGestureDeps());
-
-    const startPathJoint = (id: string, index: number, event: PointerEvent) =>
-      startPathJointGesture(id, index, event, pathGestureDeps());
-
-    const removePathJoint = (id: string, index: number) => {
-      const state = store.get();
-      const connector = state.doc.connectors.find(item => item.id === id);
-      if (!connector) return;
-      const normalized = jointRemovalRoute(
-        connectorRoute(state, id),
-        index,
-        sideNormal(connector.from.side),
-        sideNormal(connector.to.side),
-      );
-      if (!normalized) return;
-      pushHistory();
-      applyWaypoints(id, normalized);
-    };
-
-    let stopReconnect: (() => void) | null = null;
-
-    const cancelReconnect = () => {
-      stopReconnect?.();
-      stopReconnect = null;
-      if (store.get().reconnecting) {
-        change("reconnecting", null, { reason: "reconnect" });
-      }
-    };
-
-    const startReconnect = (
-      id: string,
-      end: "from" | "to",
-      event: PointerEvent,
-    ) =>
-      startReconnectGesture(id, end, event, {
-        getState: () => store.get(),
-        boxOf,
-        getRoute: (state, routeId) =>
-          computeConnectorGeometry(state, routeId, boxOf)?.points ?? [],
-        setReconnecting: draft =>
-          change("reconnecting", draft, { reason: "reconnect" }),
-        setSelectedConnector: connectorId =>
-          change("selectedConnector", connectorId, { reason: "reconnect" }),
-        applyReconnect: draft => {
-          const current = store.get();
-          change(
-            "doc",
-            {
-              ...current.doc,
-              connectors: current.doc.connectors.map(item =>
-                item.id === draft.id
-                  ? {
-                      ...item,
-                      from:
-                        draft.end === "from"
-                          ? {
-                              objectId: draft.targetId!,
-                              side: draft.targetSide!,
-                            }
-                          : item.from,
-                      to:
-                        draft.end === "to"
-                          ? {
-                              objectId: draft.targetId!,
-                              side: draft.targetSide!,
-                            }
-                          : item.to,
-                      waypoints: undefined,
-                    }
-                  : item,
-              ),
-            },
-            { reason: "reconnect" },
-          );
-        },
-        pushHistory,
-        toCanvas: (x, y) => viewport.toCanvas(x, y),
-        objectAtPoint,
-        nearestSide: (state, connectorId, point) =>
-          nearestSideFor(state, connectorId, point, boxOf),
-        suppressNextClick,
-        setStop: cleanup => {
-          stopReconnect = cleanup;
-        },
-      });
-
-    const removePathSegment = (id: string, index: number) => {
-      const state = store.get();
-      const connector = state.doc.connectors.find(item => item.id === id);
-      if (!connector) return;
-      const route = segmentRemovalRoute(
-        connectorRoute(state, id),
-        index,
-        sideNormal(connector.from.side),
-        sideNormal(connector.to.side),
-      );
-      if (!route) return;
-      pushHistory();
-      applyWaypoints(id, route);
-    };
 
     let stopCreate: (() => void) | null = null;
 
