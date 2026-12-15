@@ -4,7 +4,13 @@ import { Button } from "@ui-sdk/react/button";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import type { IThreadSnapshot } from "@uikit/shell-api/contracts";
-import { LockIcon, PanelRightIcon, SendIcon, UserPlusIcon } from "lucide-react";
+import {
+  LockIcon,
+  PanelRightIcon,
+  SendIcon,
+  UserPlusIcon,
+  UsersIcon,
+} from "lucide-react";
 import { shell } from "../../shell";
 import {
   canInviteToThreadUi,
@@ -12,8 +18,6 @@ import {
   capabilitiesForWorkspace,
 } from "../../engine/permissions";
 import { activeRuns } from "../../engine/runs";
-import { avatarOverflow } from "../../engine/threads";
-import { Avatar } from "../avatar";
 import { MessageItem } from "./MessageItem";
 import { RunCard } from "./RunCard";
 
@@ -25,23 +29,15 @@ function ThreadCollaborators({
 }: {
   collaborators: IThreadSnapshot["thread"]["collaborators"];
 }) {
-  const { visible, overflow } = avatarOverflow(collaborators, 3);
   return (
-    <div className="shell-collaborators" aria-label="Thread collaborators">
-      {visible.map(person => (
-        <Avatar
-          key={person.userId}
-          name={person.name}
-          picture={person.picture}
-          small
-        />
-      ))}
-      {overflow > 0 ? (
-        <span className="shell-avatar shell-avatar--small shell-avatar--overflow">
-          +{overflow}
-        </span>
-      ) : null}
-    </div>
+    <span
+      className="shell-collaborators"
+      aria-label={`${collaborators.length} collaborators`}
+      title={`${collaborators.length} collaborators`}
+    >
+      <UsersIcon size={14} aria-hidden="true" />
+      <span>{collaborators.length}</span>
+    </span>
   );
 }
 

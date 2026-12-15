@@ -54,8 +54,12 @@
 }
 
 .shell-collaborators {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  gap: 4px;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+  font-variant-numeric: tabular-nums;
 }
 
 .shell-timeline {

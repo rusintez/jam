@@ -2,6 +2,11 @@ import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
 import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
+import {
   ScrollArea,
   ScrollAreaContent,
   ScrollAreaScrollbar,
@@ -38,27 +43,32 @@ function ProjectList({ state, api }: { state: ShellState; api: ShellApi }) {
         <p className="shell-sidebar-empty">No threads yet.</p>
       ) : null}
       {groups.map(group => (
-        <section
+        <Collapsible
           className="shell-project-group"
           key={group.project?.id ?? "ungrouped"}
+          defaultOpen
         >
-          <h3 className="shell-project-title">
-            {group.project ? group.project.name : "Unfiled"}
-          </h3>
-          <div className="shell-project-threads">
-            {group.threads.map(thread => (
-              <ThreadRow
-                key={thread.id}
-                thread={thread}
-                active={
-                  state.activeNav === "thread" &&
-                  state.activeThreadId === thread.id
-                }
-                onOpen={() => api.openThread(thread.id)}
-              />
-            ))}
-          </div>
-        </section>
+          <CollapsibleTrigger className="shell-project-trigger">
+            <span className="shell-project-title">
+              {group.project ? group.project.name : "Unfiled"}
+            </span>
+          </CollapsibleTrigger>
+          <CollapsiblePanel className="shell-project-panel">
+            <div className="shell-project-threads">
+              {group.threads.map(thread => (
+                <ThreadRow
+                  key={thread.id}
+                  thread={thread}
+                  active={
+                    state.activeNav === "thread" &&
+                    state.activeThreadId === thread.id
+                  }
+                  onOpen={() => api.openThread(thread.id)}
+                />
+              ))}
+            </div>
+          </CollapsiblePanel>
+        </Collapsible>
       ))}
     </nav>
   );

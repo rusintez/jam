@@ -161,12 +161,23 @@
   gap: 16px;
 }
 
-.shell-project-title {
-  margin: 0 0 4px;
+[data-slot="collapsible-trigger"].shell-project-trigger {
+  width: 100%;
+  min-height: 26px;
+  justify-content: space-between;
   padding: 0 8px;
   color: var(--ui-muted-foreground);
   font-size: calc(var(--ui-font-size) - 0.125rem);
   font-weight: 500;
+  text-align: left;
+}
+
+.shell-project-title {
+  font-weight: 500;
+}
+
+.shell-project-panel {
+  padding-top: 4px;
 }
 
 .shell-project-threads {
@@ -223,26 +234,16 @@
 .shell-thread-row-bottom {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 24px;
+  min-height: 18px;
 }
 
-.shell-thread-row-avatars {
-  display: flex;
+.shell-thread-row-people {
+  display: inline-flex;
   align-items: center;
-}
-
-.shell-thread-row-avatars .shell-avatar + .shell-avatar,
-.shell-collaborators .shell-avatar + .shell-avatar {
-  margin-left: -6px;
-}
-
-.shell-thread-row-author {
-  overflow: hidden;
+  gap: 4px;
   color: var(--ui-muted-foreground);
   font-size: calc(var(--ui-font-size) - 0.125rem);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .shell-sidebar-footer {
