@@ -86,7 +86,7 @@ function CommandList({
               data-active={index === activeIndex ? "" : undefined}
               role="option"
               aria-selected={index === activeIndex}
-              onMouseEnter={() => setActive(index)}
+              onPointerEnter={() => setActive(index)}
               onClick={() => onExecute(command)}
             >
               <span className="board-command-icon">{command.icon}</span>
@@ -110,7 +110,7 @@ export function CommandDialog(props: DialogProps) {
   return (
     <div
       className="board-command-backdrop"
-      onMouseDown={event => {
+      onPointerDown={event => {
         if (event.target === event.currentTarget) props.onClose();
       }}
     >
@@ -119,7 +119,7 @@ export function CommandDialog(props: DialogProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Board commands"
-        onMouseDown={event => event.stopPropagation()}
+        onPointerDown={event => event.stopPropagation()}
       >
         <CommandInput {...props} />
         <CommandList {...props} />

@@ -9,9 +9,10 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
   44px on touch. Dense board chrome uses 36px minimum; primary actions such as
   comment submit are 40px+. Never rely on hover or tiny 20px icon buttons.
 - **Tap, don't hover:** use pointer/click handlers that work without hover.
-  Selection-toolbar controls and menus must use pointer events
-  (`onPointerDown` with `preventDefault`) rather than `onMouseDown`; touch taps
-  do not reliably synthesize mouse events inside the canvas. Keep
+  Interactive board chrome — selection-toolbar controls, menus, and dialogs —
+  must use pointer events (`onPointerDown` with `preventDefault`) rather than
+  `onMouseDown`; touch taps do not reliably synthesize mouse events inside the
+  canvas. Keep
   `pointer-events: auto` on overlay controls and avoid blocking taps with
   invisible layers.
 - **Editing text on touch:** double-tap enters editing, and the selection
