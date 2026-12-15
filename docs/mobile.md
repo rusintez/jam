@@ -20,6 +20,10 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
   an explicit **Edit text** action for editable objects. Keep contenteditable
   editors at ≥16px with both `user-select: text` and `-webkit-user-select: text`
   so mobile browsers allow typing.
+- **Focus and panning:** pointer/touch focus never reveals or pans the viewport,
+  and focus reveal is skipped while editing; only keyboard focus reveals
+  objects that fit the visible canvas. Editors focus synchronously in a layout
+  effect with `preventScroll` so the mobile keyboard opens without a pan jump.
 - **Selection popovers:** font, color, alignment, and arrange menus measure
   against the visual viewport and flip above the trigger when they would fall
   below the keyboard, then shift horizontally into view; tall menus cap their

@@ -44,13 +44,13 @@ export const selectEditorContents = (element: HTMLElement) => {
 };
 
 export function useEditorMount(ref: EditorRef, object: BoardObjectModel) {
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
     if (object.html) element.innerHTML = object.html;
     else element.innerText = object.text;
     normalizeCodeBlocks(element);
-    element.focus();
+    element.focus({ preventScroll: true });
     selectEditorContents(element);
     // Only on the first render of the editor.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies react-hooks/exhaustive-deps

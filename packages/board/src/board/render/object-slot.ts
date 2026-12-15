@@ -13,10 +13,19 @@ type ObjectCtx = {
   store: { get: () => BoardSlotState };
 };
 
+const pointerFocused = new WeakSet<HTMLElement>();
+
+const focusFromPointer = (el: HTMLElement | null | undefined) => {
+  if (!el) return;
+  pointerFocused.add(el);
+  el.focus({ preventScroll: true });
+  pointerFocused.delete(el);
+};
+
 const lockPointer = (state: BoardSlotState, ctx: ObjectCtx) => {
   if (!state.doc.objects[ctx.key]?.locked) return false;
   if (!ctx.api.selection.isSelected(ctx.key)) ctx.api.selectObject(ctx.key);
-  ctx.el?.focus({ preventScroll: true });
+  focusFromPointer(ctx.el);
   return true;
 };
 
@@ -58,7 +67,7 @@ const sectionPointer = (
   state: BoardSlotState,
 ) => {
   if (!isSectionPress(event, state, ctx.key)) return false;
-  ctx.el?.focus({ preventScroll: true });
+  focusFromPointer(ctx.el);
   ctx.api.beginSectionMove(event, ctx.key);
   return true;
 };
@@ -74,7 +83,7 @@ const modifierPointer = (event: PointerEvent, ctx: ObjectCtx) => {
 
 const beginMove = (event: PointerEvent, ctx: ObjectCtx) => {
   if (!ctx.api.selection.isSelected(ctx.key)) ctx.api.selectObject(ctx.key);
-  ctx.el?.focus({ preventScroll: true });
+  focusFromPointer(ctx.el);
   ctx.api.move.pointerdown(event, ctx.key, ctx.el!);
 };
 
@@ -186,6 +195,7 @@ const focusIn = (ctx: ObjectCtx) => {
   if (!state.editing && !state.selected.includes(ctx.key)) {
     ctx.api.selectObject(ctx.key);
   }
+  if (state.editing === ctx.key || pointerFocused.has(ctx.el)) return;
   const rect = ctx.api.viewport.rectOf(ctx.el) as IRevealRect;
   if (!fitsInViewport(rect, ctx.api.viewport.visible())) return;
   ctx.api.viewport.reveal(rect, { padding: 64 });

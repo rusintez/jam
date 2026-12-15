@@ -12,8 +12,8 @@ export function useMarkdownEditor(
   const ref = React.useRef<HTMLTextAreaElement>(null);
   const committed = React.useRef(false);
   const [value, setValue] = React.useState(object.markdown ?? "");
-  React.useEffect(() => {
-    ref.current?.focus();
+  React.useLayoutEffect(() => {
+    ref.current?.focus({ preventScroll: true });
     ref.current?.setSelectionRange(value.length, value.length);
     // Only on the first render of the editor.
     // oxlint-disable-next-line react/exhaustive-effect-dependencies react-hooks/exhaustive-deps

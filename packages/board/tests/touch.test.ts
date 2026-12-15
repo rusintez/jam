@@ -91,8 +91,10 @@ describe("trusted touch interaction", () => {
     window.dispatchEvent(touch("pointermove", { clientX: 20, clientY: 20 }));
     window.dispatchEvent(touch("pointerup", { clientX: 20, clientY: 20 }));
     assert.equal(app.state.editing, null);
+    const before = app.state.viewport;
     section.dispatchEvent(touch("pointerdown"));
     assert.equal(app.state.editing, "section");
+    assert.deepEqual(app.state.viewport, before);
     section.dispatchEvent(touch("pointerup"));
     app.unmount();
     localStorage.removeItem(STORAGE_KEY);

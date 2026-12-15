@@ -17,8 +17,8 @@
 
 ## packages/board/src/board/render/object-slot.ts
 
-- statements: 71, 72, 82, 138, 151, 184, 190
-- branches: 18, 68, 82, 103, 112, 138, 147, 151, 184, 190
+- statements: 19, 80, 81, 91, 147, 160, 200
+- branches: 19, 27, 77, 91, 112, 121, 147, 156, 160, 200
 
 ## packages/board/src/board/code.ts
 

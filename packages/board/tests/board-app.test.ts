@@ -84,6 +84,7 @@ describe("board app interactions", () => {
     });
     const editor = host.querySelector(".board-editor") as HTMLElement | null;
     assert.ok(editor);
+    assert.equal(document.activeElement, editor);
     await act(async () => {
       editor.innerHTML = "Hello";
       editor.dispatchEvent(new InputEvent("input", { bubbles: true }));
