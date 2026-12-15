@@ -2,38 +2,34 @@ import type { AgentMessage } from "./messages";
 import { parsePromptInput } from "./context";
 import { parsePageQuery } from "../pagination";
 import { runningRunRows } from "./runs";
-import type { AgentActivityStatus, AgentSubagentStatus } from "./status";
+import type { IAgentEventHost, IAgentFinishActivityHost } from "./host-types";
+import type { AgentSubagentStatus } from "./status";
 
 type SqlStorage = DurableObjectState["storage"]["sql"];
 type PromptInput = Exclude<ReturnType<typeof parsePromptInput>, Response>;
 
-export type IAgentRoutesHost = {
-  deepseekReady: () => boolean;
-  ask: (
-    message: PromptInput["message"],
-    context: PromptInput["context"],
-    attachments: PromptInput["attachments"],
-  ) => Promise<AgentMessage>;
-  sql: () => SqlStorage;
-  recoverRuns: () => Promise<void>;
-  syncSubagents: () => Promise<void>;
-  historyPage: (before: number | undefined, limit: number) => unknown;
-  activity: () => unknown;
-  recentEvents: () => unknown;
-  save: (message: AgentMessage) => void;
-  addEvent: (kind: string, data: unknown) => void;
-  steerSession: (message: string) => Promise<unknown>;
-  abortHarness: () => Promise<unknown>;
-  finishActivity: (
-    id: string,
-    status: AgentActivityStatus,
-    note?: string,
-  ) => void;
-  markApplied: (id: string) => void;
-  recoverRoute: () => Promise<Response>;
-  timeoutRuns: () => Promise<void>;
-  compactContext: () => Promise<void>;
-};
+export type IAgentRoutesHost = IAgentEventHost &
+  IAgentFinishActivityHost & {
+    deepseekReady: () => boolean;
+    ask: (
+      message: PromptInput["message"],
+      context: PromptInput["context"],
+      attachments: PromptInput["attachments"],
+    ) => Promise<AgentMessage>;
+    sql: () => SqlStorage;
+    recoverRuns: () => Promise<void>;
+    syncSubagents: () => Promise<void>;
+    historyPage: (before: number | undefined, limit: number) => unknown;
+    activity: () => unknown;
+    recentEvents: () => unknown;
+    save: (message: AgentMessage) => void;
+    steerSession: (message: string) => Promise<unknown>;
+    abortHarness: () => Promise<unknown>;
+    markApplied: (id: string) => void;
+    recoverRoute: () => Promise<Response>;
+    timeoutRuns: () => Promise<void>;
+    compactContext: () => Promise<void>;
+  };
 
 const promptRoute = async (host: IAgentRoutesHost, request: Request) => {
   if (!host.deepseekReady()) {

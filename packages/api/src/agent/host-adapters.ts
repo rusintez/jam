@@ -6,7 +6,11 @@ import { addsBoardObjects, fallbackSuggestionList } from "../suggestions";
 import { suggestionContext } from "./context";
 import type { AgentMessage } from "./messages";
 import type { IRecoveryHost } from "./recovery";
-import type { AgentActivityStatus } from "./status";
+import type {
+  IAgentActivityHost,
+  IAgentEventHost,
+  IAgentFinishActivityHost,
+} from "./host-types";
 
 type SqlStorage = DurableObjectState["storage"]["sql"];
 
@@ -60,23 +64,12 @@ export const createSuggestionHost = (deps: ISuggestionHostDeps) => ({
   schedule: deps.schedule,
 });
 
-export type ISubagentHostDeps = {
-  sql: () => SqlStorage;
-  addEvent: (kind: string, data: unknown) => void;
-  addActivity: (
-    id: string,
-    kind: string,
-    label: string,
-    status?: AgentActivityStatus,
-  ) => void;
-  finishActivity: (
-    id: string,
-    status: AgentActivityStatus,
-    note?: string,
-  ) => void;
-  boardWire: () => string;
-  harness: () => PiHarness;
-};
+export type ISubagentHostDeps = IAgentActivityHost &
+  IAgentEventHost & {
+    sql: () => SqlStorage;
+    boardWire: () => string;
+    harness: () => PiHarness;
+  };
 
 export const createSubagentHost = (deps: ISubagentHostDeps) => ({
   sql: deps.sql,
@@ -103,17 +96,12 @@ export const createSubagentHost = (deps: ISubagentHostDeps) => ({
   },
 });
 
-export type IRecoveryHostDeps = {
-  sql: () => SqlStorage;
-  addEvent: (kind: string, data: unknown) => void;
-  finishActivity: (
-    id: string,
-    status: AgentActivityStatus,
-    note?: string,
-  ) => void;
-  save: (message: AgentMessage) => void;
-  harness: () => PiHarness;
-};
+export type IRecoveryHostDeps = IAgentFinishActivityHost &
+  IAgentEventHost & {
+    sql: () => SqlStorage;
+    save: (message: AgentMessage) => void;
+    harness: () => PiHarness;
+  };
 
 export const createRecoveryHost = (deps: IRecoveryHostDeps): IRecoveryHost => ({
   sql: deps.sql,

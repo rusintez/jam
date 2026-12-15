@@ -3,45 +3,39 @@ import type { IAgentAttachment } from "../attachments";
 import type { IAgentAction } from "@uikit/protocol";
 import { fallbackText, requestText } from "./context";
 import type { AgentMessage } from "./messages";
-import type { AgentActivityStatus } from "./status";
+import type { IAgentAddActivityHost, IAgentEventHost } from "./host-types";
 
 type PromptResult = Awaited<ReturnType<PiHarness["prompt"]>>;
 
-export type IAskHost = {
-  prepareBoardWire: (context: string) => Promise<string>;
-  save: (message: AgentMessage) => void;
-  addActivity: (
-    id: string,
-    kind: string,
-    label: string,
-    status?: AgentActivityStatus,
-  ) => void;
-  addEvent: (kind: string, data: unknown) => void;
-  startRun: (runId: string, messageId: string) => Promise<void>;
-  resetActions: () => void;
-  configureRoot: () => Promise<void>;
-  pendingSubagentResults: () => { ids: string[]; text: string };
-  promptInput: (
-    text: string,
-    attachments: IAgentAttachment[],
-  ) => Promise<string | readonly unknown[]>;
-  runPrompt: (input: string | readonly unknown[]) => Promise<PromptResult>;
-  markSubagentsDelivered: (ids: string[]) => void;
-  saveBoardState: () => void;
-  finishRun: (
-    runId: string,
-    status: "done" | "error",
-    reason?: string,
-  ) => Promise<boolean>;
-  latestAssistantAfter: (messageId: string) => AgentMessage | null;
-  pendingActions: () => IAgentAction[];
-  publishAssistant: (
-    message: string,
-    text: string,
-    actions: IAgentAction[],
-  ) => AgentMessage;
-  maybeCompactAfterRun: (messages: readonly unknown[]) => Promise<void>;
-};
+export type IAskHost = IAgentAddActivityHost &
+  IAgentEventHost & {
+    prepareBoardWire: (context: string) => Promise<string>;
+    save: (message: AgentMessage) => void;
+    startRun: (runId: string, messageId: string) => Promise<void>;
+    resetActions: () => void;
+    configureRoot: () => Promise<void>;
+    pendingSubagentResults: () => { ids: string[]; text: string };
+    promptInput: (
+      text: string,
+      attachments: IAgentAttachment[],
+    ) => Promise<string | readonly unknown[]>;
+    runPrompt: (input: string | readonly unknown[]) => Promise<PromptResult>;
+    markSubagentsDelivered: (ids: string[]) => void;
+    saveBoardState: () => void;
+    finishRun: (
+      runId: string,
+      status: "done" | "error",
+      reason?: string,
+    ) => Promise<boolean>;
+    latestAssistantAfter: (messageId: string) => AgentMessage | null;
+    pendingActions: () => IAgentAction[];
+    publishAssistant: (
+      message: string,
+      text: string,
+      actions: IAgentAction[],
+    ) => AgentMessage;
+    maybeCompactAfterRun: (messages: readonly unknown[]) => Promise<void>;
+  };
 
 const replyFromResult = async (
   host: IAskHost,

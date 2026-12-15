@@ -5,7 +5,11 @@ import type { PiHarness } from "agents/harness/pi";
 import type { IAgentAction } from "@uikit/protocol";
 import type { IAgentAttachment } from "../attachments";
 import type { AgentMessage } from "./messages";
-import type { AgentActivityStatus } from "./status";
+import type {
+  IAgentActivityHost,
+  IAgentEventHost,
+  IAgentFinishActivityHost,
+} from "./host-types";
 import { AgentCore, type IAgentCoreDeps } from "./core";
 import {
   captureBoardBoundary,
@@ -47,12 +51,30 @@ export class AgentService extends AgentCore {
     this.harness = deps.harness;
   }
 
+  private finishActivityHost(): IAgentFinishActivityHost {
+    return {
+      finishActivity: (id, status, note) =>
+        this.finishActivity(id, status, note),
+    };
+  }
+
+  private eventHost(): IAgentEventHost {
+    return { addEvent: (kind, data) => this.addEvent(kind, data) };
+  }
+
+  private activityHost(): IAgentActivityHost {
+    return {
+      addActivity: (id, kind, label, status) =>
+        this.addActivity(id, kind, label, status),
+      ...this.finishActivityHost(),
+    };
+  }
+
   private recoveryHost() {
     return createRecoveryHost({
       sql: this.sql,
-      addEvent: (kind, data) => this.addEvent(kind, data),
-      finishActivity: (id, status, note) =>
-        this.finishActivity(id, status, note),
+      ...this.eventHost(),
+      ...this.finishActivityHost(),
       save: message => this.save(message),
       harness: this.harness,
     });
@@ -73,18 +95,8 @@ export class AgentService extends AgentCore {
       harness: this.harness,
       agentContext: () => this.agentContext,
       docId: () => this.docId,
-      addActivity: (
-        id: string,
-        kind: string,
-        label: string,
-        status?: AgentActivityStatus,
-      ) => this.addActivity(id, kind, label, status),
-      finishActivity: (
-        id: string,
-        status: AgentActivityStatus,
-        note?: string,
-      ) => this.finishActivity(id, status, note),
-      addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
+      ...this.activityHost(),
+      ...this.eventHost(),
       saveTimeoutReply: (id: string) => this.saveTimeoutReply(id),
     };
   }
@@ -120,7 +132,7 @@ export class AgentService extends AgentCore {
       boardSnapshot: () => this.boardSnapshot,
       models: this.models,
       save: message => this.save(message),
-      addEvent: (kind, data) => this.addEvent(kind, data),
+      ...this.eventHost(),
       schedule: task => this.scheduleTask(task),
     });
   }
@@ -138,13 +150,8 @@ export class AgentService extends AgentCore {
       prepareBoardWire: (context: string) =>
         prepareBoardWire(this.boardHost(), context),
       save: (message: AgentMessage) => this.save(message),
-      addActivity: (
-        id: string,
-        kind: string,
-        label: string,
-        status?: AgentActivityStatus,
-      ) => this.addActivity(id, kind, label, status),
-      addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
+      ...this.activityHost(),
+      ...this.eventHost(),
       startRun: (runId: string, messageId: string) =>
         this.startRun(runId, messageId),
       resetActions: () => this.resetActions(),
@@ -195,11 +202,8 @@ export class AgentService extends AgentCore {
   private subagentHost() {
     return createSubagentHost({
       sql: this.sql,
-      addEvent: (kind, data) => this.addEvent(kind, data),
-      addActivity: (id, kind, label, status) =>
-        this.addActivity(id, kind, label, status),
-      finishActivity: (id, status, note) =>
-        this.finishActivity(id, status, note),
+      ...this.activityHost(),
+      ...this.eventHost(),
       boardWire: () => this.boardWire,
       harness: this.harness,
     });
@@ -267,15 +271,11 @@ export class AgentService extends AgentCore {
       activity: () => this.activity(),
       recentEvents: () => this.recentEvents(),
       save: (message: AgentMessage) => this.save(message),
-      addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
+      ...this.eventHost(),
+      ...this.finishActivityHost(),
       steerSession: (message: string) =>
         this.harness().session().steer(message),
       abortHarness: () => this.harness().abort(),
-      finishActivity: (
-        id: string,
-        status: AgentActivityStatus,
-        note?: string,
-      ) => this.finishActivity(id, status, note),
       markApplied: (id: string) => this.markApplied(id),
       recoverRoute: () => this.recoverRoute(),
       timeoutRuns: () => this.timeoutRuns(),

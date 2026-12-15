@@ -120,20 +120,24 @@ unit tests plus TLA models cover the main races. If the machine grows further,
 the next step is to move transitions into a pure reducer keyed by explicit
 events rather than adding fields to `ICloudState`.
 
-### F9 — Open: shallow entrypoints and adapter wrappers
+### F9 — Partly fixed: shared host contracts; small facades retained
 
 Intentional stable facades (`model.ts`, `comments.tsx`, `agent-panel.tsx`,
-`connectors/menus.tsx`, package entrypoints) are acceptable. A few type-only
-modules (`share/types.ts`, `selection/selection-types.ts`) add little depth and
-can be folded into their owning feature when touched.
+`connectors/menus.tsx`, package entrypoints) remain. Small type-only modules
+(`share/types.ts`, `selection/selection-types.ts`, `agent/host-types.ts`) are
+kept as lightweight shared contracts because they hold type-only definitions
+without runtime coupling.
 
-Agent host callback shapes are repeated across
+Repeated agent activity/event callback shapes are now defined once in
+[host-types.ts](../packages/api/src/agent/host-types.ts) and reused by
 [host-adapters.ts](../packages/api/src/agent/host-adapters.ts),
 [turn-runtime.ts](../packages/api/src/agent/turn-runtime.ts),
-[recovery.ts](../packages/api/src/agent/recovery.ts), and
-[service.ts](../packages/api/src/agent/service.ts). They work well today, but
-shared host interfaces or a grouped runtime dependency object would reduce
-drift if more agent paths are added.
+[turn-ask.ts](../packages/api/src/agent/turn-ask.ts),
+[recovery.ts](../packages/api/src/agent/recovery.ts),
+[routes.ts](../packages/api/src/agent/routes.ts), and
+[service.ts](../packages/api/src/agent/service.ts). `AgentService` builds
+activity/event/finish host helpers once and spreads them into each host
+adapter, reducing forwarding boilerplate and type drift.
 
 ## Quality gates
 
