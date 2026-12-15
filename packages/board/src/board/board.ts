@@ -11,12 +11,9 @@ import {
   KIND_LABEL,
   type BoardSnapshot,
   type BoardStateDoc,
-  type ObjectKind,
-  type Point,
   type Tool,
 } from "./model";
 import { GRID } from "./engine/geometry";
-import { focusCode } from "./engine/dom";
 import type { GapGuide, ResizeHandle } from "./engine/types";
 export {
   GRID,
@@ -82,9 +79,8 @@ import { createBoardActions } from "./engine/selection/actions";
 import { createEditingActions } from "./engine/editing-actions";
 import { createCreateInteractions } from "./engine/create-interactions";
 import { createManipulationActions } from "./engine/manipulation-actions";
+import { createObjectCreationActions } from "./engine/object-creation";
 import { createConnectorInteractions } from "./engine/connectors/interactions";
-import { planObjectCreation } from "./engine/create-object";
-import { imageDisplaySize, normalizeImagePatch } from "./engine/image-ops";
 import { handleBoardKey } from "./engine/keyboard";
 import { createBoardClipboard } from "./engine/clipboard";
 import { moveStyleFor, selectionMoveStyleFor } from "./engine/move/style";
@@ -221,6 +217,15 @@ const boardPrimitive = definePrimitive({
       removeObject,
     });
     const { resetEditSession, ...editingApi } = editingActions;
+    const objectActions = createObjectCreationActions({
+      getState: () => store.get(),
+      setValue: setBoardValue,
+      pushHistory,
+      ids: boardIds,
+      center,
+      resetEditSession,
+    });
+    const { addObject } = objectActions;
 
     const moveDraft = createMoveDraftHandler({
       getPositions: () => store.get().positions,
@@ -293,110 +298,6 @@ const boardPrimitive = definePrimitive({
       at = 0.5,
     ) => connectorLabelPointFor(state, id, boxOf, at);
     const draftPath = (state: BoardRenderState) => draftPathFor(state, boxOf);
-    const addObject = (
-      kind: ObjectKind,
-      at?: Point,
-      bounds?: { x: number; y: number; width: number; height: number },
-      content?: {
-        text?: string;
-        html?: string;
-        size?: { width: number; height: number };
-        autoWidth?: boolean;
-      },
-    ) => {
-      const state = store.get();
-      resetEditSession();
-      const plan = planObjectCreation({
-        kind,
-        point: at ?? center(),
-        bounds,
-        content,
-        id: boardIds.objectId(),
-      });
-      pushHistory();
-      change(
-        "doc",
-        {
-          ...state.doc,
-          objects: { ...state.doc.objects, [plan.id]: plan.object },
-          sizes: { ...state.doc.sizes, [plan.id]: { ...plan.size } },
-          order:
-            kind === "section"
-              ? [plan.id, ...state.doc.order]
-              : [...state.doc.order, plan.id],
-        },
-        { reason: "create" },
-      );
-      change(
-        "positions",
-        { ...state.positions, [plan.id]: plan.position },
-        { reason: "create" },
-      );
-      change("selected", [plan.id], { reason: "create" });
-      change("selectedConnector", null, { reason: "create" });
-      change(
-        "editing",
-        kind === "image" || kind === "section" ? null : plan.id,
-        {
-          reason: "create",
-        },
-      );
-      change("tool", "select", { reason: "create" });
-    };
-
-    const addCodeBlock = () => {
-      addObject("text", undefined, undefined, {
-        text: "",
-        html: '<pre><code class="language-auto"></code></pre>',
-        size: { width: 420, height: 180 },
-        autoWidth: false,
-      });
-
-      requestAnimationFrame(() => {
-        if (!focusCode()) requestAnimationFrame(focusCode);
-      });
-    };
-
-    const addImage = (
-      src: string,
-      width: number,
-      height: number,
-      at?: Point,
-      alt = "Image",
-      icon = false,
-    ) => {
-      if (
-        !/^data:image\/(?:png|jpeg|gif|webp|svg\+xml);/i.test(src) &&
-        !/^\/api\/assets\/[^/]+\/[^/]+$/.test(src)
-      ) {
-        return;
-      }
-      const size = imageDisplaySize(width, height, icon);
-      const safeAlt = alt
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/</g, "&lt;");
-      addObject("image", at, undefined, {
-        html: `<img src="${src}" alt="${safeAlt}"${icon ? ' data-icon="true"' : ""} />`,
-        size,
-      });
-    };
-
-    const normalizeImage = (
-      id: string,
-      naturalWidth: number,
-      naturalHeight: number,
-    ) => {
-      const patch = normalizeImagePatch(
-        store.get(),
-        id,
-        naturalWidth,
-        naturalHeight,
-      );
-      if (!patch) return;
-      change("doc", patch.doc, { reason: "image" });
-      change("positions", patch.positions, { reason: "image" });
-    };
 
     const move = createMove(context, {
       key: "positions",
@@ -550,11 +451,8 @@ const boardPrimitive = definePrimitive({
       selection,
       lasso,
       setTool,
-      addObject,
-      addCodeBlock,
-      addImage,
-      normalizeImage,
       keyDown,
+      ...objectActions,
       ...boardActions,
       ...editingApi,
       ...connectorInteractions,
