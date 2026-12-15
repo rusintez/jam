@@ -62,6 +62,9 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
 - **Connector labels and path handles:** desktop double-click behavior is
   matched on touch with a 500ms double-tap helper (`engine/double-tap.ts`):
   connector labels open editing, and elbow path segments/joints remove/merge.
+  Connector strokes, arrow caps, and hit targets use
+  `calc(... * max(1, var(--board-inv, 1)))` so at small fit-to-screen zooms
+  they keep a minimum screen size and arrowheads stay visible.
 
 ## Testing mobile changes
 
