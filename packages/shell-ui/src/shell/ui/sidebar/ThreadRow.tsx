@@ -25,16 +25,16 @@ export function ThreadRow({
             <LockIcon size={12} aria-hidden="true" />
           </span>
         ) : null}
-      </span>
-      <span className="shell-thread-row-bottom">
-        <span
-          className="shell-thread-row-people"
-          aria-label={`${thread.collaborators.length} collaborators`}
-          title={`${thread.collaborators.length} collaborators`}
-        >
-          <UsersIcon size={12} aria-hidden="true" />
-          <span>{thread.collaborators.length}</span>
-        </span>
+        {thread.collaborators.length > 1 ? (
+          <span
+            className="shell-thread-row-people"
+            aria-label={`${thread.collaborators.length} collaborators`}
+            title={`${thread.collaborators.length} collaborators`}
+          >
+            <UsersIcon size={12} aria-hidden="true" />
+            <span>{thread.collaborators.length}</span>
+          </span>
+        ) : null}
       </span>
     </Button>
   );

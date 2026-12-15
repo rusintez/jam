@@ -29,6 +29,7 @@ function ThreadCollaborators({
 }: {
   collaborators: IThreadSnapshot["thread"]["collaborators"];
 }) {
+  if (collaborators.length <= 1) return null;
   return (
     <span
       className="shell-collaborators"

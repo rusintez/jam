@@ -152,17 +152,17 @@
 
 [data-slot="collapsible-trigger"].shell-project-trigger {
   width: 100%;
-  min-height: 26px;
+  min-height: 28px;
   justify-content: space-between;
   padding: 0 8px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
-  font-weight: 500;
+  color: var(--ui-foreground);
+  font-size: var(--ui-font-size);
+  font-weight: 400;
   text-align: left;
 }
 
 .shell-project-title {
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .shell-project-panel {
@@ -178,11 +178,9 @@
 [data-slot="button"].shell-thread-row {
   width: 100%;
   height: auto;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px 8px;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 7px 8px;
   border: 0;
   border-radius: var(--ui-radius);
   background: transparent;
@@ -202,14 +200,17 @@
 
 .shell-thread-row-top {
   display: flex;
+  width: 100%;
+  min-width: 0;
   align-items: center;
   gap: 6px;
 }
 
 .shell-thread-row-title {
   overflow: hidden;
+  min-width: 0;
   flex: 1;
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -220,16 +221,11 @@
   color: var(--ui-muted-foreground);
 }
 
-.shell-thread-row-bottom {
-  display: flex;
-  align-items: center;
-  min-height: 18px;
-}
-
 .shell-thread-row-people {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   color: var(--ui-muted-foreground);
   font-size: calc(var(--ui-font-size) - 0.125rem);
   font-variant-numeric: tabular-nums;
