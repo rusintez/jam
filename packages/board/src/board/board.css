@@ -439,7 +439,7 @@
   left: calc(10px * var(--board-inv, 1));
   right: calc(10px * var(--board-inv, 1));
   width: auto;
-  height: calc(12px * var(--board-inv, 1));
+  height: calc(10px * var(--board-inv, 1));
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -447,20 +447,20 @@
 }
 
 .board-handle--n {
-  top: calc(-6px * var(--board-inv, 1));
+  top: calc(-9px * var(--board-inv, 1));
   bottom: auto;
 }
 
 .board-handle--s {
   top: auto;
-  bottom: calc(-6px * var(--board-inv, 1));
+  bottom: calc(-9px * var(--board-inv, 1));
 }
 
 .board-handle--e,
 .board-handle--w {
   top: calc(10px * var(--board-inv, 1));
   bottom: calc(10px * var(--board-inv, 1));
-  width: calc(12px * var(--board-inv, 1));
+  width: calc(10px * var(--board-inv, 1));
   height: auto;
   border: 0;
   border-radius: 0;
@@ -470,11 +470,11 @@
 
 .board-handle--e {
   left: auto;
-  right: calc(-6px * var(--board-inv, 1));
+  right: calc(-9px * var(--board-inv, 1));
 }
 
 .board-handle--w {
-  left: calc(-6px * var(--board-inv, 1));
+  left: calc(-9px * var(--board-inv, 1));
   right: auto;
 }
 
@@ -534,6 +534,13 @@
 
 .board-selection .board-handle:hover {
   background: var(--b-accent-soft);
+}
+
+.board-selection .board-handle--n:hover,
+.board-selection .board-handle--e:hover,
+.board-selection .board-handle--s:hover,
+.board-selection .board-handle--w:hover {
+  background: transparent;
 }
 
 .board-edge-label {
@@ -2698,68 +2705,84 @@
   }
 
   .board-handle {
-    width: calc(18px * var(--board-inv, 1));
-    height: calc(18px * var(--board-inv, 1));
-    border-radius: calc(4px * var(--board-inv, 1));
+    width: calc(14px * var(--board-inv, 1));
+    height: calc(14px * var(--board-inv, 1));
+    border-radius: calc(3px * var(--board-inv, 1));
+  }
+
+  .board-handle--nw,
+  .board-handle--ne,
+  .board-handle--se,
+  .board-handle--sw {
+    --corner-offset: calc(-7px * var(--board-inv, 1));
+  }
+
+  .board-handle--nw::before,
+  .board-handle--ne::before,
+  .board-handle--se::before,
+  .board-handle--sw::before {
+    position: absolute;
+    inset: calc(-4px * var(--board-inv, 1));
+    content: "";
   }
 
   .board-handle--nw {
-    left: calc(-9px * var(--board-inv, 1));
-    top: calc(-9px * var(--board-inv, 1));
+    left: var(--corner-offset);
+    top: var(--corner-offset);
   }
 
   .board-handle--ne {
-    right: calc(-9px * var(--board-inv, 1));
-    top: calc(-9px * var(--board-inv, 1));
+    right: var(--corner-offset);
+    top: var(--corner-offset);
   }
 
   .board-handle--se {
-    right: calc(-9px * var(--board-inv, 1));
-    bottom: calc(-9px * var(--board-inv, 1));
+    right: var(--corner-offset);
+    bottom: var(--corner-offset);
   }
 
   .board-handle--sw {
-    left: calc(-9px * var(--board-inv, 1));
-    bottom: calc(-9px * var(--board-inv, 1));
+    left: var(--corner-offset);
+    bottom: var(--corner-offset);
   }
 
   .board-handle--n,
   .board-handle--s {
-    left: calc(18px * var(--board-inv, 1));
-    right: calc(18px * var(--board-inv, 1));
-    height: calc(18px * var(--board-inv, 1));
+    left: calc(16px * var(--board-inv, 1));
+    right: calc(16px * var(--board-inv, 1));
+    height: calc(14px * var(--board-inv, 1));
   }
 
   .board-handle--n {
-    top: calc(-9px * var(--board-inv, 1));
+    top: calc(-12px * var(--board-inv, 1));
     bottom: auto;
   }
 
   .board-handle--s {
     top: auto;
-    bottom: calc(-9px * var(--board-inv, 1));
+    bottom: calc(-12px * var(--board-inv, 1));
   }
 
   .board-handle--e,
   .board-handle--w {
-    top: calc(18px * var(--board-inv, 1));
-    bottom: calc(18px * var(--board-inv, 1));
-    width: calc(18px * var(--board-inv, 1));
+    top: calc(16px * var(--board-inv, 1));
+    bottom: calc(16px * var(--board-inv, 1));
+    width: calc(14px * var(--board-inv, 1));
   }
 
   .board-handle--e {
     left: auto;
-    right: calc(-9px * var(--board-inv, 1));
+    right: calc(-12px * var(--board-inv, 1));
   }
 
   .board-handle--w {
-    left: calc(-9px * var(--board-inv, 1));
+    left: calc(-12px * var(--board-inv, 1));
     right: auto;
   }
 
   .board-anchor {
-    width: calc(12px * var(--board-inv, 1));
-    height: calc(12px * var(--board-inv, 1));
+    width: calc(8px * var(--board-inv, 1));
+    height: calc(8px * var(--board-inv, 1));
     opacity: 0.72;
   }
 

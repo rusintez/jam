@@ -63,7 +63,10 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
 - **Resize handles:** corners and four edge hit zones resize selections. Edge
   handles change only their axis and keep the opposite edge fixed (left/top
   edges update the offset); midpoint connector anchors sit above the edge hit
-  zones so connecting still wins at the midpoint.
+  zones so connecting still wins at the midpoint. Edge hit zones sit mostly
+  outside the selection and stay transparent on hover/touch, and touch corners
+  are 14px visual with larger invisible hit targets, so small images and icons
+  stay visible.
 - **Comments on touch:** comment pins are enlarged on coarse pointers, the
   comment placer says “Tap to place a comment”, and comment/reply composers use
   the same viewport-aware sheet.
