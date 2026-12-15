@@ -15,10 +15,11 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
   canvas. Keep
   `pointer-events: auto` on overlay controls and avoid blocking taps with
   invisible layers.
-- **Editing text on touch:** double-tap enters editing, and the selection
-  toolbar also exposes an explicit **Edit text** action for editable objects.
-  Keep contenteditable editors at ≥16px with both `user-select: text` and
-  `-webkit-user-select: text` so mobile browsers allow typing.
+- **Editing text on touch:** double-tap enters editing (including sections),
+  while a single tap/drag moves the object. The selection toolbar also exposes
+  an explicit **Edit text** action for editable objects. Keep contenteditable
+  editors at ≥16px with both `user-select: text` and `-webkit-user-select: text`
+  so mobile browsers allow typing.
 - **Inputs must not zoom iOS:** set input, textarea, select, and contenteditable
   title/editor font sizes to at least 16px on mobile contexts. Keep the submit
   action visible next to the input.

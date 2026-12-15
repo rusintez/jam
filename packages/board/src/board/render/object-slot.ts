@@ -57,7 +57,6 @@ const sectionPointer = (
   state: BoardSlotState,
 ) => {
   if (!isSectionPress(event, state, ctx.key)) return false;
-  if (touchTap(event, ctx)) return true;
   ctx.el?.focus({ preventScroll: true });
   ctx.api.beginSectionMove(event, ctx.key);
   return true;

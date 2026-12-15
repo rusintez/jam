@@ -15,11 +15,6 @@
 - statements: 51, 52, 104, 106, 117, 202, 204
 - branches: 12, 50, 104, 105, 117, 184, 202, 204
 
-## packages/board/src/board/render/object-slot.ts
-
-- statements: 61, 71, 72, 82, 138, 151, 184
-- branches: 17, 60, 68, 82, 103, 112, 138, 147, 151, 184
-
 ## packages/board/src/board/code.ts
 
 - statements: 68, 69, 80, 150, 197, 215
@@ -34,6 +29,11 @@
 
 - statements: 39, 56, 122, 167, 175, 176
 - branches: 35, 36, 56, 81, 90, 92, 103, 108, 109, 122, 123, 167, 174, 175, 183
+
+## packages/board/src/board/render/object-slot.ts
+
+- statements: 70, 71, 81, 137, 150, 183
+- branches: 17, 67, 81, 102, 111, 137, 146, 150, 183
 
 ## packages/board/src/flow/engine.ts
 
