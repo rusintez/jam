@@ -1,4 +1,5 @@
 import type { IAgentAction } from "@uikit/protocol";
+import type { AgentActivityStatus } from "./status";
 import { messageFromRow, type AgentMessage, type AgentRow } from "./messages";
 
 type SqlStorage = DurableObjectState["storage"]["sql"];
@@ -7,7 +8,7 @@ export type AgentActivity = {
   id: string;
   kind: string;
   label: string;
-  status: string;
+  status: AgentActivityStatus;
   createdAt: number;
 };
 
@@ -17,7 +18,7 @@ export const activity = (sql: SqlStorage): AgentActivity[] =>
       id: string;
       kind: string;
       label: string;
-      status: string;
+      status: AgentActivityStatus;
       created_at: number;
     }>(
       "SELECT id, kind, label, status, created_at FROM agent_activity ORDER BY created_at DESC LIMIT 30",

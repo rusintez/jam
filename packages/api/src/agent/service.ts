@@ -5,6 +5,7 @@ import type { PiHarness } from "agents/harness/pi";
 import type { IAgentAction } from "@uikit/protocol";
 import type { IAgentAttachment } from "../attachments";
 import type { AgentMessage } from "./messages";
+import type { AgentActivityStatus } from "./status";
 import { AgentCore, type IAgentCoreDeps } from "./core";
 import {
   captureBoardBoundary,
@@ -72,10 +73,17 @@ export class AgentService extends AgentCore {
       harness: this.harness,
       agentContext: () => this.agentContext,
       docId: () => this.docId,
-      addActivity: (id: string, kind: string, label: string, status?: string) =>
-        this.addActivity(id, kind, label, status),
-      finishActivity: (id: string, status: string, note?: string) =>
-        this.finishActivity(id, status, note),
+      addActivity: (
+        id: string,
+        kind: string,
+        label: string,
+        status?: AgentActivityStatus,
+      ) => this.addActivity(id, kind, label, status),
+      finishActivity: (
+        id: string,
+        status: AgentActivityStatus,
+        note?: string,
+      ) => this.finishActivity(id, status, note),
       addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
       saveTimeoutReply: (id: string) => this.saveTimeoutReply(id),
     };
@@ -130,8 +138,12 @@ export class AgentService extends AgentCore {
       prepareBoardWire: (context: string) =>
         prepareBoardWire(this.boardHost(), context),
       save: (message: AgentMessage) => this.save(message),
-      addActivity: (id: string, kind: string, label: string, status?: string) =>
-        this.addActivity(id, kind, label, status),
+      addActivity: (
+        id: string,
+        kind: string,
+        label: string,
+        status?: AgentActivityStatus,
+      ) => this.addActivity(id, kind, label, status),
       addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
       startRun: (runId: string, messageId: string) =>
         this.startRun(runId, messageId),
@@ -259,8 +271,11 @@ export class AgentService extends AgentCore {
       steerSession: (message: string) =>
         this.harness().session().steer(message),
       abortHarness: () => this.harness().abort(),
-      finishActivity: (id: string, status: string, note?: string) =>
-        this.finishActivity(id, status, note),
+      finishActivity: (
+        id: string,
+        status: AgentActivityStatus,
+        note?: string,
+      ) => this.finishActivity(id, status, note),
       markApplied: (id: string) => this.markApplied(id),
       recoverRoute: () => this.recoverRoute(),
       timeoutRuns: () => this.timeoutRuns(),

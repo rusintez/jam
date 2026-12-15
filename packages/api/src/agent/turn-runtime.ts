@@ -4,6 +4,7 @@ import type { IAgentAttachment } from "../attachments";
 import type { Env } from "../env";
 import { buildPromptInput } from "./context";
 import { expiredRunRows } from "./runs";
+import type { AgentActivityStatus } from "./status";
 
 type SqlStorage = DurableObjectState["storage"]["sql"];
 
@@ -17,9 +18,13 @@ export type IAgentTurnHost = {
     id: string,
     kind: string,
     label: string,
-    status?: string,
+    status?: AgentActivityStatus,
   ) => void;
-  finishActivity: (id: string, status: string, note?: string) => void;
+  finishActivity: (
+    id: string,
+    status: AgentActivityStatus,
+    note?: string,
+  ) => void;
   addEvent: (kind: string, data: unknown) => void;
   saveTimeoutReply: (userMessageId: string) => void;
 };

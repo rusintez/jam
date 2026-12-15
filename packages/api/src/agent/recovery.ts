@@ -4,13 +4,18 @@ import {
   recoverFromEntries,
   type AgentMessage,
 } from "./messages";
+import type { AgentActivityStatus } from "./status";
 
 type SqlStorage = DurableObjectState["storage"]["sql"];
 
 export type IRecoveryHost = {
   sql: () => SqlStorage;
   addEvent: (kind: string, data: unknown) => void;
-  finishActivity: (id: string, status: string, note?: string) => void;
+  finishActivity: (
+    id: string,
+    status: AgentActivityStatus,
+    note?: string,
+  ) => void;
   save: (message: AgentMessage) => void;
   sessionBusy: (sessionId?: string) => Promise<boolean>;
   sessionMessages: (sessionId?: string) => Promise<readonly EntryRecord[]>;

@@ -6,6 +6,7 @@ import { addsBoardObjects, fallbackSuggestionList } from "../suggestions";
 import { suggestionContext } from "./context";
 import type { AgentMessage } from "./messages";
 import type { IRecoveryHost } from "./recovery";
+import type { AgentActivityStatus } from "./status";
 
 type SqlStorage = DurableObjectState["storage"]["sql"];
 
@@ -66,9 +67,13 @@ export type ISubagentHostDeps = {
     id: string,
     kind: string,
     label: string,
-    status?: string,
+    status?: AgentActivityStatus,
   ) => void;
-  finishActivity: (id: string, status: string, note?: string) => void;
+  finishActivity: (
+    id: string,
+    status: AgentActivityStatus,
+    note?: string,
+  ) => void;
   boardWire: () => string;
   harness: () => PiHarness;
 };
@@ -101,7 +106,11 @@ export const createSubagentHost = (deps: ISubagentHostDeps) => ({
 export type IRecoveryHostDeps = {
   sql: () => SqlStorage;
   addEvent: (kind: string, data: unknown) => void;
-  finishActivity: (id: string, status: string, note?: string) => void;
+  finishActivity: (
+    id: string,
+    status: AgentActivityStatus,
+    note?: string,
+  ) => void;
   save: (message: AgentMessage) => void;
   harness: () => PiHarness;
 };

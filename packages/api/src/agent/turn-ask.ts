@@ -3,6 +3,7 @@ import type { IAgentAttachment } from "../attachments";
 import type { IAgentAction } from "@uikit/protocol";
 import { fallbackText, requestText } from "./context";
 import type { AgentMessage } from "./messages";
+import type { AgentActivityStatus } from "./status";
 
 type PromptResult = Awaited<ReturnType<PiHarness["prompt"]>>;
 
@@ -13,7 +14,7 @@ export type IAskHost = {
     id: string,
     kind: string,
     label: string,
-    status?: string,
+    status?: AgentActivityStatus,
   ) => void;
   addEvent: (kind: string, data: unknown) => void;
   startRun: (runId: string, messageId: string) => Promise<void>;

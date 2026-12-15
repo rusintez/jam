@@ -2,6 +2,7 @@ import type { AgentMessage } from "./messages";
 import { parsePromptInput } from "./context";
 import { parsePageQuery } from "../pagination";
 import { runningRunRows } from "./runs";
+import type { AgentActivityStatus, AgentSubagentStatus } from "./status";
 
 type SqlStorage = DurableObjectState["storage"]["sql"];
 type PromptInput = Exclude<ReturnType<typeof parsePromptInput>, Response>;
@@ -23,7 +24,11 @@ export type IAgentRoutesHost = {
   addEvent: (kind: string, data: unknown) => void;
   steerSession: (message: string) => Promise<unknown>;
   abortHarness: () => Promise<unknown>;
-  finishActivity: (id: string, status: string, note?: string) => void;
+  finishActivity: (
+    id: string,
+    status: AgentActivityStatus,
+    note?: string,
+  ) => void;
   markApplied: (id: string) => void;
   recoverRoute: () => Promise<Response>;
   timeoutRuns: () => Promise<void>;
@@ -65,7 +70,7 @@ const getRoute = async (host: IAgentRoutesHost, url: URL) => {
     .exec<{
       id: string;
       title: string;
-      status: string;
+      status: AgentSubagentStatus;
       result: string;
       updated_at: number;
     }>(

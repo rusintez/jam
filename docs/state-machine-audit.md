@@ -1,124 +1,130 @@
-# State-machine and correctness audit
+# State-machine and architecture audit
 
-Date: 2026-12-12
+Date: 2026-12-15
 
 ## Summary
 
 The codebase has several intentional implicit state machines. The highest-risk
-ones are cloud-save synchronization and agent-run lifecycles; both carried
-terminal-state races that could lose work or misreport a run. Those races are
-fixed in this change and modeled with TLA-ts.
+ones have explicit projections, typed statuses, guarded transitions, or TLA-ts
+models. No critical correctness defect was found in the latest audit pass.
 
-The remaining risk is concentrated in two areas:
+Remaining risk is concentrated in:
 
-1. Board interaction state is spread across many nullable fields, so illegal
-   combinations are possible even though the normal pointer handlers clear the
-   right fields.
-2. Agent and activity statuses are strings at the database boundary, so typoed
-   or terminal values are not rejected by the schema.
+1. Cloud-save synchronization, which still coordinates many mutable refs across
+   async transitions.
+2. Board interaction state, which is projected into a clean union even though
+   the backing primitive slots remain independent nullable fields.
+3. Duplicated structural slot API/state contracts between render/flow code and
+   the real primitives.
+4. Thin type-only modules and adapter forwarding wrappers that add navigation
+   hops or repeated host callback shapes.
 
 ## Inventory
 
-| Machine                    | Representation                                                                                            | Risk   |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- | ------ |
-| Board interaction          | `BoardState` nullable `creating`, `moving`, `lasso`, `connecting`, `reconnecting`, `editing`, plus `tool` | Medium |
-| Cloud sync                 | `cloudStatus` plus `cloudRev`, `saveInFlight`, `pendingSave`, `conflictRef`, retry refs                   | High   |
-| Agent run                  | `agent_runs.status`; now `AgentRunStatus` in [agent.ts](../packages/api/src/agent.ts)                     | High   |
-| Agent activity / subagents | `agent_activity.status`, `agent_subagents.status` strings                                                 | Medium |
-| Comment threads            | `comment_threads.resolved_at` and message rows                                                            | Low    |
-| Notifications              | `notifications.read_at`                                                                                   | Low    |
-| OAuth login                | signed `uikit_oauth_state` cookie                                                                         | Low    |
-| Auth session               | D1 session row plus HttpOnly cookie                                                                       | Low    |
-| Board overlays             | independent `useState` booleans for menus and panels                                                      | Low    |
-| Export/image search        | `exporting`, search status, single-flight ref                                                             | Low    |
-| Touch interaction          | module-level `lastTouchTap`, `touchPanMode`                                                               | Low    |
+| Machine                    | Representation                                                                                                                 | Risk        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| Board interaction          | Nullable `creating`, `moving`, `lasso`, `connecting`, `reconnecting`, `editing`, `settling`; projected by `boardInteraction()` | Medium      |
+| Cloud sync                 | `ICloudStatus` union plus ~14 runtime refs, pending save, conflict/retry state                                                 | Medium-high |
+| Agent run                  | `AgentRunStatus` union + SQL `CHECK` + guarded `running` transition                                                            | Low         |
+| Agent activity / subagents | Typed status unions + SQL `CHECK` and legacy migration in [storage.ts](../packages/api/src/agent/storage.ts)                   | Low         |
+| Comment threads            | `comment_threads.resolved_at` and message rows                                                                                 | Low         |
+| Notifications              | `notifications.read_at`                                                                                                        | Low         |
+| WebSocket presence         | Socket attachment `{ closed?, lastSeen }` plus TTL filtering                                                                   | Low-medium  |
+| OAuth / auth session       | Signed cookie state plus D1 session rows                                                                                       | Low         |
+| Board overlays / menus     | `ToolbarMenu` union; component-local booleans for other overlays                                                               | Low         |
+| Export / image search      | Component-local status/error flags, busy/alive refs                                                                            | Low         |
+| Touch interaction          | Per-board `ITouchState` created by `createTouchState()`                                                                        | Low         |
 
 ## Findings
 
 ### F1 — Fixed: a conflict could merge the wrong local snapshot
 
-`flushSave` sent a snapshot, then a user could edit before the request failed.
-The catch path persisted and merged `pending.snapshot` (the snapshot from when
-the save started), not the current local state. On a `409`, that could replace
-the newer local edits with the stale in-flight version during recovery.
+`flushSave` persisted the in-flight snapshot and could replace newer local edits
+during conflict recovery.
 
-Fix in [BoardApp.tsx](../packages/board/src/board/BoardApp.tsx):
+Fix in [cloud/engine.ts](../packages/board/src/board/surface/cloud/engine.ts) and
+[use-cloud-sync.tsx](../packages/board/src/board/surface/cloud/use-cloud-sync.tsx):
 
-- persist `stateRef.current` on failure;
-- re-read `stateRef.current` after the latest remote snapshot loads and merge
-  that version;
-- keep the in-flight snapshot only for the successful-save bookkeeping.
+- persist `stateRef.current` on save failure;
+- re-read the latest local state after loading the remote snapshot before
+  merging;
+- keep the in-flight snapshot only for successful-save bookkeeping.
 
-The TLA model now checks that saves are serialized and that an error state keeps
-pending work.
+### F2 — Fixed: abort/timeout status could be overwritten by a resumed run
 
-### F2 — Fixed: abort/timeout status was overwritten by the resumed run
+Terminal run statuses are now protected by `finishRunRecord` in
+[runs.ts](../packages/api/src/agent/runs.ts), which only transitions rows that
+are still `running`, and by typed `AgentRunStatus` helpers in
+[agent-run-state.ts](../packages/api/src/agent-run-state.ts). Abort and timeout
+paths mark the run and activity explicitly.
 
-`timeoutRuns` set an `agent_runs` row to `timeout`; the still-resuming `ask`
-path later called `finishRun(..., "error")` and overwrote it. Abort had a similar
-gap and only emitted an `aborted` event without updating the run row.
+### F3 — Fixed: module-level touch state leaked between board instances
 
-Fix in [agent.ts](../packages/api/src/agent.ts):
+`lastTap` and `panMode` were module-scoped. They now live in a per-board
+`ITouchState` created in [touch-state.ts](../packages/board/src/board/engine/touch-state.ts)
+and exposed through the board API, with a regression test verifying isolation
+between two mounted instances.
 
-- `finishRun` only transitions a row from `running`;
-- abort marks every running run `aborted` before the prompt path resumes;
-- terminal statuses are preserved for timeout, abort, and recovery.
+### F4 — Fixed: agent activity and subagent statuses were unconstrained strings
 
-A temporary pre-fix TLA model reproduced the abort overwrite in four steps. The
-committed model now verifies that abort and timeout are final.
+Status values are now typed in [agent/status.ts](../packages/api/src/agent/status.ts)
+and enforced by SQL `CHECK` constraints, including migrations that coerce
+legacy invalid rows to `error`, in [agent/storage.ts](../packages/api/src/agent/storage.ts).
+Host interfaces pass `AgentActivityStatus` instead of arbitrary strings.
 
-### F3 — Fixed: timeout/abort could publish a second assistant message
+### F5 — Partly fixed: board interaction projection and tool-switch cleanup
 
-`finishRun` now reports whether it actually transitioned a running row. If the
-row was already terminal, `ask` reuses the latest assistant message after the
-user turn instead of publishing another one. If no message exists (for example,
-a user abort), it still publishes the normal stopped response.
+[interaction.ts](../packages/board/src/board/interaction.ts) projects the active
+`IBoardInteraction` discriminated union and exposes it as `data-interaction`.
+Tool switching in [shell-actions.ts](../packages/board/src/board/engine/shell-actions.ts)
+now cancels active create/connect/reconnect drafts before changing tools, with
+regression tests.
 
-### F4 — Partly fixed: stringly typed database statuses
+The backing `BoardState` can still represent illegal combinations because the
+ui-sdk primitives own the `moving`, `settling`, `lasso`, and draft slots. A
+future fix is to move to a single composed interaction slot when available.
 
-`agent_runs.status` is now a TypeScript union and new Durable Object databases
-use a `CHECK` constraint. Existing Durable Object tables still need a migration
-if the constraint should be enforced retroactively. `agent_activity.status` and
-`agent_subagents.status` remain unconstrained.
+### F6 — Fixed: menu state is one active union
 
-### F5 — Partly fixed: board interaction has an explicit union projection
+The selection toolbar uses one `ToolbarMenu` value through
+[toolbar-menu.ts](../packages/board/src/board/toolbar-menu.ts) instead of
+several booleans. Re-clicking the active menu closes it.
 
-`BoardState` can still represent combinations such as `connecting` plus
-`moving`, because the ui-sdk primitives own the `moving`, `settling`, `lasso`,
-and `connecting` draft slots. A single `boardInteraction()` projection now
-returns the active `IBoardInteraction` discriminated union and is exposed as
-`data-interaction` on the board root. The remaining step is to replace the
-backing slots once the primitives support a composed interaction slot:
+### F7 — Open: duplicated slot contracts and casts
 
-```ts
-type IBoardInteraction =
-  | { mode: "idle" }
-  | { mode: "moving"; ids: string[] }
-  | { mode: "lasso"; ... }
-  | { mode: "connecting"; ... }
-  | { mode: "creating"; ... };
-```
+[render/types.ts](../packages/board/src/board/render/types.ts) and
+[flow/slot-types.ts](../packages/board/src/flow/slot-types.ts) structurally
+re-declare primitive state/API shapes. Render and flow code then uses
+`as unknown as` casts at slot boundaries.
 
-Until then, illegal combinations are normalized by projection priority and the
-slot cleanup remains in the pointer handlers.
+Deriving those types directly from the primitive definitions causes recursive
+type inference in ui-sdk. The clean fix is to move shared primitive state/API
+types into a cycle-free module (or introduce a typed slot wrapper) so the casts
+can be removed without weakening type safety.
 
-### F6 — Fixed: duplicate blur listener removal
+### F8 — Open: cloud runtime state is a broad implicit machine
 
-`board.ts` removed the `blur` listener twice in its cleanup. The duplicate call
-was removed.
+[cloud/types.ts](../packages/board/src/board/surface/cloud/types.ts) exposes
+many mutable refs, and [cloud/engine.ts](../packages/board/src/board/surface/cloud/engine.ts)
+transitions them in several async helpers. Existing unit tests and TLA models
+cover the main races, but adding another flag is error-prone. Consolidating the
+phase/conflict/retry fields into one runtime state object would make
+invariants easier to reason about.
 
-### F7 — Open: module-level touch state
+### F9 — Open: shallow entrypoints and adapter wrappers
 
-`lastTouchTap` and `touchPanMode` live at module scope. They are safe for the
-single mounted board but would leak between multiple board instances. Move them
-into the primitive instance or expose them through the board API.
+Intentional stable facades (`model.ts`, `comments.tsx`, `agent-panel.tsx`,
+`connectors/menus.tsx`, package entrypoints) are acceptable. A few type-only
+modules (`share/types.ts`, `selection/selection-types.ts`) add little depth and
+can be folded into their owning feature when touched.
 
-### F8 — Fixed: menu state is now one active union
-
-The selection toolbar now has one `ToolbarMenu` value instead of six booleans.
-Opening a menu or link editor closes the previous one, and re-clicking the same
-menu closes it. The transition is covered by
-[`toolbar-menu.test.ts`](../packages/board/tests/toolbar-menu.test.ts).
+Agent host callback shapes are repeated across
+[host-adapters.ts](../packages/api/src/agent/host-adapters.ts),
+[turn-runtime.ts](../packages/api/src/agent/turn-runtime.ts),
+[recovery.ts](../packages/api/src/agent/recovery.ts), and
+[service.ts](../packages/api/src/agent/service.ts). They work well today, but
+shared host interfaces or a grouped runtime dependency object would reduce
+drift if more agent paths are added.
 
 ## Quality gates
 
@@ -130,30 +136,22 @@ runs `pnpm verify` plus `pnpm test:coverage` on every push to `main` and every
 pull request. It uses Node 24 and the pinned pnpm version, with read-only
 repository permissions and no Cloudflare secrets.
 
-Lint is strict and fails on any warning. Board coverage has a floor of 85%
-statements, 70% branches, 92% functions, and 87% lines; this is a baseline, not
-a claim that every visual branch of the large canvas primitives is covered.
+Board coverage thresholds in [vitest.config.ts](../packages/board/vitest.config.ts)
+are 96% statements, 86% branches, 97% functions, and 97% lines. Mutation testing
+(`pnpm --filter @uikit/board test:mutation`) covers the pure logic modules in
+`stryker.config.json`.
 
 ## TLA-ts assessment
 
-`tla-ts` is useful for these machines because both fit in finite state and the
-important properties are local invariants. It is not a good fit for the full
-React/Worker codebase yet:
-
-- types are finite (numbers are bounded; objects are small);
-- async network and Durable Object storage are outside the model;
-- the quoted Node 26 requirement is newer than this workspace's Node 24, though
-  the current `tla` CLI ran successfully here;
-- the tool is still early (`0.0.21` was used for this audit).
-
-Recommendation: keep the two models as design checks, run them manually, and
-pin a `tla` dev dependency only if they become part of CI. Do not replace the
-existing unit/integration tests with TLA models.
+`tla-ts` remains useful for the cloud-sync and agent-run machines because both
+fit in finite state and the important properties are local invariants. Keep the
+models as design checks and run them manually; do not replace unit tests with
+them.
 
 ```bash
 npx --yes tla specs/cloud-sync.tla.ts
 npx --yes tla specs/agent-run.tla.ts
 ```
 
-Current results: both models complete with no invariant violations (16 and 14
-reachable states respectively).
+The current models live in [specs/cloud-sync.tla.ts](../specs/cloud-sync.tla.ts)
+and [specs/agent-run.tla.ts](../specs/agent-run.tla.ts).

@@ -37,22 +37,31 @@ export type IShellHost = {
   fitAll: () => void;
 };
 
+const cancelDrafts = (host: IShellHost, state: IShellState) => {
+  if (state.creating) host.cancelCreate();
+  if (state.connecting) host.cancelConnect();
+  if (state.reconnecting) host.cancelReconnect();
+};
+
+const clearSelectionForTool = (host: IShellHost, state: IShellState) => {
+  if (state.editing) {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.isContentEditable) {
+      active.blur();
+    }
+  }
+  if (state.selected.length) host.setValue("selected", [], "tool");
+  if (state.selectedConnector) {
+    host.setValue("selectedConnector", null, "tool");
+  }
+  if (state.editing) host.setValue("editing", null, "tool");
+};
+
 const setTool = (host: IShellHost) => {
   return (tool: Tool) => {
-    if (tool !== "select") {
-      const current = host.getState();
-      if (current.editing) {
-        const active = document.activeElement;
-        if (active instanceof HTMLElement && active.isContentEditable) {
-          active.blur();
-        }
-      }
-      if (current.selected.length) host.setValue("selected", [], "tool");
-      if (current.selectedConnector) {
-        host.setValue("selectedConnector", null, "tool");
-      }
-      if (current.editing) host.setValue("editing", null, "tool");
-    }
+    const current = host.getState();
+    cancelDrafts(host, current);
+    if (tool !== "select") clearSelectionForTool(host, current);
     host.setValue("tool", tool, "tool");
   };
 };

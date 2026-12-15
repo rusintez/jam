@@ -1,4 +1,12 @@
+import { AGENT_ACTIVITY_STATUSES, AGENT_SUBAGENT_STATUSES } from "./status";
+
 type SqlStorage = DurableObjectState["storage"]["sql"];
+
+const statusList = (statuses: readonly string[]) =>
+  statuses.map(status => `'${status}'`).join(", ");
+
+const ACTIVITY_CHECK = statusList(AGENT_ACTIVITY_STATUSES);
+const SUBAGENT_CHECK = statusList(AGENT_SUBAGENT_STATUSES);
 
 export function initAgentTables(sql: SqlStorage) {
   sql.exec(
@@ -38,10 +46,11 @@ function initSupportTables(sql: SqlStorage) {
       id TEXT PRIMARY KEY,
       kind TEXT NOT NULL,
       label TEXT NOT NULL,
-      status TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN (${ACTIVITY_CHECK})),
       created_at INTEGER NOT NULL
     )`,
   );
+  ensureActivityStatusConstraint(sql);
   sql.exec(
     `CREATE TABLE IF NOT EXISTS agent_memory (
       id TEXT PRIMARY KEY,
@@ -88,13 +97,45 @@ function initEventsTable(sql: SqlStorage) {
   );
 }
 
-function ensureRunStatusConstraint(sql: SqlStorage) {
-  const row = sql
+const tableSql = (sql: SqlStorage, table: string) =>
+  sql
     .exec<{ sql: string }>(
-      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'agent_runs'",
+      "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
+      table,
     )
-    .toArray()[0];
-  if (!row?.sql || /CHECK\s*\(\s*status\s+IN/i.test(row.sql)) return;
+    .toArray()[0]?.sql;
+
+const hasStatusCheck = (sqlText: string | undefined) =>
+  Boolean(sqlText && /CHECK\s*\(\s*status\s+IN/i.test(sqlText));
+
+function ensureActivityStatusConstraint(sql: SqlStorage) {
+  if (hasStatusCheck(tableSql(sql, "agent_activity"))) return;
+  sql.exec("DROP TABLE IF EXISTS agent_activity_legacy");
+  sql.exec("ALTER TABLE agent_activity RENAME TO agent_activity_legacy");
+  sql.exec(
+    `CREATE TABLE agent_activity (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      label TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN (${ACTIVITY_CHECK})),
+      created_at INTEGER NOT NULL
+    )`,
+  );
+  sql.exec(`
+    INSERT INTO agent_activity (id, kind, label, status, created_at)
+    SELECT id, kind, label,
+      CASE
+        WHEN status IN (${ACTIVITY_CHECK}) THEN status
+        ELSE 'error'
+      END,
+      created_at
+    FROM agent_activity_legacy
+  `);
+  sql.exec("DROP TABLE agent_activity_legacy");
+}
+
+function ensureRunStatusConstraint(sql: SqlStorage) {
+  if (hasStatusCheck(tableSql(sql, "agent_runs"))) return;
   sql.exec("DROP TABLE IF EXISTS agent_runs_legacy");
   sql.exec("ALTER TABLE agent_runs RENAME TO agent_runs_legacy");
   sql.exec(`
@@ -127,7 +168,7 @@ function initSubagentTable(sql: SqlStorage) {
       id TEXT PRIMARY KEY,
       title TEXT NOT NULL,
       session_id TEXT,
-      status TEXT NOT NULL,
+      status TEXT NOT NULL CHECK (status IN (${SUBAGENT_CHECK})),
       result TEXT NOT NULL DEFAULT '',
       delivered_at INTEGER,
       created_at INTEGER NOT NULL,
@@ -143,4 +184,36 @@ function initSubagentTable(sql: SqlStorage) {
   if (!columns.some(column => column.name === "delivered_at")) {
     sql.exec("ALTER TABLE agent_subagents ADD COLUMN delivered_at INTEGER");
   }
+  ensureSubagentStatusConstraint(sql);
+}
+
+function ensureSubagentStatusConstraint(sql: SqlStorage) {
+  if (hasStatusCheck(tableSql(sql, "agent_subagents"))) return;
+  sql.exec("DROP TABLE IF EXISTS agent_subagents_legacy");
+  sql.exec("ALTER TABLE agent_subagents RENAME TO agent_subagents_legacy");
+  sql.exec(
+    `CREATE TABLE agent_subagents (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      session_id TEXT,
+      status TEXT NOT NULL CHECK (status IN (${SUBAGENT_CHECK})),
+      result TEXT NOT NULL DEFAULT '',
+      delivered_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )`,
+  );
+  sql.exec(`
+    INSERT INTO agent_subagents (
+      id, title, session_id, status, result, delivered_at, created_at, updated_at
+    )
+    SELECT id, title, session_id,
+      CASE
+        WHEN status IN (${SUBAGENT_CHECK}) THEN status
+        ELSE 'error'
+      END,
+      result, delivered_at, created_at, updated_at
+    FROM agent_subagents_legacy
+  `);
+  sql.exec("DROP TABLE agent_subagents_legacy");
 }

@@ -6,6 +6,7 @@ import {
 import { eventPayload } from "../events";
 import type { Env } from "../env";
 import type { FinalAgentRunStatus } from "../agent-run-state";
+import type { AgentActivityStatus } from "./status";
 import type { IBoardLoaderHost } from "./board-loader";
 import type { AgentMessage } from "./messages";
 import {
@@ -83,7 +84,12 @@ export class AgentCore {
     };
   }
 
-  addActivity(id: string, kind: string, label: string, status = "running") {
+  addActivity(
+    id: string,
+    kind: string,
+    label: string,
+    status: AgentActivityStatus = "running",
+  ) {
     this.sql().exec(
       "INSERT OR IGNORE INTO agent_activity (id, kind, label, status, created_at) VALUES (?, ?, ?, ?, ?)",
       id,
@@ -94,7 +100,7 @@ export class AgentCore {
     );
   }
 
-  finishActivity(id: string, status: string, note?: string) {
+  finishActivity(id: string, status: AgentActivityStatus, note?: string) {
     if (note) {
       this.sql().exec(
         "UPDATE agent_activity SET status = ?, label = label || ' · ' || ? WHERE id = ?",

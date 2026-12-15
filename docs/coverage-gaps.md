@@ -42,8 +42,8 @@
 
 ## packages/board/src/board/board.ts
 
-- statements: 139, 142, 186, 198, 201
-- branches: 175, 177, 185, 200
+- statements: 141, 144, 188, 200, 203
+- branches: 177, 179, 187, 202
 
 ## packages/board/src/board/engine/keyboard.ts
 
@@ -92,8 +92,8 @@
 
 ## packages/board/src/board/engine/frame-pointer.ts
 
-- statements: 25, 47, 94
-- branches: 25, 33, 47, 89, 94
+- statements: 26, 48, 95
+- branches: 26, 34, 48, 90, 95
 
 ## packages/board/src/board/engine/resize-gesture.ts
 
@@ -144,11 +144,6 @@
 
 - statements: 19, 48
 - branches: 36, 40, 48
-
-## packages/board/src/board/engine/shell-actions.ts
-
-- statements: 47, 52
-- branches: 46, 51
 
 ## packages/board/src/board/engine/agent/add.ts
 
@@ -213,6 +208,11 @@
 ## packages/board/src/board/engine/move-options.ts
 
 - statements: 55
+- branches: 49
+
+## packages/board/src/board/engine/shell-actions.ts
+
+- statements: 50
 - branches: 49
 
 ## packages/board/src/board/engine/snapshot-controller.ts

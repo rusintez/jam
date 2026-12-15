@@ -6,6 +6,7 @@ import {
   type ToolRegistration,
 } from "@earendil-works/pi-durable";
 import { withBoardContext } from "./context";
+import type { AgentActivityStatus, AgentSubagentStatus } from "./status";
 
 type SqlStorage = DurableObjectState["storage"]["sql"];
 type ToolApi = Parameters<ToolRegistration["execute"]>[1];
@@ -17,9 +18,13 @@ export type ISubagentHost = {
     id: string,
     kind: string,
     label: string,
-    status?: string,
+    status?: AgentActivityStatus,
   ) => void;
-  finishActivity: (id: string, status: string, note?: string) => void;
+  finishActivity: (
+    id: string,
+    status: AgentActivityStatus,
+    note?: string,
+  ) => void;
   boardWire: () => string;
   runSession: (
     sessionId: string,
@@ -38,7 +43,8 @@ const startBackground = (
   void host
     .runSession(sessionId, task)
     .then(result => {
-      const status = result.status === "done" ? "done" : "error";
+      const status: AgentSubagentStatus =
+        result.status === "done" ? "done" : "error";
       const text = result.text ?? "";
       host
         .sql()

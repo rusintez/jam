@@ -4,6 +4,7 @@ import {
   type AgentRunStatus,
   type FinalAgentRunStatus,
 } from "../agent-run-state";
+import type { AgentActivityStatus } from "./status";
 
 type SqlStorage = DurableObjectState["storage"]["sql"];
 
@@ -59,7 +60,11 @@ export const finishRunRecord = async (
   runId: string,
   status: FinalAgentRunStatus,
   reason: string | undefined,
-  finishActivity: (id: string, status: string, note?: string) => void,
+  finishActivity: (
+    id: string,
+    status: AgentActivityStatus,
+    note?: string,
+  ) => void,
 ) => {
   const current = sql
     .exec<{ status: string }>(
