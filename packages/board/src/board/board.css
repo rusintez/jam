@@ -430,6 +430,50 @@
   cursor: nesw-resize;
 }
 
+.board-handle--n,
+.board-handle--s {
+  left: calc(10px * var(--board-inv, 1));
+  right: calc(10px * var(--board-inv, 1));
+  width: auto;
+  height: calc(12px * var(--board-inv, 1));
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: ns-resize;
+}
+
+.board-handle--n {
+  top: calc(-6px * var(--board-inv, 1));
+  bottom: auto;
+}
+
+.board-handle--s {
+  top: auto;
+  bottom: calc(-6px * var(--board-inv, 1));
+}
+
+.board-handle--e,
+.board-handle--w {
+  top: calc(10px * var(--board-inv, 1));
+  bottom: calc(10px * var(--board-inv, 1));
+  width: calc(12px * var(--board-inv, 1));
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: ew-resize;
+}
+
+.board-handle--e {
+  left: auto;
+  right: calc(-6px * var(--board-inv, 1));
+}
+
+.board-handle--w {
+  left: calc(-6px * var(--board-inv, 1));
+  right: auto;
+}
+
 .board-anchor {
   position: absolute;
   width: calc(8px * var(--board-inv, 1));
@@ -1931,6 +1975,13 @@
   background: var(--b-panel);
 }
 
+.board-root[data-theme="dark"] .board-handle--n,
+.board-root[data-theme="dark"] .board-handle--e,
+.board-root[data-theme="dark"] .board-handle--s,
+.board-root[data-theme="dark"] .board-handle--w {
+  background: transparent;
+}
+
 .board-root[data-theme="dark"] .board-object[data-kind="sticky"] {
   box-shadow:
     0 14px 26px rgba(0, 0, 0, 0.35),
@@ -2655,6 +2706,40 @@
   .board-handle--sw {
     left: calc(-9px * var(--board-inv, 1));
     bottom: calc(-9px * var(--board-inv, 1));
+  }
+
+  .board-handle--n,
+  .board-handle--s {
+    left: calc(18px * var(--board-inv, 1));
+    right: calc(18px * var(--board-inv, 1));
+    height: calc(18px * var(--board-inv, 1));
+  }
+
+  .board-handle--n {
+    top: calc(-9px * var(--board-inv, 1));
+    bottom: auto;
+  }
+
+  .board-handle--s {
+    top: auto;
+    bottom: calc(-9px * var(--board-inv, 1));
+  }
+
+  .board-handle--e,
+  .board-handle--w {
+    top: calc(18px * var(--board-inv, 1));
+    bottom: calc(18px * var(--board-inv, 1));
+    width: calc(18px * var(--board-inv, 1));
+  }
+
+  .board-handle--e {
+    left: auto;
+    right: calc(-9px * var(--board-inv, 1));
+  }
+
+  .board-handle--w {
+    left: calc(-9px * var(--board-inv, 1));
+    right: auto;
   }
 
   .board-anchor {

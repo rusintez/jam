@@ -48,6 +48,10 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
   and object gestures work. Preserve the edge-swipe guard in
   `use-board-interactions.tsx`; do not put interactive chrome over the canvas
   edges unless it is intentionally modal.
+- **Resize handles:** corners and four edge hit zones resize selections. Edge
+  handles change only their axis and keep the opposite edge fixed (left/top
+  edges update the offset); midpoint connector anchors sit above the edge hit
+  zones so connecting still wins at the midpoint.
 - **Comments on touch:** comment pins are enlarged on coarse pointers, the
   comment placer says “Tap to place a comment”, and comment/reply composers use
   the same viewport-aware sheet.

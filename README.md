@@ -300,7 +300,7 @@ Key behaviors:
 | Pan              | Scroll, middle-drag, Space-drag, one- or two-finger drag | —                                    |
 | Zoom             | Pinch, Cmd/Ctrl+scroll, zoom controls                    | `+`, `-`, `0`                        |
 | Move             | Drag                                                     | Arrow keys (Shift for a larger step) |
-| Resize           | Drag a corner handle                                     | Tab to a handle, then arrows         |
+| Resize           | Drag a corner or edge handle                             | Tab to a handle, then arrows         |
 | Command palette  | —                                                        | Cmd/Ctrl+K                           |
 | Hide chrome      | —                                                        | Cmd/Ctrl+.                           |
 | Delete           | Select and press the trash button                        | Delete or Backspace                  |

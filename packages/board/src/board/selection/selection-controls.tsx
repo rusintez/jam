@@ -11,7 +11,7 @@ type ISelectionControlsProps = {
   showAnchors: boolean;
 };
 
-const HANDLES: ResizeHandle[] = ["nw", "ne", "se", "sw"];
+const HANDLES: ResizeHandle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 const ANCHORS: ConnectorSide[] = ["n", "e", "s", "w"];
 
 export const SelectionControls = ({

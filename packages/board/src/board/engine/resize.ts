@@ -33,8 +33,16 @@ export const resizeImageRect = ({
   const startWidth = Math.max(1, size.width - IMAGE_CHROME);
   const startHeight = Math.max(1, size.height - IMAGE_CHROME);
   const aspect = startWidth / startHeight;
-  const proposedWidth = size.width + (handle.includes("e") ? dx : -dx);
-  const proposedHeight = size.height + (handle.includes("s") ? dy : -dy);
+  const proposedWidth = handle.includes("e")
+    ? size.width + dx
+    : handle.includes("w")
+      ? size.width - dx
+      : size.width;
+  const proposedHeight = handle.includes("s")
+    ? size.height + dy
+    : handle.includes("n")
+      ? size.height - dy
+      : size.height;
   const contentWidth = Math.max(1, proposedWidth - IMAGE_CHROME);
   const contentHeight = Math.max(1, proposedHeight - IMAGE_CHROME);
   const scaleX = contentWidth / startWidth;

@@ -313,7 +313,7 @@
 ## packages/board/src/board/engine/resize.ts
 
 - statements: none
-- branches: 111, 117, 211, 212
+- branches: 119, 125, 219, 220
 
 ## packages/board/src/board/engine/routes.ts
 
