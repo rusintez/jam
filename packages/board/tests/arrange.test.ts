@@ -83,6 +83,86 @@ describe("arrange remaining modes", () => {
     assert.deepEqual([next?.a?.y, next?.b?.y, next?.c?.y], [0, 125, 300]);
   });
 
+  it("uses width for x and height for y in distribution bounds", () => {
+    const sized = {
+      ...doc,
+      sizes: {
+        a: { width: 20, height: 200 },
+        b: { width: 300, height: 10 },
+        c: { width: 20, height: 20 },
+      },
+    };
+    const input = {
+      a: { x: 0, y: 0 },
+      b: { x: 50, y: 10 },
+      c: { x: 200, y: 150 },
+    };
+    assert.deepEqual(
+      arrangePositions(["a", "b", "c"], sized, input, "distribute-x"),
+      {
+        a: { x: 0, y: 0 },
+        b: { x: 25, y: 10 },
+        c: { x: 330, y: 150 },
+      },
+    );
+    assert.deepEqual(
+      arrangePositions(["a", "b", "c"], sized, input, "distribute-y"),
+      {
+        a: { x: 0, y: 0 },
+        b: { x: 50, y: 185 },
+        c: { x: 200, y: 180 },
+      },
+    );
+  });
+
+  it("preserves other coordinates and untouched positions", () => {
+    const custom = {
+      ...doc,
+      sizes: {
+        a: { width: 150, height: 40 },
+        b: { width: 50, height: 120 },
+        c: { width: 80, height: 80 },
+      },
+    };
+    const input = {
+      a: { x: 10, y: 20 },
+      b: { x: 100, y: 30 },
+      c: { x: 300, y: 200 },
+      extra: { x: 7, y: 8 },
+    };
+    const xResult = arrangePositions(
+      ["a", "b", "c"],
+      custom,
+      input,
+      "distribute-x",
+    );
+    assert.deepEqual(xResult, {
+      a: { x: 10, y: 20 },
+      b: { x: 205, y: 30 },
+      c: { x: 300, y: 200 },
+      extra: { x: 7, y: 8 },
+    });
+    const yResult = arrangePositions(
+      ["a", "b", "c"],
+      custom,
+      input,
+      "distribute-y",
+    );
+    assert.deepEqual(yResult, {
+      a: { x: 10, y: 20 },
+      b: { x: 100, y: 70 },
+      c: { x: 300, y: 200 },
+      extra: { x: 7, y: 8 },
+    });
+    const left = arrangePositions(["a", "b"], custom, input, "left");
+    assert.deepEqual(left, {
+      a: { x: 10, y: 20 },
+      b: { x: 10, y: 30 },
+      c: { x: 300, y: 200 },
+      extra: { x: 7, y: 8 },
+    });
+  });
+
   it("ignores ids without position or size", () => {
     const sparse = {
       ...positions,

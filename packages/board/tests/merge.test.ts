@@ -87,6 +87,109 @@ describe("three-way board merge", () => {
   });
 });
 
+describe("merge filtering and partial entries", () => {
+  it("filters deleted and unknown ids out of order choices", () => {
+    const base = doc("Board", 0);
+    const local = doc("Board", 0);
+    local.doc.order = ["a", "ghost"];
+    const remote = doc("Board", 0);
+    const fromRemoteBase = mergeSnapshots(base, local, remote);
+    assert.deepEqual(fromRemoteBase.doc.order, ["a"]);
+    const withGhostRemote = doc("Board", 0);
+    withGhostRemote.doc.order = ["a", "ghost"];
+    const fromLocalBase = mergeSnapshots(base, base, withGhostRemote);
+    assert.deepEqual(fromLocalBase.doc.order, ["a"]);
+    const divergentLocal = doc("Board", 0);
+    divergentLocal.doc.order = ["a", "ghost"];
+    const divergentRemote = doc("Board", 0);
+    divergentRemote.doc.order = [];
+    assert.deepEqual(
+      mergeSnapshots(base, divergentLocal, divergentRemote).doc.order,
+      ["a"],
+    );
+  });
+
+  it("handles one-sided order changes without unioning", () => {
+    const base = doc("Board", 0);
+    const local = doc("Board", 0);
+    base.doc.objects.b = {
+      id: "b",
+      kind: "sticky",
+      text: "B",
+      color: "sticker-yellow",
+    };
+    base.doc.sizes.b = { width: 10, height: 10 };
+    base.positions.b = { x: 1, y: 1 };
+    base.doc.order = ["a", "b"];
+    const remote = structuredClone(base);
+    local.doc.objects = structuredClone(base.doc.objects);
+    local.doc.sizes = structuredClone(base.doc.sizes);
+    local.positions = structuredClone(base.positions);
+    local.doc.order = ["b", "a"];
+    assert.deepEqual(mergeSnapshots(base, base, local).doc.order, ["b", "a"]);
+    const omitted = structuredClone(base);
+    omitted.doc.order = ["a"];
+    assert.deepEqual(mergeSnapshots(base, omitted, remote).doc.order, ["a"]);
+  });
+
+  it("preserves the union order when remote adds an existing object", () => {
+    const base = doc("Board", 0);
+    const local = doc("Board", 0);
+    const remote = doc("Board", 0);
+    for (const item of [base, local, remote]) {
+      item.doc.objects.b = {
+        id: "b",
+        kind: "sticky",
+        text: "B",
+        color: "sticker-yellow",
+      };
+      item.doc.sizes.b = { width: 10, height: 10 };
+      item.positions.b = { x: 1, y: 1 };
+      item.doc.order = ["a", "b"];
+    }
+    local.doc.order = ["b", "a"];
+    remote.doc.objects.c = {
+      id: "c",
+      kind: "sticky",
+      text: "C",
+      color: "sticker-yellow",
+    };
+    remote.doc.sizes.c = { width: 10, height: 10 };
+    remote.positions.c = { x: 2, y: 2 };
+    remote.doc.order = ["a", "b", "c"];
+    assert.deepEqual(mergeSnapshots(base, local, remote).doc.order, [
+      "b",
+      "a",
+      "c",
+    ]);
+  });
+
+  it("skips entries missing any object, size, or position", () => {
+    const base = doc("Board", 0);
+    const local = doc("Board", 0);
+    local.doc.objects.x = {
+      id: "x",
+      kind: "rect",
+      text: "X",
+      color: "shape-white",
+    };
+    local.doc.sizes.x = { width: 10, height: 10 };
+    local.positions.x = { x: 5, y: 5 };
+    const missingObject = structuredClone(local);
+    delete missingObject.doc.objects.x;
+    const withoutObject = mergeSnapshots(base, missingObject, base);
+    assert.equal(withoutObject.positions.x, undefined);
+    const missingSize = structuredClone(local);
+    delete missingSize.doc.sizes.x;
+    const withoutSize = mergeSnapshots(base, missingSize, base);
+    assert.equal(withoutSize.positions.x, undefined);
+    const missingPosition = structuredClone(local);
+    delete missingPosition.positions.x;
+    const withoutPosition = mergeSnapshots(base, missingPosition, base);
+    assert.equal(withoutPosition.doc.sizes.x, undefined);
+  });
+});
+
 describe("merge order conflicts", () => {
   it("unions local and remote order when both diverge from base", () => {
     const base = doc("Board", 0);

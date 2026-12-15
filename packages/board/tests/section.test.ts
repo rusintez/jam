@@ -41,6 +41,55 @@ describe("section contents", () => {
     );
   });
 
+  it("uses object centers and excludes objects outside either axis", () => {
+    const box = {
+      ...doc,
+      objects: {
+        ...doc.objects,
+        centerInside: object("centerInside", "rect"),
+        topOutside: object("topOutside", "rect"),
+        leftOutside: object("leftOutside", "rect"),
+        negative: object("negative", "rect"),
+        negativeY: object("negativeY", "rect"),
+      },
+      sizes: {
+        ...doc.sizes,
+        centerInside: { width: 100, height: 100 },
+        topOutside: { width: 10, height: 10 },
+        leftOutside: { width: 10, height: 10 },
+        negative: { width: 10, height: 10 },
+        negativeY: { width: 10, height: 10 },
+      },
+      order: [
+        "s",
+        "centerInside",
+        "topOutside",
+        "leftOutside",
+        "negative",
+        "negativeY",
+      ],
+    };
+    assert.deepEqual(
+      sectionContents("s", box, {
+        s: { x: 0, y: 0 },
+        centerInside: { x: 320, y: 220 },
+        topOutside: { x: 100, y: 350 },
+        leftOutside: { x: 450, y: 100 },
+        negative: { x: -100, y: 100 },
+        negativeY: { x: 100, y: -100 },
+      }),
+      ["centerInside"],
+    );
+  });
+
+  it("never includes the section itself", () => {
+    const self = {
+      ...doc,
+      objects: { ...doc.objects, s: object("s", "rect") },
+    };
+    assert.deepEqual(sectionContents("s", self, { s: { x: 0, y: 0 } }), []);
+  });
+
   it("handles a missing section", () => {
     assert.deepEqual(sectionContents("missing", doc, {}), []);
   });
