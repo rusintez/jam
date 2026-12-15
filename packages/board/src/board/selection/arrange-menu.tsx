@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { ArrangeMode } from "../arrange";
+import { useMenuClamp } from "./use-menu-clamp";
 
 export type IArrangeOption = {
   mode: ArrangeMode;
@@ -28,28 +29,33 @@ type IArrangeMenuPopoverProps = {
   onSelect: (mode: ArrangeMode) => void;
 };
 
-const ArrangeMenuPopover = ({ onSelect }: IArrangeMenuPopoverProps) => (
-  <div
-    className="board-popover board-align-menu board-arrange-menu"
-    role="menu"
-    aria-label="Arrange selection"
-    onPointerDown={event => event.stopPropagation()}
-  >
-    {ARRANGE_OPTIONS.map(option => (
-      <button
-        key={option.mode}
-        type="button"
-        role="menuitem"
-        onPointerDown={event => {
-          event.preventDefault();
-          onSelect(option.mode);
-        }}
-      >
-        <span>{option.label}</span>
-      </button>
-    ))}
-  </div>
-);
+const ArrangeMenuPopover = ({ onSelect }: IArrangeMenuPopoverProps) => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  useMenuClamp(ref);
+  return (
+    <div
+      ref={ref}
+      className="board-popover board-align-menu board-arrange-menu"
+      role="menu"
+      aria-label="Arrange selection"
+      onPointerDown={event => event.stopPropagation()}
+    >
+      {ARRANGE_OPTIONS.map(option => (
+        <button
+          key={option.mode}
+          type="button"
+          role="menuitem"
+          onPointerDown={event => {
+            event.preventDefault();
+            onSelect(option.mode);
+          }}
+        >
+          <span>{option.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+};
 
 export const ArrangeMenu = ({
   open,

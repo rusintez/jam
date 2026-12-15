@@ -12,7 +12,7 @@ import {
   type ColorPalette,
   type TextColorId,
 } from "../model";
-import { clampColorMenuToViewport } from "./menu-clamp";
+import { useMenuClamp } from "./use-menu-clamp";
 import type { IActiveColorSpec } from "./selection-menu-state";
 
 type ColorChoice = ColorId | TextColorId;
@@ -82,36 +82,39 @@ const ColorMenuPopover = ({
   label,
   menuRef,
   onSelect,
-}: IColorMenuPopoverProps) => (
-  <div
-    ref={menuRef}
-    className="board-popover board-color-menu"
-    role="menu"
-    aria-label={label}
-    onPointerDown={event => event.stopPropagation()}
-  >
-    {palette === "shape" ? (
-      <>
+}: IColorMenuPopoverProps) => {
+  useMenuClamp(menuRef);
+  return (
+    <div
+      ref={menuRef}
+      className="board-popover board-color-menu"
+      role="menu"
+      aria-label={label}
+      onPointerDown={event => event.stopPropagation()}
+    >
+      {palette === "shape" ? (
+        <>
+          <ColorChoices
+            ids={SHAPE_SOLID_COLOR_IDS}
+            activeColor={activeColor}
+            onPick={onSelect}
+          />
+          <ColorChoices
+            ids={SHAPE_TINT_COLOR_IDS}
+            activeColor={activeColor}
+            onPick={onSelect}
+          />
+        </>
+      ) : (
         <ColorChoices
-          ids={SHAPE_SOLID_COLOR_IDS}
+          ids={palette === "text" ? TEXT_COLOR_IDS : STICKER_COLOR_IDS}
           activeColor={activeColor}
           onPick={onSelect}
         />
-        <ColorChoices
-          ids={SHAPE_TINT_COLOR_IDS}
-          activeColor={activeColor}
-          onPick={onSelect}
-        />
-      </>
-    ) : (
-      <ColorChoices
-        ids={palette === "text" ? TEXT_COLOR_IDS : STICKER_COLOR_IDS}
-        activeColor={activeColor}
-        onPick={onSelect}
-      />
-    )}
-  </div>
-);
+      )}
+    </div>
+  );
+};
 
 type IColorMenuTriggerProps = {
   label: string;
@@ -164,15 +167,6 @@ export const ColorMenu = ({
   onSelect,
 }: IColorMenuProps) => {
   const menuRef = React.useRef<HTMLDivElement>(null);
-  React.useLayoutEffect(() => {
-    if (!open) return;
-    const menu = menuRef.current;
-    if (!menu) return;
-    const clamp = () => clampColorMenuToViewport(menu);
-    clamp();
-    window.addEventListener("resize", clamp);
-    return () => window.removeEventListener("resize", clamp);
-  }, [open]);
   return (
     <>
       <span className="board-sel-divider" />

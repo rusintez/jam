@@ -2417,6 +2417,17 @@
   text-transform: uppercase;
 }
 
+.board-font-menu[data-placement="up"],
+.board-popover[data-placement="up"] {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.board-font-menu,
+.board-popover {
+  overflow-y: auto;
+}
+
 .board-align-menu {
   min-width: 126px;
 }

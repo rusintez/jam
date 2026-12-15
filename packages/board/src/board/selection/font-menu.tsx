@@ -1,5 +1,6 @@
 import * as React from "react";
 import { FONT_SIZES, FONT_SIZE_OPTIONS, type FontSize } from "../model";
+import { useMenuClamp } from "./use-menu-clamp";
 
 type IFontMenuProps = {
   activeFont: FontSize | null;
@@ -13,34 +14,39 @@ type IFontMenuPopoverProps = {
   onSelect: (size: FontSize) => void;
 };
 
-const FontMenuPopover = ({ activeFont, onSelect }: IFontMenuPopoverProps) => (
-  <div
-    className="board-font-menu"
-    role="menu"
-    aria-label="Font size"
-    onPointerDown={event => event.stopPropagation()}
-  >
-    {FONT_SIZE_OPTIONS.map(size => (
-      <button
-        key={size}
-        type="button"
-        role="menuitemradio"
-        aria-checked={activeFont === size}
-        onPointerDown={event => {
-          event.preventDefault();
-          onSelect(size);
-        }}
-      >
-        <span
-          className="board-font-menu-label"
-          style={{ fontSize: FONT_SIZES[size].px }}
+const FontMenuPopover = ({ activeFont, onSelect }: IFontMenuPopoverProps) => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  useMenuClamp(ref);
+  return (
+    <div
+      ref={ref}
+      className="board-font-menu"
+      role="menu"
+      aria-label="Font size"
+      onPointerDown={event => event.stopPropagation()}
+    >
+      {FONT_SIZE_OPTIONS.map(size => (
+        <button
+          key={size}
+          type="button"
+          role="menuitemradio"
+          aria-checked={activeFont === size}
+          onPointerDown={event => {
+            event.preventDefault();
+            onSelect(size);
+          }}
         >
-          {FONT_SIZES[size].label}
-        </span>
-      </button>
-    ))}
-  </div>
-);
+          <span
+            className="board-font-menu-label"
+            style={{ fontSize: FONT_SIZES[size].px }}
+          >
+            {FONT_SIZES[size].label}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+};
 
 export const FontMenu = ({
   activeFont,

@@ -245,6 +245,11 @@
 - statements: 230
 - branches: 151, 178, 230
 
+## packages/board/src/board/selection/menu-clamp.ts
+
+- statements: 44
+- branches: 43
+
 ## packages/board/src/board/surface/cloud/reducer.ts
 
 - statements: 9
@@ -390,4 +395,4 @@
 - statements: none
 - branches: 5
 
-Files with gaps: 78
+Files with gaps: 79

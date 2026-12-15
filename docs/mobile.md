@@ -20,6 +20,10 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
   an explicit **Edit text** action for editable objects. Keep contenteditable
   editors at ≥16px with both `user-select: text` and `-webkit-user-select: text`
   so mobile browsers allow typing.
+- **Selection popovers:** font, color, alignment, and arrange menus measure
+  against the visual viewport and flip above the trigger when they would fall
+  below the keyboard, then shift horizontally into view; tall menus cap their
+  height and scroll instead of extending off-screen.
 - **Inputs must not zoom iOS:** set input, textarea, select, and contenteditable
   title/editor font sizes to at least 16px on mobile contexts. Keep the submit
   action visible next to the input.

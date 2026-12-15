@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Icon } from "../icons/icons";
 import type { TextAlign } from "../model";
+import { useMenuClamp } from "./use-menu-clamp";
 
 export type IAlignOption = {
   value: TextAlign;
@@ -53,30 +54,35 @@ type IAlignMenuPopoverProps = {
 const AlignMenuPopover = ({
   activeAlign,
   onSelect,
-}: IAlignMenuPopoverProps) => (
-  <div
-    className="board-popover board-align-menu"
-    role="menu"
-    aria-label="Text alignment"
-    onPointerDown={event => event.stopPropagation()}
-  >
-    {ALIGN_OPTIONS.map(option => (
-      <button
-        key={option.value}
-        type="button"
-        role="menuitemradio"
-        aria-checked={activeAlign === option.value}
-        onPointerDown={event => {
-          event.preventDefault();
-          onSelect(option.value);
-        }}
-      >
-        {option.icon}
-        <span>{option.label.replace("Align ", "")}</span>
-      </button>
-    ))}
-  </div>
-);
+}: IAlignMenuPopoverProps) => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  useMenuClamp(ref);
+  return (
+    <div
+      ref={ref}
+      className="board-popover board-align-menu"
+      role="menu"
+      aria-label="Text alignment"
+      onPointerDown={event => event.stopPropagation()}
+    >
+      {ALIGN_OPTIONS.map(option => (
+        <button
+          key={option.value}
+          type="button"
+          role="menuitemradio"
+          aria-checked={activeAlign === option.value}
+          onPointerDown={event => {
+            event.preventDefault();
+            onSelect(option.value);
+          }}
+        >
+          {option.icon}
+          <span>{option.label.replace("Align ", "")}</span>
+        </button>
+      ))}
+    </div>
+  );
+};
 
 export const AlignMenu = ({
   activeAlign,
