@@ -20,6 +20,11 @@
 - statements: 66, 76, 77, 87, 143, 156, 189
 - branches: 16, 65, 73, 87, 108, 117, 143, 152, 156, 189
 
+## packages/board/src/board/code.ts
+
+- statements: 68, 69, 80, 150, 197, 215
+- branches: 153, 186, 197, 215
+
 ## packages/board/src/board/engine/agent/transform.ts
 
 - statements: 25, 41, 67, 85, 87, 123
@@ -39,11 +44,6 @@
 
 - statements: 139, 142, 186, 198, 201
 - branches: 175, 177, 185, 200
-
-## packages/board/src/board/code.ts
-
-- statements: 68, 69, 80, 143, 195
-- branches: 146, 182, 195
 
 ## packages/board/src/board/engine/keyboard.ts
 
@@ -77,18 +77,13 @@
 
 ## packages/board/src/board/engine/text-fit.ts
 
-- statements: 30, 33, 51, 64
-- branches: 29, 30, 33, 51, 61, 91
+- statements: 26, 29, 47, 60
+- branches: 25, 26, 29, 47, 57, 87
 
 ## packages/board/src/board/engine/connectors/label.ts
 
 - statements: 25, 46, 59, 87
 - branches: 25, 38, 59, 87
-
-## packages/board/src/board/rich-text.ts
-
-- statements: 92, 244, 257
-- branches: 92, 158, 175, 232, 244, 257
 
 ## packages/board/src/board/engine/editing-actions.ts
 
@@ -134,6 +129,11 @@
 
 - statements: 20, 48
 - branches: 20, 23, 48
+
+## packages/board/src/board/rich-text.ts
+
+- statements: 24, 37
+- branches: 12, 24, 37
 
 ## packages/board/src/board/engine/object-style.ts
 
@@ -185,6 +185,21 @@
 - statements: 36
 - branches: 36
 
+## packages/board/src/board/chrome/image-search/icons.ts
+
+- statements: 49
+- branches: 49, 93, 99
+
+## packages/board/src/board/chrome/image-search/insert.ts
+
+- statements: 90
+- branches: 90
+
+## packages/board/src/board/chrome/image-search/search.ts
+
+- statements: 113
+- branches: 54, 86, 96, 113, 117
+
 ## packages/board/src/board/engine/image-ops.ts
 
 - statements: 47
@@ -225,6 +240,16 @@
 - statements: 43
 - branches: 42
 
+## packages/board/src/board/rich-text/sanitize.ts
+
+- statements: 230
+- branches: 151, 178, 230
+
+## packages/board/src/board/surface/export/capture.ts
+
+- statements: 19
+- branches: 82
+
 ## packages/board/src/flow/operations.ts
 
 - statements: 95
@@ -243,7 +268,7 @@
 ## packages/board/src/board/code-text.ts
 
 - statements: none
-- branches: 11, 18
+- branches: 16, 26
 
 ## packages/board/src/board/tool-input.ts
 
@@ -293,7 +318,7 @@
 ## packages/board/src/board/engine/text-commit.ts
 
 - statements: none
-- branches: 50, 76, 92, 158
+- branches: 46, 72, 88, 154
 
 ## packages/board/src/board/engine/connectors/ops.ts
 
@@ -350,4 +375,9 @@
 - statements: none
 - branches: 13, 14, 45
 
-Files with gaps: 70
+## packages/board/src/board/surface/export/pdf.ts
+
+- statements: none
+- branches: 5
+
+Files with gaps: 76

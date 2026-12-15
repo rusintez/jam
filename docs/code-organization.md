@@ -118,7 +118,7 @@ packages/board/src/flow/
 ```text
 board.ts                 278
 flow.ts                  293
-agent.ts                 566
+agent.ts                 103
 App.tsx                  501
 surface/cloud/use-cloud-sync  cloud hook entrypoint
 ```
