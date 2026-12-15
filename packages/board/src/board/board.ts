@@ -6,7 +6,6 @@ import {
   createViewport,
   definePrimitive,
 } from "@ui-sdk/core";
-import { setMarkdownTask } from "./markdown";
 import {
   boundsOf,
   KIND_LABEL,
@@ -81,13 +80,8 @@ import {
 } from "./engine/snapshot-controller";
 import { createInitialBoardState } from "./engine/initial-state";
 import { createBoardActions } from "./engine/selection/actions";
+import { createEditingActions } from "./engine/editing-actions";
 import { createConnectorInteractions } from "./engine/connectors/interactions";
-import {
-  codeBlockModeDoc,
-  fitCodeHeightDoc,
-  fitTextWidthDoc,
-  markdownParts,
-} from "./engine/text-fit";
 import { startSectionMoveGesture } from "./engine/section-gesture";
 import {
   canvasClick as canvasClickFor,
@@ -95,7 +89,6 @@ import {
 } from "./engine/frame-pointer";
 import { planObjectCreation } from "./engine/create-object";
 import { nudgePatch } from "./engine/selection/ops";
-import { markdownModeDoc } from "./engine/markdown-ops";
 import { imageDisplaySize, normalizeImagePatch } from "./engine/image-ops";
 import { startCreateGesture } from "./engine/create-gesture";
 import { handleBoardKey } from "./engine/keyboard";
@@ -103,7 +96,6 @@ import {
   startResizeImageGesture,
   startResizeSelectGesture,
 } from "./engine/resize-gesture";
-import { computeTextCommit, stickyHeightForObject } from "./engine/text-commit";
 import { createBoardClipboard } from "./engine/clipboard";
 import { moveStyleFor, selectionMoveStyleFor } from "./engine/move/style";
 import { createFrameSlots } from "./render/frame-slots";
@@ -139,8 +131,6 @@ const boardPrimitive = definePrimitive({
       window.removeEventListener("blur", clearShift);
     });
 
-    let editSnapshot: BoardSnapshot | null = null;
-    let editHistoryPushed = false;
     const clipboard = createBoardClipboard();
 
     const viewport = createViewport(context, {
@@ -249,6 +239,26 @@ const boardPrimitive = definePrimitive({
       applyAgentActions,
     } = actions;
 
+    const {
+      resetEditSession,
+      beginEdit,
+      fitStickyHeight,
+      commitText,
+      commitMarkdown,
+      toggleMarkdownTask,
+      setMarkdownMode,
+      fitTextWidth,
+      fitCodeHeight,
+      setCodeBlockMode,
+    } = createEditingActions({
+      getState: () => store.get(),
+      setValue: setBoardValue,
+      pushHistory,
+      snapshot,
+      pushSnapshot,
+      removeObject,
+    });
+
     const moveDraft = createMoveDraftHandler({
       getPositions: () => store.get().positions,
       getGapGuides: () => store.get().gapGuides,
@@ -347,8 +357,7 @@ const boardPrimitive = definePrimitive({
       },
     ) => {
       const state = store.get();
-      editSnapshot = null;
-      editHistoryPushed = false;
+      resetEditSession();
       const plan = planObjectCreation({
         kind,
         point: at ?? center(),
@@ -439,145 +448,6 @@ const boardPrimitive = definePrimitive({
       if (!patch) return;
       change("doc", patch.doc, { reason: "image" });
       change("positions", patch.positions, { reason: "image" });
-    };
-
-    const beginEdit = (id: string) => {
-      if (store.get().doc.objects[id]?.locked) return;
-      const state = store.get();
-      const target = state.doc.objects[id];
-      if (!target || target.kind === "image") return;
-      if (state.editing === id) return;
-      change("selected", [id], { reason: "edit" });
-      change("selectedConnector", null, { reason: "edit" });
-      editSnapshot = snapshot();
-      editHistoryPushed = false;
-      change("editing", id, { reason: "edit" });
-      if (state.tool !== "select") {
-        change("tool", "select", { reason: "edit" });
-      }
-    };
-
-    const fitStickyHeight = (id: string, text: string, html: string) => {
-      const state = store.get();
-      const object = state.doc.objects[id];
-      const currentSize = state.doc.sizes[id];
-      if (!object || object.kind !== "sticky" || !currentSize) return;
-      const height = stickyHeightForObject(object, currentSize, text, html);
-      if (Math.abs(height - currentSize.height) < 0.5) return;
-      change(
-        "doc",
-        {
-          ...state.doc,
-          sizes: {
-            ...state.doc.sizes,
-            [id]: { ...currentSize, height },
-          },
-        },
-        { reason: "edit" },
-      );
-    };
-
-    const commitText = (
-      id: string,
-      text: string,
-      html: string,
-      height?: number,
-      markdown?: string,
-    ) => {
-      const state = store.get();
-      const result = computeTextCommit(state, id, {
-        text,
-        html,
-        height,
-        markdown,
-      });
-      if (result.kind === "missing") {
-        change("editing", null, { reason: "edit" });
-        return;
-      }
-      if (result.kind === "remove") {
-        if (!editHistoryPushed && editSnapshot) pushSnapshot(editSnapshot);
-        removeObject(id, false);
-        editSnapshot = null;
-        editHistoryPushed = false;
-        return;
-      }
-      if (result.kind === "unchanged") {
-        change("editing", null, { reason: "edit" });
-        editSnapshot = null;
-        editHistoryPushed = false;
-        return;
-      }
-      if (!editHistoryPushed && editSnapshot) pushSnapshot(editSnapshot);
-      change(
-        "doc",
-        {
-          ...state.doc,
-          objects: {
-            ...state.doc.objects,
-            [id]: result.object,
-          },
-          sizes: result.size
-            ? { ...state.doc.sizes, [id]: result.size }
-            : state.doc.sizes,
-        },
-        { reason: "edit" },
-      );
-      change("editing", null, { reason: "edit" });
-      editSnapshot = null;
-      editHistoryPushed = false;
-    };
-
-    const commitMarkdown = (id: string, markdown: string, height?: number) => {
-      const { html, text, fitted } = markdownParts(
-        store.get(),
-        id,
-        markdown,
-        height,
-      );
-      commitText(id, text, html, fitted, markdown);
-    };
-
-    const toggleMarkdownTask = (
-      id: string,
-      index: number,
-      checked: boolean,
-    ) => {
-      const state = store.get();
-      const object = state.doc.objects[id];
-      if (!object || object.markdown === undefined) return;
-      const next = setMarkdownTask(object.markdown, index, checked);
-      if (next === object.markdown) return;
-      commitMarkdown(id, next);
-    };
-
-    const setMarkdownMode = (id: string, enabled: boolean) => {
-      const doc = markdownModeDoc(store.get(), id, enabled);
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "markdown" });
-    };
-
-    const fitTextWidth = (id: string, text: string, html: string) => {
-      const doc = fitTextWidthDoc(store.get(), id, text, html);
-      if (!doc) return;
-      if (editSnapshot && !editHistoryPushed) {
-        pushSnapshot(editSnapshot);
-        editHistoryPushed = true;
-      }
-      change("doc", doc, { reason: "edit" });
-    };
-
-    const fitCodeHeight = (id: string, height: number) => {
-      const doc = fitCodeHeightDoc(store.get(), id, height);
-      if (!doc) return;
-      change("doc", doc, { reason: "edit" });
-    };
-
-    const setCodeBlockMode = (id: string) => {
-      const doc = codeBlockModeDoc(store.get(), id);
-      if (!doc) return;
-      change("doc", doc, { reason: "edit" });
     };
 
     const beginSectionMove = (event: PointerEvent, id: string) =>
