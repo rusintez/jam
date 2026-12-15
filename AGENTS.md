@@ -75,17 +75,23 @@ need compiler feedback.
 
 ## High-level snapshots with Repomix
 
-For a compact whole-repo architectural snapshot, generate a compressed Repomix
-pack (declarations and structure, not full bodies):
+For a compact architectural snapshot, generate a compressed Repomix pack
+(declarations and structure, not full bodies):
 
 ```bash
-pnpm snapshot                 # writes repomix-output.md (gitignored)
+pnpm snapshot                 # high-level: manifests, entrypoints/facades,
+                              # full directory tree, code-organization (gitignored)
+pnpm snapshot:source          # broader skeleton of all first-party src .ts/.tsx
 pnpm exec repomix --compress --style markdown --stdout
 ```
 
-Use snapshots to orient on package/module boundaries and review architecture;
-they are derived summaries, not source of truth. Read the concrete modules and
-verify with tests before editing. `repomix-output.*` is ignored in git.
+`pnpm snapshot` is the default for architecture/orientation (about 10k tokens).
+`snapshot:source` is much larger (about 80k tokens) and should be used only
+when you need the full source skeleton; packing the entire repo including
+tests/docs/CSS is larger still. Use snapshots to orient on package/module
+boundaries and review architecture; they are derived summaries, not source of
+truth. Read the concrete modules and verify with tests before editing.
+`repomix-output.*` is ignored in git.
 
 ## Commands
 

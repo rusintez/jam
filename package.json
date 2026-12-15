@@ -24,7 +24,8 @@
     "sg": "ast-grep",
     "ast-grep": "ast-grep",
     "sg:outline": "ast-grep outline",
-    "snapshot": "repomix --compress --style markdown --output repomix-output.md"
+    "snapshot": "repomix --compress --style markdown --include \"package.json,packages/*/package.json,packages/*/src/index.ts,packages/app/src/main.tsx,packages/api/src/app.ts,packages/api/src/agent.ts,packages/board/src/App.tsx,packages/board/src/board/board.ts,packages/board/src/board/BoardApp.tsx,packages/board/src/flow/flow.ts,docs/code-organization.md\" --include-full-directory-structure --output repomix-output.md",
+    "snapshot:source": "repomix --compress --style markdown --include \"packages/*/src/**/*.ts,packages/*/src/**/*.tsx,packages/*/package.json,package.json\" --output repomix-output.src.md"
   },
   "devDependencies": {
     "@ast-grep/cli": "^0.51.4",
