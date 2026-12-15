@@ -65,9 +65,14 @@ Shell is a multiplayer ChatGPT/Codex-like web workspace:
    principal.
 7. No Jam integration in the first pass; `shell-ui` and `shell-api` stay
    isolated from existing Jam packages and code.
-8. Frontend stack: **ui-sdk + plain CSS**; borrow AI Elements/shadcn component
-   ideas/structures where useful, but do not add Tailwind/Radix behavior layers
-   by default. No AI SDK/Chat SDK/`@cloudflare/ai-chat` core runtime in v1.
+8. Frontend stack: **ui-sdk React components styled with the default
+   `@ui-sdk/core/web.css` layer and our own token overrides**. Use actual ui-sdk
+   components (Button, Menu, Dialog, Tooltip, Avatar, Field/Input, Textarea,
+   Collapsible, ScrollArea, Separator, etc.) with `layer.css` imported first and
+   shell tokens mapped onto `--ui-*` variables. No Tailwind/Radix behavior
+   layers by default. Light/dark/system themes and Geist variable typography
+   are first-class; use `lucide-react` for icons. No AI SDK/Chat SDK/
+   `@cloudflare/ai-chat` core runtime in v1.
 9. Backend: Cloudflare Worker (Hono, Zod) + D1 + R2 + Durable Objects +
    `agents` helpers + `@earendil-works/pi-durable` + Fly Sprites.
 10. PWA conversion is deferred; keep routes, caching, reconnect/resume, and
@@ -97,7 +102,7 @@ Shell is a multiplayer ChatGPT/Codex-like web workspace:
 ## Package boundary (must remain isolated)
 
 ```text
-packages/shell-ui   React 19 + @ui-sdk/core + @ui-sdk/react + plain CSS
+packages/shell-ui   React 19 + @ui-sdk/core + @ui-sdk/react + web.css tokens + small shell CSS
       │ imports browser-safe schemas/types only
       ▼
 packages/shell-api/contracts   pure TS/Zod (no cloudflare:workers imports)
@@ -114,7 +119,8 @@ Jam integration later goes through explicit adapter boundaries.
 
 - **ui-sdk** is the behavior/accessibility/state primitive foundation.
 - **AI Elements** (Vercel, shadcn-style copy-in chat components) is a strong
-  reference/source for chat presentation; adapt to plain CSS + ui-sdk parts.
+  reference for chat presentation; implement the look by styling actual ui-sdk
+  React parts and overriding `--ui-*` tokens rather than adding another runtime.
 - **AI SDK `useChat` / Vercel Chat SDK / `@cloudflare/ai-chat`** are not the
   core room transport: our room is a shared ordered event log with multiple
   authors, shared live runs, presence, approvals, and rich content. The repo

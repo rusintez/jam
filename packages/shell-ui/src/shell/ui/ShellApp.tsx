@@ -17,6 +17,9 @@ import {
   useShellSend,
 } from "./use-shell-actions";
 import { ShellLayout } from "./ShellLayout";
+import { ThemeProvider } from "./theme";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
 import "../styles/shell.css";
 
 export type IShellAppProps = {
@@ -57,16 +60,18 @@ export function ShellApp({
     {
       className: "shell-root",
       children: current => (
-        <ShellLayout
-          state={current}
-          api={api}
-          demo={demo}
-          demoMode={demoMode}
-          onToggleDemo={onToggleDemo}
-          onSend={onSend}
-          onCancelRun={onCancelRun}
-          onInvite={onInvite}
-        />
+        <ThemeProvider>
+          <ShellLayout
+            state={current}
+            api={api}
+            demo={demo}
+            demoMode={demoMode}
+            onToggleDemo={onToggleDemo}
+            onSend={onSend}
+            onCancelRun={onCancelRun}
+            onInvite={onInvite}
+          />
+        </ThemeProvider>
       ),
     },
     "div",

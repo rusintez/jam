@@ -1,77 +1,16 @@
 import * as React from "react";
-import { CloseIcon } from "./icons";
-
-function InviteHeader({ onClose }: { onClose: () => void }) {
-  return (
-    <header className="shell-modal-head">
-      <div>
-        <h2>Invite teammate</h2>
-        <p>
-          They get access to this thread only. CoS, Library, and workspace
-          settings stay private to you.
-        </p>
-      </div>
-      <button
-        type="button"
-        className="shell-icon-button"
-        aria-label="Close invite"
-        onClick={onClose}
-      >
-        {CloseIcon}
-      </button>
-    </header>
-  );
-}
-
-function InviteFields({
-  email,
-  setEmail,
-  error,
-  busy,
-  onClose,
-}: {
-  email: string;
-  setEmail: (email: string) => void;
-  error: string;
-  busy: boolean;
-  onClose: () => void;
-}) {
-  return (
-    <>
-      <label className="shell-field">
-        <span>Email address</span>
-        <input
-          autoFocus
-          type="email"
-          value={email}
-          placeholder="teammate@company.com"
-          onChange={event => setEmail(event.target.value)}
-        />
-      </label>
-      {error ? (
-        <p className="shell-form-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      <div className="shell-modal-actions">
-        <button
-          type="button"
-          className="shell-button shell-button--ghost"
-          onClick={onClose}
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          className="shell-button shell-button--primary"
-          disabled={busy || !email.trim()}
-        >
-          {busy ? "Sending…" : "Send invite"}
-        </button>
-      </div>
-    </>
-  );
-}
+import { Button } from "@ui-sdk/react/button";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@ui-sdk/react/dialog";
+import { Field, FieldLabel } from "@ui-sdk/react/field";
+import { Input } from "@ui-sdk/react/input";
+import { XIcon } from "lucide-react";
 
 const useInviteState = (
   onClose: () => void,
@@ -80,18 +19,11 @@ const useInviteState = (
   const [email, setEmail] = React.useState("");
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  React.useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
   const submit = () => {
-    if (!email.trim() || busy) return;
+    if (!email.trim() || busy) return Promise.resolve();
     setBusy(true);
     setError("");
-    void onSubmit(email.trim()).then(nextError => {
+    return onSubmit(email.trim()).then(nextError => {
       setBusy(false);
       if (nextError) setError(nextError);
       else onClose();
@@ -100,40 +32,91 @@ const useInviteState = (
   return { email, setEmail, error, busy, submit };
 };
 
+type IInviteForm = ReturnType<typeof useInviteState>;
+
+function InviteHeader() {
+  return (
+    <header className="shell-dialog-head">
+      <div>
+        <DialogTitle className="shell-dialog-title">
+          Invite teammate
+        </DialogTitle>
+        <DialogDescription className="shell-dialog-description">
+          They get access to this thread only. CoS, Library, and workspace
+          settings stay private to you.
+        </DialogDescription>
+      </div>
+      <DialogClose className="shell-icon-button" aria-label="Close invite">
+        <XIcon size={15} />
+      </DialogClose>
+    </header>
+  );
+}
+
+function InviteFields({ form }: { form: IInviteForm }) {
+  return (
+    <>
+      <Field
+        name="invite-email"
+        invalid={Boolean(form.error)}
+        className="shell-field"
+      >
+        <FieldLabel className="shell-field-label">Email address</FieldLabel>
+        <Input
+          className="shell-input"
+          type="email"
+          autoFocus
+          value={form.email}
+          onValueChange={value => form.setEmail(value)}
+          placeholder="teammate@company.com"
+        />
+      </Field>
+      {form.error ? (
+        <p className="shell-form-error" role="alert">
+          {form.error}
+        </p>
+      ) : null}
+      <div className="shell-modal-actions">
+        <DialogClose className="shell-button shell-button--ghost">
+          Cancel
+        </DialogClose>
+        <Button
+          className="shell-button shell-button--primary"
+          disabled={form.busy || !form.email.trim()}
+          onClick={form.submit}
+        >
+          {form.busy ? "Sending…" : "Send invite"}
+        </Button>
+      </div>
+    </>
+  );
+}
+
 export function InviteDialog({
+  open,
   onClose,
   onSubmit,
 }: {
+  open: boolean;
   onClose: () => void;
   onSubmit: (email: string) => Promise<string | null>;
 }) {
   const form = useInviteState(onClose, onSubmit);
   return (
-    <div
-      className="shell-modal-backdrop"
-      onPointerDown={event => {
-        if (event.target === event.currentTarget) onClose();
+    <Dialog
+      open={open}
+      onOpenChange={next => {
+        if (!next) onClose();
       }}
     >
-      <form
-        className="shell-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Invite teammate"
-        onSubmit={event => {
-          event.preventDefault();
-          form.submit();
-        }}
+      <DialogBackdrop className="shell-dialog-backdrop" />
+      <DialogContent
+        className="shell-dialog"
+        initialFocus="[name='invite-email']"
       >
-        <InviteHeader onClose={onClose} />
-        <InviteFields
-          email={form.email}
-          setEmail={form.setEmail}
-          error={form.error}
-          busy={form.busy}
-          onClose={onClose}
-        />
-      </form>
-    </div>
+        <InviteHeader />
+        <InviteFields form={form} />
+      </DialogContent>
+    </Dialog>
   );
 }

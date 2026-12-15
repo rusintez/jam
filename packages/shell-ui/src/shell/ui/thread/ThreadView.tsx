@@ -1,6 +1,10 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
+import { Button } from "@ui-sdk/react/button";
+import { Textarea } from "@ui-sdk/react/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import type { IThreadSnapshot } from "@uikit/shell-api/contracts";
+import { LockIcon, PanelRightIcon, SendIcon, UserPlusIcon } from "lucide-react";
 import { shell } from "../../shell";
 import {
   canInviteToThreadUi,
@@ -9,7 +13,6 @@ import {
 import { activeRuns } from "../../engine/runs";
 import { avatarOverflow } from "../../engine/threads";
 import { Avatar } from "../avatar";
-import { LockIcon, SendIcon, UsersIcon } from "../icons";
 import { MessageItem } from "./MessageItem";
 import { RunCard } from "./RunCard";
 
@@ -50,24 +53,26 @@ function ThreadActions({ state, api }: { state: ShellState; api: ShellApi }) {
     <div className="shell-thread-header-actions">
       <ThreadCollaborators collaborators={thread.collaborators} />
       {canInvite ? (
-        <button
-          type="button"
+        <Button
           className="shell-button shell-button--ghost"
           onClick={() => api.openInvite()}
         >
-          {UsersIcon}
+          <UserPlusIcon size={14} aria-hidden="true" />
           Invite
-        </button>
+        </Button>
       ) : null}
-      <button
-        type="button"
-        className="shell-icon-button shell-context-toggle"
-        aria-label="Toggle thread context"
-        title="Thread context"
-        onClick={() => api.toggleContext()}
-      >
-        <span aria-hidden="true">◫</span>
-      </button>
+      <Tooltip>
+        <TooltipTrigger
+          className="shell-icon-button shell-context-toggle"
+          aria-label="Toggle thread context"
+          onClick={() => api.toggleContext()}
+        >
+          <PanelRightIcon size={15} />
+        </TooltipTrigger>
+        <TooltipContent className="shell-tooltip" side="bottom">
+          Thread context
+        </TooltipContent>
+      </Tooltip>
     </div>
   );
 }
@@ -81,7 +86,7 @@ function ThreadHeader({ state, api }: { state: ShellState; api: ShellApi }) {
         <h1>{thread.title}</h1>
         {thread.readOnly ? (
           <span className="shell-readonly-badge">
-            {LockIcon}
+            <LockIcon size={11} aria-hidden="true" />
             Read-only
           </span>
         ) : null}
@@ -101,16 +106,11 @@ function ComposerForm({
   onSend: () => void;
 }) {
   return (
-    <form
-      className="shell-composer"
-      onSubmit={event => {
-        event.preventDefault();
-        onSend();
-      }}
-    >
-      <textarea
+    <div className="shell-composer">
+      <Textarea
         className="shell-composer-input"
         value={state.composer}
+        onValueChange={value => api.setComposer(value)}
         placeholder={
           state.snapshot?.thread.kind === "cos"
             ? "Ask CoS about your inbox, threads, or projects…"
@@ -118,33 +118,29 @@ function ComposerForm({
         }
         aria-label="Message"
         rows={1}
-        onChange={event => api.setComposer(event.target.value)}
-        onKeyDown={event => {
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            onSend();
-          }
-        }}
+        autoResize
+        submitShortcut="enter"
+        onSubmit={() => onSend()}
       />
-      <button
-        type="submit"
+      <Button
         className="shell-send-button"
         aria-label="Send message"
         disabled={!state.composer.trim()}
+        onClick={onSend}
       >
-        {SendIcon}
-      </button>
+        <SendIcon size={15} aria-hidden="true" />
+      </Button>
       <span className="shell-composer-hint">
         Enter to send · Shift+Enter for newline
       </span>
-    </form>
+    </div>
   );
 }
 
 function ReadOnlyBanner() {
   return (
     <div className="shell-readonly-banner">
-      {LockIcon}
+      <LockIcon size={16} aria-hidden="true" />
       <div>
         <strong>Read-only thread</strong>
         <span>

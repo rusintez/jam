@@ -1,0 +1,121 @@
+[data-slot="dialog-backdrop"].shell-dialog-backdrop {
+  background: var(--ui-overlay);
+  backdrop-filter: blur(2px);
+}
+
+[data-slot="dialog-content"].shell-dialog {
+  width: min(420px, calc(100vw - 32px));
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--shell-line);
+  border-radius: 16px;
+  background: var(--shell-panel);
+  box-shadow: var(--ui-shadow);
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+[data-slot="dialog-content"].shell-dialog[data-starting-style],
+[data-slot="dialog-content"].shell-dialog[data-ending-style] {
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+}
+
+.shell-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shell-dialog-title {
+  margin: 0 0 4px;
+  color: var(--shell-ink);
+  font-size: 16px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+}
+
+.shell-dialog-description {
+  margin: 0;
+  color: var(--shell-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+[data-slot="field"].shell-field {
+  gap: 5px;
+}
+
+.shell-field-label {
+  color: var(--shell-ink);
+  font-size: 11px;
+  font-weight: 560;
+}
+
+[data-slot="input"].shell-input {
+  height: 38px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+[data-slot="input"].shell-input:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--shell-accent) 12%, transparent);
+}
+
+.shell-form-error {
+  margin: 0;
+  color: var(--shell-danger);
+  font-size: 11px;
+}
+
+.shell-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+[data-slot="button"].shell-button,
+[data-slot="dialog-close"].shell-button {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+[data-slot="button"].shell-button--ghost,
+[data-slot="dialog-close"].shell-button--ghost {
+  border-color: var(--shell-line);
+  background: var(--shell-panel);
+  color: var(--shell-ink);
+}
+
+[data-slot="button"].shell-button--ghost:hover,
+[data-slot="dialog-close"].shell-button--ghost:hover {
+  background: var(--shell-hover);
+}
+
+[data-slot="button"].shell-button--primary {
+  border-color: var(--shell-accent);
+  background: var(--shell-accent);
+  color: var(--shell-on-accent);
+}
+
+[data-slot="button"].shell-button--primary:hover:not([data-disabled]) {
+  background: color-mix(in srgb, var(--shell-accent) 86%, black);
+}
+
+[data-slot="button"].shell-button--primary[data-disabled] {
+  opacity: 0.5;
+}

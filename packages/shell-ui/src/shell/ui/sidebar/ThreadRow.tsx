@@ -1,8 +1,9 @@
 import * as React from "react";
+import { Button } from "@ui-sdk/react/button";
 import type { IThreadSummary } from "@uikit/shell-api/contracts";
+import { LockIcon } from "lucide-react";
 import { avatarOverflow } from "../../engine/threads";
 import { Avatar } from "../avatar";
-import { LockIcon } from "../icons";
 
 function ThreadAvatars({
   collaborators,
@@ -39,8 +40,7 @@ export function ThreadRow({
   onOpen: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
       className="shell-thread-row"
       aria-current={active ? "page" : undefined}
       data-active={active ? "" : undefined}
@@ -50,7 +50,7 @@ export function ThreadRow({
         <span className="shell-thread-row-title">{thread.title}</span>
         {thread.readOnly ? (
           <span className="shell-readonly-mark" title="Read-only thread">
-            {LockIcon}
+            <LockIcon size={12} aria-hidden="true" />
           </span>
         ) : null}
       </span>
@@ -62,6 +62,6 @@ export function ThreadRow({
           </span>
         ) : null}
       </span>
-    </button>
+    </Button>
   );
 }

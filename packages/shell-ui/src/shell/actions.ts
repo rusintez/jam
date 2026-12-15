@@ -10,21 +10,12 @@ import {
   removeMessageFromSnapshot,
 } from "./engine/snapshot";
 import type { IShellNavItem } from "./engine/permissions";
-import type {
-  IShellHydrateInput,
-  IShellMenu,
-  IShellState,
-} from "./model/types";
+import type { IShellHydrateInput, IShellState } from "./model/types";
 
 export type IShellGet = () => IShellState;
 export type IShellSet = (patch: Partial<IShellState>) => void;
 
-const hydrateShell = (
-  get: IShellGet,
-  set: IShellSet,
-  input: IShellHydrateInput,
-) => {
-  void get;
+const hydrateShell = (set: IShellSet, input: IShellHydrateInput) => {
   set({
     me: input.me,
     home: input.home,
@@ -33,7 +24,6 @@ const hydrateShell = (
     activeThreadId: null,
     snapshot: null,
     composer: "",
-    menu: null,
     inviteOpen: false,
     sidebarOpen: false,
     contextOpen: false,
@@ -54,7 +44,6 @@ const selectShellWorkspace = (
     activeThreadId: null,
     snapshot: null,
     composer: "",
-    menu: null,
     sidebarOpen: false,
     inviteOpen: false,
     error: null,
@@ -71,7 +60,6 @@ const selectShellNav = (get: IShellGet, set: IShellSet, nav: IShellNavItem) => {
       snapshot: null,
       contextOpen: false,
       sidebarOpen: false,
-      menu: null,
     });
     return;
   }
@@ -80,7 +68,6 @@ const selectShellNav = (get: IShellGet, set: IShellSet, nav: IShellNavItem) => {
     activeThreadId: null,
     snapshot: null,
     sidebarOpen: false,
-    menu: null,
   });
 };
 
@@ -90,9 +77,8 @@ const openShellThread = (set: IShellSet, threadId: string) => {
     activeThreadId: threadId,
     snapshot: null,
     composer: "",
-    contextOpen: true,
+    contextOpen: false,
     sidebarOpen: false,
-    menu: null,
     inviteOpen: false,
   });
 };
@@ -144,10 +130,6 @@ const removeMessage = (get: IShellGet, set: IShellSet, messageId: string) => {
   set({ snapshot: removeMessageFromSnapshot(snapshot, messageId) });
 };
 
-const toggleMenu = (get: IShellGet, set: IShellSet, menu: IShellMenu) => {
-  set({ menu });
-};
-
 const toggleSidebar = (get: IShellGet, set: IShellSet) => {
   set({ sidebarOpen: !get().sidebarOpen });
 };
@@ -157,7 +139,7 @@ const toggleContext = (get: IShellGet, set: IShellSet) => {
 };
 
 export const createShellActions = (get: IShellGet, set: IShellSet) => ({
-  hydrate: (input: IShellHydrateInput) => hydrateShell(get, set, input),
+  hydrate: (input: IShellHydrateInput) => hydrateShell(set, input),
   setHome: (home: IShellState["home"]) => set({ home, loading: false }),
   setSnapshot: (snapshot: IShellState["snapshot"]) =>
     set({ snapshot, loading: false }),
@@ -177,7 +159,6 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   setComposer: (composer: string) => set({ composer }),
   toggleSidebar: () => toggleSidebar(get, set),
   toggleContext: () => toggleContext(get, set),
-  setMenu: (menu: IShellMenu) => toggleMenu(get, set, menu),
-  openInvite: () => set({ inviteOpen: true, menu: null }),
+  openInvite: () => set({ inviteOpen: true }),
   closeInvite: () => set({ inviteOpen: false }),
 });

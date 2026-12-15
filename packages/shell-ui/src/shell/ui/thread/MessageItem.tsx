@@ -1,7 +1,6 @@
 import * as React from "react";
 import type { IThreadMessage } from "@uikit/shell-api/contracts";
 import { Avatar } from "../avatar";
-import { BotIcon } from "../icons";
 import { MessageParts } from "../../thread/MessageParts";
 
 const roleLabel = (kind: IThreadMessage["authorKind"]) => {
@@ -22,27 +21,17 @@ const timeText = (timestamp: number) => {
   }
 };
 
-export function MessageItem({
-  message,
-  streaming = false,
-}: {
-  message: IThreadMessage;
-  streaming?: boolean;
-}) {
+export function MessageItem({ message }: { message: IThreadMessage }) {
   const role = roleLabel(message.authorKind);
   const isAgent = message.authorKind === "agent";
   return (
-    <article
-      className="shell-message"
-      data-author={message.authorKind}
-      data-streaming={streaming ? "" : undefined}
-    >
+    <article className="shell-message" data-author={message.authorKind}>
       <div className="shell-message-avatar">
-        {isAgent ? (
-          <span className="shell-avatar shell-avatar--agent">{BotIcon}</span>
-        ) : (
-          <Avatar name={message.authorName} picture={message.authorPicture} />
-        )}
+        <Avatar
+          name={message.authorName}
+          picture={message.authorPicture}
+          agent={isAgent}
+        />
       </div>
       <div className="shell-message-body">
         <div className="shell-message-meta">

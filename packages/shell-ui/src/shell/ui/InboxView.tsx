@@ -1,9 +1,11 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
+import { Button } from "@ui-sdk/react/button";
 import type { IInboxRow } from "@uikit/shell-api/contracts";
+import { LockIcon } from "lucide-react";
 import { shell } from "../shell";
 import { sortInbox } from "../engine/inbox";
-import { LockIcon } from "./icons";
+import { Avatar } from "./avatar";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -23,16 +25,18 @@ const timeText = (timestamp: number) => {
 
 function InboxRow({ row, onOpen }: { row: IInboxRow; onOpen: () => void }) {
   return (
-    <button type="button" className="shell-inbox-row" onClick={onOpen}>
-      <span className="shell-inbox-row-avatar" aria-hidden="true">
-        {row.lastAuthorName.slice(0, 1).toUpperCase()}
+    <Button className="shell-inbox-row" onClick={onOpen}>
+      <span className="shell-inbox-row-avatar">
+        <Avatar name={row.lastAuthorName} />
       </span>
       <span className="shell-inbox-row-main">
         <span className="shell-inbox-row-top">
           <strong>{row.lastAuthorName}</strong>
           <span>{row.threadTitle}</span>
           {row.readOnly ? (
-            <span className="shell-readonly-mark">{LockIcon}</span>
+            <span className="shell-readonly-mark" title="Read-only thread">
+              <LockIcon size={12} aria-hidden="true" />
+            </span>
           ) : null}
           <time dateTime={new Date(row.lastMessageAt).toISOString()}>
             {timeText(row.lastMessageAt)}
@@ -40,7 +44,7 @@ function InboxRow({ row, onOpen }: { row: IInboxRow; onOpen: () => void }) {
         </span>
         <span className="shell-inbox-row-summary">{row.lastSummary}</span>
       </span>
-    </button>
+    </Button>
   );
 }
 

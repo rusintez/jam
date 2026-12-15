@@ -1,11 +1,19 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import type { IThreadSummary } from "@uikit/shell-api/contracts";
+import { Button } from "@ui-sdk/react/button";
+import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+} from "@ui-sdk/react/scroll-area";
+import { Separator } from "@ui-sdk/react/separator";
+import { InboxIcon, LibraryIcon, SparklesIcon } from "lucide-react";
 import { shell } from "../../shell";
 import { visibleNavItems } from "../../engine/permissions";
 import { groupThreads } from "../../engine/threads";
 import { Avatar } from "../avatar";
-import { InboxIcon, LibraryIcon, SparkIcon } from "../icons";
 import { ThreadRow } from "./ThreadRow";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
@@ -13,9 +21,9 @@ type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
 
 const NAV_META = {
-  inbox: { label: "Inbox", icon: InboxIcon },
-  cos: { label: "CoS", icon: SparkIcon },
-  library: { label: "Library", icon: LibraryIcon },
+  inbox: { label: "Inbox", icon: <InboxIcon size={15} /> },
+  cos: { label: "CoS", icon: <SparklesIcon size={15} /> },
+  library: { label: "Library", icon: <LibraryIcon size={15} /> },
 } as const;
 
 function ProjectList({ state, api }: { state: ShellState; api: ShellApi }) {
@@ -71,9 +79,8 @@ function SidebarNav({
         const meta = NAV_META[item];
         const active = state.activeNav === item;
         return (
-          <button
+          <Button
             key={item}
-            type="button"
             className="shell-nav-item"
             data-active={active ? "" : undefined}
             aria-current={active ? "page" : undefined}
@@ -87,7 +94,7 @@ function SidebarNav({
             {item === "cos" ? (
               <span className="shell-nav-pin">Principal</span>
             ) : null}
-          </button>
+          </Button>
         );
       })}
     </div>
@@ -119,38 +126,28 @@ export function Sidebar({ state, api }: { state: ShellState; api: ShellApi }) {
         currentId={home.workspace.id}
         currentName={home.workspace.name}
         isPrincipal={me.isPrincipal}
-        open={state.menu === "workspace"}
-        onToggle={() =>
-          api.setMenu(state.menu === "workspace" ? null : "workspace")
-        }
         onSelect={workspaceId => api.selectWorkspace(workspaceId)}
-        onClose={() => api.setMenu(null)}
       />
       <SidebarNav state={state} api={api} inboxCount={home.inbox.length} />
-      <div className="shell-sidebar-divider" />
-      <div className="shell-sidebar-scroll">
-        <div className="shell-sidebar-section-head">
-          <span>Threads</span>
-          <span className="shell-sidebar-section-count">
-            {home.threads.length}
-          </span>
-        </div>
-        <ProjectList state={state} api={api} />
-      </div>
+      <Separator className="shell-sidebar-divider" />
+      <ScrollArea className="shell-sidebar-scroll">
+        <ScrollAreaViewport className="shell-sidebar-scroll-viewport">
+          <ScrollAreaContent className="shell-sidebar-scroll-content">
+            <div className="shell-sidebar-section-head">
+              <span>Threads</span>
+              <span className="shell-sidebar-section-count">
+                {home.threads.length}
+              </span>
+            </div>
+            <ProjectList state={state} api={api} />
+          </ScrollAreaContent>
+        </ScrollAreaViewport>
+        <ScrollAreaScrollbar orientation="vertical" className="shell-scrollbar">
+          <ScrollAreaThumb className="shell-scrollbar-thumb" />
+        </ScrollAreaScrollbar>
+      </ScrollArea>
+      <Separator className="shell-sidebar-divider shell-sidebar-footer-rule" />
       <SidebarFooter state={state} />
     </div>
-  );
-}
-
-export function threadTitle(
-  state: ShellState,
-  threads: readonly IThreadSummary[],
-) {
-  if (state.activeNav === "cos") return "Chief of Staff";
-  if (state.activeNav === "library") return "Library";
-  if (state.activeNav === "inbox") return "Inbox";
-  return (
-    threads.find(thread => thread.id === state.activeThreadId)?.title ??
-    "Thread"
   );
 }

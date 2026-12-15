@@ -82,7 +82,10 @@ describe("workspace selection", () => {
       "shared",
     );
     assert.equal(resolveWorkspace([], "own"), null);
-    assert.equal(workspaceRoleLabel(workspace("own", "principal")), "Personal");
+    assert.equal(
+      workspaceRoleLabel(workspace("own", "principal")),
+      "Principal",
+    );
     assert.equal(workspaceRoleLabel(workspace("shared", "member")), "Shared");
   });
 

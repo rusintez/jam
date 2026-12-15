@@ -108,9 +108,11 @@ function ShellOverlays({
 }) {
   return (
     <>
-      {state.inviteOpen ? (
-        <InviteDialog onClose={() => api.closeInvite()} onSubmit={onInvite} />
-      ) : null}
+      <InviteDialog
+        open={state.inviteOpen}
+        onClose={() => api.closeInvite()}
+        onSubmit={onInvite}
+      />
       {state.error ? (
         <div className="shell-error-toast" role="alert">
           <span>{state.error}</span>

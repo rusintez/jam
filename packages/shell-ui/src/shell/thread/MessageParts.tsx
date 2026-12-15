@@ -1,5 +1,16 @@
 import * as React from "react";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
 import type { IMessagePart } from "@uikit/shell-api/contracts";
+import {
+  BoxIcon,
+  ChevronDownIcon,
+  FileTextIcon,
+  LayoutDashboardIcon,
+} from "lucide-react";
 import { MarkdownText } from "./markdown";
 
 const statusLabel: Record<string, string> = {
@@ -24,12 +35,21 @@ const MarkdownPart = ({ part }: IPartProps<"markdown">) => (
 );
 
 const ThoughtPart = ({ part }: IPartProps<"thought">) => (
-  <details className="shell-thought">
-    <summary>
-      {part.status === "streaming" ? "Thinking…" : "Thought process"}
-    </summary>
-    <p>{part.text}</p>
-  </details>
+  <Collapsible className="shell-thought">
+    <CollapsibleTrigger className="shell-thought-trigger">
+      <span>
+        {part.status === "streaming" ? "Thinking…" : "Thought process"}
+      </span>
+      <ChevronDownIcon
+        className="shell-thought-chevron"
+        size={13}
+        aria-hidden="true"
+      />
+    </CollapsibleTrigger>
+    <CollapsiblePanel className="shell-thought-panel">
+      <p>{part.text}</p>
+    </CollapsiblePanel>
+  </Collapsible>
 );
 
 const ProgressPart = ({ part }: IPartProps<"progress">) => (
@@ -86,7 +106,7 @@ const ApprovalPart = ({ part }: IPartProps<"approval_request">) => (
 const ArtifactPart = ({ part }: IPartProps<"artifact">) => (
   <div className="shell-artifact-card">
     <span className="shell-artifact-icon" aria-hidden="true">
-      ◇
+      <FileTextIcon size={14} />
     </span>
     <span className="shell-artifact-copy">
       <strong>{part.title}</strong>
@@ -104,7 +124,9 @@ const ArtifactPart = ({ part }: IPartProps<"artifact">) => (
 
 const JamEmbedPart = ({ part }: IPartProps<"jam_board_embed">) => (
   <div className="shell-jam-embed">
-    <span className="shell-jam-grid" aria-hidden="true" />
+    <span className="shell-jam-grid" aria-hidden="true">
+      <LayoutDashboardIcon size={16} />
+    </span>
     <div>
       <strong>{part.title ?? "Jam board"}</strong>
       <span>Embedded board adapter — coming later</span>
@@ -115,7 +137,7 @@ const JamEmbedPart = ({ part }: IPartProps<"jam_board_embed">) => (
 const ResourceCardPart = ({ part }: IPartProps<"resource_card">) => (
   <div className="shell-resource-card">
     <span className="shell-resource-icon" aria-hidden="true">
-      ◈
+      <BoxIcon size={14} />
     </span>
     <span>
       <strong>{part.title}</strong>

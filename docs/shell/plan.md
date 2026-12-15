@@ -11,8 +11,12 @@ relevant frontend/backend doc first.
   is running: isolated Vite harness with a ui-sdk Shell primitive, principal vs
   member preview switch, Inbox, CoS, Library placeholder, project-grouped
   threads, read-only thread, context aside, invite dialog, and simulated
-  streaming Astra runs. `shell-api` routes beyond `/api/health` and DO classes
-  remain placeholders; real M2/M4+ work is next.
+  streaming Astra runs. UI now uses actual ui-sdk React components (Button,
+  Menu, Dialog, Tooltip, Avatar, Field/Input, Textarea, Collapsible, ScrollArea,
+  Separator) styled via the default `@ui-sdk/core/web.css` layer + shell
+  token overrides, with light/dark/system themes, Geist typography, and lucide
+  icons. `shell-api` routes beyond `/api/health` and DO classes remain
+  placeholders; real M2/M4+ work is next.
 - **Next step:** M2 — isolated session/dev auth, `GET /api/shell/me`,
   workspace home/list, and thread snapshot HTTP routes on D1, then
   `WorkspaceDO` invalidation; M4 ThreadAgent + pi-durable after that.
@@ -218,17 +222,18 @@ Acceptance:
 
 ## Decision log
 
-| Date       | Decision                                                                                                                                           |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-15 | Library name; principal-only Library/CoS; resources deferred                                                                                       |
-| 2026-12-15 | Packages `shell-ui` + `shell-api`; isolated Vite dev host in shell-ui; browser-safe contracts from shell-api/contracts                             |
-| 2026-12-15 | Tenancy: one account principal + members; membership role fields; members invited to individual threads only; no team CoS                          |
-| 2026-12-15 | Read-only threads non-interactive but linkable as reference context                                                                                |
-| 2026-12-15 | UI: ui-sdk + plain CSS; AI Elements/shadcn references; no AI SDK/Chat SDK/ai-chat core                                                             |
-| 2026-12-15 | Backend: Worker/Hono/D1/R2/DOs, WorkspaceDO/ThreadAgent/CoSAgent/ComputerDO, pi-durable + agents, custom WS protocol, Fly Sprites later            |
-| 2026-12-15 | PWA deferred; workspace-scoped cache isolation planned                                                                                             |
-| 2026-12-15 | Docs set created (`docs/shell/*`) as durable compaction record                                                                                     |
-| 2026-12-15 | M0/M1/M3 fixture slice implemented on local `feat/shell`: ui-sdk Shell primitive + fixture transport; pure engine tested; real API routes/DOs next |
+| Date       | Decision                                                                                                                                                                         |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-15 | Library name; principal-only Library/CoS; resources deferred                                                                                                                     |
+| 2026-12-15 | Packages `shell-ui` + `shell-api`; isolated Vite dev host in shell-ui; browser-safe contracts from shell-api/contracts                                                           |
+| 2026-12-15 | Tenancy: one account principal + members; membership role fields; members invited to individual threads only; no team CoS                                                        |
+| 2026-12-15 | Read-only threads non-interactive but linkable as reference context                                                                                                              |
+| 2026-12-15 | UI: ui-sdk actual components styled with web.css + token overrides; AI Elements/shadcn references; no AI SDK/Chat SDK/ai-chat core                                               |
+| 2026-12-15 | Backend: Worker/Hono/D1/R2/DOs, WorkspaceDO/ThreadAgent/CoSAgent/ComputerDO, pi-durable + agents, custom WS protocol, Fly Sprites later                                          |
+| 2026-12-15 | PWA deferred; workspace-scoped cache isolation planned                                                                                                                           |
+| 2026-12-15 | Docs set created (`docs/shell/*`) as durable compaction record                                                                                                                   |
+| 2026-12-15 | M0/M1/M3 fixture slice implemented on local `feat/shell`: ui-sdk Shell primitive + fixture transport; pure engine tested; real API routes/DOs next                               |
+| 2026-12-15 | UI refresh: style actual ui-sdk components with `@ui-sdk/core/web.css` + `layer.css`; add light/dark/system theme provider, Geist fonts, lucide icons; no Tailwind/Radix runtime |
 
 ## Open / deferred decisions
 

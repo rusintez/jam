@@ -1,39 +1,8 @@
-.shell-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 7px 9px;
-  border-radius: 8px;
-  background: var(--shell-panel-soft);
-  font-size: 11px;
-  color: var(--shell-muted);
-}
-
-.shell-progress-label {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.shell-progress-track {
-  height: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #dfded8;
-}
-
-.shell-progress-bar {
-  height: 100%;
-  border-radius: inherit;
-  background: var(--shell-accent);
-  transition: width 180ms ease;
-}
-
 .shell-tool-card {
   overflow: hidden;
   border: 1px solid var(--shell-line);
   border-radius: 9px;
-  background: #fdfcf9;
+  background: var(--shell-card-soft);
   font-size: 11px;
 }
 
@@ -42,13 +11,15 @@
   align-items: center;
   gap: 7px;
   padding: 6px 8px;
-  background: #f6f5f0;
+  background: var(--shell-panel-soft);
 }
 
 .shell-tool-head code {
   overflow: hidden;
   flex: 1;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 0;
+  background: none;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -78,20 +49,20 @@
   padding: 7px 8px;
   overflow-x: auto;
   border-top: 1px solid var(--shell-line-soft);
-  color: #4b515c;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--shell-muted);
+  font-family: var(--font-mono);
   font-size: 10px;
   white-space: pre-wrap;
 }
 
 .shell-tool-key {
   color: var(--shell-faint);
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .shell-approval-card {
   padding: 9px 10px;
-  border: 1px solid #f0dfae;
+  border: 1px solid var(--shell-amber-border);
   border-radius: 10px;
   background: var(--shell-amber-soft);
 }
@@ -105,7 +76,7 @@
 
 .shell-approval-card p {
   margin: 4px 0 0;
-  color: #6d5722;
+  color: var(--shell-amber-ink);
   font-size: 11px;
 }
 
@@ -144,7 +115,7 @@
 .shell-artifact-copy strong,
 .shell-resource-card strong {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 560;
 }
 
 .shell-artifact-copy span,
@@ -157,7 +128,7 @@
 .shell-artifact-card a {
   color: var(--shell-accent);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 560;
   text-decoration: none;
 }
 
@@ -169,17 +140,21 @@
   border: 1px solid var(--shell-line);
   border-radius: 11px;
   background:
-    radial-gradient(circle, #dddbe9 1px, transparent 1.2px) 0 0 / 12px 12px,
-    #fdfcf9;
+    radial-gradient(circle, var(--shell-line) 1px, transparent 1.2px) 0 0 / 12px
+      12px,
+    var(--shell-card-soft);
 }
 
 .shell-jam-grid {
+  display: grid;
   width: 34px;
   height: 30px;
   flex: none;
-  border: 1px solid #d9d6ee;
+  place-items: center;
+  border: 1px solid var(--shell-accent-border);
   border-radius: 7px;
   background: var(--shell-accent-soft);
+  color: var(--shell-accent-ink);
 }
 
 .shell-jam-embed div {

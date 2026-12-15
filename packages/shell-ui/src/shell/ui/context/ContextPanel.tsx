@@ -1,24 +1,47 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
+import { Button } from "@ui-sdk/react/button";
+import {
+  ScrollArea,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+} from "@ui-sdk/react/scroll-area";
+import { Separator } from "@ui-sdk/react/separator";
 import type { IThreadResourceLink } from "@uikit/shell-api/contracts";
+import {
+  BoxIcon,
+  FileTextIcon,
+  GlobeIcon,
+  KeyRoundIcon,
+  LayoutDashboardIcon,
+  MailIcon,
+  MonitorIcon,
+  PaletteIcon,
+  PlugIcon,
+  PlusIcon,
+  SparklesIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { shell } from "../../shell";
 import { canLinkResourceUiStub } from "./context-capabilities";
-import { PlusIcon } from "../icons";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
 
-const kindGlyph: Record<string, string> = {
-  jam_board: "▦",
-  connector: "◉",
-  computer: "▣",
-  file: "▤",
-  site: "◎",
-  design: "◇",
-  mailbox: "✉",
-  vault: "⚿",
-  secret: "⚿",
-  skill: "✦",
+const RESOURCE_ICONS: Record<string, LucideIcon> = {
+  jam_board: LayoutDashboardIcon,
+  connector: PlugIcon,
+  computer: MonitorIcon,
+  file: FileTextIcon,
+  site: GlobeIcon,
+  design: PaletteIcon,
+  mailbox: MailIcon,
+  vault: KeyRoundIcon,
+  secret: KeyRoundIcon,
+  skill: SparklesIcon,
 };
 
 function ContextHeader({ onClose }: { onClose: () => void }) {
@@ -28,23 +51,23 @@ function ContextHeader({ onClose }: { onClose: () => void }) {
         <h2>Thread context</h2>
         <span>Resources linked to this conversation</span>
       </div>
-      <button
-        type="button"
+      <Button
         className="shell-icon-button shell-context-close"
         aria-label="Close context"
         onClick={onClose}
       >
-        ×
-      </button>
+        <XIcon size={15} />
+      </Button>
     </div>
   );
 }
 
 function ResourceItem({ link }: { link: IThreadResourceLink }) {
+  const Icon = RESOURCE_ICONS[link.kind] ?? BoxIcon;
   return (
     <article className="shell-resource-item">
       <span className="shell-resource-glyph" aria-hidden="true">
-        {kindGlyph[link.kind] ?? "◈"}
+        <Icon size={15} />
       </span>
       <div className="shell-resource-copy">
         <strong>{link.name}</strong>
@@ -88,15 +111,14 @@ function LinkedResources({
         </div>
       )}
       {canLink ? (
-        <button
-          type="button"
+        <Button
           className="shell-link-resource-button"
           disabled
           title="Resource linking arrives with the Library milestone"
         >
-          {PlusIcon}
+          <PlusIcon size={13} aria-hidden="true" />
           Link resource
-        </button>
+        </Button>
       ) : null}
     </section>
   );
@@ -141,16 +163,24 @@ export function ContextPanel({
   return (
     <div className="shell-context-inner">
       <ContextHeader onClose={() => api.toggleContext()} />
-      <div className="shell-context-scroll">
-        <LinkedResources links={snapshot.resourceLinks} canLink={canLink} />
-        <PresenceSection state={state} />
-        {snapshot.thread.readOnly ? (
-          <div className="shell-context-note">
-            This read-only thread can be linked as reference context from other
-            threads later.
-          </div>
-        ) : null}
-      </div>
+      <ScrollArea className="shell-context-scroll">
+        <ScrollAreaViewport className="shell-context-viewport">
+          <ScrollAreaContent className="shell-context-content">
+            <LinkedResources links={snapshot.resourceLinks} canLink={canLink} />
+            <Separator className="shell-context-separator" />
+            <PresenceSection state={state} />
+            {snapshot.thread.readOnly ? (
+              <div className="shell-context-note">
+                This read-only thread can be linked as reference context from
+                other threads later.
+              </div>
+            ) : null}
+          </ScrollAreaContent>
+        </ScrollAreaViewport>
+        <ScrollAreaScrollbar orientation="vertical" className="shell-scrollbar">
+          <ScrollAreaThumb className="shell-scrollbar-thumb" />
+        </ScrollAreaScrollbar>
+      </ScrollArea>
     </div>
   );
 }

@@ -1,0 +1,30 @@
+.shell-sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 7px 2px;
+}
+
+.shell-sidebar-footer-rule {
+  margin: 6px 4px 2px;
+}
+
+.shell-sidebar-user {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.shell-sidebar-user strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-sidebar-user span {
+  color: var(--shell-muted);
+  font-size: 10px;
+}

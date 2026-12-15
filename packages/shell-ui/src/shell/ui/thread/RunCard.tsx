@@ -1,5 +1,7 @@
 import * as React from "react";
+import { Button } from "@ui-sdk/react/button";
 import type { IThreadRun } from "@uikit/shell-api/contracts";
+import { SparklesIcon } from "lucide-react";
 import { MessageParts } from "../../thread/MessageParts";
 
 const runStatusText = (run: IThreadRun): string => {
@@ -21,7 +23,7 @@ function RunHead({
   return (
     <div className="shell-run-head">
       <span className="shell-run-spark" aria-hidden="true">
-        ✦
+        <SparklesIcon size={14} />
       </span>
       <div className="shell-run-title">
         <strong>Astra</strong>
@@ -29,9 +31,9 @@ function RunHead({
       </div>
       {active ? <span className="shell-run-dots" aria-hidden="true" /> : null}
       {active && onCancel ? (
-        <button type="button" className="shell-run-stop" onClick={onCancel}>
+        <Button className="shell-run-stop" onClick={onCancel}>
           Stop
-        </button>
+        </Button>
       ) : null}
     </div>
   );

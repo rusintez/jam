@@ -6,8 +6,6 @@ import type {
 
 export type IShellNav = "inbox" | "cos" | "library" | "thread";
 
-export type IShellMenu = "workspace" | "account" | "invite" | null;
-
 export type IShellState = {
   me: IMeResponse | null;
   home: IWorkspaceHome | null;
@@ -18,7 +16,6 @@ export type IShellState = {
   sidebarOpen: boolean;
   contextOpen: boolean;
   composer: string;
-  menu: IShellMenu;
   inviteOpen: boolean;
   loading: boolean;
   error: string | null;

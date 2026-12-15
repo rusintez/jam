@@ -12,7 +12,6 @@ const initialState = (): IShellState => ({
   sidebarOpen: false,
   contextOpen: false,
   composer: "",
-  menu: null,
   inviteOpen: false,
   loading: true,
   error: null,

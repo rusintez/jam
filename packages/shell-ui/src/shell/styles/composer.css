@@ -1,54 +1,66 @@
 .shell-composer {
   display: flex;
+  width: calc(100% - 44px);
+  max-width: 760px;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 7px;
-  max-width: 760px;
-  width: calc(100% - 44px);
   margin: 6px auto 16px;
   padding: 8px;
   border: 1px solid var(--shell-line);
   border-radius: 14px;
   background: var(--shell-panel);
-  box-shadow: 0 8px 22px rgba(32, 34, 43, 0.06);
+  box-shadow: var(--shell-shadow-sm);
 }
 
 .shell-composer:focus-within {
-  border-color: #bab9eb;
+  border-color: var(--shell-accent-border);
   box-shadow:
-    0 0 0 3px rgba(91, 91, 214, 0.1),
-    0 8px 22px rgba(32, 34, 43, 0.06);
+    0 0 0 3px color-mix(in srgb, var(--shell-accent) 12%, transparent),
+    var(--shell-shadow-sm);
 }
 
-.shell-composer-input {
+[data-slot="textarea"].shell-composer-input {
   min-height: 34px;
   max-height: 180px;
   flex: 1;
   resize: none;
   padding: 7px 6px;
   border: 0;
+  border-radius: 8px;
   outline: none;
   background: transparent;
-  font-size: 13px;
-  line-height: 1.45;
+  color: var(--shell-ink);
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
-.shell-send-button {
+[data-slot="textarea"].shell-composer-input:focus-visible {
+  border-color: transparent;
+  outline: none;
+}
+
+[data-slot="button"].shell-send-button {
   display: grid;
   width: 32px;
   height: 32px;
   place-items: center;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--shell-accent);
   border-radius: 9px;
   background: var(--shell-accent);
-  color: #fff;
+  color: var(--shell-on-accent);
 }
 
-.shell-send-button:disabled {
-  cursor: not-allowed;
-  background: #d9d8e8;
-  color: #8e8db3;
+[data-slot="button"].shell-send-button:hover:not([data-disabled]) {
+  background: color-mix(in srgb, var(--shell-accent) 86%, black);
+}
+
+[data-slot="button"].shell-send-button[data-disabled] {
+  border-color: var(--shell-line);
+  background: var(--shell-panel-soft);
+  color: var(--shell-faint);
+  opacity: 1;
 }
 
 .shell-composer-hint {
@@ -60,16 +72,16 @@
 
 .shell-readonly-banner {
   display: flex;
+  width: calc(100% - 44px);
+  max-width: 760px;
   align-items: flex-start;
   gap: 9px;
-  max-width: 760px;
-  width: calc(100% - 44px);
   margin: 6px auto 16px;
   padding: 11px 13px;
-  border: 1px solid #f0dfae;
+  border: 1px solid var(--shell-amber-border);
   border-radius: 12px;
   background: var(--shell-amber-soft);
-  color: var(--shell-amber);
+  color: var(--shell-amber-ink);
 }
 
 .shell-readonly-banner div {
@@ -85,30 +97,4 @@
 .shell-readonly-banner span {
   font-size: 11px;
   opacity: 0.9;
-}
-
-.shell-empty-state {
-  display: flex;
-  height: 100%;
-  min-height: 220px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--shell-muted);
-}
-
-.shell-spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--shell-line);
-  border-top-color: var(--shell-accent);
-  border-radius: 50%;
-  animation: shell-spin 0.8s linear infinite;
-}
-
-@keyframes shell-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }

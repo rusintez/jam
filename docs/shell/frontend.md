@@ -16,9 +16,13 @@ logic tested, React/ui-sdk `.tsx`, plain CSS, no broad barrels.
   `packages/api-client` in this phase.
 - Allowed shared dependency: browser-safe `@uikit/shell-api/contracts` types and
   Zod schemas (pure TS; no `cloudflare:workers` imports).
-- UI stack: React 19, `@ui-sdk/core`, `@ui-sdk/react`, plain CSS. No Tailwind,
+- UI stack: React 19, `@ui-sdk/core`, `@ui-sdk/react`, `@ui-sdk/core/layer.css` +
+  `@ui-sdk/core/web.css` default component styles, and scoped token/layout CSS.
+  Theme tokens override `--ui-*` variables for light/dark/system; Geist
+  variable fonts (`@fontsource-variable/geist`, `geist-mono`) and `lucide-react`
+  icons. No Tailwind,
   Radix, AI SDK, Chat SDK, or `@cloudflare/ai-chat` runtime by default.
-- AI Elements/shadcn components are reference/source inspiration for
+- AI Elements/shadcn components are design reference inspiration for
   presentational chat patterns only; interactions should use ui-sdk parts.
 
 ## 2. Product surfaces
@@ -183,7 +187,7 @@ shell/
     socket.ts              reconnect/resume/subscription client
     fixture.ts             local fixture transport for shell-ui dev/tests
     types.ts               ITransport interface
-  styles/                  plain CSS tokens/layout/components/mobile
+  styles/                  token overrides + layout/mobile CSS (imports web.css)
   dev/                     isolated Vite entry
 ```
 
@@ -329,7 +333,8 @@ packages/shell-ui/
 - React components in `.tsx`, one primary component/file unless cohesive local
   subcomponents stay small; no new lint overrides.
 - No broad catch-all barrels; stable facades only.
-- CSS: plain CSS tokens/classes scoped under `.shell-root` to avoid clashing
+- CSS: plain CSS tokens/classes scoped under `.shell-root` plus `--ui-*` token
+  overrides to avoid clashing
   with Jam if mounted later.
 
 ## 7. Frontend implementation sequence (see plan.md)

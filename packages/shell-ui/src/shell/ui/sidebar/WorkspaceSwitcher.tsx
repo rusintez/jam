@@ -1,75 +1,89 @@
 import * as React from "react";
+import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@ui-sdk/react/menu";
 import type { IWorkspaceSummary } from "@uikit/shell-api/contracts";
+import { Building2Icon, CheckIcon, ChevronDownIcon } from "lucide-react";
 import { workspaceRoleLabel } from "../../engine/workspaces";
-import { ChevronIcon, WorkspaceIcon } from "../icons";
 
-const useWorkspaceDismiss = (
-  ref: React.RefObject<HTMLDivElement | null>,
-  open: boolean,
-  onClose: () => void,
-) => {
-  React.useEffect(() => {
-    if (!open) return;
-    const onPointer = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) onClose();
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("pointerdown", onPointer, true);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("blur", onClose);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer, true);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("blur", onClose);
-    };
-  }, [onClose, open, ref]);
-};
+function WorkspaceTrigger({
+  currentName,
+  isPrincipal,
+}: {
+  currentName: string;
+  isPrincipal: boolean;
+}) {
+  return (
+    <MenuTrigger className="shell-workspace-trigger">
+      <span className="shell-workspace-mark" aria-hidden="true">
+        <Building2Icon size={15} />
+      </span>
+      <span className="shell-workspace-label">
+        <strong>{currentName || "Workspace"}</strong>
+        <span>{isPrincipal ? "Principal" : "Teammate"} workspace</span>
+      </span>
+      <ChevronDownIcon
+        className="shell-workspace-chevron"
+        size={14}
+        aria-hidden="true"
+      />
+    </MenuTrigger>
+  );
+}
 
-function WorkspaceMenu({
+function WorkspaceMenuContent({
   workspaces,
   currentId,
   isPrincipal,
-  onSelect,
-  onClose,
 }: {
   workspaces: readonly IWorkspaceSummary[];
   currentId: string | null;
   isPrincipal: boolean;
-  onSelect: (workspaceId: string) => void;
-  onClose: () => void;
 }) {
   return (
-    <div className="shell-workspace-menu" role="menu" aria-label="Workspaces">
-      {workspaces.map(workspace => (
-        <button
-          key={workspace.id}
-          type="button"
-          role="menuitemradio"
-          aria-checked={workspace.id === currentId}
-          data-active={workspace.id === currentId ? "" : undefined}
-          onClick={() => {
-            onSelect(workspace.id);
-            onClose();
-          }}
-        >
-          <span className="shell-workspace-menu-dot" aria-hidden="true" />
-          <span className="shell-workspace-menu-copy">
-            <strong>{workspace.name}</strong>
-            <span>{workspaceRoleLabel(workspace)}</span>
-          </span>
-          {workspace.id === currentId ? (
-            <span className="shell-check">✓</span>
-          ) : null}
-        </button>
-      ))}
-      <div className="shell-workspace-menu-note">
+    <MenuContent
+      className="shell-popup shell-workspace-menu"
+      align="start"
+      sideOffset={6}
+      collisionPadding={10}
+    >
+      <MenuGroup>
+        <MenuGroupLabel className="shell-menu-label">Workspaces</MenuGroupLabel>
+        {workspaces.map(workspace => (
+          <MenuItem
+            key={workspace.id}
+            value={workspace.id}
+            label={workspace.name}
+            className="shell-menu-item shell-workspace-menu-item"
+          >
+            <span className="shell-workspace-menu-dot" aria-hidden="true" />
+            <span className="shell-workspace-menu-copy">
+              <strong>{workspace.name}</strong>
+              <span>{workspaceRoleLabel(workspace)}</span>
+            </span>
+            {workspace.id === currentId ? (
+              <CheckIcon
+                className="shell-menu-check"
+                size={14}
+                aria-hidden="true"
+              />
+            ) : null}
+          </MenuItem>
+        ))}
+      </MenuGroup>
+      <MenuSeparator className="shell-menu-separator" />
+      <p className="shell-workspace-menu-note">
         {isPrincipal
           ? "Workspace management and billing arrive with the API."
           : "You only see workspaces with threads shared with you."}
-      </div>
-    </div>
+      </p>
+    </MenuContent>
   );
 }
 
@@ -78,47 +92,22 @@ export function WorkspaceSwitcher({
   currentId,
   currentName,
   isPrincipal,
-  open,
-  onToggle,
   onSelect,
-  onClose,
 }: {
   workspaces: readonly IWorkspaceSummary[];
   currentId: string | null;
   currentName: string;
   isPrincipal: boolean;
-  open: boolean;
-  onToggle: () => void;
   onSelect: (workspaceId: string) => void;
-  onClose: () => void;
 }) {
-  const ref = React.useRef<HTMLDivElement>(null);
-  useWorkspaceDismiss(ref, open, onClose);
   return (
-    <div className="shell-workspace-switcher" ref={ref}>
-      <button
-        type="button"
-        className="shell-workspace-trigger"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={onToggle}
-      >
-        <span className="shell-workspace-mark">{WorkspaceIcon}</span>
-        <span className="shell-workspace-label">
-          <strong>{currentName || "Workspace"}</strong>
-          <span>{isPrincipal ? "Principal" : "Teammate"} workspace</span>
-        </span>
-        <span className="shell-workspace-chevron">{ChevronIcon}</span>
-      </button>
-      {open ? (
-        <WorkspaceMenu
-          workspaces={workspaces}
-          currentId={currentId}
-          isPrincipal={isPrincipal}
-          onSelect={onSelect}
-          onClose={onClose}
-        />
-      ) : null}
-    </div>
+    <Menu onAction={value => onSelect(String(value))}>
+      <WorkspaceTrigger currentName={currentName} isPrincipal={isPrincipal} />
+      <WorkspaceMenuContent
+        workspaces={workspaces}
+        currentId={currentId}
+        isPrincipal={isPrincipal}
+      />
+    </Menu>
   );
 }
