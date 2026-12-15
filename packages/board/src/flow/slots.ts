@@ -4,9 +4,6 @@ import { KIND_LABEL, nodeOfPort, sideOfPort } from "./engine";
 import { frameSlots } from "./frame-slots";
 import type { IFlowSlotApi, IFlowSlotState } from "./slot-types";
 
-const stateOf = (state: unknown) => state as IFlowSlotState;
-const apiOf = (api: unknown) => api as IFlowSlotApi;
-
 const nodePointer = (
   event: PointerEvent,
   el: HTMLElement | null | undefined,
@@ -62,9 +59,11 @@ const nodeKey = (event: KeyboardEvent, api: IFlowSlotApi, key: string) => {
   }
 };
 
-const nodeAttrs = (state: unknown, key: string, api: unknown) => {
-  const typed = stateOf(state);
-  const typedApi = apiOf(api);
+const nodeAttrs = (
+  typed: IFlowSlotState,
+  key: string,
+  typedApi: IFlowSlotApi,
+) => {
   return {
     style: typedApi.resize.boxStyle(typed, key),
     tabindex: "0",
@@ -76,29 +75,29 @@ const nodeAttrs = (state: unknown, key: string, api: unknown) => {
   };
 };
 
-const createNodeSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
+const createNodeSlot = <S extends IFlowSlotState, A extends IFlowSlotApi>(
+  slot: SlotFactory<S, A>,
+) =>
   slot<{ value: string }>({
     props: { value: "string" },
     attrs: (state, { key, api }) => nodeAttrs(state, key, api),
     live: live((state, { key, api }) => ({
-      style: apiOf(api).resize.style(stateOf(state), key),
-      "data-lassoed": apiOf(api).lasso.touches(stateOf(state), key)
-        ? ""
-        : undefined,
+      style: api.resize.style(state, key),
+      "data-lassoed": api.lasso.touches(state, key) ? "" : undefined,
     })),
     on: {
       pointerdown: (event, { el, api, key }) =>
-        nodePointer(event, el, apiOf(api), key),
-      keydown: (event, { api, key }) => nodeKey(event, apiOf(api), key),
+        nodePointer(event, el, api, key),
+      keydown: (event, { api, key }) => nodeKey(event, api, key),
       focusin: (_event, { el, api }) => {
         if (!el) return;
-        const typed = apiOf(api);
+        const typed = api;
         typed.viewport.reveal(typed.viewport.rectOf(el), { padding: 48 });
       },
     },
   });
 
-const portAttrs = (_state: unknown, key: string) => ({
+const portAttrs = (_state: IFlowSlotState, key: string) => ({
   "aria-hidden": "true",
   "data-node": nodeOfPort(key),
   "data-side": sideOfPort(key),
@@ -109,56 +108,52 @@ const portAttrs = (_state: unknown, key: string) => ({
   }),
 });
 
-const createPortSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
+const createPortSlot = <S extends IFlowSlotState, A extends IFlowSlotApi>(
+  slot: SlotFactory<S, A>,
+) =>
   slot<{ value: string }>({
     props: { value: "string" },
     attrs: (_state, { key }) => portAttrs(_state, key),
     live: live((state, { api, key }) => ({
-      "data-connect": apiOf(api).connect.role(stateOf(state), key),
+      "data-connect": api.connect.role(state, key),
     })),
     on: {
       pointerdown: (event, { el, api, key }) =>
-        apiOf(api).connect.pointerdown(event, key, el!),
+        api.connect.pointerdown(event, key, el!),
     },
   });
 
 const handleAttrs = (
-  state: unknown,
+  typed: IFlowSlotState,
   props: { box: string; handle: string },
-  api: unknown,
+  typedApi: IFlowSlotApi,
 ) => {
-  const typed = stateOf(state);
   return {
     type: "button",
     "aria-label": `Resize ${typed.meta[props.box]?.title ?? "node"} from the ${props.handle} corner`,
     tabindex: typed.selected.includes(props.box) ? "0" : "-1",
-    ...apiOf(api).resize.handleAttrs(props.handle as never),
+    ...typedApi.resize.handleAttrs(props.handle as never),
   };
 };
 
-const createHandleSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
+const createHandleSlot = <S extends IFlowSlotState, A extends IFlowSlotApi>(
+  slot: SlotFactory<S, A>,
+) =>
   slot<{ id: string; box: string; handle: string }>({
     props: { id: "id", box: "string", handle: "string" },
     attrs: (state, { props, api }) => handleAttrs(state, props, api),
     on: {
       pointerdown: (event, { el, api, props }) =>
-        apiOf(api).resize.pointerdown(
-          event,
-          props.box,
-          props.handle as never,
-          el!,
-        ),
+        api.resize.pointerdown(event, props.box, props.handle as never, el!),
       keydown: (event, { api, props }) => {
-        if (
-          apiOf(api).resize.keydown(event, props.box, props.handle as never)
-        ) {
+        if (api.resize.keydown(event, props.box, props.handle as never)) {
           event.stopPropagation();
         }
       },
     },
   });
 
-const lassoAttrs = (state: unknown, api: unknown) => ({
+const lassoAttrs = (state: IFlowSlotState, api: IFlowSlotApi) => ({
   "aria-hidden": "true",
   style: `${css({
     position: "absolute",
@@ -166,23 +161,29 @@ const lassoAttrs = (state: unknown, api: unknown) => ({
     "border-radius": "2px",
     border: "1px solid rgba(129, 140, 248, 0.9)",
     background: "rgba(129, 140, 248, 0.12)",
-  })};${apiOf(api).lasso.style(stateOf(state)) ?? "display:none"}`,
+  })};${api.lasso.style(state) ?? "display:none"}`,
 });
 
-const createLassoSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
+const createLassoSlot = <S extends IFlowSlotState, A extends IFlowSlotApi>(
+  slot: SlotFactory<S, A>,
+) =>
   slot({
     attrs: (state, { api }) => lassoAttrs(state, api),
   });
 
-const createZoomSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
+const createZoomSlot = <S extends IFlowSlotState, A extends IFlowSlotApi>(
+  slot: SlotFactory<S, A>,
+) =>
   slot({
     attrs: () => ({ "aria-hidden": "true" }),
     live: live((_state, { api }) => ({
-      "data-zoom": String(Math.round(apiOf(api).viewport.get().zoom * 100)),
+      "data-zoom": String(Math.round(api.viewport.get().zoom * 100)),
     })),
   });
 
-const nodeSlots = <S extends object, A>(slot: SlotFactory<S, A>) => ({
+const nodeSlots = <S extends IFlowSlotState, A extends IFlowSlotApi>(
+  slot: SlotFactory<S, A>,
+) => ({
   node: createNodeSlot(slot),
   port: createPortSlot(slot),
   handle: createHandleSlot(slot),
@@ -190,7 +191,10 @@ const nodeSlots = <S extends object, A>(slot: SlotFactory<S, A>) => ({
   zoom: createZoomSlot(slot),
 });
 
-export const createFlowSlots = <S extends object, A>(
+export const createFlowSlots = <
+  S extends IFlowSlotState,
+  A extends IFlowSlotApi,
+>(
   slot: SlotFactory<S, A>,
 ) => ({
   ...frameSlots(slot),

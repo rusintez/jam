@@ -1,4 +1,4 @@
-import type { SlotFactory } from "@ui-sdk/core";
+import type { LassoDraft, MoveDraft, SlotFactory } from "@ui-sdk/core";
 import type { BoardDoc, Point, Tool } from "../model";
 import type { ITouchState } from "../engine/touch-state";
 import type {
@@ -18,9 +18,9 @@ export type BoardSlotState = {
   reconnecting: ReconnectDraft | null;
   creating: CreateDraft | null;
   editing: string | null;
-  lasso: unknown | null;
-  moving: unknown | null;
-  settling: unknown | null;
+  lasso: LassoDraft | null;
+  moving: MoveDraft | null;
+  settling: MoveDraft | null;
 };
 
 export type BoardSlotApi = {
@@ -49,7 +49,10 @@ export type BoardSlotApi = {
   keyDown(event: KeyboardEvent): void;
   mount(): void;
   moveStyle(state: BoardSlotState, key: string): string | undefined;
-  selectionMoveStyle(state: BoardSlotState, selected: string[]): string | null;
+  selectionMoveStyle(
+    state: BoardSlotState,
+    selected: string[],
+  ): string | undefined;
   selectObject(key: string): void;
   clearSelectedConnector(): void;
   beginEdit(key: string): void;

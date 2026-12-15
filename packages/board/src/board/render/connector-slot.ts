@@ -2,14 +2,17 @@ import { live, type SlotFactory } from "@ui-sdk/core";
 import { connectorStyle, EDGE_COLORS } from "../model";
 import type { BoardSlotApi, BoardSlotState } from "./types";
 
-export const createConnectorSlot = <S extends object, A>(
+export const createConnectorSlot = <
+  S extends BoardSlotState,
+  A extends BoardSlotApi,
+>(
   slot: SlotFactory<S, A>,
 ) =>
   slot<{ value: string }>({
     props: { value: "string" },
     attrs: (state, { key, api }) => {
-      const typed = state as unknown as BoardSlotState;
-      const typedApi = api as unknown as BoardSlotApi;
+      const typed = state;
+      const typedApi = api;
       const connector = typed.doc.connectors.find(item => item.id === key);
       if (!connector) return {};
       if (
@@ -29,9 +32,6 @@ export const createConnectorSlot = <S extends object, A>(
       };
     },
     live: live((state, { key, api }) => ({
-      d: (api as unknown as BoardSlotApi).connectorLinePath(
-        state as unknown as BoardSlotState,
-        key,
-      ),
+      d: api.connectorLinePath(state, key),
     })),
   });

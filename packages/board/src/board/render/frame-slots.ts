@@ -26,42 +26,45 @@ const frameAttrs = () => ({
   }),
 });
 
-const createRootSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
+const createRootSlot = <S extends BoardSlotState, A extends BoardSlotApi>(
+  slot: SlotFactory<S, A>,
+) =>
   slot({
     state: state => state,
-    attrs: state => rootAttrs(state as unknown as BoardSlotState),
+    attrs: state => rootAttrs(state),
   });
 
-const createFrameSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
+const createFrameSlot = <S extends BoardSlotState, A extends BoardSlotApi>(
+  slot: SlotFactory<S, A>,
+) =>
   slot({
     role: "region",
     attrs: frameAttrs,
     on: {
-      wheel: (event, { api }) =>
-        (api as unknown as BoardSlotApi).viewport.wheel(event),
+      wheel: (event, { api }) => api.viewport.wheel(event),
       pointerdown: (event, { el, api }) => {
         if (event.target === el) {
-          (api as unknown as BoardSlotApi).framePointerDown(event, el!);
+          api.framePointerDown(event, el!);
         }
       },
       pointerup: (event, { api }) => {
         if (event.pointerType !== "mouse" && event.isPrimary) {
-          (api as unknown as BoardSlotApi).touch.panMode = false;
+          api.touch.panMode = false;
         }
       },
       pointercancel: (event, { api }) => {
         if (event.pointerType !== "mouse" && event.isPrimary) {
-          (api as unknown as BoardSlotApi).touch.panMode = false;
+          api.touch.panMode = false;
         }
       },
       click: (event, { el, api }) => {
         if (event.target === el) {
-          (api as unknown as BoardSlotApi).canvasClick(event);
+          api.canvasClick(event);
         }
       },
     },
     bind: (el, { api }) => {
-      const typed = api as unknown as BoardSlotApi;
+      const typed = api;
       const stopPan = typed.viewport.bindPan(el);
       const onKeyDown = (event: KeyboardEvent) => typed.keyDown(event);
       window.addEventListener("keydown", onKeyDown);
@@ -74,7 +77,9 @@ const createFrameSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
     },
   });
 
-const createGridSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
+const createGridSlot = <S extends BoardSlotState, A extends BoardSlotApi>(
+  slot: SlotFactory<S, A>,
+) =>
   slot({
     attrs: () => ({
       "aria-hidden": "true",
@@ -85,7 +90,7 @@ const createGridSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
       }),
     }),
     live: live((_state, { api }) => {
-      const { x, y, zoom } = (api as unknown as BoardSlotApi).viewport.get();
+      const { x, y, zoom } = api.viewport.get();
       const size = 24 * zoom;
       return {
         style: `background-position:${x}px ${y}px;background-size:${size}px ${size}px`,
@@ -93,7 +98,9 @@ const createGridSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
     }),
   });
 
-const createWorldSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
+const createWorldSlot = <S extends BoardSlotState, A extends BoardSlotApi>(
+  slot: SlotFactory<S, A>,
+) =>
   slot({
     attrs: () => ({
       style: css({
@@ -104,8 +111,8 @@ const createWorldSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
       }),
     }),
     live: live((state: S, { api }: { api: A }) => {
-      const typed = state as unknown as BoardSlotState;
-      const viewport = (api as unknown as BoardSlotApi).viewport;
+      const typed = state;
+      const viewport = api.viewport;
       const { zoom } = viewport.get();
       return {
         style: `${viewport.style(typed)};--board-inv:${1 / zoom}`,
@@ -113,7 +120,10 @@ const createWorldSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
     }),
   });
 
-export const createFrameSlots = <S extends object, A>(
+export const createFrameSlots = <
+  S extends BoardSlotState,
+  A extends BoardSlotApi,
+>(
   slot: SlotFactory<S, A>,
 ) => ({
   root: createRootSlot(slot),

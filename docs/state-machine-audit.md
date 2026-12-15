@@ -90,17 +90,22 @@ The selection toolbar uses one `ToolbarMenu` value through
 [toolbar-menu.ts](../packages/board/src/board/toolbar-menu.ts) instead of
 several booleans. Re-clicking the active menu closes it.
 
-### F7 — Open: duplicated slot contracts and casts
+### F7 — Mostly fixed: bounded slot contracts replace casts
 
 [render/types.ts](../packages/board/src/board/render/types.ts) and
-[flow/slot-types.ts](../packages/board/src/flow/slot-types.ts) structurally
-re-declare primitive state/API shapes. Render and flow code then uses
-`as unknown as` casts at slot boundaries.
+[flow/slot-types.ts](../packages/board/src/flow/slot-types.ts) still describe
+primitive state/API shapes structurally, because deriving them directly from
+the primitive definitions causes recursive type inference in ui-sdk.
 
-Deriving those types directly from the primitive definitions causes recursive
-type inference in ui-sdk. The clean fix is to move shared primitive state/API
-types into a cycle-free module (or introduce a typed slot wrapper) so the casts
-can be removed without weakening type safety.
+The slot helpers now constrain their generic state/API parameters to those
+contracts. Since the real primitive `SlotFactory` is passed into the helpers,
+TypeScript checks that the actual primitives satisfy the contracts at the call
+site, and callbacks receive the primitive state/API directly instead of
+`as unknown as` casts. Drag draft fields are typed with the real `MoveDraft` /
+`LassoDraft` types.
+
+Remaining casts are limited to popup slot plumbing (whose state/API contracts
+are not exported by ui-sdk) and opaque resize-handle string props.
 
 ### F8 — Open: cloud runtime state is a broad implicit machine
 

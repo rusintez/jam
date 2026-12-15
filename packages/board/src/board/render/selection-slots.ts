@@ -2,13 +2,16 @@ import { css, live, type SlotFactory } from "@ui-sdk/core";
 import { boundsOf } from "../model";
 import type { BoardSlotApi, BoardSlotState } from "./types";
 
-export const createSelectionSlots = <S extends object, A>(
+export const createSelectionSlots = <
+  S extends BoardSlotState,
+  A extends BoardSlotApi,
+>(
   slot: SlotFactory<S, A>,
 ) => ({
   selection: slot({
-    present: state => (state as unknown as BoardSlotState).selected.length > 0,
+    present: state => state.selected.length > 0,
     attrs: state => {
-      const typed = state as unknown as BoardSlotState;
+      const typed = state;
       const bounds = boundsOf(typed.selected, typed.doc, typed.positions);
       if (!bounds) return {};
       return {
@@ -22,11 +25,8 @@ export const createSelectionSlots = <S extends object, A>(
       };
     },
     live: live((state, { api }) => {
-      const typedState = state as unknown as BoardSlotState;
-      const style = (api as unknown as BoardSlotApi).selectionMoveStyle(
-        typedState,
-        typedState.selected,
-      );
+      const typedState = state;
+      const style = api.selectionMoveStyle(typedState, typedState.selected);
       return style ? { style } : {};
     }),
   }),
@@ -39,15 +39,13 @@ export const createSelectionSlots = <S extends object, A>(
         border: "1px solid #6d5efc",
         background: "rgba(109, 94, 252, 0.08)",
         "border-radius": "2px",
-      })};${(api as unknown as BoardSlotApi).lasso.style(state as unknown as BoardSlotState) ?? "display:none"}`,
+      })};${api.lasso.style(state) ?? "display:none"}`,
     }),
   }),
   zoom: slot({
     attrs: () => ({ "aria-hidden": "true" }),
     live: live((_state, { api }) => ({
-      "data-zoom": String(
-        Math.round((api as unknown as BoardSlotApi).viewport.get().zoom * 100),
-      ),
+      "data-zoom": String(Math.round(api.viewport.get().zoom * 100)),
     })),
   }),
 });

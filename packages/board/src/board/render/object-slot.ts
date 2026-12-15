@@ -194,42 +194,28 @@ const focusIn = (ctx: ObjectCtx) => {
   ctx.api.viewport.reveal(ctx.api.viewport.rectOf(ctx.el), { padding: 64 });
 };
 
-const asObjectCtx = (ctx: {
-  el?: HTMLElement | null;
-  api: unknown;
-  key: string;
-  store: { get: () => unknown };
-}): ObjectCtx => ({
-  el: ctx.el,
-  api: ctx.api as BoardSlotApi,
-  key: ctx.key,
-  store: { get: () => ctx.store.get() as BoardSlotState },
-});
+const asObjectCtx = (ctx: ObjectCtx): ObjectCtx => ctx;
 
-export const createObjectSlot = <S extends object, A>(
+export const createObjectSlot = <
+  S extends BoardSlotState,
+  A extends BoardSlotApi,
+>(
   slot: SlotFactory<S, A>,
 ) =>
   slot<{ value: string }>({
     props: { value: "string" },
-    attrs: (state, { key, api }) =>
-      attrsForObject(
-        state as unknown as BoardSlotState,
-        key,
-        api as unknown as BoardSlotApi,
-      ),
+    attrs: (state, { key, api }) => attrsForObject(state, key, api),
     live: live((state, { key, api }) => {
-      const typedApi = api as unknown as BoardSlotApi;
-      const typedState = state as unknown as BoardSlotState;
       return {
-        style: typedApi.moveStyle(typedState, key),
-        "data-moving": typedApi.move.dragging(typedState, key) ? "" : undefined,
+        style: api.moveStyle(state, key),
+        "data-moving": api.move.dragging(state, key) ? "" : undefined,
       };
     }),
     on: {
       pointerdown: (event, ctx) => pointerDown(event, asObjectCtx(ctx)),
       dblclick: (event, { api, key }) => {
         event.stopPropagation();
-        (api as unknown as BoardSlotApi).beginEdit(key);
+        api.beginEdit(key);
       },
       keydown: (event, ctx) => keyDown(event, asObjectCtx(ctx)),
       focusin: (_event, ctx) => focusIn(asObjectCtx(ctx)),

@@ -122,8 +122,8 @@
 
 ## packages/board/src/flow/slots.ts
 
-- statements: 38, 39, 94
-- branches: 37, 59, 94, 152, 169
+- statements: 35, 36, 93
+- branches: 34, 56, 93, 149, 164
 
 ## packages/board/src/board/markdown.ts
 
@@ -172,8 +172,8 @@
 
 ## packages/board/src/flow/frame-slots.ts
 
-- statements: 28, 51
-- branches: 28
+- statements: 27, 52
+- branches: 27
 
 ## packages/board/src/board/agent-turns.ts
 
@@ -353,7 +353,7 @@
 ## packages/board/src/board/render/frame-slots.ts
 
 - statements: none
-- branches: 53
+- branches: 56
 
 ## packages/board/src/board/render/object-attrs.ts
 

@@ -32,8 +32,8 @@ export type IFlowSlotApi = {
     pointerdown(event: PointerEvent, key: string, el: HTMLElement): void;
   };
   resize: {
-    boxStyle(state: IFlowSlotState, key: string): string;
-    style(state: IFlowSlotState, key: string): string;
+    boxStyle(state: IFlowSlotState, key: string): string | undefined;
+    style(state: IFlowSlotState, key: string): string | undefined;
     pointerdown(
       event: PointerEvent,
       key: string,
