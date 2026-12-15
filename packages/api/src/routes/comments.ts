@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { getAuthUser } from "../auth";
+import { getAuthUser } from "../auth/session";
 import { requireRole } from "../authz";
 import {
   insertCommentReply,

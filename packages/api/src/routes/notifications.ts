@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { getAuthUser } from "../auth";
+import { getAuthUser } from "../auth/session";
 import type { AppEnv } from "../env";
 
 type NotificationRow = {

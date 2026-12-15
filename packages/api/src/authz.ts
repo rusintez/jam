@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { getSignedCookie, setSignedCookie } from "hono/cookie";
-import { getAuthUser } from "./auth";
+import { getAuthUser } from "./auth/session";
 import type { AppEnv, Env } from "./env";
 
 export type Role = "owner" | "editor" | "viewer";

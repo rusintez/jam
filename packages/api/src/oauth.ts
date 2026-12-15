@@ -7,7 +7,7 @@ import {
   getAnonymousId,
   setAuthSession,
   upsertUser,
-} from "./auth";
+} from "./auth/session";
 
 type AuthContext = Context<{ Bindings: Env; Variables: Variables }>;
 type GoogleProfile = {

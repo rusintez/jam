@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv, Env } from "./env";
-import { authRoutes } from "./auth";
+import { authRoutes } from "./auth/routes";
 import { resolveUser } from "./authz";
 import { oauthRoutes } from "./oauth";
 import { agentRoutes } from "./routes/agent";

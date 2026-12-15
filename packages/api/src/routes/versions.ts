@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { getAuthUser } from "../auth";
+import { getAuthUser } from "../auth/session";
 import { requireRole } from "../authz";
 import { zBoardSnapshot, type IBoardSnapshot } from "@uikit/protocol";
 import type { AppEnv } from "../env";

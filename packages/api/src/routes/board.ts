@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { zBoardSnapshot, type IDocSummary } from "@uikit/protocol";
-import { getAuthUser } from "../auth";
+import { getAuthUser } from "../auth/session";
 import { requireRole, type Role } from "../authz";
 import type { AppEnv } from "../env";
 import { spriteProxy } from "../sprites";
