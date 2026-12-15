@@ -6,72 +6,16 @@ import {
   createViewport,
   definePrimitive,
 } from "@ui-sdk/core";
-import {
-  boundsOf,
-  KIND_LABEL,
-  type BoardSnapshot,
-  type BoardStateDoc,
-} from "./model";
-import type { GapGuide, ResizeHandle } from "./engine/types";
-export {
-  GRID,
-  SIDES,
-  curveControls,
-  curveSamples,
-  elbowPoints,
-  gapDeltaFor,
-  overlap,
-  polylineMidpoint,
-  roundedPath,
-  sideNormal,
-  sidePoint,
-  simplifyRoute,
-  snap,
-  snapAngle,
-  snapUp,
-  trimTo,
-} from "./engine/geometry";
-export {
-  curvePath,
-  doglegEnd,
-  doglegStart,
-  normalizeRoute,
-  customElbowRoute,
-} from "./engine/routes";
-export { handleCursor, toolKind } from "./engine/controls";
-export {
-  focusCode,
-  objectAtPoint,
-  pruneGroups,
-  snapImageSize,
-  suppressNextClick,
-} from "./engine/dom";
-export type {
-  Box,
-  ConnectDrop,
-  ConnectDraft,
-  CreateDraft,
-  GapCandidate,
-  GapGuide,
-  ReconnectDraft,
-  ResizeHandle,
-} from "./engine/types";
-
-import {
-  computeConnectorGeometry,
-  draftPathFor,
-  type IConnectorState,
-} from "./engine/connectors/geometry";
-import { connectorLabelPointFor } from "./engine/connectors/label";
-import { createMoveDraftHandler, snapMoveDraft } from "./engine/move/draft";
+import { KIND_LABEL, type BoardSnapshot } from "./model";
+import type { IConnectorState } from "./engine/connectors/geometry";
+import { connectorBoxOf } from "./engine/connectors/box";
+import { createConnectorDisplay } from "./engine/connectors/display";
+import { snapMoveDraft } from "./engine/move/draft";
 import { createBoardHistory } from "./engine/history";
 import { createBoardIds } from "./engine/ids";
-import {
-  remoteSnapshotPatch,
-  replaceBoardSnapshot,
-  restoreSnapshotEntry,
-  type ISnapshotHost,
-} from "./engine/snapshot-controller";
+import { createSnapshotWiring } from "./engine/snapshot-wiring";
+import { createShiftTracker } from "./engine/shift-tracker";
+import { createMoveWiring } from "./engine/move-wiring";
 import { createInitialBoardState } from "./engine/initial-state";
 import { createBoardActions } from "./engine/selection/actions";
 import { createEditingActions } from "./engine/editing-actions";
@@ -98,23 +42,8 @@ const boardPrimitive = definePrimitive({
       change("history", { past, future }, { reason: "history" }),
     );
     const boardIds = createBoardIds(store.get().doc);
-    let shiftHeld = false;
-    const trackShift = (event: KeyboardEvent | PointerEvent) => {
-      shiftHeld = event.shiftKey;
-    };
-    const clearShift = () => {
-      shiftHeld = false;
-    };
-    window.addEventListener("keydown", trackShift);
-    window.addEventListener("keyup", trackShift);
-    window.addEventListener("pointerdown", trackShift, true);
-    window.addEventListener("blur", clearShift);
-    context.onDestroy(() => {
-      window.removeEventListener("keydown", trackShift);
-      window.removeEventListener("keyup", trackShift);
-      window.removeEventListener("pointerdown", trackShift, true);
-      window.removeEventListener("blur", clearShift);
-    });
+    const shiftTracker = createShiftTracker();
+    context.onDestroy(shiftTracker.destroy);
 
     const clipboard = createBoardClipboard();
 
@@ -129,55 +58,30 @@ const boardPrimitive = definePrimitive({
     const { pushSnapshot } = history;
     const pushHistory = () => history.push(store.get());
 
-    const fitAll = () => {
-      const state = store.get();
-      const bounds = boundsOf(state.doc.order, state.doc, state.positions);
-      if (!bounds) {
-        viewport.setViewport({ x: 0, y: 0, zoom: 1 }, { reason: "imperative" });
-        return;
-      }
-      viewport.fit(
-        {
-          left: bounds.x,
-          top: bounds.y,
-          right: bounds.x + bounds.width,
-          bottom: bounds.y + bounds.height,
-        },
-        { padding: 88 },
-      );
-    };
-
     const setBoardValue = (key: string, value: unknown, reason: string) =>
       change(key as never, value as never, { reason: reason as never });
 
-    const snapshotHost: ISnapshotHost = {
+    const snapshotWiring = createSnapshotWiring({
       getState: () => store.get(),
       setValue: setBoardValue,
-      clearHistory: () => history.clear(),
-      clearClipboard: () => clipboard.clear(),
+      history,
       refreshIds: () => boardIds.refresh(store.get().doc),
-      fitAll,
-    };
-
-    const restore = (entry: BoardSnapshot) =>
-      restoreSnapshotEntry(snapshotHost, entry);
-
-    const undo = () => history.undo(store.get(), restore);
-    const redo = () => history.redo(store.get(), restore);
-
-    const replaceSnapshot = (incoming: BoardStateDoc, fit = true) =>
-      replaceBoardSnapshot(snapshotHost, incoming, fit);
-
-    const applyRemoteSnapshot = (incoming: BoardStateDoc) => {
-      const patch = remoteSnapshotPatch(store.get(), incoming);
-      if (!patch) return;
-      change("doc", incoming.doc, { reason: "sync" });
-      change("positions", incoming.positions, { reason: "sync" });
-      change("selected", patch.selected, { reason: "sync" });
-      change("selectedConnector", patch.selectedConnector, { reason: "sync" });
-      change("editing", null, { reason: "sync" });
-      boardIds.refresh(store.get().doc);
-    };
+      clearClipboard: () => clipboard.clear(),
+      setOrigin: () =>
+        viewport.setViewport({ x: 0, y: 0, zoom: 1 }, { reason: "imperative" }),
+      fitBounds: bounds =>
+        viewport.fit(
+          {
+            left: bounds.x,
+            top: bounds.y,
+            right: bounds.x + bounds.width,
+            bottom: bounds.y + bounds.height,
+          },
+          { padding: 88 },
+        ),
+    });
+    const { fitAll, undo, redo, replaceSnapshot, applyRemoteSnapshot } =
+      snapshotWiring;
 
     const center = () => {
       const frame = context.element("frame");
@@ -226,49 +130,23 @@ const boardPrimitive = definePrimitive({
     });
     const { addObject } = objectActions;
 
-    const moveDraft = createMoveDraftHandler({
-      getPositions: () => store.get().positions,
-      getGapGuides: () => store.get().gapGuides,
-      getSettling: () => store.get().settling,
-      pushHistory: () => pushHistory(),
-      setGuidesNull: () => change("guides", null, { reason: "snap" }),
-      clearGapGuides: () => change("gapGuides", [], { reason: "snap" }),
-      setSettling: draft => change("settling", draft, { reason: "settle" }),
-    });
-
-    const moveSnapHost = () => ({
+    const moveWiring = createMoveWiring({
       getState: () => store.get(),
       center,
-      shiftHeld: () => shiftHeld,
-      setGuides: (guides: { x: number | null; y: number | null } | null) =>
-        change("guides", guides, { reason: "snap" }),
-      setGapGuides: (guides: GapGuide[]) =>
-        change("gapGuides", guides, { reason: "snap" }),
+      isShiftHeld: () => shiftTracker.isHeld(),
+      pushHistory,
+      setGuidesNull: () => change("guides", null, { reason: "snap" }),
+      setGapGuidesEmpty: () => change("gapGuides", [], { reason: "snap" }),
+      setSettling: draft => change("settling", draft, { reason: "settle" }),
+      setGuides: guides => change("guides", guides, { reason: "snap" }),
+      setGapGuides: guides => change("gapGuides", guides, { reason: "snap" }),
     });
+    const { moveDraft, moveSnapHost } = moveWiring;
 
     type BoardRenderState = ReturnType<typeof store.get>;
 
-    const boxOf = (state: IConnectorState, id: string) => {
-      const position = state.positions[id];
-      const size = state.doc.sizes[id];
-      if (!position || !size) return null;
-      const activeMove = state.moving ?? state.settling;
-      let offset =
-        activeMove && activeMove.keys.includes(id) ? activeMove : null;
-      const starts = moveDraft.dragStartPositions();
-      if (!state.moving && state.settling && offset && starts) {
-        const start = starts[id];
-        if (start && (position.x !== start.x || position.y !== start.y)) {
-          offset = null;
-        }
-      }
-      return {
-        x: position.x + (offset?.dx ?? 0),
-        y: position.y + (offset?.dy ?? 0),
-        width: size.width,
-        height: size.height,
-      };
-    };
+    const boxOf = (state: IConnectorState, id: string) =>
+      connectorBoxOf(state, id, moveDraft.dragStartPositions());
 
     const connectorInteractions = createConnectorInteractions({
       getState: () => store.get(),
@@ -281,22 +159,7 @@ const boardPrimitive = definePrimitive({
     const { cancelConnect, cancelReconnect, deleteConnector } =
       connectorInteractions;
 
-    const connectorGeometry = (state: BoardRenderState, id: string) =>
-      computeConnectorGeometry(state, id, boxOf);
-    const connectorPath = (state: BoardRenderState, id: string) =>
-      connectorGeometry(state, id)?.path ?? "";
-    const connectorLinePath = (state: BoardRenderState, id: string) =>
-      connectorGeometry(state, id)?.linePath ?? "";
-    const connectorMidpoint = (state: BoardRenderState, id: string) =>
-      connectorGeometry(state, id)?.mid ?? null;
-    const connectorRoute = (state: BoardRenderState, id: string) =>
-      connectorGeometry(state, id)?.points ?? [];
-    const connectorLabelPoint = (
-      state: BoardRenderState,
-      id: string,
-      at = 0.5,
-    ) => connectorLabelPointFor(state, id, boxOf, at);
-    const draftPath = (state: BoardRenderState) => draftPathFor(state, boxOf);
+    const connectorDisplay = createConnectorDisplay(boxOf);
 
     const move = createMove(
       context,
@@ -397,12 +260,7 @@ const boardPrimitive = definePrimitive({
       ...connectorInteractions,
       ...createActions,
       ...manipulationActions,
-      connectorLabelPoint,
-      connectorPath,
-      connectorLinePath,
-      connectorMidpoint,
-      connectorRoute,
-      draftPath,
+      ...connectorDisplay,
       undo,
       redo,
       fitAll,
@@ -418,4 +276,3 @@ const boardPrimitive = definePrimitive({
 });
 
 export const board = boardPrimitive;
-export type BoardResizeHandle = ResizeHandle;

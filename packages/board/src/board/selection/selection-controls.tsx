@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { TypesOf } from "@ui-sdk/core";
-import { board, type BoardResizeHandle } from "../board";
+import { board } from "../board";
+import type { ResizeHandle } from "../engine/types";
 import type { ConnectorSide } from "../model";
 
 type BoardApi = TypesOf<typeof board>["api"];
@@ -10,7 +11,7 @@ type ISelectionControlsProps = {
   showAnchors: boolean;
 };
 
-const HANDLES: BoardResizeHandle[] = ["nw", "ne", "se", "sw"];
+const HANDLES: ResizeHandle[] = ["nw", "ne", "se", "sw"];
 const ANCHORS: ConnectorSide[] = ["n", "e", "s", "w"];
 
 export const SelectionControls = ({

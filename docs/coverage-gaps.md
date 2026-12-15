@@ -1,10 +1,5 @@
 # Uncovered locations
 
-## packages/board/src/board/board.ts
-
-- statements: 367, 400, 411, 425, 426, 427, 441, 542, 543, 545, 557, 609, 837, 838, 852, 952, 968, 980, 983, 1026, 1033, 1069, 1188, 1204, 1375
-- branches: 170, 179, 185, 231, 237, 279, 422, 424, 426, 441, 542, 543, 545, 553, 556, 609, 792, 836, 851, 880, 946, 958, 960, 967, 982, 1025, 1032, 1068, 1187, 1204, 1280, 1284, 1291
-
 ## packages/board/src/board/engine/gap-snap.ts
 
 - statements: 14, 15, 16, 29, 30, 43, 48, 64, 65, 78, 98, 121, 122, 126, 127, 129
@@ -40,6 +35,11 @@
 - statements: 116, 127, 128, 160, 215, 216
 - branches: 102, 115, 126, 215, 216
 
+## packages/board/src/board/board.ts
+
+- statements: 139, 142, 186, 198, 201
+- branches: 175, 177, 185, 200
+
 ## packages/board/src/board/code.ts
 
 - statements: 68, 69, 80, 143, 195
@@ -54,6 +54,11 @@
 
 - statements: 101, 119, 120, 121, 122
 - branches: 49, 101, 135
+
+## packages/board/src/board/engine/selection/delete-arrange.ts
+
+- statements: 14, 15, 17, 30, 94
+- branches: 14, 15, 17, 26, 29, 94
 
 ## packages/board/src/flow/flow.ts
 
@@ -84,6 +89,11 @@
 
 - statements: 92, 244, 257
 - branches: 92, 158, 175, 232, 244, 257
+
+## packages/board/src/board/engine/editing-actions.ts
+
+- statements: 150, 151, 169
+- branches: 104, 149, 168
 
 ## packages/board/src/board/engine/frame-pointer.ts
 
@@ -135,10 +145,25 @@
 - statements: 19, 48
 - branches: 36, 40, 48
 
+## packages/board/src/board/engine/shell-actions.ts
+
+- statements: 47, 52
+- branches: 46, 51
+
 ## packages/board/src/board/engine/agent/add.ts
 
 - statements: 13, 157
 - branches: 12, 13, 17, 39, 97, 105, 126, 145, 157, 181
+
+## packages/board/src/board/engine/connectors/box.ts
+
+- statements: 11, 22
+- branches: 7, 12, 21, 22
+
+## packages/board/src/board/engine/connectors/connect-actions.ts
+
+- statements: 56, 73
+- branches: 55, 73
 
 ## packages/board/src/board/engine/connectors/target.ts
 
@@ -170,6 +195,16 @@
 - statements: 21
 - branches: 21, 43
 
+## packages/board/src/board/engine/move-options.ts
+
+- statements: 55
+- branches: 49
+
+## packages/board/src/board/engine/snapshot-controller.ts
+
+- statements: 104
+- branches: 45
+
 ## packages/board/src/board/engine/agent/actions.ts
 
 - statements: 52
@@ -179,6 +214,16 @@
 
 - statements: 28
 - branches: 24, 33
+
+## packages/board/src/board/engine/connectors/path-actions.ts
+
+- statements: 13
+- branches: 13
+
+## packages/board/src/board/engine/selection/selection-actions.ts
+
+- statements: 43
+- branches: 42
 
 ## packages/board/src/flow/operations.ts
 
@@ -230,6 +275,11 @@
 - statements: none
 - branches: 217, 227, 282
 
+## packages/board/src/board/engine/initial-state.ts
+
+- statements: none
+- branches: 32, 42, 48
+
 ## packages/board/src/board/engine/resize.ts
 
 - statements: none
@@ -250,10 +300,20 @@
 - statements: none
 - branches: 27, 40, 64
 
+## packages/board/src/board/engine/connectors/reconnect-actions.ts
+
+- statements: none
+- branches: 24, 28, 35
+
 ## packages/board/src/board/engine/selection/ops.ts
 
 - statements: none
 - branches: 84, 121
+
+## packages/board/src/board/engine/selection/style-actions.ts
+
+- statements: none
+- branches: 83
 
 ## packages/board/src/board/model/colors.ts
 
@@ -285,4 +345,4 @@
 - statements: none
 - branches: 13, 14, 45
 
-Files with gaps: 57
+Files with gaps: 69

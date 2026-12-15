@@ -32,11 +32,16 @@ packages/board/src/board/
   BoardApp.tsx          primitive creation and app composition
   board.ts              primitive composition and remaining API wiring
   engine/               deep feature modules
-    connectors/         geometry, labels, ops, target, gesture, reconnect,
-                        label gesture, path edit/gesture
+    connectors/         geometry, display, box, labels, ops, target,
+                        actions/connect/path/reconnect interactions
     agent/              action types, actions, add, transform
-    move/               draft, snap, style
-    selection/          ops (group/ungroup/reorder/nudge/delete patches)
+    move/               draft, snap, style, move wiring/options
+    selection/          ops, actions, delete/arrange, style, selection
+    editing-actions.ts  text/markdown editing session
+    object-creation.ts  object/image/code-block creation
+    snapshot-wiring.ts  history/restore/remote sync wiring
+    shell-actions.ts    tools, shortcuts, mount, export
+    create-interactions.ts / manipulation-actions.ts / shift-tracker.ts
     geometry.ts         sides, curves, snapping, gap math
     routes.ts           dogleg/normalized connector routes
     history.ts          snapshot stack and undo/redo counts
@@ -101,7 +106,7 @@ packages/board/src/flow/
 ## Current composition
 
 ```text
-board.ts                1495
+board.ts                 278
 flow.ts                  293
 agent.ts                 799
 App.tsx                  501

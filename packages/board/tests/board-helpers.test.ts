@@ -2,28 +2,32 @@ import assert from "node:assert/strict";
 import { describe, it, vi } from "vitest";
 import {
   curveControls,
-  curvePath,
   curveSamples,
-  customElbowRoute,
-  doglegEnd,
-  doglegStart,
   elbowPoints,
-  focusCode,
   gapDeltaFor,
-  normalizeRoute,
-  objectAtPoint,
   polylineMidpoint,
-  pruneGroups,
   roundedPath,
   sideNormal,
   sidePoint,
   simplifyRoute,
   snapAngle,
+  trimTo,
+} from "../src/board/engine/geometry";
+import {
+  curvePath,
+  customElbowRoute,
+  doglegEnd,
+  doglegStart,
+  normalizeRoute,
+} from "../src/board/engine/routes";
+import { toolKind } from "../src/board/engine/controls";
+import {
+  focusCode,
+  objectAtPoint,
+  pruneGroups,
   snapImageSize,
   suppressNextClick,
-  toolKind,
-  trimTo,
-} from "../src/board/board";
+} from "../src/board/engine/dom";
 
 const p = (x: number, y: number) => ({ x, y });
 
