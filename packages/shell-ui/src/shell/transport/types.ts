@@ -1,0 +1,44 @@
+import type {
+  IInviteInput,
+  IInviteSummary,
+  IMeResponse,
+  ISendMessageInput,
+  ISendMessageResult,
+  IThreadEvent,
+  IThreadSnapshot,
+  IThreadSummary,
+  IWorkspaceEvent,
+  IWorkspaceHome,
+} from "@uikit/shell-api/contracts";
+
+export type IShellTransport = {
+  getMe(): Promise<IMeResponse>;
+  listWorkspace(workspaceId: string): Promise<IWorkspaceHome>;
+  getThreadSnapshot(threadId: string, after?: number): Promise<IThreadSnapshot>;
+  sendMessage(
+    threadId: string,
+    input: ISendMessageInput,
+  ): Promise<ISendMessageResult>;
+  createThread?(input: {
+    workspaceId: string;
+    projectId?: string | null;
+    title: string;
+    readOnly?: boolean;
+  }): Promise<IThreadSummary>;
+  inviteToThread?(input: IInviteInput): Promise<IInviteSummary>;
+  cancelRun?(threadId: string, runId: string): Promise<void>;
+  resolveApproval?(
+    threadId: string,
+    approvalId: string,
+    decision: "approved" | "denied",
+  ): Promise<void>;
+  subscribeWorkspace(
+    workspaceId: string,
+    onEvent: (event: IWorkspaceEvent) => void,
+  ): () => void;
+  subscribeThread(
+    threadId: string,
+    after: number,
+    onEvent: (event: IThreadEvent) => void,
+  ): () => void;
+};

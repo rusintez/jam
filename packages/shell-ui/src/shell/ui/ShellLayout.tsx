@@ -1,0 +1,164 @@
+import * as React from "react";
+import type { StateOf, TypesOf } from "@ui-sdk/core";
+import { shell } from "../shell";
+import { ShellContext, ShellMain, ShellSidebar } from "../parts";
+import { ContextPanel } from "./context/ContextPanel";
+import { InboxView } from "./InboxView";
+import { InviteDialog } from "./InviteDialog";
+import { LibraryPlaceholder } from "./LibraryPlaceholder";
+import { Sidebar } from "./sidebar/Sidebar";
+import { ThreadView } from "./thread/ThreadView";
+import { Topbar } from "./Topbar";
+
+type ShellState = StateOf<typeof shell, "root">;
+type ShellApi = TypesOf<typeof shell>["api"];
+
+export type IShellLayoutProps = {
+  state: ShellState;
+  api: ShellApi;
+  demo: boolean;
+  demoMode: "principal" | "member";
+  onToggleDemo?: () => void;
+  onSend: () => void;
+  onCancelRun?: (threadId: string, runId: string) => void;
+  onInvite: (email: string) => Promise<string | null>;
+};
+
+function MainContent({
+  state,
+  api,
+  onSend,
+  onCancelRun,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  onSend: () => void;
+  onCancelRun?: (threadId: string, runId: string) => void;
+}) {
+  if (state.loading && !state.home) {
+    return (
+      <div className="shell-empty-state">
+        <span className="shell-spinner" aria-hidden="true" />
+        <p>Loading workspace…</p>
+      </div>
+    );
+  }
+  if (state.activeNav === "inbox") return <InboxView state={state} api={api} />;
+  if (state.activeNav === "library") return <LibraryPlaceholder />;
+  if (state.activeNav === "thread" || state.activeNav === "cos") {
+    return (
+      <ThreadView
+        state={state}
+        api={api}
+        onSend={onSend}
+        onCancelRun={onCancelRun}
+      />
+    );
+  }
+  return null;
+}
+
+function MainColumn({
+  state,
+  api,
+  demo,
+  demoMode,
+  onToggleDemo,
+  onSend,
+  onCancelRun,
+}: Pick<
+  IShellLayoutProps,
+  | "state"
+  | "api"
+  | "demo"
+  | "demoMode"
+  | "onToggleDemo"
+  | "onSend"
+  | "onCancelRun"
+>) {
+  return (
+    <div className="shell-main-column">
+      <Topbar
+        state={state}
+        api={api}
+        demo={demo}
+        demoMode={demoMode}
+        onToggleDemo={onToggleDemo}
+      />
+      <ShellMain className="shell-main">
+        <MainContent
+          state={state}
+          api={api}
+          onSend={onSend}
+          onCancelRun={onCancelRun}
+        />
+      </ShellMain>
+    </div>
+  );
+}
+
+function ShellOverlays({
+  state,
+  api,
+  onInvite,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  onInvite: (email: string) => Promise<string | null>;
+}) {
+  return (
+    <>
+      {state.inviteOpen ? (
+        <InviteDialog onClose={() => api.closeInvite()} onSubmit={onInvite} />
+      ) : null}
+      {state.error ? (
+        <div className="shell-error-toast" role="alert">
+          <span>{state.error}</span>
+          <button
+            type="button"
+            aria-label="Dismiss error"
+            onClick={() => api.setError(null)}
+          >
+            ×
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+export function ShellLayout(props: IShellLayoutProps) {
+  const { state, api, onInvite } = props;
+  const showContext =
+    (state.activeNav === "thread" || state.activeNav === "cos") &&
+    Boolean(state.snapshot);
+  return (
+    <>
+      <button
+        type="button"
+        className="shell-sidebar-backdrop"
+        data-open={state.sidebarOpen ? "" : undefined}
+        aria-label="Close sidebar"
+        onClick={() => api.toggleSidebar()}
+      />
+      <ShellSidebar className="shell-sidebar">
+        <Sidebar state={state} api={api} />
+      </ShellSidebar>
+      <MainColumn
+        state={state}
+        api={api}
+        demo={props.demo}
+        demoMode={props.demoMode}
+        onToggleDemo={props.onToggleDemo}
+        onSend={props.onSend}
+        onCancelRun={props.onCancelRun}
+      />
+      {showContext ? (
+        <ShellContext className="shell-context">
+          <ContextPanel state={state} api={api} />
+        </ShellContext>
+      ) : null}
+      <ShellOverlays state={state} api={api} onInvite={onInvite} />
+    </>
+  );
+}

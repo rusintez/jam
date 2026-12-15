@@ -1,0 +1,137 @@
+import { z } from "zod";
+import { zTimestamp } from "./tenancy";
+
+export const zTextPart = z.object({
+  type: z.literal("text"),
+  text: z.string(),
+});
+
+export const zMarkdownPart = z.object({
+  type: z.literal("markdown"),
+  markdown: z.string(),
+});
+
+export const zThoughtPart = z.object({
+  type: z.literal("thought"),
+  text: z.string(),
+  status: z.enum(["streaming", "done"]).default("done"),
+});
+
+export const zProgressPart = z.object({
+  type: z.literal("progress"),
+  text: z.string(),
+  percent: z.number().min(0).max(100).optional(),
+});
+
+export const zToolPart = z.object({
+  type: z.literal("tool"),
+  callId: z.string().min(1),
+  name: z.string().min(1),
+  status: z.enum(["running", "done", "error"]),
+  input: z.string().optional(),
+  output: z.string().optional(),
+});
+
+export const zApprovalPart = z.object({
+  type: z.literal("approval_request"),
+  approvalId: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string(),
+  status: z.enum(["pending", "approved", "denied"]),
+});
+
+export const zArtifactKind = z.enum([
+  "file",
+  "site",
+  "design",
+  "jam_board",
+  "image",
+  "other",
+]);
+
+export const zArtifactPart = z.object({
+  type: z.literal("artifact"),
+  id: z.string().min(1),
+  kind: zArtifactKind,
+  title: z.string(),
+  url: z.string().optional(),
+  mimeType: z.string().optional(),
+});
+
+export const zResourceCardPart = z.object({
+  type: z.literal("resource_card"),
+  resourceId: z.string().min(1),
+  title: z.string(),
+  kind: z.string().min(1),
+});
+
+export const zJamBoardEmbedPart = z.object({
+  type: z.literal("jam_board_embed"),
+  resourceId: z.string().min(1),
+  title: z.string().optional(),
+});
+
+export const zMessagePart = z.discriminatedUnion("type", [
+  zTextPart,
+  zMarkdownPart,
+  zThoughtPart,
+  zProgressPart,
+  zToolPart,
+  zApprovalPart,
+  zArtifactPart,
+  zResourceCardPart,
+  zJamBoardEmbedPart,
+]);
+export type IMessagePart = z.infer<typeof zMessagePart>;
+
+export const zAuthorKind = z.enum(["user", "agent", "system", "imported"]);
+export type IAuthorKind = z.infer<typeof zAuthorKind>;
+
+export const zThreadMessage = z.object({
+  id: z.string().min(1),
+  threadId: z.string().min(1),
+  seq: z.number().int().nonnegative(),
+  authorKind: zAuthorKind,
+  authorId: z.string().nullable(),
+  authorName: z.string(),
+  authorPicture: z.string().nullable().optional(),
+  parts: z.array(zMessagePart),
+  runId: z.string().nullable().optional(),
+  clientMutationId: z.string().min(1).optional(),
+  createdAt: zTimestamp,
+});
+export type IThreadMessage = z.infer<typeof zThreadMessage>;
+
+export const zSendMessageInput = z.object({
+  clientMutationId: z.string().min(1),
+  parts: z.array(zMessagePart).min(1),
+});
+export type ISendMessageInput = z.infer<typeof zSendMessageInput>;
+
+export const zSendMessageResult = z.object({
+  clientMutationId: z.string().min(1),
+  messageId: z.string().min(1),
+  seq: z.number().int().nonnegative(),
+});
+export type ISendMessageResult = z.infer<typeof zSendMessageResult>;
+
+export const zRunStatus = z.enum([
+  "queued",
+  "running",
+  "completed",
+  "error",
+  "aborted",
+]);
+export type IRunStatus = z.infer<typeof zRunStatus>;
+
+export const zThreadRun = z.object({
+  id: z.string().min(1),
+  threadId: z.string().min(1),
+  requestId: z.string().nullable().optional(),
+  status: zRunStatus,
+  startedAt: zTimestamp,
+  finishedAt: zTimestamp.nullable().optional(),
+  error: z.string().nullable().optional(),
+  parts: z.array(zMessagePart),
+});
+export type IThreadRun = z.infer<typeof zThreadRun>;

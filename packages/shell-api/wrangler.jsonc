@@ -1,0 +1,47 @@
+{
+  "name": "uikit-shell-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "ENVIRONMENT": "development",
+    "SHELL_APP_ORIGIN": "http://localhost:5175,http://127.0.0.1:5175",
+    "AUTH_ORIGIN": "http://localhost:5175",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "uikit-shell",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "uikit-shell-assets",
+    },
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "WORKSPACE", "class_name": "WorkspaceDO" },
+      { "name": "THREAD", "class_name": "ThreadAgent" },
+      { "name": "COS", "class_name": "CoSAgent" },
+      { "name": "COMPUTER", "class_name": "ComputerDO" },
+    ],
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "WorkspaceDO",
+        "ThreadAgent",
+        "CoSAgent",
+        "ComputerDO",
+      ],
+    },
+  ],
+  "ai": { "binding": "AI" },
+}

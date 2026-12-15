@@ -1,0 +1,96 @@
+import * as React from "react";
+import type { TypesOf } from "@ui-sdk/core";
+import type { ISendMessageInput } from "@uikit/shell-api/contracts";
+import { shell } from "../shell";
+import { createOptimisticMessage } from "../engine/messages";
+import type { IShellTransport } from "../transport/types";
+import type { IShellState } from "../model/types";
+
+type ShellApi = TypesOf<typeof shell>["api"];
+type ShellHandle = { readonly state: IShellState };
+
+const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : "Something went wrong";
+
+export const useShellSend = (
+  transport: IShellTransport,
+  api: ShellApi,
+  handle: ShellHandle,
+) =>
+  React.useCallback(() => {
+    const current = handle.state;
+    const text = current.composer.trim();
+    const snapshot = current.snapshot;
+    const me = current.me;
+    if (!text || !snapshot || !me || snapshot.thread.readOnly) return;
+    const clientMutationId = `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const parts: ISendMessageInput["parts"] = [{ type: "text", text }];
+    const optimistic = createOptimisticMessage({
+      threadId: snapshot.thread.id,
+      clientMutationId,
+      parts,
+      authorId: me.user.id,
+      authorName: me.user.name,
+      authorPicture: me.user.picture,
+      seq: snapshot.seq + 1,
+      now: Date.now(),
+    });
+    api.setComposer("");
+    api.setError(null);
+    api.addOptimisticMessage(optimistic);
+    void transport
+      .sendMessage(snapshot.thread.id, { clientMutationId, parts })
+      .catch(error => {
+        api.removeMessage(optimistic.id);
+        api.setComposer(text);
+        api.setError(errorText(error));
+      });
+  }, [api, handle, transport]);
+
+export const useShellCancelRun = (transport: IShellTransport, api: ShellApi) =>
+  React.useCallback(
+    (threadId: string, runId: string) => {
+      void transport.cancelRun?.(threadId, runId).catch(error => {
+        api.setError(errorText(error));
+      });
+    },
+    [api, transport],
+  );
+
+export const useShellInvite = (
+  transport: IShellTransport,
+  handle: ShellHandle,
+) =>
+  React.useCallback(
+    async (email: string) => {
+      const thread = handle.state.snapshot?.thread;
+      if (!thread) return "No active thread";
+      if (!transport.inviteToThread) return "Invites are not available";
+      try {
+        await transport.inviteToThread({
+          threadId: thread.id,
+          email,
+          role: "member",
+        });
+        return null;
+      } catch (error) {
+        return errorText(error);
+      }
+    },
+    [handle, transport],
+  );
+
+export const useDemoMode = (transport: IShellTransport, demo: boolean) => {
+  const [demoMode, setDemoMode] = React.useState<"principal" | "member">(
+    "principal",
+  );
+  const canToggle = demo && "setMode" in transport;
+  const toggleDemo = React.useCallback(() => {
+    if (!canToggle) return;
+    setDemoMode(current => (current === "principal" ? "member" : "principal"));
+  }, [canToggle]);
+  return {
+    demoMode,
+    onToggleDemo: canToggle ? toggleDemo : undefined,
+  };
+};

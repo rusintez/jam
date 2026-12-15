@@ -1,0 +1,99 @@
+import { z } from "zod";
+import { zAccountMemberRole, zTimestamp } from "./tenancy";
+
+export const zThreadKind = z.enum(["thread", "cos"]);
+export type IThreadKind = z.infer<typeof zThreadKind>;
+
+export const zCollaborator = z.object({
+  userId: z.string().min(1),
+  name: z.string(),
+  picture: z.string().nullable().optional(),
+});
+export type ICollaborator = z.infer<typeof zCollaborator>;
+
+export const zThreadSummary = z.object({
+  id: z.string().min(1),
+  workspaceId: z.string().min(1),
+  projectId: z.string().nullable(),
+  kind: zThreadKind,
+  title: z.string(),
+  readOnly: z.boolean(),
+  createdBy: z.string().min(1),
+  lastMessageAt: zTimestamp.nullable(),
+  lastSummary: z.string().nullable(),
+  lastAuthorName: z.string().nullable(),
+  collaborators: z.array(zCollaborator),
+  createdAt: zTimestamp,
+});
+export type IThreadSummary = z.infer<typeof zThreadSummary>;
+
+export const zProject = z.object({
+  id: z.string().min(1),
+  workspaceId: z.string().min(1),
+  name: z.string().min(1),
+  createdAt: zTimestamp,
+});
+export type IProject = z.infer<typeof zProject>;
+
+export const zInboxRow = z.object({
+  threadId: z.string().min(1),
+  workspaceId: z.string().min(1),
+  threadTitle: z.string(),
+  readOnly: z.boolean(),
+  lastMessageAt: zTimestamp,
+  lastSummary: z.string(),
+  lastAuthorName: z.string().min(1),
+});
+export type IInboxRow = z.infer<typeof zInboxRow>;
+
+export const zWorkspace = z.object({
+  id: z.string().min(1),
+  accountId: z.string().min(1),
+  name: z.string().min(1),
+  slug: z.string().min(1),
+});
+export type IWorkspace = z.infer<typeof zWorkspace>;
+
+export const zWorkspaceHome = z.object({
+  workspace: zWorkspace,
+  role: zAccountMemberRole,
+  cosThreadId: z.string().min(1).nullable().optional(),
+  projects: z.array(zProject),
+  threads: z.array(zThreadSummary),
+  inbox: z.array(zInboxRow),
+});
+export type IWorkspaceHome = z.infer<typeof zWorkspaceHome>;
+
+export const zCreateThreadInput = z.object({
+  workspaceId: z.string().min(1),
+  projectId: z.string().nullable().optional(),
+  title: z.string().min(1).max(200),
+  readOnly: z.boolean().optional(),
+});
+export type ICreateThreadInput = z.infer<typeof zCreateThreadInput>;
+
+export const zUpdateThreadInput = z.object({
+  title: z.string().min(1).max(200).optional(),
+  projectId: z.string().nullable().optional(),
+  readOnly: z.boolean().optional(),
+});
+export type IUpdateThreadInput = z.infer<typeof zUpdateThreadInput>;
+
+export const zInviteInput = z.object({
+  threadId: z.string().min(1),
+  email: z.string().email(),
+  role: z.literal("member").default("member"),
+});
+export type IInviteInput = z.infer<typeof zInviteInput>;
+
+export const zInviteStatus = z.enum(["pending", "accepted", "expired"]);
+export type IInviteStatus = z.infer<typeof zInviteStatus>;
+
+export const zInviteSummary = z.object({
+  id: z.string().min(1),
+  threadId: z.string().min(1),
+  email: z.string().email(),
+  status: zInviteStatus,
+  expiresAt: zTimestamp,
+});
+export type IInviteSummary = z.infer<typeof zInviteSummary>;

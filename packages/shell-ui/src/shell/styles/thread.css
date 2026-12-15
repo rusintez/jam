@@ -1,0 +1,265 @@
+/* thread */
+
+.shell-thread-view {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(91, 91, 214, 0.06), transparent 28%),
+    var(--shell-bg);
+}
+
+.shell-thread-header {
+  display: flex;
+  min-height: 58px;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 22px;
+  border-bottom: 1px solid var(--shell-line-soft);
+  background: color-mix(in srgb, var(--shell-bg) 84%, white);
+}
+
+.shell-thread-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.shell-thread-heading h1 {
+  overflow: hidden;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-readonly-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--shell-amber-soft);
+  color: var(--shell-amber);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.shell-thread-header-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.shell-collaborators {
+  display: flex;
+  align-items: center;
+}
+
+.shell-collaborators .shell-avatar + .shell-avatar {
+  margin-left: -6px;
+}
+
+.shell-button {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shell-button--ghost {
+  border-color: var(--shell-line);
+  background: var(--shell-panel);
+  color: #3f4550;
+}
+
+.shell-button--ghost:hover {
+  background: var(--shell-panel-soft);
+}
+
+.shell-button--primary {
+  background: var(--shell-accent);
+  color: #fff;
+}
+
+.shell-button--primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.shell-timeline {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px 22px 10px;
+}
+
+.shell-timeline-inner {
+  display: flex;
+  max-width: 760px;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0 auto;
+}
+
+.shell-empty-thread {
+  padding: 46px 18px;
+  text-align: center;
+  color: var(--shell-muted);
+}
+
+.shell-empty-thread h2 {
+  margin: 0 0 5px;
+  color: var(--shell-ink);
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.shell-empty-thread p {
+  margin: 0;
+}
+
+.shell-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.shell-message-avatar {
+  flex: none;
+}
+
+.shell-message-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.shell-message-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+
+.shell-message-meta strong {
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.shell-message-meta time {
+  margin-left: auto;
+  color: var(--shell-faint);
+  font-size: 10px;
+}
+
+.shell-message-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.shell-message-text {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+
+.shell-message[data-author="user"] .shell-message-parts {
+  padding: 10px 12px;
+  border: 1px solid var(--shell-line);
+  border-radius: 4px 14px 14px;
+  background: var(--shell-panel);
+}
+
+.shell-message[data-author="agent"] .shell-message-parts {
+  padding: 11px 13px;
+  border: 1px solid #e1e0f5;
+  border-radius: 4px 14px 14px;
+  background: #fbfbff;
+}
+
+.shell-message[data-author="imported"] .shell-message-parts {
+  padding: 10px 12px;
+  border: 1px dashed var(--shell-line);
+  border-radius: 4px 14px 14px;
+  background: #fbfaf7;
+}
+
+.shell-markdown {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  line-height: 1.55;
+}
+
+.shell-markdown h2,
+.shell-markdown h3,
+.shell-markdown h4,
+.shell-markdown p,
+.shell-markdown ul,
+.shell-markdown ol {
+  margin: 0;
+}
+
+.shell-markdown h2 {
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.shell-markdown h3 {
+  font-size: 13.5px;
+}
+
+.shell-markdown h4 {
+  font-size: 12.5px;
+}
+
+.shell-markdown ul,
+.shell-markdown ol {
+  padding-left: 18px;
+}
+
+.shell-markdown li + li {
+  margin-top: 2px;
+}
+
+.shell-markdown code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--shell-panel-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+.shell-thought {
+  padding: 6px 9px;
+  border-left: 2px solid #cdcbea;
+  border-radius: 0 7px 7px 0;
+  background: rgba(91, 91, 214, 0.045);
+  color: var(--shell-muted);
+  font-size: 11px;
+}
+
+.shell-thought summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.shell-thought p {
+  margin: 5px 0 0;
+  white-space: pre-wrap;
+}

@@ -1,0 +1,74 @@
+import * as React from "react";
+import { usePart, usePrimitive } from "@ui-sdk/react/primitive";
+import { shell } from "../shell";
+import { createFixtureTransport } from "../transport/fixture";
+import type { IShellTransport } from "../transport/types";
+import {
+  useBootstrapShell,
+  useDocumentTitle,
+  useThreadSnapshot,
+  useWorkspaceEvents,
+  useWorkspaceHome,
+} from "./use-shell-data";
+import {
+  useDemoMode,
+  useShellCancelRun,
+  useShellInvite,
+  useShellSend,
+} from "./use-shell-actions";
+import { ShellLayout } from "./ShellLayout";
+import "../styles/shell.css";
+
+export type IShellAppProps = {
+  transport?: IShellTransport;
+  demo?: boolean;
+};
+
+export function ShellApp({
+  transport: provided,
+  demo = false,
+}: IShellAppProps = {}) {
+  const handle = usePrimitive(shell, {});
+  const api = handle.api;
+  const viewState = handle.state;
+  const transport = React.useMemo<IShellTransport>(
+    () => provided ?? createFixtureTransport(),
+    [provided],
+  );
+  const { demoMode, onToggleDemo } = useDemoMode(transport, demo);
+  useDocumentTitle();
+  useBootstrapShell(transport, demo, demoMode, api);
+  useWorkspaceHome(
+    transport,
+    api,
+    viewState.activeWorkspaceId,
+    viewState.home?.workspace.id ?? null,
+  );
+  useWorkspaceEvents(transport, api, viewState.activeWorkspaceId);
+  useThreadSnapshot(transport, api, viewState.activeThreadId);
+  const onSend = useShellSend(transport, api, handle);
+  const onCancelRun = useShellCancelRun(transport, api);
+  const onInvite = useShellInvite(transport, handle);
+
+  return usePart(
+    handle,
+    "root",
+    {},
+    {
+      className: "shell-root",
+      children: current => (
+        <ShellLayout
+          state={current}
+          api={api}
+          demo={demo}
+          demoMode={demoMode}
+          onToggleDemo={onToggleDemo}
+          onSend={onSend}
+          onCancelRun={onCancelRun}
+          onInvite={onInvite}
+        />
+      ),
+    },
+    "div",
+  );
+}

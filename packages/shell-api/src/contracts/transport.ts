@@ -1,0 +1,155 @@
+import { z } from "zod";
+import {
+  zArtifactPart,
+  zApprovalPart,
+  zMessagePart,
+  zProgressPart,
+  zThoughtPart,
+  zThreadMessage,
+  zThreadRun,
+  zToolPart,
+} from "./messages";
+import { zInboxRow, zThreadSummary } from "./threads";
+import { zThreadResourceLink } from "./resources";
+
+export const zPresenceUser = z.object({
+  userId: z.string().min(1),
+  name: z.string(),
+  picture: z.string().nullable().optional(),
+  color: z.string().optional(),
+});
+export type IPresenceUser = z.infer<typeof zPresenceUser>;
+
+export const zThreadSnapshot = z.object({
+  thread: zThreadSummary,
+  seq: z.number().int().nonnegative(),
+  messages: z.array(zThreadMessage),
+  runs: z.array(zThreadRun),
+  resourceLinks: z.array(zThreadResourceLink),
+  presence: z.array(zPresenceUser),
+});
+export type IThreadSnapshot = z.infer<typeof zThreadSnapshot>;
+
+export const zClientFrame = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("subscribe"),
+    after: z.number().int().nonnegative(),
+  }),
+  z.object({
+    type: z.literal("send_message"),
+    clientMutationId: z.string().min(1),
+    parts: z.array(zMessagePart).min(1),
+  }),
+  z.object({ type: z.literal("cancel_run"), runId: z.string().min(1) }),
+  z.object({
+    type: z.literal("resolve_approval"),
+    approvalId: z.string().min(1),
+    decision: z.enum(["approved", "denied"]),
+  }),
+  z.object({ type: z.literal("presence"), state: z.string().max(120) }),
+]);
+export type IClientFrame = z.infer<typeof zClientFrame>;
+
+const eventBase = { seq: z.number().int().nonnegative() };
+
+export const zThreadEvent = z.discriminatedUnion("type", [
+  z.object({
+    ...eventBase,
+    type: z.literal("snapshot"),
+    snapshot: zThreadSnapshot,
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("message.created"),
+    message: zThreadMessage,
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("message.updated"),
+    message: zThreadMessage,
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("run.started"),
+    runId: z.string().min(1),
+    requestId: z.string().nullable().optional(),
+    startedAt: z.number().int().nonnegative(),
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("run.thought"),
+    runId: z.string().min(1),
+    part: zThoughtPart,
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("run.progress"),
+    runId: z.string().min(1),
+    part: zProgressPart,
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("run.tool"),
+    runId: z.string().min(1),
+    part: zToolPart,
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("run.approval_requested"),
+    runId: z.string().min(1),
+    part: zApprovalPart,
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("run.artifact"),
+    runId: z.string().min(1),
+    part: zArtifactPart,
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("run.completed"),
+    runId: z.string().min(1),
+    finishedAt: z.number().int().nonnegative(),
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("run.error"),
+    runId: z.string().min(1),
+    error: z.string(),
+    finishedAt: z.number().int().nonnegative(),
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("run.aborted"),
+    runId: z.string().min(1),
+    finishedAt: z.number().int().nonnegative(),
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("presence.updated"),
+    presence: z.array(zPresenceUser),
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("thread.updated"),
+    thread: zThreadSummary,
+  }),
+]);
+export type IThreadEvent = z.infer<typeof zThreadEvent>;
+
+export const zWorkspaceEvent = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("inbox.updated"), row: zInboxRow }),
+  z.object({ type: z.literal("thread.updated"), thread: zThreadSummary }),
+  z.object({
+    type: z.literal("presence.updated"),
+    presence: z.array(zPresenceUser),
+  }),
+]);
+export type IWorkspaceEvent = z.infer<typeof zWorkspaceEvent>;
+
+export const zWsError = z.object({
+  type: z.literal("error"),
+  code: z.string(),
+  message: z.string(),
+});
+export type IWsError = z.infer<typeof zWsError>;

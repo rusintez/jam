@@ -1,0 +1,198 @@
+.shell-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--shell-panel-soft);
+  font-size: 11px;
+  color: var(--shell-muted);
+}
+
+.shell-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.shell-progress-track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dfded8;
+}
+
+.shell-progress-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--shell-accent);
+  transition: width 180ms ease;
+}
+
+.shell-tool-card {
+  overflow: hidden;
+  border: 1px solid var(--shell-line);
+  border-radius: 9px;
+  background: #fdfcf9;
+  font-size: 11px;
+}
+
+.shell-tool-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  background: #f6f5f0;
+}
+
+.shell-tool-head code {
+  overflow: hidden;
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-tool-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--shell-green);
+}
+
+.shell-tool-card[data-status="running"] .shell-tool-dot {
+  background: var(--shell-accent);
+  box-shadow: 0 0 0 3px var(--shell-accent-soft);
+}
+
+.shell-tool-card[data-status="error"] .shell-tool-dot {
+  background: var(--shell-danger);
+}
+
+.shell-tool-code {
+  display: flex;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 8px;
+  overflow-x: auto;
+  border-top: 1px solid var(--shell-line-soft);
+  color: #4b515c;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  white-space: pre-wrap;
+}
+
+.shell-tool-key {
+  color: var(--shell-faint);
+  font-weight: 700;
+}
+
+.shell-approval-card {
+  padding: 9px 10px;
+  border: 1px solid #f0dfae;
+  border-radius: 10px;
+  background: var(--shell-amber-soft);
+}
+
+.shell-approval-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.shell-approval-card p {
+  margin: 4px 0 0;
+  color: #6d5722;
+  font-size: 11px;
+}
+
+.shell-artifact-card,
+.shell-resource-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--shell-line);
+  border-radius: 10px;
+  background: var(--shell-panel);
+}
+
+.shell-artifact-icon,
+.shell-resource-icon {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  flex: none;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent-ink);
+}
+
+.shell-artifact-copy,
+.shell-resource-card > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.shell-artifact-copy strong,
+.shell-resource-card strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shell-artifact-copy span,
+.shell-resource-card span span {
+  color: var(--shell-muted);
+  font-size: 10px;
+  text-transform: capitalize;
+}
+
+.shell-artifact-card a {
+  color: var(--shell-accent);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.shell-jam-embed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid var(--shell-line);
+  border-radius: 11px;
+  background:
+    radial-gradient(circle, #dddbe9 1px, transparent 1.2px) 0 0 / 12px 12px,
+    #fdfcf9;
+}
+
+.shell-jam-grid {
+  width: 34px;
+  height: 30px;
+  flex: none;
+  border: 1px solid #d9d6ee;
+  border-radius: 7px;
+  background: var(--shell-accent-soft);
+}
+
+.shell-jam-embed div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.shell-jam-embed strong {
+  font-size: 12px;
+}
+
+.shell-jam-embed div span {
+  color: var(--shell-muted);
+  font-size: 10px;
+}

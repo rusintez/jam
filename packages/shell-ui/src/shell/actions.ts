@@ -1,0 +1,183 @@
+import type {
+  IThreadEvent,
+  IThreadMessage,
+  IWorkspaceEvent,
+} from "@uikit/shell-api/contracts";
+import { applyWorkspaceEventToHome } from "./engine/home";
+import {
+  addOptimisticToSnapshot,
+  applyThreadEventToSnapshot,
+  removeMessageFromSnapshot,
+} from "./engine/snapshot";
+import type { IShellNavItem } from "./engine/permissions";
+import type {
+  IShellHydrateInput,
+  IShellMenu,
+  IShellState,
+} from "./model/types";
+
+export type IShellGet = () => IShellState;
+export type IShellSet = (patch: Partial<IShellState>) => void;
+
+const hydrateShell = (
+  get: IShellGet,
+  set: IShellSet,
+  input: IShellHydrateInput,
+) => {
+  void get;
+  set({
+    me: input.me,
+    home: input.home,
+    activeWorkspaceId: input.home.workspace.id,
+    activeNav: "inbox",
+    activeThreadId: null,
+    snapshot: null,
+    composer: "",
+    menu: null,
+    inviteOpen: false,
+    sidebarOpen: false,
+    contextOpen: false,
+    loading: false,
+    error: null,
+  });
+};
+
+const selectShellWorkspace = (
+  get: IShellGet,
+  set: IShellSet,
+  workspaceId: string,
+) => {
+  if (get().home?.workspace.id === workspaceId) return;
+  set({
+    activeWorkspaceId: workspaceId,
+    activeNav: "inbox",
+    activeThreadId: null,
+    snapshot: null,
+    composer: "",
+    menu: null,
+    sidebarOpen: false,
+    inviteOpen: false,
+    error: null,
+  });
+};
+
+const selectShellNav = (get: IShellGet, set: IShellSet, nav: IShellNavItem) => {
+  const home = get().home;
+  if (!home) return;
+  if (nav === "cos") {
+    set({
+      activeNav: "cos",
+      activeThreadId: home.cosThreadId ?? null,
+      snapshot: null,
+      contextOpen: false,
+      sidebarOpen: false,
+      menu: null,
+    });
+    return;
+  }
+  set({
+    activeNav: nav,
+    activeThreadId: null,
+    snapshot: null,
+    sidebarOpen: false,
+    menu: null,
+  });
+};
+
+const openShellThread = (set: IShellSet, threadId: string) => {
+  set({
+    activeNav: "thread",
+    activeThreadId: threadId,
+    snapshot: null,
+    composer: "",
+    contextOpen: true,
+    sidebarOpen: false,
+    menu: null,
+    inviteOpen: false,
+  });
+};
+
+const applyShellThreadEvent = (
+  get: IShellGet,
+  set: IShellSet,
+  event: IThreadEvent,
+) => {
+  const snapshot = get().snapshot;
+  if (!snapshot) return;
+  const next = applyThreadEventToSnapshot(snapshot, event);
+  if (next === snapshot) return;
+  const home = get().home;
+  const nextHome =
+    next.thread !== snapshot.thread && home
+      ? applyWorkspaceEventToHome(home, {
+          type: "thread.updated",
+          thread: next.thread,
+        })
+      : home;
+  set({ snapshot: next, home: nextHome });
+};
+
+const applyShellWorkspaceEvent = (
+  get: IShellGet,
+  set: IShellSet,
+  event: IWorkspaceEvent,
+) => {
+  const home = get().home;
+  if (!home) return;
+  const next = applyWorkspaceEventToHome(home, event);
+  if (next !== home) set({ home: next });
+};
+
+const addOptimistic = (
+  get: IShellGet,
+  set: IShellSet,
+  message: IThreadMessage,
+) => {
+  const snapshot = get().snapshot;
+  if (!snapshot) return;
+  set({ snapshot: addOptimisticToSnapshot(snapshot, message) });
+};
+
+const removeMessage = (get: IShellGet, set: IShellSet, messageId: string) => {
+  const snapshot = get().snapshot;
+  if (!snapshot) return;
+  set({ snapshot: removeMessageFromSnapshot(snapshot, messageId) });
+};
+
+const toggleMenu = (get: IShellGet, set: IShellSet, menu: IShellMenu) => {
+  set({ menu });
+};
+
+const toggleSidebar = (get: IShellGet, set: IShellSet) => {
+  set({ sidebarOpen: !get().sidebarOpen });
+};
+
+const toggleContext = (get: IShellGet, set: IShellSet) => {
+  set({ contextOpen: !get().contextOpen });
+};
+
+export const createShellActions = (get: IShellGet, set: IShellSet) => ({
+  hydrate: (input: IShellHydrateInput) => hydrateShell(get, set, input),
+  setHome: (home: IShellState["home"]) => set({ home, loading: false }),
+  setSnapshot: (snapshot: IShellState["snapshot"]) =>
+    set({ snapshot, loading: false }),
+  setLoading: (loading: boolean) => set({ loading }),
+  setError: (error: string | null) => set({ error, loading: false }),
+  selectWorkspace: (workspaceId: string) =>
+    selectShellWorkspace(get, set, workspaceId),
+  selectNav: (nav: IShellNavItem) => selectShellNav(get, set, nav),
+  openThread: (threadId: string) => openShellThread(set, threadId),
+  applyThreadEvent: (event: IThreadEvent) =>
+    applyShellThreadEvent(get, set, event),
+  applyWorkspaceEvent: (event: IWorkspaceEvent) =>
+    applyShellWorkspaceEvent(get, set, event),
+  addOptimisticMessage: (message: IThreadMessage) =>
+    addOptimistic(get, set, message),
+  removeMessage: (messageId: string) => removeMessage(get, set, messageId),
+  setComposer: (composer: string) => set({ composer }),
+  toggleSidebar: () => toggleSidebar(get, set),
+  toggleContext: () => toggleContext(get, set),
+  setMenu: (menu: IShellMenu) => toggleMenu(get, set, menu),
+  openInvite: () => set({ inviteOpen: true, menu: null }),
+  closeInvite: () => set({ inviteOpen: false }),
+});

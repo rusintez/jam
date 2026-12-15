@@ -1,0 +1,224 @@
+/* context */
+
+.shell-context {
+  display: flex;
+  width: 306px;
+  flex: none;
+  flex-direction: column;
+  border-left: 1px solid var(--shell-line);
+  background: var(--shell-panel);
+}
+
+.shell-context-inner {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.shell-context-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--shell-line-soft);
+}
+
+.shell-context-head h2 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.shell-context-head span {
+  color: var(--shell-muted);
+  font-size: 11px;
+}
+
+.shell-context-close {
+  display: none;
+}
+
+.shell-context-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 14px 20px;
+}
+
+.shell-context-section + .shell-context-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--shell-line-soft);
+}
+
+.shell-context-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+
+.shell-context-section-head h3 {
+  margin: 0;
+  color: var(--shell-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.shell-context-section-head span {
+  color: var(--shell-faint);
+  font-size: 10px;
+}
+
+.shell-context-empty {
+  padding: 13px;
+  border: 1px dashed var(--shell-line);
+  border-radius: 11px;
+  background: #fbfaf7;
+  color: var(--shell-muted);
+}
+
+.shell-context-empty p {
+  margin: 0 0 3px;
+  color: var(--shell-ink);
+  font-weight: 600;
+}
+
+.shell-context-empty span {
+  font-size: 11px;
+}
+
+.shell-resource-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.shell-resource-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px;
+  border: 1px solid var(--shell-line);
+  border-radius: 11px;
+  background: #fdfcf9;
+}
+
+.shell-resource-glyph {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent-ink);
+  font-size: 14px;
+}
+
+.shell-resource-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.shell-resource-copy strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-resource-copy > span {
+  color: var(--shell-muted);
+  font-size: 10px;
+  text-transform: capitalize;
+}
+
+.shell-resource-access {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.shell-resource-access span {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--shell-panel-soft);
+  color: var(--shell-muted);
+  font-size: 9px;
+}
+
+.shell-link-resource-button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  margin-top: 9px;
+  border: 1px solid var(--shell-line);
+  border-radius: 9px;
+  background: var(--shell-panel);
+  color: var(--shell-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.shell-link-resource-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.shell-presence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.shell-presence-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #3f4550;
+  font-size: 12px;
+}
+
+.shell-presence-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.shell-presence-row .shell-pill {
+  margin-left: auto;
+}
+
+.shell-context-note {
+  margin-top: 18px;
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--shell-amber-soft);
+  color: var(--shell-amber);
+  font-size: 11px;
+}
+
+.shell-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--shell-panel-soft);
+  color: var(--shell-muted);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}

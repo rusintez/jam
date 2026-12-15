@@ -1,0 +1,32 @@
+@media (max-width: 820px) {
+  .shell-thread-header {
+    padding: 10px 12px;
+  }
+
+  .shell-thread-header-actions .shell-button {
+    padding: 0 8px;
+  }
+
+  .shell-timeline {
+    padding: 16px 12px 8px;
+  }
+
+  .shell-message {
+    gap: 8px;
+  }
+
+  .shell-composer,
+  .shell-readonly-banner {
+    width: calc(100% - 20px);
+    margin-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .shell-composer-input {
+    font-size: 16px;
+  }
+
+  .shell-inbox-view,
+  .shell-library-view {
+    padding: 20px 14px;
+  }
+}

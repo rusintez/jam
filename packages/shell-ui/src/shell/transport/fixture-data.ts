@@ -1,0 +1,244 @@
+import type {
+  IInboxRow,
+  IMeResponse,
+  IThreadMessage,
+  IThreadResourceLink,
+  IThreadRun,
+  IThreadSummary,
+  IWorkspaceHome,
+} from "@uikit/shell-api/contracts";
+import {
+  cosMessages,
+  launchMessages,
+  personalMessages,
+  privateMessages,
+  researchMessages,
+  whatsappMessages,
+} from "./fixture-messages";
+import {
+  cosSummary,
+  launchLinks,
+  launchRun,
+  launchSummary,
+  personalSummary,
+  privateSummary,
+  projects,
+  researchSummary,
+  whatsappSummary,
+  workspaceGeneral,
+  workspacePersonal,
+} from "./fixture-seed";
+
+export type IFixtureMode = "principal" | "member";
+
+export type IFixtureThreadData = {
+  summary: IThreadSummary;
+  messages: IThreadMessage[];
+  runs: IThreadRun[];
+  links: IThreadResourceLink[];
+};
+
+export type IFixtureData = {
+  mode: IFixtureMode;
+  me: IMeResponse;
+  workspaces: Record<string, IWorkspaceHome>;
+  threads: Record<string, IFixtureThreadData>;
+  memberThreadIds: Record<IFixtureMode, string[]>;
+};
+
+const inboxRow = (thread: IThreadSummary): IInboxRow => ({
+  threadId: thread.id,
+  workspaceId: thread.workspaceId,
+  threadTitle: thread.title,
+  readOnly: thread.readOnly,
+  lastMessageAt: thread.lastMessageAt ?? thread.createdAt,
+  lastSummary: thread.lastSummary ?? "",
+  lastAuthorName: thread.lastAuthorName ?? "Unknown",
+});
+
+const generalThreads = [
+  launchSummary,
+  researchSummary,
+  whatsappSummary,
+  privateSummary,
+];
+
+const memberThreadIds = ["t-launch", "t-whatsapp"];
+
+const withThreads = (threads: readonly IThreadSummary[]) =>
+  threads.map(thread => ({ ...thread }));
+
+const withInbox = (threads: readonly IThreadSummary[]) =>
+  threads
+    .map(thread => inboxRow(thread))
+    .toSorted((a, b) => b.lastMessageAt - a.lastMessageAt);
+
+const memberWorkspace = (): IWorkspaceHome => {
+  const threads = generalThreads.filter(thread =>
+    memberThreadIds.includes(thread.id),
+  );
+  return {
+    workspace: workspaceGeneral,
+    role: "member",
+    cosThreadId: null,
+    projects: projects.map(project => ({ ...project })),
+    threads: withThreads(threads),
+    inbox: withInbox(threads),
+  };
+};
+
+const principalGeneral = (): IWorkspaceHome => ({
+  workspace: workspaceGeneral,
+  role: "principal",
+  cosThreadId: "t-cos",
+  projects: projects.map(project => ({ ...project })),
+  threads: withThreads(generalThreads),
+  inbox: withInbox(generalThreads),
+});
+
+const principalPersonal = (): IWorkspaceHome => ({
+  workspace: workspacePersonal,
+  role: "principal",
+  projects: [],
+  threads: [{ ...personalSummary }],
+  inbox: [inboxRow(personalSummary)],
+});
+
+const fixtureUser = (isPrincipal: boolean): IMeResponse["user"] =>
+  isPrincipal
+    ? {
+        id: "u-principal",
+        email: "avery@acme.test",
+        name: "Avery Quinn",
+        picture: null,
+      }
+    : {
+        id: "u-member",
+        email: "jordan@acme.test",
+        name: "Jordan Lee",
+        picture: null,
+      };
+
+const fixtureWorkspaces = (isPrincipal: boolean): IMeResponse["workspaces"] =>
+  isPrincipal
+    ? [
+        {
+          id: "ws-general",
+          accountId: "acc-acme",
+          name: "Acme Inc",
+          slug: "general",
+          role: "principal",
+        },
+        {
+          id: "ws-personal",
+          accountId: "acc-acme",
+          name: "Personal",
+          slug: "personal",
+          role: "principal",
+        },
+      ]
+    : [
+        {
+          id: "ws-general",
+          accountId: "acc-acme",
+          name: "Acme Inc",
+          slug: "general",
+          role: "member",
+        },
+      ];
+
+const fixtureCapabilities = (
+  isPrincipal: boolean,
+): IMeResponse["capabilities"] => ({
+  principal: isPrincipal,
+  cos: isPrincipal,
+  library: isPrincipal,
+  manageWorkspace: isPrincipal,
+  createThread: isPrincipal,
+  inviteToThread: isPrincipal,
+  linkResources: isPrincipal,
+});
+
+const fixtureMe = (mode: IFixtureMode): IMeResponse => {
+  const isPrincipal = mode === "principal";
+  return {
+    user: fixtureUser(isPrincipal),
+    account: {
+      id: "acc-acme",
+      name: "Acme Inc",
+      plan: "team",
+      seatLimit: 5,
+    },
+    isPrincipal,
+    workspaces: fixtureWorkspaces(isPrincipal),
+    capabilities: fixtureCapabilities(isPrincipal),
+  };
+};
+
+const cloneMessages = (messages: readonly IThreadMessage[]) =>
+  messages.map(message => ({ ...message }));
+
+const fixtureThreads = (): Record<string, IFixtureThreadData> => ({
+  "t-launch": {
+    summary: { ...launchSummary },
+    messages: cloneMessages(launchMessages),
+    runs: [structuredClone(launchRun)],
+    links: structuredClone(launchLinks),
+  },
+  "t-research": {
+    summary: { ...researchSummary },
+    messages: cloneMessages(researchMessages),
+    runs: [],
+    links: [],
+  },
+  "t-whatsapp": {
+    summary: { ...whatsappSummary },
+    messages: cloneMessages(whatsappMessages),
+    runs: [],
+    links: [],
+  },
+  "t-private": {
+    summary: { ...privateSummary },
+    messages: cloneMessages(privateMessages),
+    runs: [],
+    links: [],
+  },
+  "t-personal": {
+    summary: { ...personalSummary },
+    messages: cloneMessages(personalMessages),
+    runs: [],
+    links: [],
+  },
+  "t-cos": {
+    summary: { ...cosSummary },
+    messages: cloneMessages(cosMessages),
+    runs: [],
+    links: [],
+  },
+});
+
+export const createFixtureData = (mode: IFixtureMode = "principal") => {
+  const isPrincipal = mode === "principal";
+  return {
+    mode,
+    me: fixtureMe(mode),
+    workspaces: {
+      "ws-general": isPrincipal ? principalGeneral() : memberWorkspace(),
+      "ws-personal": principalPersonal(),
+    },
+    threads: fixtureThreads(),
+    memberThreadIds: {
+      principal: ["t-launch", "t-research", "t-whatsapp", "t-private", "t-cos"],
+      member: memberThreadIds,
+    },
+  } satisfies IFixtureData;
+};
+
+export const fixtureThreadIds = {
+  launch: "t-launch",
+  research: "t-research",
+  whatsapp: "t-whatsapp",
+  privateNotes: "t-private",
+  cos: "t-cos",
+  personal: "t-personal",
+};

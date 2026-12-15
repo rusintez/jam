@@ -6,11 +6,23 @@ relevant frontend/backend doc first.
 ## Status
 
 - **Date:** 2026-12-15
-- **State:** architecture and plan documented; **implementation not started**.
-- **Next step:** M0/M1 — scaffold isolated `packages/shell-ui` and
-  `packages/shell-api`, browser-safe contracts, D1 migration, and a minimal
-  end-to-end thread fixture/transport.
-- **Existing Jam packages:** unchanged; all checks currently green on `main`.
+- **State:** M0 package scaffolds, M1 browser-safe contracts + tenancy/authz
+  helpers, D1 migration, and pure `shell-ui` engine complete. M3 fixture slice
+  is running: isolated Vite harness with a ui-sdk Shell primitive, principal vs
+  member preview switch, Inbox, CoS, Library placeholder, project-grouped
+  threads, read-only thread, context aside, invite dialog, and simulated
+  streaming Astra runs. `shell-api` routes beyond `/api/health` and DO classes
+  remain placeholders; real M2/M4+ work is next.
+- **Next step:** M2 — isolated session/dev auth, `GET /api/shell/me`,
+  workspace home/list, and thread snapshot HTTP routes on D1, then
+  `WorkspaceDO` invalidation; M4 ThreadAgent + pi-durable after that.
+- **Local preview:** `pnpm --filter @uikit/shell-ui dev` serves the fixture
+  preview on loopback port 5175; share through Tailscale Serve HTTPS, not
+  localhost/LAN links.
+- **Checks:** lint, format, typecheck, tests, package coverage, shell-ui Vite
+  build, and shell-api Wrangler dry-run build are green. Existing Jam packages
+  are untouched.
+- **Branch:** `feat/shell` is local-only; do not push unless the user asks.
 - Do not create product code in `packages/board`, `packages/app`, or
   `packages/api` for Shell. Keep both new packages isolated from day one.
 
@@ -206,16 +218,17 @@ Acceptance:
 
 ## Decision log
 
-| Date       | Decision                                                                                                                                |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-15 | Library name; principal-only Library/CoS; resources deferred                                                                            |
-| 2026-12-15 | Packages `shell-ui` + `shell-api`; isolated Vite dev host in shell-ui; browser-safe contracts from shell-api/contracts                  |
-| 2026-12-15 | Tenancy: one account principal + members; membership role fields; members invited to individual threads only; no team CoS               |
-| 2026-12-15 | Read-only threads non-interactive but linkable as reference context                                                                     |
-| 2026-12-15 | UI: ui-sdk + plain CSS; AI Elements/shadcn references; no AI SDK/Chat SDK/ai-chat core                                                  |
-| 2026-12-15 | Backend: Worker/Hono/D1/R2/DOs, WorkspaceDO/ThreadAgent/CoSAgent/ComputerDO, pi-durable + agents, custom WS protocol, Fly Sprites later |
-| 2026-12-15 | PWA deferred; workspace-scoped cache isolation planned                                                                                  |
-| 2026-12-15 | Docs set created (`docs/shell/*`) as durable compaction record                                                                          |
+| Date       | Decision                                                                                                                                           |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-15 | Library name; principal-only Library/CoS; resources deferred                                                                                       |
+| 2026-12-15 | Packages `shell-ui` + `shell-api`; isolated Vite dev host in shell-ui; browser-safe contracts from shell-api/contracts                             |
+| 2026-12-15 | Tenancy: one account principal + members; membership role fields; members invited to individual threads only; no team CoS                          |
+| 2026-12-15 | Read-only threads non-interactive but linkable as reference context                                                                                |
+| 2026-12-15 | UI: ui-sdk + plain CSS; AI Elements/shadcn references; no AI SDK/Chat SDK/ai-chat core                                                             |
+| 2026-12-15 | Backend: Worker/Hono/D1/R2/DOs, WorkspaceDO/ThreadAgent/CoSAgent/ComputerDO, pi-durable + agents, custom WS protocol, Fly Sprites later            |
+| 2026-12-15 | PWA deferred; workspace-scoped cache isolation planned                                                                                             |
+| 2026-12-15 | Docs set created (`docs/shell/*`) as durable compaction record                                                                                     |
+| 2026-12-15 | M0/M1/M3 fixture slice implemented on local `feat/shell`: ui-sdk Shell primitive + fixture transport; pure engine tested; real API routes/DOs next |
 
 ## Open / deferred decisions
 

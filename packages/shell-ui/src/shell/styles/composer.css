@@ -1,0 +1,114 @@
+.shell-composer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 7px;
+  max-width: 760px;
+  width: calc(100% - 44px);
+  margin: 6px auto 16px;
+  padding: 8px;
+  border: 1px solid var(--shell-line);
+  border-radius: 14px;
+  background: var(--shell-panel);
+  box-shadow: 0 8px 22px rgba(32, 34, 43, 0.06);
+}
+
+.shell-composer:focus-within {
+  border-color: #bab9eb;
+  box-shadow:
+    0 0 0 3px rgba(91, 91, 214, 0.1),
+    0 8px 22px rgba(32, 34, 43, 0.06);
+}
+
+.shell-composer-input {
+  min-height: 34px;
+  max-height: 180px;
+  flex: 1;
+  resize: none;
+  padding: 7px 6px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.shell-send-button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--shell-accent);
+  color: #fff;
+}
+
+.shell-send-button:disabled {
+  cursor: not-allowed;
+  background: #d9d8e8;
+  color: #8e8db3;
+}
+
+.shell-composer-hint {
+  width: 100%;
+  padding: 0 6px 1px;
+  color: var(--shell-faint);
+  font-size: 9.5px;
+}
+
+.shell-readonly-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  max-width: 760px;
+  width: calc(100% - 44px);
+  margin: 6px auto 16px;
+  padding: 11px 13px;
+  border: 1px solid #f0dfae;
+  border-radius: 12px;
+  background: var(--shell-amber-soft);
+  color: var(--shell-amber);
+}
+
+.shell-readonly-banner div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.shell-readonly-banner strong {
+  font-size: 12px;
+}
+
+.shell-readonly-banner span {
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+.shell-empty-state {
+  display: flex;
+  height: 100%;
+  min-height: 220px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--shell-muted);
+}
+
+.shell-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--shell-line);
+  border-top-color: var(--shell-accent);
+  border-radius: 50%;
+  animation: shell-spin 0.8s linear infinite;
+}
+
+@keyframes shell-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

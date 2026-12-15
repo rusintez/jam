@@ -1,8 +1,10 @@
 # Shell: multiplayer AI workspace
 
 > Durable design record for the new Codex/ChatGPT-desktop-style web app.
-> **Status (2026-12-15): architecture agreed; implementation not started.**
-> No `packages/shell-ui` or `packages/shell-api` source exists yet.
+> **Status (2026-12-15): M0/M1 foundations and the M3 fixture shell UI are implemented on `feat/shell`.**
+> `packages/shell-ui` and `packages/shell-api` exist as isolated packages; real
+> Worker auth/tenancy routes and ThreadAgent/CoS/Computer DO implementations are
+> still ahead (M2/M4+).
 
 This directory is the source of truth for the Shell product. Read it in this
 order:
