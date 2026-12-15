@@ -27,7 +27,9 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
 - **Selection popovers:** font, color, alignment, and arrange menus measure
   against the visual viewport and flip above the trigger when they would fall
   below the keyboard, then shift horizontally into view; tall menus cap their
-  height and scroll instead of extending off-screen.
+  height and scroll instead of extending off-screen. Selection popovers reset
+  whenever the selection changes and dismiss on outside pointerdown, Escape, or
+  window blur; the zoom/More view menu dismisses the same way.
 - **Inputs must not zoom iOS:** set input, textarea, select, and contenteditable
   title/editor font sizes to at least 16px on mobile contexts. Keep the submit
   action visible next to the input.

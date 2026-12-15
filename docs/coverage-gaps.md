@@ -368,7 +368,7 @@
 ## packages/board/src/board/render/object-attrs.ts
 
 - statements: none
-- branches: 12, 28, 32
+- branches: 12, 32
 
 ## packages/board/src/board/render/selection-slots.ts
 
