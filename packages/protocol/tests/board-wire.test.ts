@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { encodeBoardWire, parseBoardWire } from "../src/board-wire";
+import { encodeBoardWire, parseBoardWire } from "../src/board-wire/index";
 import type { zBoardSnapshot } from "../src/index";
 import type { z } from "zod";
 

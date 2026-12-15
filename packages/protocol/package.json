@@ -13,8 +13,8 @@
       "import": "./src/board-codec.ts"
     },
     "./board-wire": {
-      "types": "./src/board-wire.ts",
-      "import": "./src/board-wire.ts"
+      "types": "./src/board-wire/index.ts",
+      "import": "./src/board-wire/index.ts"
     },
     "./icon-surface": {
       "types": "./src/icon-surface.ts",
