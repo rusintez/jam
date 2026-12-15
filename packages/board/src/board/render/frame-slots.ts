@@ -1,6 +1,6 @@
 import { css, live, type SlotFactory } from "@ui-sdk/core";
 import { boardInteraction } from "../interaction";
-import { touchState } from "../engine/touch-state";
+
 import type { BoardSlotApi, BoardSlotState } from "./types";
 
 const rootAttrs = (state: BoardSlotState) => ({
@@ -44,14 +44,14 @@ const createFrameSlot = <S extends object, A>(slot: SlotFactory<S, A>) =>
           (api as unknown as BoardSlotApi).framePointerDown(event, el!);
         }
       },
-      pointerup: event => {
+      pointerup: (event, { api }) => {
         if (event.pointerType !== "mouse" && event.isPrimary) {
-          touchState.panMode = false;
+          (api as unknown as BoardSlotApi).touch.panMode = false;
         }
       },
-      pointercancel: event => {
+      pointercancel: (event, { api }) => {
         if (event.pointerType !== "mouse" && event.isPrimary) {
-          touchState.panMode = false;
+          (api as unknown as BoardSlotApi).touch.panMode = false;
         }
       },
       click: (event, { el, api }) => {

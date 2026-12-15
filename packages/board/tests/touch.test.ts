@@ -47,6 +47,20 @@ describe("trusted touch interaction", () => {
     app.unmount();
   });
 
+  it("keeps double-tap state isolated between board instances", async () => {
+    const first = mount(board, {}, markup);
+    const firstWelcome = first.part("object", "welcome")!;
+    firstWelcome.dispatchEvent(touch("pointerdown"));
+    firstWelcome.dispatchEvent(touch("pointerup"));
+    first.unmount();
+    const second = mount(board, {}, markup);
+    const secondWelcome = second.part("object", "welcome")!;
+    secondWelcome.dispatchEvent(touch("pointerdown"));
+    assert.equal(second.state.editing, null);
+    secondWelcome.dispatchEvent(touch("pointerup"));
+    second.unmount();
+  });
+
   it("starts a section move and finishes on pointerup", async () => {
     const app = mount(board, {}, markup);
     const section = app.part("object", "section")!;

@@ -1,5 +1,6 @@
 import type { SlotFactory } from "@ui-sdk/core";
 import type { BoardDoc, Point, Tool } from "../model";
+import type { ITouchState } from "../engine/touch-state";
 import type {
   ConnectDraft,
   CreateDraft,
@@ -60,6 +61,7 @@ export type BoardSlotApi = {
   duplicateSelection(): void;
   removeSelected(): void;
   clearSelection(): void;
+  touch: ITouchState;
   nudge(key: string, dx: number, dy: number): void;
   connectorLinePath(state: BoardSlotState, key: string): string;
 };

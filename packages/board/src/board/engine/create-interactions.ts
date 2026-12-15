@@ -7,11 +7,13 @@ import {
 } from "./frame-pointer";
 import { suppressNextClick } from "./dom";
 import type { CreateDraft } from "./types";
+import type { ITouchState } from "./touch-state";
 
 type ICreateState = { tool: Tool; creating: CreateDraft | null };
 
 export type ICreateHost = {
   getState: () => ICreateState;
+  touch: ITouchState;
   setValue: (key: string, value: unknown, reason: string) => void;
   viewportPointerDown: (event: PointerEvent) => void;
   lassoPointerDown: (event: PointerEvent, el: HTMLElement) => void;
@@ -52,6 +54,7 @@ export const createCreateInteractions = (host: ICreateHost) => {
 
   const frameDeps = (): IFramePointerDeps => ({
     getState: host.getState,
+    touch: host.touch,
     startCreate,
     clearSelection: host.clearSelection,
     viewport: { pointerdown: host.viewportPointerDown },

@@ -26,6 +26,7 @@ import { createShellActions } from "./engine/shell-actions";
 import { createBoardMoveOptions } from "./engine/move-options";
 import { createConnectorInteractions } from "./engine/connectors/interactions";
 import { createBoardClipboard } from "./engine/clipboard";
+import { createTouchState } from "./engine/touch-state";
 import { moveStyleFor, selectionMoveStyleFor } from "./engine/move/style";
 import { createFrameSlots } from "./render/frame-slots";
 import { createObjectSlot } from "./render/object-slot";
@@ -46,6 +47,7 @@ const boardPrimitive = definePrimitive({
     context.onDestroy(shiftTracker.destroy);
 
     const clipboard = createBoardClipboard();
+    const touch = createTouchState();
 
     const viewport = createViewport(context, {
       key: "viewport",
@@ -206,6 +208,7 @@ const boardPrimitive = definePrimitive({
 
     const createActions = createCreateInteractions({
       getState: () => store.get(),
+      touch,
       setValue: setBoardValue,
       viewportPointerDown: event => viewport.pointerdown(event),
       lassoPointerDown: (event, el) => lasso.pointerdown(event, el),
@@ -253,6 +256,7 @@ const boardPrimitive = definePrimitive({
       selectionMoveStyle,
       selection,
       lasso,
+      touch,
       ...objectActions,
       ...shellActions,
       ...boardActions,

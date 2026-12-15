@@ -1,11 +1,12 @@
 import type { ObjectKind, Point, Tool } from "../model";
 import { toolKind } from "./controls";
-import { touchState } from "./touch-state";
+import type { ITouchState } from "./touch-state";
 
 type IFrameState = { tool: Tool };
 
 export type IFramePointerDeps = {
   getState: () => IFrameState;
+  touch: ITouchState;
   startCreate: (kind: ObjectKind, event: PointerEvent) => void;
   clearSelection: () => void;
   viewport: { pointerdown: (event: PointerEvent) => void };
@@ -42,12 +43,12 @@ const touchFrame = (
   el: HTMLElement,
   deps: IFramePointerDeps,
 ) => {
-  touchState.lastTap = null;
+  deps.touch.lastTap = null;
   if (!event.isPrimary) {
-    if (touchState.panMode) deps.viewport.pointerdown(event);
+    if (deps.touch.panMode) deps.viewport.pointerdown(event);
     return;
   }
-  touchState.panMode = true;
+  deps.touch.panMode = true;
   groundSelect(event, el, deps);
   deps.viewport.pointerdown(event);
 };

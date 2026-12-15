@@ -1,6 +1,6 @@
 import { live, type SlotFactory } from "@ui-sdk/core";
 import { GRID } from "../engine/geometry";
-import { touchState } from "../engine/touch-state";
+
 import { attrsForObject } from "./object-attrs";
 import type { BoardSlotApi, BoardSlotState } from "./types";
 
@@ -20,7 +20,7 @@ const lockPointer = (state: BoardSlotState, ctx: ObjectCtx) => {
 
 const secondaryTouch = (event: PointerEvent, ctx: ObjectCtx) => {
   if (event.pointerType === "mouse" || event.isPrimary) return false;
-  if (touchState.panMode) {
+  if (ctx.api.touch.panMode) {
     event.preventDefault();
     ctx.api.viewport.pointerdown(event);
   }
@@ -29,18 +29,18 @@ const secondaryTouch = (event: PointerEvent, ctx: ObjectCtx) => {
 
 const touchTap = (event: PointerEvent, ctx: ObjectCtx) => {
   if (event.pointerType === "mouse") return false;
-  touchState.panMode = false;
+  ctx.api.touch.panMode = false;
   const now = Date.now();
   if (
-    touchState.lastTap?.id === ctx.key &&
-    now - touchState.lastTap.time < 350
+    ctx.api.touch.lastTap?.id === ctx.key &&
+    now - ctx.api.touch.lastTap.time < 350
   ) {
     event.preventDefault();
-    touchState.lastTap = null;
+    ctx.api.touch.lastTap = null;
     ctx.api.beginEdit(ctx.key);
     return true;
   }
-  touchState.lastTap = { id: ctx.key, time: now };
+  ctx.api.touch.lastTap = { id: ctx.key, time: now };
   return false;
 };
 
