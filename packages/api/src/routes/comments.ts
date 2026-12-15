@@ -7,9 +7,9 @@ import {
   insertCommentReply,
   insertCommentThread,
   loadCommentThreads,
-  newCommentPayload,
-  notifyNewThread,
-} from "../comments";
+} from "../comments/queries";
+import { newCommentPayload } from "../comments/mappers";
+import { notifyNewThread } from "../comments/notifications";
 import type { AppEnv } from "../env";
 
 const zCommentCreate = z.object({
