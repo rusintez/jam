@@ -81,16 +81,15 @@ For a compact architectural snapshot, generate a compressed Repomix pack
 ```bash
 pnpm snapshot                 # high-level: manifests, entrypoints/facades,
                               # full directory tree, code-organization (gitignored)
-pnpm snapshot:source          # broader skeleton of all first-party src .ts/.tsx
-pnpm exec repomix --compress --style markdown --stdout
 ```
 
-`pnpm snapshot` is the default for architecture/orientation (about 10k tokens).
-`snapshot:source` is much larger (about 80k tokens) and should be used only
-when you need the full source skeleton; packing the entire repo including
-tests/docs/CSS is larger still. Use snapshots to orient on package/module
-boundaries and review architecture; they are derived summaries, not source of
-truth. Read the concrete modules and verify with tests before editing.
+`pnpm snapshot` is the default for architecture/orientation (about 10k tokens,
+with a 15k token budget guard). Do not pack the entire source tree or whole repo
+by default: full compressed packs are ~80k–130k tokens, stale quickly, and
+duplicate what CodeGraph should fetch on demand. For a narrower question, pass
+explicit Repomix `--include` patterns instead. Use snapshots to orient on
+package/module boundaries; they are derived summaries, not source of truth.
+Read concrete modules and verify with tests before editing.
 `repomix-output.*` is ignored in git.
 
 ## Commands

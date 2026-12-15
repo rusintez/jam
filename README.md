@@ -203,17 +203,16 @@ pnpm exec ast-grep outline packages/board/src/board/board.ts
 
 # Repomix: compact architecture snapshot (manifests, entrypoints, module tree).
 pnpm snapshot
-pnpm snapshot:source   # broader skeleton of all first-party src .ts/.tsx
 ```
 
 `ast-grep` (`pnpm sg` is a shortcut script) handles structural search and
 replace using AST patterns; prefer it over regex for code edits. Repomix with
 `--compress` keeps declarations and structure while dropping bodies. `pnpm
-snapshot` is scoped to high-level architecture (~10k tokens); `pnpm
-snapshot:source` covers the full source skeleton (~80k tokens), and packing the
-whole repository including tests/docs/CSS is larger still. Use snapshots for
-orientation, not as a source of truth. Generated `repomix-output.*` files are
-gitignored. Detailed agent guidance is in [`AGENTS.md`](AGENTS.md).
+snapshot` is scoped to high-level architecture (~10k tokens, guarded by a 15k
+token budget); avoid default full-source or full-repo packs, which are much
+larger and stale quickly. Use snapshots for orientation, not as a source of
+truth. Generated `repomix-output.*` files are gitignored. Detailed agent
+guidance is in [`AGENTS.md`](AGENTS.md).
 
 If your agent supports MCP, configure the CodeGraph server with
 `codegraph serve --mcp` (project-local fallback:
