@@ -157,12 +157,12 @@
   padding: 0 8px;
   color: var(--ui-foreground);
   font-size: var(--ui-font-size);
-  font-weight: 400;
+  font-weight: 600;
   text-align: left;
 }
 
 .shell-project-title {
-  font-weight: 400;
+  font-weight: 600;
 }
 
 .shell-project-panel {
