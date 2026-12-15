@@ -86,7 +86,7 @@ describe("workspace selection", () => {
       workspaceRoleLabel(workspace("own", "principal")),
       "Principal",
     );
-    assert.equal(workspaceRoleLabel(workspace("shared", "member")), "Shared");
+    assert.equal(workspaceRoleLabel(workspace("shared", "member")), "Member");
   });
 
   it("detects workspace switches", () => {

@@ -206,3 +206,14 @@
   color: var(--ui-muted-foreground);
   font-size: calc(var(--ui-font-size) - 0.125rem);
 }
+
+.shell-access-note {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-background);
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+  line-height: 1.4;
+}

@@ -1,6 +1,10 @@
-import type { IThreadSummary } from "@uikit/shell-api/contracts";
+import type { ICapabilities, IThreadSummary } from "@uikit/shell-api/contracts";
 
 export const canLinkResourceUiStub = (
-  isPrincipal: boolean,
+  capabilities: ICapabilities,
   thread: Pick<IThreadSummary, "kind" | "readOnly">,
-) => isPrincipal && thread.kind === "thread" && !thread.readOnly;
+) =>
+  capabilities.principal &&
+  capabilities.linkResources &&
+  thread.kind === "thread" &&
+  !thread.readOnly;

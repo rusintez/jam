@@ -9,6 +9,7 @@ import { shell } from "../../shell";
 import {
   canInviteToThreadUi,
   canWriteThreadUi,
+  capabilitiesForWorkspace,
 } from "../../engine/permissions";
 import { activeRuns } from "../../engine/runs";
 import { avatarOverflow } from "../../engine/threads";
@@ -48,7 +49,8 @@ function ThreadActions({ state, api }: { state: ShellState; api: ShellApi }) {
   const me = state.me;
   const thread = state.snapshot?.thread;
   if (!me || !thread) return null;
-  const canInvite = canInviteToThreadUi(thread, me.capabilities);
+  const capabilities = capabilitiesForWorkspace(me, state.home);
+  const canInvite = canInviteToThreadUi(thread, capabilities);
   return (
     <div className="shell-thread-header-actions">
       <ThreadCollaborators collaborators={thread.collaborators} />
@@ -159,8 +161,9 @@ function Composer({
   const snapshot = state.snapshot;
   const me = state.me;
   if (!snapshot || !me) return null;
+  const capabilities = capabilitiesForWorkspace(me, state.home);
   if (snapshot.thread.readOnly) return <ReadOnlyBanner />;
-  if (!canWriteThreadUi(snapshot.thread, me.capabilities)) return null;
+  if (!canWriteThreadUi(snapshot.thread, capabilities)) return null;
   return <ComposerForm state={state} api={api} onSend={onSend} />;
 }
 

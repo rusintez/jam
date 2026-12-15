@@ -19,7 +19,7 @@ export const resolveWorkspace = (
 };
 
 export const workspaceRoleLabel = (workspace: IWorkspaceSummary) =>
-  workspace.role === "principal" ? "Principal" : "Shared";
+  workspace.role === "principal" ? "Principal" : "Member";
 
 export const shouldResetWorkspace = (
   currentWorkspaceId: string | null,

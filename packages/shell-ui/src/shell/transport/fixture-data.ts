@@ -16,6 +16,14 @@ import {
   whatsappMessages,
 } from "./fixture-messages";
 import {
+  northwindBriefMessages,
+  northwindBriefSummary,
+  northwindMessages,
+  northwindSummary,
+  projectNorthwind,
+  workspaceNorthwind,
+} from "./fixture-guest";
+import {
   cosSummary,
   launchLinks,
   launchRun,
@@ -104,6 +112,17 @@ const principalPersonal = (): IWorkspaceHome => ({
   inbox: [inboxRow(personalSummary)],
 });
 
+const northwindThreads = [northwindSummary, northwindBriefSummary];
+
+const northwindWorkspace = (): IWorkspaceHome => ({
+  workspace: workspaceNorthwind,
+  role: "member",
+  cosThreadId: null,
+  projects: [{ ...projectNorthwind }],
+  threads: withThreads(northwindThreads),
+  inbox: withInbox(northwindThreads),
+});
+
 const fixtureUser = (isPrincipal: boolean): IMeResponse["user"] =>
   isPrincipal
     ? {
@@ -135,6 +154,13 @@ const fixtureWorkspaces = (isPrincipal: boolean): IMeResponse["workspaces"] =>
           name: "Personal",
           slug: "personal",
           role: "principal",
+        },
+        {
+          id: "ws-northwind",
+          accountId: "acc-northwind",
+          name: "Northwind Studio",
+          slug: "northwind",
+          role: "member",
         },
       ]
     : [
@@ -215,6 +241,18 @@ const fixtureThreads = (): Record<string, IFixtureThreadData> => ({
     runs: [],
     links: [],
   },
+  "t-northwind": {
+    summary: { ...northwindSummary },
+    messages: cloneMessages(northwindMessages),
+    runs: [],
+    links: [],
+  },
+  "t-northwind-brief": {
+    summary: { ...northwindBriefSummary },
+    messages: cloneMessages(northwindBriefMessages),
+    runs: [],
+    links: [],
+  },
 });
 
 export const createFixtureData = (mode: IFixtureMode = "principal") => {
@@ -225,6 +263,7 @@ export const createFixtureData = (mode: IFixtureMode = "principal") => {
     workspaces: {
       "ws-general": isPrincipal ? principalGeneral() : memberWorkspace(),
       "ws-personal": principalPersonal(),
+      ...(isPrincipal ? { "ws-northwind": northwindWorkspace() } : {}),
     },
     threads: fixtureThreads(),
     memberThreadIds: {
@@ -241,4 +280,6 @@ export const fixtureThreadIds = {
   privateNotes: "t-private",
   cos: "t-cos",
   personal: "t-personal",
+  northwind: "t-northwind",
+  northwindBrief: "t-northwind-brief",
 };

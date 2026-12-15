@@ -32,7 +32,10 @@ export const shell = definePrimitive({
       state: state => state,
       attrs: state => ({
         "data-shell-view": state.activeNav,
-        "data-shell-principal": state.me?.isPrincipal ? "true" : "false",
+        "data-shell-principal":
+          state.me?.isPrincipal && state.home?.role === "principal"
+            ? "true"
+            : "false",
       }),
     }),
     sidebar: slot({

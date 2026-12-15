@@ -11,7 +11,10 @@ import {
 import { Separator } from "@ui-sdk/react/separator";
 import { InboxIcon, LibraryIcon, SparklesIcon } from "lucide-react";
 import { shell } from "../../shell";
-import { visibleNavItems } from "../../engine/permissions";
+import {
+  capabilitiesForWorkspace,
+  visibleNavItems,
+} from "../../engine/permissions";
 import { groupThreads } from "../../engine/threads";
 import { Avatar } from "../avatar";
 import { ThreadRow } from "./ThreadRow";
@@ -73,9 +76,10 @@ function SidebarNav({
 }) {
   const me = state.me;
   if (!me) return null;
+  const capabilities = capabilitiesForWorkspace(me, state.home);
   return (
     <div className="shell-sidebar-nav">
-      {visibleNavItems(me.capabilities).map(item => {
+      {visibleNavItems(capabilities).map(item => {
         const meta = NAV_META[item];
         const active = state.activeNav === item;
         return (
@@ -101,7 +105,13 @@ function SidebarNav({
   );
 }
 
-function SidebarFooter({ state }: { state: ShellState }) {
+function SidebarFooter({
+  state,
+  isPrincipal,
+}: {
+  state: ShellState;
+  isPrincipal: boolean;
+}) {
   const me = state.me;
   if (!me) return null;
   return (
@@ -109,7 +119,7 @@ function SidebarFooter({ state }: { state: ShellState }) {
       <Avatar name={me.user.name} picture={me.user.picture} small />
       <div className="shell-sidebar-user">
         <strong>{me.user.name}</strong>
-        <span>{me.isPrincipal ? "Account principal" : "Teammate"}</span>
+        <span>{isPrincipal ? "Account principal" : "Workspace member"}</span>
       </div>
     </div>
   );
@@ -119,15 +129,23 @@ export function Sidebar({ state, api }: { state: ShellState; api: ShellApi }) {
   const me = state.me;
   const home = state.home;
   if (!me || !home) return null;
+  const capabilities = capabilitiesForWorkspace(me, home);
+  const isPrincipal = capabilities.principal;
   return (
     <div className="shell-sidebar-inner">
       <WorkspaceSwitcher
         workspaces={me.workspaces}
         currentId={home.workspace.id}
         currentName={home.workspace.name}
-        isPrincipal={me.isPrincipal}
+        isPrincipal={isPrincipal}
         onSelect={workspaceId => api.selectWorkspace(workspaceId)}
       />
+      {!isPrincipal ? (
+        <p className="shell-access-note" role="note">
+          Member access — CoS, Library, invites, and resource linking are
+          unavailable in this workspace.
+        </p>
+      ) : null}
       <SidebarNav state={state} api={api} inboxCount={home.inbox.length} />
       <Separator className="shell-sidebar-divider" />
       <ScrollArea className="shell-sidebar-scroll">
@@ -147,7 +165,7 @@ export function Sidebar({ state, api }: { state: ShellState; api: ShellApi }) {
         </ScrollAreaScrollbar>
       </ScrollArea>
       <Separator className="shell-sidebar-divider" />
-      <SidebarFooter state={state} />
+      <SidebarFooter state={state} isPrincipal={isPrincipal} />
     </div>
   );
 }

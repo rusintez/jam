@@ -235,6 +235,7 @@ Acceptance:
 | 2026-12-15 | Docs set created (`docs/shell/*`) as durable compaction record                                                                                                                                                                |
 | 2026-12-15 | M0/M1/M3 fixture slice implemented on local `feat/shell`: ui-sdk Shell primitive + fixture transport; pure engine tested; real API routes/DOs next                                                                            |
 | 2026-12-15 | UI refresh: use ui-sdk default component styling (`layer.css` + `web.css`) for everything; layout-only CSS on `--ui-*` tokens; light/dark/system color-scheme provider; Geist fonts + lucide icons; no Tailwind/Radix runtime |
+| 2026-12-15 | Fixture demo adds Northwind Studio as a member-role workspace alongside the principal's Acme/Personal workspaces; UI derives capabilities per workspace role                                                                  |
 
 ## Open / deferred decisions
 

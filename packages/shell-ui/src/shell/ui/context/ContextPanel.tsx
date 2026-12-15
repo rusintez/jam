@@ -26,6 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { shell } from "../../shell";
+import { capabilitiesForWorkspace } from "../../engine/permissions";
 import { canLinkResourceUiStub } from "./context-capabilities";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -159,7 +160,8 @@ export function ContextPanel({
   const snapshot = state.snapshot;
   const me = state.me;
   if (!snapshot || !me) return null;
-  const canLink = canLinkResourceUiStub(me.isPrincipal, snapshot.thread);
+  const capabilities = capabilitiesForWorkspace(me, state.home);
+  const canLink = canLinkResourceUiStub(capabilities, snapshot.thread);
   return (
     <div className="shell-context-inner">
       <ContextHeader onClose={() => api.toggleContext()} />
@@ -173,6 +175,12 @@ export function ContextPanel({
               <div className="shell-context-note">
                 This read-only thread can be linked as reference context from
                 other threads later.
+              </div>
+            ) : null}
+            {!capabilities.principal ? (
+              <div className="shell-context-note">
+                Member access — resources here are shared by the workspace
+                principal. Linking is unavailable.
               </div>
             ) : null}
           </ScrollAreaContent>

@@ -71,10 +71,10 @@ function DemoToggle({
     <Button
       className="shell-demo-toggle"
       onClick={onToggle}
-      title="Switch fixture preview role"
+      title="Switch fixture preview account"
     >
       <span>Preview</span>
-      <strong>{mode === "principal" ? "Principal" : "Teammate"}</strong>
+      <strong>{mode === "principal" ? "Avery" : "Jordan"}</strong>
       <span className="shell-demo-swap">⇄</span>
     </Button>
   );
@@ -132,6 +132,9 @@ export function Topbar({
           </span>
         ) : null}
         <span>{workspaceName}</span>
+        {state.home?.role === "member" ? (
+          <span className="shell-topbar-readonly">Member</span>
+        ) : null}
         {state.snapshot?.thread.readOnly ? (
           <span className="shell-topbar-readonly">Read-only</span>
         ) : null}

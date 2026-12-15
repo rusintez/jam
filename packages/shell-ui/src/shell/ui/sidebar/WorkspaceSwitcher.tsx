@@ -24,7 +24,7 @@ function WorkspaceTrigger({
       <Building2Icon size={15} aria-hidden="true" />
       <span className="shell-workspace-label">
         <strong>{currentName || "Workspace"}</strong>
-        <span>{isPrincipal ? "Principal" : "Teammate"} workspace</span>
+        <span>{isPrincipal ? "Principal" : "Member"} workspace</span>
       </span>
       <ChevronDownIcon
         className="shell-workspace-chevron"

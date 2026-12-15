@@ -99,7 +99,10 @@ class FixtureTransport implements IShellTransport {
     this.assertThreadAccess(threadId);
     const thread = this.requireThread(threadId);
     if (thread.summary.readOnly) throw new Error("Thread is read-only");
-    if (thread.summary.kind === "cos" && !this.data.me.isPrincipal) {
+    if (
+      thread.summary.kind === "cos" &&
+      !this.isPrincipalInWorkspace(thread.summary.workspaceId)
+    ) {
       throw new Error("Forbidden");
     }
     const seq = this.lastSeq(threadId) + 1;
@@ -132,7 +135,9 @@ class FixtureTransport implements IShellTransport {
     title: string;
     readOnly?: boolean;
   }): Promise<IThreadSummary> {
-    if (!this.data.me.isPrincipal) throw new Error("Forbidden");
+    if (!this.isPrincipalInWorkspace(input.workspaceId)) {
+      throw new Error("Forbidden");
+    }
     const id = `t-new-${++this.counter}`;
     const summary: IThreadSummary = {
       id,
@@ -171,7 +176,9 @@ class FixtureTransport implements IShellTransport {
 
   async inviteToThread(input: IInviteInput): Promise<IInviteSummary> {
     const thread = this.requireThread(input.threadId);
-    if (!this.data.me.isPrincipal) throw new Error("Forbidden");
+    if (!this.isPrincipalInWorkspace(thread.summary.workspaceId)) {
+      throw new Error("Forbidden");
+    }
     if (thread.summary.readOnly) throw new Error("Thread is read-only");
     return {
       id: `invite-${++this.counter}`,
@@ -221,6 +228,11 @@ class FixtureTransport implements IShellTransport {
       if (event.seq > after) onEvent(event);
     }
     return () => set.delete(onEvent);
+  }
+
+  private isPrincipalInWorkspace(workspaceId: string) {
+    if (!this.data.me.isPrincipal) return false;
+    return this.data.workspaces[workspaceId]?.role === "principal";
   }
 
   private assertThreadAccess(threadId: string) {

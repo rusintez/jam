@@ -1,6 +1,37 @@
-import type { ICapabilities, IThreadSummary } from "@uikit/shell-api/contracts";
+import type {
+  ICapabilities,
+  IMeResponse,
+  IThreadSummary,
+  IWorkspaceHome,
+} from "@uikit/shell-api/contracts";
 
 export type IShellNavItem = "inbox" | "cos" | "library";
+
+const MEMBER_CAPABILITIES: ICapabilities = {
+  principal: false,
+  cos: false,
+  library: false,
+  manageWorkspace: false,
+  createThread: false,
+  inviteToThread: false,
+  linkResources: false,
+};
+
+export const capabilitiesForWorkspace = (
+  me: IMeResponse | null | undefined,
+  home: IWorkspaceHome | null | undefined,
+): ICapabilities => {
+  if (!me || !home) return MEMBER_CAPABILITIES;
+  if (!me.isPrincipal || home.role !== "principal") {
+    return MEMBER_CAPABILITIES;
+  }
+  return me.capabilities;
+};
+
+export const isWorkspacePrincipal = (
+  me: IMeResponse | null | undefined,
+  home: IWorkspaceHome | null | undefined,
+) => Boolean(me?.isPrincipal && home?.role === "principal");
 
 export const visibleNavItems = (
   capabilities: ICapabilities,
