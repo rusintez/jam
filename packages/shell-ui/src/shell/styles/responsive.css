@@ -8,16 +8,16 @@
     width: min(340px, 92vw);
     transform: translateX(105%);
     transition: transform 180ms ease;
-    box-shadow: var(--shell-shadow-md);
+    box-shadow: var(--ui-shadow);
   }
 
   .shell-context[data-open] {
     transform: translateX(0);
   }
 
-  [data-slot="button"].shell-context-close,
-  [data-slot="tooltip-trigger"].shell-context-toggle {
-    display: inline-grid;
+  .shell-context-close,
+  .shell-context-toggle {
+    display: inline-flex;
   }
 }
 
@@ -30,7 +30,7 @@
     z-index: 50;
     width: min(310px, 88vw);
     transform: translateX(-105%);
-    box-shadow: var(--shell-shadow-md);
+    box-shadow: var(--ui-shadow);
   }
 
   .shell-sidebar[data-open] {
@@ -43,23 +43,15 @@
     z-index: 40;
     display: none;
     border: 0;
-    background: rgba(15, 15, 18, 0.38);
-    backdrop-filter: blur(2px);
+    background: var(--ui-overlay);
   }
 
   .shell-sidebar-backdrop[data-open] {
     display: block;
   }
 
-  [data-slot="tooltip-trigger"].shell-menu-toggle {
-    display: inline-grid;
-  }
-
-  [data-slot="button"].shell-icon-button,
-  [data-slot="tooltip-trigger"].shell-icon-button,
-  [data-slot="menu-trigger"].shell-icon-button {
-    width: 36px;
-    height: 36px;
+  .shell-menu-toggle {
+    display: inline-flex;
   }
 
   .shell-topbar {
@@ -79,16 +71,8 @@
     padding: 10px 12px;
   }
 
-  .shell-thread-header-actions .shell-button {
-    padding: 0 8px;
-  }
-
   .shell-timeline {
     padding: 16px 12px 8px;
-  }
-
-  .shell-message {
-    gap: 8px;
   }
 
   .shell-composer,
@@ -97,26 +81,8 @@
     margin-bottom: max(10px, env(safe-area-inset-bottom));
   }
 
-  [data-slot="textarea"].shell-composer-input {
-    font-size: 16px;
-  }
-
   .shell-inbox-view,
   .shell-library-view {
     padding: 20px 14px;
-  }
-}
-
-@media (max-width: 480px) {
-  .shell-topbar-title {
-    font-size: 12px;
-  }
-
-  .shell-topbar-readonly {
-    display: none;
-  }
-
-  [data-slot="button"].shell-demo-toggle {
-    padding: 0 8px;
   }
 }

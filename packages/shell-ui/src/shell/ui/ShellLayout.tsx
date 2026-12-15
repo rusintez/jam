@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
+import { Button } from "@ui-sdk/react/button";
 import { shell } from "../shell";
 import { ShellContext, ShellMain, ShellSidebar } from "../parts";
 import { ContextPanel } from "./context/ContextPanel";
@@ -116,13 +117,9 @@ function ShellOverlays({
       {state.error ? (
         <div className="shell-error-toast" role="alert">
           <span>{state.error}</span>
-          <button
-            type="button"
-            aria-label="Dismiss error"
-            onClick={() => api.setError(null)}
-          >
+          <Button aria-label="Dismiss error" onClick={() => api.setError(null)}>
             ×
-          </button>
+          </Button>
         </div>
       ) : null}
     </>

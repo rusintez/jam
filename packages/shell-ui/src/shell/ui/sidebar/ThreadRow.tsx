@@ -43,7 +43,7 @@ export function ThreadRow({
     <Button
       className="shell-thread-row"
       aria-current={active ? "page" : undefined}
-      data-active={active ? "" : undefined}
+      data-variant={active ? "solid" : undefined}
       onClick={onOpen}
     >
       <span className="shell-thread-row-top">

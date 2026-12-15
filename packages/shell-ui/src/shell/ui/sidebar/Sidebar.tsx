@@ -82,7 +82,7 @@ function SidebarNav({
           <Button
             key={item}
             className="shell-nav-item"
-            data-active={active ? "" : undefined}
+            data-variant={active ? "solid" : undefined}
             aria-current={active ? "page" : undefined}
             onClick={() => api.selectNav(item)}
           >
@@ -146,7 +146,7 @@ export function Sidebar({ state, api }: { state: ShellState; api: ShellApi }) {
           <ScrollAreaThumb className="shell-scrollbar-thumb" />
         </ScrollAreaScrollbar>
       </ScrollArea>
-      <Separator className="shell-sidebar-divider shell-sidebar-footer-rule" />
+      <Separator className="shell-sidebar-divider" />
       <SidebarFooter state={state} />
     </div>
   );

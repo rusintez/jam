@@ -53,25 +53,20 @@ function ThreadActions({ state, api }: { state: ShellState; api: ShellApi }) {
     <div className="shell-thread-header-actions">
       <ThreadCollaborators collaborators={thread.collaborators} />
       {canInvite ? (
-        <Button
-          className="shell-button shell-button--ghost"
-          onClick={() => api.openInvite()}
-        >
+        <Button onClick={() => api.openInvite()}>
           <UserPlusIcon size={14} aria-hidden="true" />
           Invite
         </Button>
       ) : null}
       <Tooltip>
         <TooltipTrigger
-          className="shell-icon-button shell-context-toggle"
+          className="shell-context-toggle"
           aria-label="Toggle thread context"
           onClick={() => api.toggleContext()}
         >
           <PanelRightIcon size={15} />
         </TooltipTrigger>
-        <TooltipContent className="shell-tooltip" side="bottom">
-          Thread context
-        </TooltipContent>
+        <TooltipContent side="bottom">Thread context</TooltipContent>
       </Tooltip>
     </div>
   );
@@ -123,7 +118,7 @@ function ComposerForm({
         onSubmit={() => onSend()}
       />
       <Button
-        className="shell-send-button"
+        data-variant="solid"
         aria-label="Send message"
         disabled={!state.composer.trim()}
         onClick={onSend}

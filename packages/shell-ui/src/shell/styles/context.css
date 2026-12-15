@@ -1,10 +1,10 @@
 .shell-context {
   display: flex;
-  width: 300px;
+  width: 292px;
   flex: none;
   flex-direction: column;
-  border-left: 1px solid var(--shell-line);
-  background: var(--shell-panel);
+  border-left: 1px solid var(--ui-border);
+  background: var(--ui-background);
 }
 
 .shell-context-inner {
@@ -19,182 +19,121 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  padding: 16px 16px 12px;
-  border-bottom: 1px solid var(--shell-line-soft);
+  padding: 12px;
+  border-bottom: 1px solid var(--ui-border);
 }
 
 .shell-context-head h2 {
   margin: 0 0 2px;
-  font-size: 13px;
+  font-size: var(--ui-font-size);
   font-weight: 600;
-  letter-spacing: -0.015em;
 }
 
 .shell-context-head span {
-  color: var(--shell-muted);
-  font-size: 11px;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
 }
 
-[data-slot="button"].shell-context-close {
+.shell-context-close {
   display: none;
 }
 
 .shell-context-scroll {
   min-height: 0;
   flex: 1;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  font-size: inherit;
 }
 
 .shell-context-viewport {
-  width: 100%;
   height: 100%;
 }
 
-.shell-context-content {
-  padding: 14px 14px 20px;
+.shell-context-section + .shell-context-section {
+  margin-top: 16px;
 }
 
 .shell-context-section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 9px;
+  margin-bottom: 8px;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
 }
 
 .shell-context-section-head h3 {
   margin: 0;
-  color: var(--shell-muted);
-  font-size: 9.5px;
-  font-weight: 650;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.shell-context-section-head span {
-  color: var(--shell-faint);
-  font-size: 10px;
-}
-
-.shell-context-separator {
-  margin: 18px 0;
-  background: var(--shell-line-soft);
-}
-
-.shell-context-empty {
-  padding: 13px;
-  border: 1px dashed var(--shell-line);
-  border-radius: 11px;
-  background: var(--shell-card-soft);
-  color: var(--shell-muted);
-}
-
-.shell-context-empty p {
-  margin: 0 0 3px;
-  color: var(--shell-ink);
-  font-weight: 560;
-}
-
-.shell-context-empty span {
-  font-size: 11px;
+  font: inherit;
 }
 
 .shell-resource-list {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .shell-resource-item {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  padding: 9px;
-  border: 1px solid var(--shell-line);
-  border-radius: 11px;
-  background: var(--shell-card-soft);
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
 }
 
 .shell-resource-glyph {
-  display: grid;
-  width: 28px;
-  height: 28px;
+  display: inline-flex;
   flex: none;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--shell-accent-soft);
-  color: var(--shell-accent-ink);
 }
 
 .shell-resource-copy {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 1px;
-}
-
-.shell-resource-copy strong {
-  overflow: hidden;
-  font-size: 12px;
-  font-weight: 560;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  gap: 2px;
 }
 
 .shell-resource-copy > span {
-  color: var(--shell-muted);
-  font-size: 10px;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
   text-transform: capitalize;
 }
 
 .shell-resource-access {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
-  margin-top: 4px;
+  gap: 4px;
+  margin-top: 2px;
 }
 
 .shell-resource-access span {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--shell-panel-soft);
-  color: var(--shell-muted);
-  font-size: 9px;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
 }
 
-[data-slot="button"].shell-link-resource-button {
+.shell-link-resource-button {
   width: 100%;
-  height: 32px;
-  margin-top: 9px;
-  gap: 6px;
-  border: 1px solid var(--shell-line);
-  border-radius: 9px;
-  background: var(--shell-panel);
-  color: var(--shell-muted);
-  font-size: 11px;
-  font-weight: 560;
+  margin-top: 8px;
 }
 
 .shell-presence-list {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
 .shell-presence-row {
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: var(--shell-muted);
-  font-size: 12px;
+  gap: 8px;
+  color: var(--ui-muted-foreground);
 }
 
 .shell-presence-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
+  background: var(--ui-foreground) !important;
 }
 
 .shell-presence-row .shell-pill {
@@ -202,10 +141,10 @@
 }
 
 .shell-context-note {
-  margin-top: 18px;
-  padding: 10px;
-  border-radius: 9px;
-  background: var(--shell-amber-soft);
-  color: var(--shell-amber-ink);
-  font-size: 11px;
+  margin-top: 16px;
+  padding: 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
 }

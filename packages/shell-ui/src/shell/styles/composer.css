@@ -1,100 +1,47 @@
 .shell-composer {
   display: flex;
-  width: calc(100% - 44px);
+  width: calc(100% - 40px);
   max-width: 760px;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 7px;
-  margin: 6px auto 16px;
-  padding: 8px;
-  border: 1px solid var(--shell-line);
-  border-radius: 14px;
-  background: var(--shell-panel);
-  box-shadow: var(--shell-shadow-sm);
+  gap: 8px;
+  margin: 8px auto 16px;
 }
 
-.shell-composer:focus-within {
-  border-color: var(--shell-accent-border);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--shell-accent) 12%, transparent),
-    var(--shell-shadow-sm);
-}
-
-[data-slot="textarea"].shell-composer-input {
-  min-height: 34px;
+.shell-composer-input {
+  min-height: 32px;
   max-height: 180px;
   flex: 1;
   resize: none;
-  padding: 7px 6px;
-  border: 0;
-  border-radius: 8px;
-  outline: none;
-  background: transparent;
-  color: var(--shell-ink);
-  font-size: 13.5px;
-  line-height: 1.5;
-}
-
-[data-slot="textarea"].shell-composer-input:focus-visible {
-  border-color: transparent;
-  outline: none;
-}
-
-[data-slot="button"].shell-send-button {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--shell-accent);
-  border-radius: 9px;
-  background: var(--shell-accent);
-  color: var(--shell-on-accent);
-}
-
-[data-slot="button"].shell-send-button:hover:not([data-disabled]) {
-  background: color-mix(in srgb, var(--shell-accent) 86%, black);
-}
-
-[data-slot="button"].shell-send-button[data-disabled] {
-  border-color: var(--shell-line);
-  background: var(--shell-panel-soft);
-  color: var(--shell-faint);
-  opacity: 1;
+  padding-block: 6px;
 }
 
 .shell-composer-hint {
   width: 100%;
-  padding: 0 6px 1px;
-  color: var(--shell-faint);
-  font-size: 9.5px;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
 }
 
 .shell-readonly-banner {
   display: flex;
-  width: calc(100% - 44px);
+  width: calc(100% - 40px);
   max-width: 760px;
   align-items: flex-start;
-  gap: 9px;
-  margin: 6px auto 16px;
-  padding: 11px 13px;
-  border: 1px solid var(--shell-amber-border);
-  border-radius: 12px;
-  background: var(--shell-amber-soft);
-  color: var(--shell-amber-ink);
+  gap: 8px;
+  margin: 8px auto 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
+  color: var(--ui-muted-foreground);
 }
 
 .shell-readonly-banner div {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 
 .shell-readonly-banner strong {
-  font-size: 12px;
-}
-
-.shell-readonly-banner span {
-  font-size: 11px;
-  opacity: 0.9;
+  color: var(--ui-foreground);
 }

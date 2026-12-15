@@ -17,10 +17,12 @@ logic tested, React/ui-sdk `.tsx`, plain CSS, no broad barrels.
 - Allowed shared dependency: browser-safe `@uikit/shell-api/contracts` types and
   Zod schemas (pure TS; no `cloudflare:workers` imports).
 - UI stack: React 19, `@ui-sdk/core`, `@ui-sdk/react`, `@ui-sdk/core/layer.css` +
-  `@ui-sdk/core/web.css` default component styles, and scoped token/layout CSS.
-  Theme tokens override `--ui-*` variables for light/dark/system; Geist
-  variable fonts (`@fontsource-variable/geist`, `geist-mono`) and `lucide-react`
-  icons. No Tailwind,
+  `@ui-sdk/core/web.css` default component styles, and layout-only shell CSS
+  using `--ui-*` tokens. Use ui-sdk default component styling and variants
+  (`data-variant="solid"` etc.) rather than reskinning parts; ThemeProvider
+  sets `color-scheme` for light/dark/system so default light-dark tokens follow
+  it. Geist variable fonts (`@fontsource-variable/geist`, `geist-mono`) and
+  `lucide-react` icons. No Tailwind,
   Radix, AI SDK, Chat SDK, or `@cloudflare/ai-chat` runtime by default.
 - AI Elements/shadcn components are design reference inspiration for
   presentational chat patterns only; interactions should use ui-sdk parts.
@@ -187,7 +189,7 @@ shell/
     socket.ts              reconnect/resume/subscription client
     fixture.ts             local fixture transport for shell-ui dev/tests
     types.ts               ITransport interface
-  styles/                  token overrides + layout/mobile CSS (imports web.css)
+  styles/                  layout/mobile CSS using --ui-* tokens (imports web.css)
   dev/                     isolated Vite entry
 ```
 

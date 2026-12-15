@@ -1,14 +1,10 @@
 @import "@ui-sdk/core/layer.css";
 @import "@ui-sdk/core/web.css";
-@import "./tokens.css";
 @import "./base.css";
 @import "./sidebar.css";
-@import "./sidebar-menu.css";
-@import "./sidebar-footer.css";
 @import "./topbar.css";
 @import "./thread.css";
 @import "./parts.css";
-@import "./runs.css";
 @import "./composer.css";
 @import "./context.css";
 @import "./inbox.css";

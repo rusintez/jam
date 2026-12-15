@@ -46,7 +46,7 @@ function InviteHeader() {
           settings stay private to you.
         </DialogDescription>
       </div>
-      <DialogClose className="shell-icon-button" aria-label="Close invite">
+      <DialogClose aria-label="Close invite">
         <XIcon size={15} />
       </DialogClose>
     </header>
@@ -56,14 +56,9 @@ function InviteHeader() {
 function InviteFields({ form }: { form: IInviteForm }) {
   return (
     <>
-      <Field
-        name="invite-email"
-        invalid={Boolean(form.error)}
-        className="shell-field"
-      >
-        <FieldLabel className="shell-field-label">Email address</FieldLabel>
+      <Field name="invite-email" invalid={Boolean(form.error)}>
+        <FieldLabel>Email address</FieldLabel>
         <Input
-          className="shell-input"
           type="email"
           autoFocus
           value={form.email}
@@ -77,11 +72,9 @@ function InviteFields({ form }: { form: IInviteForm }) {
         </p>
       ) : null}
       <div className="shell-modal-actions">
-        <DialogClose className="shell-button shell-button--ghost">
-          Cancel
-        </DialogClose>
+        <DialogClose>Cancel</DialogClose>
         <Button
-          className="shell-button shell-button--primary"
+          data-variant="solid"
           disabled={form.busy || !form.email.trim()}
           onClick={form.submit}
         >

@@ -39,37 +39,18 @@ function ThemeMenu() {
     <Menu
       onAction={value => setPreference(parseThemePreference(String(value)))}
     >
-      <MenuTrigger
-        className="shell-icon-button shell-theme-trigger"
-        aria-label="Appearance"
-        title="Appearance"
-      >
+      <MenuTrigger className="shell-theme-trigger" aria-label="Appearance">
         {current?.icon ?? <MonitorIcon size={15} />}
       </MenuTrigger>
-      <MenuContent
-        className="shell-popup shell-theme-menu"
-        align="end"
-        sideOffset={8}
-        collisionPadding={10}
-      >
+      <MenuContent align="end" sideOffset={8} collisionPadding={10}>
         <MenuGroup>
-          <MenuGroupLabel className="shell-menu-label">
-            Appearance
-          </MenuGroupLabel>
+          <MenuGroupLabel>Appearance</MenuGroupLabel>
           {THEME_OPTIONS.map(option => (
-            <MenuItem
-              key={option.value}
-              value={option.value}
-              className="shell-menu-item"
-            >
+            <MenuItem key={option.value} value={option.value}>
               <MenuItemIcon>{option.icon}</MenuItemIcon>
               {option.label}
               {preference === option.value ? (
-                <CheckIcon
-                  className="shell-menu-check"
-                  size={14}
-                  aria-hidden="true"
-                />
+                <CheckIcon size={14} aria-hidden="true" />
               ) : null}
             </MenuItem>
           ))}
@@ -136,15 +117,13 @@ export function Topbar({
     <header className="shell-topbar">
       <Tooltip>
         <TooltipTrigger
-          className="shell-icon-button shell-menu-toggle"
+          className="shell-menu-toggle"
           aria-label="Toggle sidebar"
           onClick={() => api.toggleSidebar()}
         >
           <MenuIcon size={16} />
         </TooltipTrigger>
-        <TooltipContent className="shell-tooltip" side="bottom">
-          Sidebar
-        </TooltipContent>
+        <TooltipContent side="bottom">Sidebar</TooltipContent>
       </Tooltip>
       <div className="shell-topbar-title">
         {state.activeNav === "cos" ? (

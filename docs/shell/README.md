@@ -65,14 +65,14 @@ Shell is a multiplayer ChatGPT/Codex-like web workspace:
    principal.
 7. No Jam integration in the first pass; `shell-ui` and `shell-api` stay
    isolated from existing Jam packages and code.
-8. Frontend stack: **ui-sdk React components styled with the default
-   `@ui-sdk/core/web.css` layer and our own token overrides**. Use actual ui-sdk
-   components (Button, Menu, Dialog, Tooltip, Avatar, Field/Input, Textarea,
-   Collapsible, ScrollArea, Separator, etc.) with `layer.css` imported first and
-   shell tokens mapped onto `--ui-*` variables. No Tailwind/Radix behavior
-   layers by default. Light/dark/system themes and Geist variable typography
-   are first-class; use `lucide-react` for icons. No AI SDK/Chat SDK/
-   `@cloudflare/ai-chat` core runtime in v1.
+8. Frontend stack: **actual ui-sdk React components using the default
+   `@ui-sdk/core/web.css` look and feel**. Import `layer.css` first, then
+   `web.css`, and keep shell CSS to layout/structural rules using `--ui-*`
+   tokens rather than reskinning ui-sdk parts. ThemeProvider drives
+   `color-scheme` for light/dark/system so default light-dark tokens follow it;
+   Geist variable fonts and `lucide-react` icons are used. No Tailwind/Radix
+   behavior layers by default. No AI SDK/Chat SDK/`@cloudflare/ai-chat` core
+   runtime in v1.
 9. Backend: Cloudflare Worker (Hono, Zod) + D1 + R2 + Durable Objects +
    `agents` helpers + `@earendil-works/pi-durable` + Fly Sprites.
 10. PWA conversion is deferred; keep routes, caching, reconnect/resume, and
@@ -102,7 +102,7 @@ Shell is a multiplayer ChatGPT/Codex-like web workspace:
 ## Package boundary (must remain isolated)
 
 ```text
-packages/shell-ui   React 19 + @ui-sdk/core + @ui-sdk/react + web.css tokens + small shell CSS
+packages/shell-ui   React 19 + @ui-sdk/core + @ui-sdk/react + default web.css + layout CSS
       │ imports browser-safe schemas/types only
       ▼
 packages/shell-api/contracts   pure TS/Zod (no cloudflare:workers imports)

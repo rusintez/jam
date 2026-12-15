@@ -21,9 +21,7 @@ function WorkspaceTrigger({
 }) {
   return (
     <MenuTrigger className="shell-workspace-trigger">
-      <span className="shell-workspace-mark" aria-hidden="true">
-        <Building2Icon size={15} />
-      </span>
+      <Building2Icon size={15} aria-hidden="true" />
       <span className="shell-workspace-label">
         <strong>{currentName || "Workspace"}</strong>
         <span>{isPrincipal ? "Principal" : "Teammate"} workspace</span>
@@ -48,37 +46,31 @@ function WorkspaceMenuContent({
 }) {
   return (
     <MenuContent
-      className="shell-popup shell-workspace-menu"
+      className="shell-workspace-menu"
       align="start"
       sideOffset={6}
       collisionPadding={10}
     >
       <MenuGroup>
-        <MenuGroupLabel className="shell-menu-label">Workspaces</MenuGroupLabel>
+        <MenuGroupLabel>Workspaces</MenuGroupLabel>
         {workspaces.map(workspace => (
           <MenuItem
             key={workspace.id}
             value={workspace.id}
             label={workspace.name}
-            className="shell-menu-item shell-workspace-menu-item"
           >
-            <span className="shell-workspace-menu-dot" aria-hidden="true" />
             <span className="shell-workspace-menu-copy">
               <strong>{workspace.name}</strong>
               <span>{workspaceRoleLabel(workspace)}</span>
             </span>
             {workspace.id === currentId ? (
-              <CheckIcon
-                className="shell-menu-check"
-                size={14}
-                aria-hidden="true"
-              />
+              <CheckIcon size={14} aria-hidden="true" />
             ) : null}
           </MenuItem>
         ))}
       </MenuGroup>
       <MenuSeparator className="shell-menu-separator" />
-      <p className="shell-workspace-menu-note">
+      <p className="shell-menu-note">
         {isPrincipal
           ? "Workspace management and billing arrive with the API."
           : "You only see workspaces with threads shared with you."}

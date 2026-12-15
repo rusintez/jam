@@ -10,38 +10,14 @@
   height: 52px;
   flex: none;
   align-items: center;
-  gap: 9px;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--shell-line-soft);
-  background: color-mix(in srgb, var(--shell-bg) 88%, var(--shell-panel));
+  gap: 8px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-background);
 }
 
-[data-slot="button"].shell-icon-button,
-[data-slot="tooltip-trigger"].shell-icon-button,
-[data-slot="menu-trigger"].shell-icon-button {
-  display: inline-grid;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--shell-muted);
-  font-weight: 500;
-}
-
-[data-slot="button"].shell-icon-button:hover,
-[data-slot="tooltip-trigger"].shell-icon-button:hover,
-[data-slot="menu-trigger"].shell-icon-button:hover,
-[data-slot="menu-trigger"].shell-icon-button[data-open] {
-  background: var(--shell-hover);
-  color: var(--shell-ink);
-}
-
-[data-slot="tooltip-trigger"].shell-menu-toggle,
-[data-slot="tooltip-trigger"].shell-context-toggle {
+.shell-menu-toggle,
+.shell-context-toggle {
   display: none;
 }
 
@@ -50,9 +26,8 @@
   min-width: 0;
   flex: 1;
   align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  font-weight: 560;
+  gap: 6px;
+  font-weight: 500;
 }
 
 .shell-topbar-title > span:first-child:not(.shell-topbar-cos) {
@@ -62,71 +37,25 @@
 }
 
 .shell-topbar-cos {
-  display: grid;
-  place-items: center;
-  color: var(--shell-accent);
+  display: inline-flex;
 }
 
 .shell-topbar-readonly {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--shell-amber-soft);
-  color: var(--shell-amber-ink);
-  font-size: 9px;
-  font-weight: 650;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  padding: 1px 6px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
 }
 
 .shell-topbar-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
-}
-
-[data-slot="button"].shell-demo-toggle {
-  display: inline-flex;
-  height: 30px;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  border: 1px solid var(--shell-line);
-  border-radius: 999px;
-  background: var(--shell-panel);
-  color: var(--shell-muted);
-  font-size: 11px;
-  font-weight: 450;
-}
-
-[data-slot="button"].shell-demo-toggle:hover {
-  background: var(--shell-hover);
-  color: var(--shell-ink);
-}
-
-.shell-demo-toggle strong {
-  color: var(--shell-ink);
-  font-weight: 620;
-}
-
-.shell-demo-swap {
-  color: var(--shell-accent);
-}
-
-.shell-theme-trigger {
-  color: var(--shell-muted);
-}
-
-.shell-theme-menu {
-  min-width: 176px;
-  padding: 5px;
+  gap: 8px;
 }
 
 .shell-main {
   min-height: 0;
   flex: 1;
   overflow: hidden;
-}
-
-.shell-tooltip {
-  font-size: 10.5px;
 }

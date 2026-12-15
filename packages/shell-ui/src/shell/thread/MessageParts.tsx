@@ -36,17 +36,17 @@ const MarkdownPart = ({ part }: IPartProps<"markdown">) => (
 
 const ThoughtPart = ({ part }: IPartProps<"thought">) => (
   <Collapsible className="shell-thought">
-    <CollapsibleTrigger className="shell-thought-trigger">
+    <CollapsibleTrigger>
       <span>
         {part.status === "streaming" ? "Thinking…" : "Thought process"}
       </span>
       <ChevronDownIcon
         className="shell-thought-chevron"
-        size={13}
+        size={14}
         aria-hidden="true"
       />
     </CollapsibleTrigger>
-    <CollapsiblePanel className="shell-thought-panel">
+    <CollapsiblePanel>
       <p>{part.text}</p>
     </CollapsiblePanel>
   </Collapsible>

@@ -52,7 +52,7 @@ function ContextHeader({ onClose }: { onClose: () => void }) {
         <span>Resources linked to this conversation</span>
       </div>
       <Button
-        className="shell-icon-button shell-context-close"
+        className="shell-context-close"
         aria-label="Close context"
         onClick={onClose}
       >

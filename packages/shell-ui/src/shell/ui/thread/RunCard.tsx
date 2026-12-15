@@ -30,11 +30,7 @@ function RunHead({
         <span>{runStatusText(run)}</span>
       </div>
       {active ? <span className="shell-run-dots" aria-hidden="true" /> : null}
-      {active && onCancel ? (
-        <Button className="shell-run-stop" onClick={onCancel}>
-          Stop
-        </Button>
-      ) : null}
+      {active && onCancel ? <Button onClick={onCancel}>Stop</Button> : null}
     </div>
   );
 }

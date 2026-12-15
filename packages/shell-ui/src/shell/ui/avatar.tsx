@@ -27,13 +27,7 @@ export function Avatar({
   small?: boolean;
   agent?: boolean;
 }) {
-  const className = [
-    "shell-avatar",
-    small ? "shell-avatar--small" : "",
-    agent ? "shell-avatar--agent" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const className = small ? "shell-avatar shell-avatar--small" : "shell-avatar";
   return (
     <UIAvatar className={className} title={name}>
       {picture ? (
