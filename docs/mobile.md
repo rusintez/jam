@@ -26,9 +26,15 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
   Sheet height is capped by both `dvh` and the visual viewport height.
 - **Safe areas:** include `env(safe-area-inset-top/bottom)` in fixed top and
   bottom chrome placements.
-- **Overflow:** fixed bars must fit the viewport. On narrow screens the bottom
-  bar wraps into two rows: tools (horizontally scrollable if needed) and
-  zoom/view controls. Top-bar actions should fit down to 320px without clipping.
+- **Single-row overflow, no wrapping:** fixed bars must fit the viewport. On
+  screens ≤640px the bottom bar stays one row and measures available width.
+  Tools are prioritized in this order: Select, Sticky note, Shape, Comment,
+  Text, Hand, Section, Search images, Insert icon. Anything that does not fit
+  is moved into the existing `…` menu, along with secondary view actions (dark
+  mode, fullscreen). This keeps Select/Sticky/Shape/Comment visible on narrow
+  phones while Section, image search, and icon search overflow first. See
+  `chrome/bottom-layout.ts` and `chrome/toolbar-overflow.tsx`. Top-bar actions
+  should fit down to 320px without clipping.
 - **Canvas gestures:** keep `touch-action: none` on the board frame so panning
   and object gestures work. Preserve the edge-swipe guard in
   `use-board-interactions.tsx`; do not put interactive chrome over the canvas
@@ -50,8 +56,9 @@ development auth, open `/board/new`, and use a narrow preview viewport:
 
 Checklist:
 
-1. Top bar and both rows of the bottom bar stay inside the viewport; no clipped
-   left/right controls.
+1. Top bar and the single-row bottom bar stay inside the viewport; no clipped
+   left/right controls. At 320px, Section/image/icon actions live in the `…`
+   menu and Comment remains tappable in the bar.
 2. Tap **Comment**, tap the canvas, type in the new comment composer, and
    submit. The textarea and submit button must stay above the keyboard when the
    viewport shrinks to 390 × 480.

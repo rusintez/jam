@@ -2,13 +2,18 @@ import * as React from "react";
 import {
   BoardsIcon,
   DownloadIcon,
+  ExitFullscreenIcon,
+  FullscreenIcon,
   ImageIcon,
+  MoonIcon,
   PdfIcon,
   RedoIcon,
   SearchIcon,
+  SunIcon,
   UndoIcon,
   UserIcon,
 } from "../../icons/icons";
+import { toggleFullscreenMode } from "./hooks";
 import type { MenuContext } from "./types";
 
 function ViewItem({
@@ -131,12 +136,57 @@ function ExportItems({
   );
 }
 
+function ViewControlsItems({
+  state,
+  api,
+  fullscreen,
+  canFullscreen,
+  onClose,
+}: MenuContext) {
+  const dark = state.theme === "dark";
+  return (
+    <>
+      <ViewItem
+        icon={dark ? SunIcon : MoonIcon}
+        label={dark ? "Use light mode" : "Use dark mode"}
+        onClick={() => {
+          api.toggleTheme();
+          onClose();
+        }}
+      />
+      {canFullscreen ? (
+        <ViewItem
+          icon={fullscreen ? ExitFullscreenIcon : FullscreenIcon}
+          label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          onClick={() => {
+            toggleFullscreenMode();
+            onClose();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
 export function ViewMenu(props: MenuContext) {
+  const extra = props.renderMenuTools?.(props.onClose);
   return (
     <div className="board-view-menu" role="menu">
+      {extra ? (
+        <>
+          {extra}
+          <span className="board-view-menu-sep" />
+        </>
+      ) : null}
       <HistoryItems {...props} />
       <span className="board-view-menu-sep" />
       <NavigationItems {...props} />
+      {props.compactView ? (
+        <>
+          <span className="board-view-menu-sep" />
+          <ViewControlsItems {...props} />
+        </>
+      ) : null}
       <span className="board-view-menu-sep" />
       <ExportItems {...props} />
     </div>

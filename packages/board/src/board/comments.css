@@ -513,12 +513,12 @@
     left: 50%;
     right: auto;
     bottom: max(
-      calc(env(safe-area-inset-bottom, 0px) + 108px),
+      calc(env(safe-area-inset-bottom, 0px) + 64px),
       calc(var(--board-vv-bottom, 0px) + 8px)
     );
     width: min(460px, calc(100vw - 16px));
     max-width: none;
-    max-height: min(460px, 55dvh, calc(var(--board-vv-height, 100dvh) - 108px));
+    max-height: min(460px, 55dvh, calc(var(--board-vv-height, 100dvh) - 64px));
     border-radius: 14px;
     transform: translateX(-50%);
   }

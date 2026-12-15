@@ -1,3 +1,4 @@
+import type * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type { board } from "../../board";
 
@@ -10,5 +11,11 @@ export type ViewProps = {
   onExportPng: () => void;
   onExportPdf: () => void;
   exporting: boolean;
+  compactView?: boolean;
+  renderMenuTools?: (onClose: () => void) => React.ReactNode;
 };
-export type MenuContext = ViewProps & { onClose: () => void };
+export type MenuContext = ViewProps & {
+  onClose: () => void;
+  fullscreen: boolean;
+  canFullscreen: boolean;
+};

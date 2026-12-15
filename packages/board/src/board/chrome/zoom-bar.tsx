@@ -35,14 +35,26 @@ export function ZoomBar(props: ViewProps) {
         onClose={() => setZoomMenu(false)}
       />
       <FitButton api={api} />
-      <span className="board-sel-divider" />
-      <ThemeButton state={state} api={api} />
-      <FullscreenButton fullscreen={fullscreen} canFullscreen={canFullscreen} />
-      <span className="board-sel-divider" />
+      {props.compactView ? null : (
+        <>
+          <span className="board-sel-divider" />
+          <ThemeButton state={state} api={api} />
+          <FullscreenButton
+            fullscreen={fullscreen}
+            canFullscreen={canFullscreen}
+          />
+          <span className="board-sel-divider" />
+        </>
+      )}
       <MoreButton open={viewMenu} onToggle={() => setViewMenu(open => !open)} />
       {viewMenu ? (
         <div onPointerDown={event => event.stopPropagation()}>
-          <ViewMenu {...props} onClose={() => setViewMenu(false)} />
+          <ViewMenu
+            {...props}
+            fullscreen={fullscreen}
+            canFullscreen={canFullscreen}
+            onClose={() => setViewMenu(false)}
+          />
         </div>
       ) : null}
     </div>
