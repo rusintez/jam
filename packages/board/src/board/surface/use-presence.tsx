@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { board } from "../board";
+import type { ICloudState } from "./cloud/types";
 import type {
   IBoardCloud,
   IBoardCursor,
@@ -18,9 +19,7 @@ type PresenceArgs = {
   chromeHidden: boolean;
   stateRef: React.RefObject<BoardState>;
   editing: string | null;
-  cloudReady: React.RefObject<boolean>;
-  lastCloudSave: React.RefObject<string>;
-  cloudRev: React.RefObject<number>;
+  cloudState: ICloudState;
 };
 
 const isEditing = (state: BoardState) =>
@@ -41,19 +40,8 @@ function subscribe(
     cloud,
     docId,
     stateRef,
-    cloudReady,
-    lastCloudSave,
-    cloudRev,
-  }: Pick<
-    PresenceArgs,
-    | "api"
-    | "cloud"
-    | "docId"
-    | "stateRef"
-    | "cloudReady"
-    | "lastCloudSave"
-    | "cloudRev"
-  >,
+    cloudState,
+  }: Pick<PresenceArgs, "api" | "cloud" | "docId" | "stateRef" | "cloudState">,
   setPresence: React.Dispatch<React.SetStateAction<IBoardPresenceUser[]>>,
   setCursors: React.Dispatch<
     React.SetStateAction<Record<string, IBoardCursor>>
@@ -63,15 +51,15 @@ function subscribe(
   return cloud.subscribe(
     docId,
     (snapshot, rev) => {
-      if (!cloudReady.current) return;
+      if (!cloudState.ready) return;
       const current = stateRef.current;
       const serialized = JSON.stringify({
         doc: current.doc,
         positions: current.positions,
       });
-      if (isEditing(current) || serialized !== lastCloudSave.current) return;
-      if (typeof rev === "number") cloudRev.current = rev;
-      lastCloudSave.current = JSON.stringify(snapshot);
+      if (isEditing(current) || serialized !== cloudState.lastCloudSave) return;
+      if (typeof rev === "number") cloudState.cloudRev = rev;
+      cloudState.lastCloudSave = JSON.stringify(snapshot);
       api.applyRemoteSnapshot(snapshot);
     },
     setPresence,
@@ -85,9 +73,7 @@ function useCloudSubscription({
   cloud,
   docId,
   stateRef,
-  cloudReady,
-  lastCloudSave,
-  cloudRev,
+  cloudState,
   setPresence,
   setCursors,
 }: PresenceArgs & {
@@ -100,7 +86,7 @@ function useCloudSubscription({
   React.useEffect(() => {
     if (!cloud?.subscribe || !docId) return;
     const subscription = subscribe(
-      { api, cloud, docId, stateRef, cloudReady, lastCloudSave, cloudRev },
+      { api, cloud, docId, stateRef, cloudState },
       setPresence,
       setCursors,
     );
@@ -109,17 +95,7 @@ function useCloudSubscription({
       subscription?.close();
       socketRef.current = null;
     };
-  }, [
-    api,
-    cloud,
-    docId,
-    stateRef,
-    cloudReady,
-    lastCloudSave,
-    cloudRev,
-    setPresence,
-    setCursors,
-  ]);
+  }, [api, cloud, docId, stateRef, cloudState, setPresence, setCursors]);
   return socketRef;
 }
 

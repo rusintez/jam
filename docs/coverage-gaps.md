@@ -120,6 +120,11 @@
 - statements: 60, 78, 102
 - branches: 60, 78, 102
 
+## packages/board/src/board/surface/cloud/engine.ts
+
+- statements: 19, 187, 195
+- branches: 120, 187, 215, 244, 252, 261
+
 ## packages/board/src/flow/slots.ts
 
 - statements: 35, 36, 93
@@ -164,11 +169,6 @@
 
 - statements: 68, 88
 - branches: 44, 68, 88, 90
-
-## packages/board/src/board/surface/cloud/engine.ts
-
-- statements: 172, 180
-- branches: 105, 172, 200, 230, 238, 247
 
 ## packages/board/src/flow/frame-slots.ts
 

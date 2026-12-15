@@ -10,6 +10,7 @@ import type {
 import {
   activateCloud,
   clearSaveRetry,
+  createCloudState,
   disposeCloud,
   drainPending,
   flushCloudSave,
@@ -45,18 +46,7 @@ const snapshot = (title = "Board"): BoardStateDoc => ({
 const makeRuntime = (): ICloudRuntime =>
   ({
     stateRef: { current: snapshot() as BoardState },
-    cloudRev: { current: 2 },
-    conflictRef: { current: false },
-    conflictAttempts: { current: 0 },
-    retryTimer: { current: null },
-    retryDelay: { current: 2_000 },
-    retrySaveRef: { current: () => undefined },
-    cloudReady: { current: false },
-    lastCloudSave: { current: "" },
-    saveInFlight: { current: false },
-    saveAbort: { current: null },
-    disposed: { current: false },
-    pendingSave: { current: null },
+    state: { ...createCloudState(), cloudRev: 2 },
     onSavedRef: { current: undefined },
     setCloudStatus: vi.fn(),
     setCloudConflict: vi.fn(),
@@ -95,22 +85,22 @@ describe("cloud sync engine basics", () => {
     assert.equal(isConflict(new Error("save failed (409)")), true);
     assert.equal(isConflict(new Error("boom")), false);
     setCloudReady(runtime, true);
-    assert.equal(runtime.cloudReady.current, true);
+    assert.equal(runtime.state.ready, true);
     activateCloud(runtime);
-    assert.equal(runtime.disposed.current, false);
+    assert.equal(runtime.state.disposed, false);
     resetCloudConflict(runtime);
-    assert.equal(runtime.conflictRef.current, false);
+    assert.equal(runtime.state.conflict, false);
     const retry = vi.fn();
     setRetrySave(runtime, retry);
     scheduleSaveRetry(runtime, context);
-    assert.notEqual(runtime.retryTimer.current, null);
+    assert.notEqual(runtime.state.retryTimer, null);
     vi.advanceTimersByTime(2_000);
     assert.equal(retry.mock.calls.length, 1);
     scheduleSaveRetry(runtime, context);
     clearSaveRetry(runtime);
-    assert.equal(runtime.retryTimer.current, null);
+    assert.equal(runtime.state.retryTimer, null);
     disposeCloud(runtime);
-    assert.equal(runtime.disposed.current, true);
+    assert.equal(runtime.state.disposed, true);
     assert.equal(shouldFlush(runtime, context), false);
   });
 
@@ -118,16 +108,16 @@ describe("cloud sync engine basics", () => {
     const runtime = makeRuntime();
     const context = makeContext(null);
     scheduleSaveRetry(runtime, context);
-    assert.equal(runtime.retryTimer.current, null);
+    assert.equal(runtime.state.retryTimer, null);
     assert.equal(shouldFlush(runtime, context), false);
-    runtime.pendingSave.current = {
+    runtime.state.pendingSave = {
       snapshot: snapshot(),
       serialized: JSON.stringify(snapshot()),
     };
-    runtime.disposed.current = true;
+    runtime.state.disposed = true;
     drainPending(runtime, context);
     const active = makeRuntime();
-    active.pendingSave.current = {
+    active.state.pendingSave = {
       snapshot: snapshot(),
       serialized: JSON.stringify(snapshot()),
     };
@@ -141,7 +131,7 @@ describe("cloud sync persistence and restore", () => {
     const context = makeContext();
     persistPending(runtime, context, snapshot("local"));
     assert.equal(readPendingSave("doc-1"), null);
-    runtime.lastCloudSave.current = JSON.stringify(snapshot("base"));
+    runtime.state.lastCloudSave = JSON.stringify(snapshot("base"));
     persistPending(runtime, context, snapshot("local"));
     const pending = readPendingSave("doc-1");
     assert.equal(pending?.local.doc.title, "local");
@@ -156,8 +146,8 @@ describe("cloud sync persistence and restore", () => {
       ...snapshot("Remote"),
       rev: 7,
     });
-    assert.equal(runtime.cloudRev.current, 7);
-    assert.equal(runtime.cloudReady.current, true);
+    assert.equal(runtime.state.cloudRev, 7);
+    assert.equal(runtime.state.ready, true);
     assert.equal(mockOf(runtime.setCloudLoaded).mock.calls.length, 1);
     assert.equal(
       mockOf(runtime.setCloudStatus).mock.calls.at(-1)?.[0],
@@ -169,13 +159,13 @@ describe("cloud sync persistence and restore", () => {
       "Remote",
     );
 
-    runtime.lastCloudSave.current = JSON.stringify(snapshot("base"));
+    runtime.state.lastCloudSave = JSON.stringify(snapshot("base"));
     persistPending(runtime, context, snapshot("local"));
     restoreCloudSnapshot(runtime, context, {
       ...snapshot("Remote"),
       rev: 8,
     });
-    assert.notEqual(runtime.pendingSave.current, null);
+    assert.notEqual(runtime.state.pendingSave, null);
   });
 });
 
@@ -185,13 +175,13 @@ describe("cloud sync saving and conflicts", () => {
     const context = makeContext();
     await flushCloudSave(runtime, context);
     assert.equal(context.api.replaceSnapshot === undefined, false);
-    runtime.pendingSave.current = {
+    runtime.state.pendingSave = {
       snapshot: snapshot(),
       serialized: JSON.stringify(snapshot()),
     };
-    runtime.conflictRef.current = true;
+    runtime.state.conflict = true;
     await flushCloudSave(runtime, context);
-    assert.notEqual(runtime.pendingSave.current, null);
+    assert.notEqual(runtime.state.pendingSave, null);
   });
 
   it("saves pending snapshots and clears pending storage", async () => {
@@ -200,20 +190,20 @@ describe("cloud sync saving and conflicts", () => {
     const context = makeContext(cloud);
     const data = snapshot("local");
     const serialized = JSON.stringify(data);
-    runtime.pendingSave.current = { snapshot: data, serialized };
+    runtime.state.pendingSave = { snapshot: data, serialized };
     const saved = vi.fn();
     runtime.onSavedRef.current = saved;
     await flushCloudSave(runtime, context);
-    assert.equal(runtime.cloudRev.current, 3);
-    assert.equal(runtime.lastCloudSave.current, serialized);
+    assert.equal(runtime.state.cloudRev, 3);
+    assert.equal(runtime.state.lastCloudSave, serialized);
     assert.equal(
       mockOf(runtime.setCloudStatus).mock.calls.at(-1)?.[0],
       "ready",
     );
     assert.equal(saved.mock.calls[0]?.[0], serialized);
     assert.equal(readPendingSave("doc-1"), null);
-    assert.equal(runtime.saveInFlight.current, false);
-    assert.equal(runtime.saveAbort.current, null);
+    assert.equal(runtime.state.saveInFlight, false);
+    assert.equal(runtime.state.saveAbort, null);
   });
 
   it("recovers a conflict by merging remote and local boards", async () => {
@@ -225,12 +215,12 @@ describe("cloud sync saving and conflicts", () => {
       })),
     } as Partial<IBoardCloud>);
     const context = makeContext(cloud);
-    runtime.lastCloudSave.current = JSON.stringify(snapshot("Base"));
-    runtime.conflictRef.current = true;
+    runtime.state.lastCloudSave = JSON.stringify(snapshot("Base"));
+    runtime.state.conflict = true;
     const recovered = await recoverConflict(runtime, context);
     assert.equal(recovered, true);
-    assert.equal(runtime.conflictRef.current, false);
-    assert.equal(runtime.conflictAttempts.current, 1);
+    assert.equal(runtime.state.conflict, false);
+    assert.equal(runtime.state.conflictAttempts, 1);
     assert.equal(
       mockOf(runtime.setCloudConflict).mock.calls.at(-1)?.[0],
       false,
@@ -245,10 +235,10 @@ describe("cloud sync saving and conflicts", () => {
     const runtime = makeRuntime();
     const context = makeContext();
     assert.equal(await recoverConflict(runtime, context), false);
-    runtime.lastCloudSave.current = JSON.stringify(snapshot("Base"));
-    runtime.conflictAttempts.current = 1;
+    runtime.state.lastCloudSave = JSON.stringify(snapshot("Base"));
+    runtime.state.conflictAttempts = 1;
     assert.equal(await recoverConflict(runtime, context), false);
-    runtime.conflictAttempts.current = 0;
+    runtime.state.conflictAttempts = 0;
     const failing = makeContext(
       makeCloud({
         load: vi.fn(async () => {
@@ -263,10 +253,10 @@ describe("cloud sync saving and conflicts", () => {
     vi.useFakeTimers();
     const runtime = makeRuntime();
     const context = makeContext();
-    runtime.lastCloudSave.current = JSON.stringify(snapshot("Base"));
-    runtime.conflictAttempts.current = 1;
+    runtime.state.lastCloudSave = JSON.stringify(snapshot("Base"));
+    runtime.state.conflictAttempts = 1;
     await handleSaveError(runtime, context, new Error("conflict (409)"));
-    assert.equal(runtime.conflictRef.current, true);
+    assert.equal(runtime.state.conflict, true);
     assert.equal(mockOf(runtime.setCloudConflict).mock.calls.at(-1)?.[0], true);
     assert.equal(
       mockOf(runtime.setCloudStatus).mock.calls.at(-1)?.[0],
@@ -274,10 +264,10 @@ describe("cloud sync saving and conflicts", () => {
     );
 
     const other = makeRuntime();
-    other.lastCloudSave.current = JSON.stringify(snapshot("Base"));
+    other.state.lastCloudSave = JSON.stringify(snapshot("Base"));
     await handleSaveError(other, context, new Error("network"));
-    assert.notEqual(other.retryTimer.current, null);
-    assert.equal(other.conflictRef.current, false);
+    assert.notEqual(other.state.retryTimer, null);
+    assert.equal(other.state.conflict, false);
   });
 
   it("recovers conflict during flush errors and aborts on timeout", async () => {
@@ -290,8 +280,8 @@ describe("cloud sync saving and conflicts", () => {
         .mockResolvedValueOnce(4),
     } as Partial<IBoardCloud>);
     const context = makeContext(cloud);
-    runtime.lastCloudSave.current = JSON.stringify(snapshot("Base"));
-    runtime.pendingSave.current = {
+    runtime.state.lastCloudSave = JSON.stringify(snapshot("Base"));
+    runtime.state.pendingSave = {
       snapshot: snapshot("local"),
       serialized: JSON.stringify(snapshot("local")),
     };
@@ -300,7 +290,7 @@ describe("cloud sync saving and conflicts", () => {
       mockOf(runtime.setCloudStatus).mock.calls.at(-1)?.[0],
       "ready",
     );
-    assert.equal(runtime.conflictRef.current, false);
+    assert.equal(runtime.state.conflict, false);
     assert.equal((cloud.save as ReturnType<typeof vi.fn>).mock.calls.length, 2);
   });
 
@@ -309,12 +299,12 @@ describe("cloud sync saving and conflicts", () => {
     const cloud = makeCloud();
     const context = makeContext(cloud);
     retryCloudSave(runtime, makeContext(null));
-    runtime.conflictRef.current = true;
+    runtime.state.conflict = true;
     retryCloudSave(runtime, context);
-    assert.equal(runtime.pendingSave.current, null);
-    runtime.conflictRef.current = false;
+    assert.equal(runtime.state.pendingSave, null);
+    runtime.state.conflict = false;
     retryCloudSave(runtime, context);
-    assert.equal(runtime.retryDelay.current, 2_000);
+    assert.equal(runtime.state.retryDelay, 2_000);
     await vi.waitFor(() =>
       assert.equal(
         (cloud.save as ReturnType<typeof vi.fn>).mock.calls.length,
@@ -333,12 +323,12 @@ describe("cloud sync saving and conflicts", () => {
         }),
     );
     const context = makeContext(makeCloud({ save } as Partial<IBoardCloud>));
-    runtime.pendingSave.current = {
+    runtime.state.pendingSave = {
       snapshot: snapshot("one"),
       serialized: JSON.stringify(snapshot("one")),
     };
     const first = flushCloudSave(runtime, context);
-    runtime.pendingSave.current = {
+    runtime.state.pendingSave = {
       snapshot: snapshot("two"),
       serialized: JSON.stringify(snapshot("two")),
     };

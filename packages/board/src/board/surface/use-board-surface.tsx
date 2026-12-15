@@ -70,9 +70,7 @@ const useSurfaceCollaboration = (core: ISurfaceCore) => {
     chromeHidden: ui.chromeHidden,
     stateRef,
     editing: state.editing,
-    cloudReady: cloudSync.cloudReady,
-    lastCloudSave: cloudSync.lastCloudSave,
-    cloudRev: cloudSync.cloudRev,
+    cloudState: cloudSync.cloudState,
   });
   const labels = useBoardLabels({ api, state });
   const derived = useBoardDerived({

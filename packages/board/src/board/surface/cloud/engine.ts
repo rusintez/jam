@@ -6,14 +6,29 @@ import {
   writePendingSave,
 } from "../../pending-save";
 import { withTimeout } from "../../with-timeout";
-import type { ICloudContext, ICloudRuntime } from "./types";
+import type { ICloudContext, ICloudRuntime, ICloudState } from "./types";
 
 export const timestamp = () => Date.now();
 
+export const createCloudState = (): ICloudState => ({
+  cloudRev: 0,
+  conflict: false,
+  conflictAttempts: 0,
+  retryTimer: null,
+  retryDelay: 2_000,
+  retrySave: () => undefined,
+  ready: false,
+  lastCloudSave: "",
+  saveInFlight: false,
+  saveAbort: null,
+  disposed: false,
+  pendingSave: null,
+});
+
 export const clearSaveRetry = (runtime: ICloudRuntime) => {
-  if (runtime.retryTimer.current !== null) {
-    window.clearTimeout(runtime.retryTimer.current);
-    runtime.retryTimer.current = null;
+  if (runtime.state.retryTimer !== null) {
+    window.clearTimeout(runtime.state.retryTimer);
+    runtime.state.retryTimer = null;
   }
 };
 
@@ -22,19 +37,19 @@ export const scheduleSaveRetry = (
   context: ICloudContext,
 ) => {
   if (
-    runtime.disposed.current ||
-    runtime.conflictRef.current ||
+    runtime.state.disposed ||
+    runtime.state.conflict ||
     !context.cloud ||
     !context.docId
   ) {
     return;
   }
   clearSaveRetry(runtime);
-  const delay = runtime.retryDelay.current;
-  runtime.retryDelay.current = Math.min(delay * 2, 30_000);
-  runtime.retryTimer.current = window.setTimeout(() => {
-    runtime.retryTimer.current = null;
-    runtime.retrySaveRef.current();
+  const delay = runtime.state.retryDelay;
+  runtime.state.retryDelay = Math.min(delay * 2, 30_000);
+  runtime.state.retryTimer = window.setTimeout(() => {
+    runtime.state.retryTimer = null;
+    runtime.state.retrySave();
   }, delay);
 };
 
@@ -42,40 +57,40 @@ export const isConflict = (reason: unknown) =>
   reason instanceof Error && reason.message.includes("(409)");
 
 export const setCloudReady = (runtime: ICloudRuntime, value: boolean) => {
-  runtime.cloudReady.current = value;
+  runtime.state.ready = value;
 };
 
 export const activateCloud = (runtime: ICloudRuntime) => {
-  runtime.disposed.current = false;
+  runtime.state.disposed = false;
 };
 
 export const disposeCloud = (runtime: ICloudRuntime) => {
-  runtime.disposed.current = true;
+  runtime.state.disposed = true;
   clearSaveRetry(runtime);
-  runtime.saveAbort.current?.abort();
+  runtime.state.saveAbort?.abort();
 };
 
 export const resetCloudConflict = (runtime: ICloudRuntime) => {
-  runtime.conflictRef.current = false;
+  runtime.state.conflict = false;
 };
 
 export const setRetrySave = (runtime: ICloudRuntime, retrySave: () => void) => {
-  runtime.retrySaveRef.current = retrySave;
+  runtime.state.retrySave = retrySave;
 };
 
 export const shouldFlush = (runtime: ICloudRuntime, context: ICloudContext) =>
-  !runtime.disposed.current &&
-  !runtime.conflictRef.current &&
+  !runtime.state.disposed &&
+  !runtime.state.conflict &&
   Boolean(context.cloud) &&
   Boolean(context.docId) &&
-  !runtime.saveInFlight.current;
+  !runtime.state.saveInFlight;
 
 export const drainPending = (
   runtime: ICloudRuntime,
   context: ICloudContext,
 ) => {
-  if (runtime.disposed.current) return;
-  if (!runtime.pendingSave.current) return;
+  if (runtime.state.disposed) return;
+  if (!runtime.state.pendingSave) return;
   void flushCloudSave(runtime, context);
 };
 
@@ -83,16 +98,16 @@ export const recoverConflict = async (
   runtime: ICloudRuntime,
   context: ICloudContext,
 ) => {
-  const baseText = runtime.lastCloudSave.current;
+  const baseText = runtime.state.lastCloudSave;
   if (
     !context.cloud ||
     !context.docId ||
     !baseText ||
-    runtime.conflictAttempts.current >= 1
+    runtime.state.conflictAttempts >= 1
   ) {
     return false;
   }
-  runtime.conflictAttempts.current += 1;
+  runtime.state.conflictAttempts += 1;
   try {
     const base = JSON.parse(baseText) as BoardStateDoc;
     const latest = await withTimeout(context.cloud.load(context.docId), 20_000);
@@ -102,18 +117,18 @@ export const recoverConflict = async (
       { doc: current.doc, positions: current.positions },
       { doc: latest.doc, positions: latest.positions },
     );
-    runtime.cloudRev.current = latest.rev ?? 0;
-    runtime.lastCloudSave.current = JSON.stringify({
+    runtime.state.cloudRev = latest.rev ?? 0;
+    runtime.state.lastCloudSave = JSON.stringify({
       doc: latest.doc,
       positions: latest.positions,
     });
     const snapshot = { doc: merged.doc, positions: merged.positions };
     context.api.replaceSnapshot(snapshot, true);
-    runtime.pendingSave.current = {
+    runtime.state.pendingSave = {
       snapshot,
       serialized: JSON.stringify(snapshot),
     };
-    runtime.conflictRef.current = false;
+    runtime.state.conflict = false;
     runtime.setCloudConflict(false);
     runtime.setCloudStatus("saving");
     return true;
@@ -127,13 +142,13 @@ export const persistPending = (
   context: ICloudContext,
   snapshot: BoardStateDoc,
 ) => {
-  const baseText = runtime.lastCloudSave.current;
+  const baseText = runtime.state.lastCloudSave;
   if (!context.docId || !baseText) return;
   try {
     writePendingSave(context.docId, {
       base: JSON.parse(baseText) as BoardStateDoc,
       local: snapshot,
-      baseRev: runtime.cloudRev.current,
+      baseRev: runtime.state.cloudRev,
       savedAt: timestamp(),
     });
   } catch {
@@ -153,7 +168,7 @@ export const handleSaveError = async (
   });
   if (isConflict(reason) && (await recoverConflict(runtime, context))) return;
   if (isConflict(reason)) {
-    runtime.conflictRef.current = true;
+    runtime.state.conflict = true;
     runtime.setCloudConflict(true);
     clearSaveRetry(runtime);
   } else {
@@ -170,36 +185,35 @@ export const flushCloudSave = async (
   const cloud = context.cloud;
   const docId = context.docId;
   if (!cloud || !docId) return;
-  const pending = runtime.pendingSave.current;
+  const pending = runtime.state.pendingSave;
   if (!pending) return;
-  runtime.pendingSave.current = null;
-  runtime.saveInFlight.current = true;
+  runtime.state.pendingSave = null;
+  runtime.state.saveInFlight = true;
   runtime.setCloudStatus("saving");
   const controller = new AbortController();
-  runtime.saveAbort.current = controller;
+  runtime.state.saveAbort = controller;
   const timer = window.setTimeout(() => controller.abort(), 20_000);
   try {
     const rev = await cloud.save(
       docId,
       pending.snapshot,
       controller.signal,
-      runtime.cloudRev.current,
+      runtime.state.cloudRev,
     );
-    runtime.cloudRev.current = rev;
-    runtime.conflictAttempts.current = 0;
+    runtime.state.cloudRev = rev;
+    runtime.state.conflictAttempts = 0;
     clearSaveRetry(runtime);
-    runtime.retryDelay.current = 2_000;
+    runtime.state.retryDelay = 2_000;
     clearPendingSave(docId);
-    runtime.lastCloudSave.current = pending.serialized;
+    runtime.state.lastCloudSave = pending.serialized;
     runtime.setCloudStatus("ready");
     runtime.onSavedRef.current?.(pending.serialized);
   } catch (reason) {
     await handleSaveError(runtime, context, reason);
   } finally {
     window.clearTimeout(timer);
-    if (runtime.saveAbort.current === controller)
-      runtime.saveAbort.current = null;
-    runtime.saveInFlight.current = false;
+    if (runtime.state.saveAbort === controller) runtime.state.saveAbort = null;
+    runtime.state.saveInFlight = false;
     drainPending(runtime, context);
   }
 };
@@ -208,13 +222,13 @@ export const retryCloudSave = (
   runtime: ICloudRuntime,
   context: ICloudContext,
 ) => {
-  if (!context.cloud || !context.docId || runtime.conflictRef.current) return;
-  runtime.retryDelay.current = 2_000;
+  if (!context.cloud || !context.docId || runtime.state.conflict) return;
+  runtime.state.retryDelay = 2_000;
   const snapshot = {
     doc: runtime.stateRef.current.doc,
     positions: runtime.stateRef.current.positions,
   };
-  runtime.pendingSave.current = {
+  runtime.state.pendingSave = {
     snapshot,
     serialized: JSON.stringify(snapshot),
   };
@@ -235,23 +249,23 @@ export const restoreCloudSnapshot = (
     doc: restored.doc,
     positions: restored.positions,
   };
-  runtime.cloudRev.current = snapshot.rev ?? 0;
-  runtime.conflictRef.current = false;
-  runtime.conflictAttempts.current = 0;
+  runtime.state.cloudRev = snapshot.rev ?? 0;
+  runtime.state.conflict = false;
+  runtime.state.conflictAttempts = 0;
   clearSaveRetry(runtime);
-  runtime.retryDelay.current = 2_000;
+  runtime.state.retryDelay = 2_000;
   runtime.setCloudConflict(false);
   context.api.replaceSnapshot(restoredSnapshot, true);
-  runtime.lastCloudSave.current = JSON.stringify(remote);
+  runtime.state.lastCloudSave = JSON.stringify(remote);
   if (JSON.stringify(restoredSnapshot) === JSON.stringify(remote)) {
     if (context.docId) clearPendingSave(context.docId);
   } else {
-    runtime.pendingSave.current = {
+    runtime.state.pendingSave = {
       snapshot: restoredSnapshot,
       serialized: JSON.stringify(restoredSnapshot),
     };
   }
-  runtime.cloudReady.current = true;
+  runtime.state.ready = true;
   runtime.setCloudLoaded(true);
   runtime.setCloudStatus("ready");
 };

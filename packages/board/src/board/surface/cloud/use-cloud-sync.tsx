@@ -6,6 +6,7 @@ import { shouldSkipCloudSave } from "../../save-guard";
 import { withTimeout } from "../../with-timeout";
 import {
   activateCloud,
+  createCloudState,
   disposeCloud,
   flushCloudSave,
   resetCloudConflict,
@@ -19,9 +20,9 @@ import type {
   ICloudContext,
   ICloudRuntime,
   ICloudRuntimeArgs,
+  ICloudState,
   ICloudStatus,
   ICloudSyncArgs,
-  IPendingCloudSave,
 } from "./types";
 
 function useCloudRuntime({
@@ -31,39 +32,24 @@ function useCloudRuntime({
   setCloudConflict,
   setCloudLoaded,
 }: ICloudRuntimeArgs) {
-  const cloudRev = React.useRef(0);
-  const conflictRef = React.useRef(false);
-  const conflictAttempts = React.useRef(0);
-  const retryTimer = React.useRef<number | null>(null);
-  const retryDelay = React.useRef(2_000);
-  const retrySaveRef = React.useRef<() => void>(() => {});
-  const cloudReady = React.useRef(false);
-  const lastCloudSave = React.useRef("");
-  const saveInFlight = React.useRef(false);
-  const saveAbort = React.useRef<AbortController | null>(null);
-  const disposed = React.useRef(false);
-  const pendingSave = React.useRef<IPendingCloudSave | null>(null);
+  const state = React.useMemo<ICloudState>(() => createCloudState(), []);
   return React.useMemo<ICloudRuntime>(
     () => ({
       stateRef,
-      cloudRev,
-      conflictRef,
-      conflictAttempts,
-      retryTimer,
-      retryDelay,
-      retrySaveRef,
-      cloudReady,
-      lastCloudSave,
-      saveInFlight,
-      saveAbort,
-      disposed,
-      pendingSave,
+      state,
       onSavedRef,
       setCloudStatus,
       setCloudConflict,
       setCloudLoaded,
     }),
-    [stateRef, onSavedRef, setCloudStatus, setCloudConflict, setCloudLoaded],
+    [
+      stateRef,
+      state,
+      onSavedRef,
+      setCloudStatus,
+      setCloudConflict,
+      setCloudLoaded,
+    ],
   );
 }
 
@@ -103,8 +89,8 @@ const useCloudAutosave = (
     if (
       !context.cloud ||
       !context.docId ||
-      !runtime.cloudReady.current ||
-      runtime.conflictRef.current
+      !runtime.state.ready ||
+      runtime.state.conflict
     ) {
       return;
     }
@@ -113,15 +99,15 @@ const useCloudAutosave = (
     if (
       shouldSkipCloudSave(
         serialized,
-        runtime.lastCloudSave.current,
-        runtime.saveInFlight.current,
-        Boolean(runtime.pendingSave.current),
+        runtime.state.lastCloudSave,
+        runtime.state.saveInFlight,
+        Boolean(runtime.state.pendingSave),
       )
     ) {
       return;
     }
     const timer = window.setTimeout(() => {
-      runtime.pendingSave.current = { snapshot, serialized };
+      runtime.state.pendingSave = { snapshot, serialized };
       void flushCloudSave(runtime, context);
     }, 600);
     return () => window.clearTimeout(timer);
@@ -134,22 +120,22 @@ const usePendingSaveWrite = (
   state: BoardState,
 ) => {
   React.useEffect(() => {
-    if (!context.cloud || !context.docId || !runtime.cloudReady.current) return;
+    if (!context.cloud || !context.docId || !runtime.state.ready) return;
     const docId = context.docId;
     const snapshot = { doc: state.doc, positions: state.positions };
     const serialized = JSON.stringify(snapshot);
-    if (serialized === runtime.lastCloudSave.current) {
+    if (serialized === runtime.state.lastCloudSave) {
       clearPendingSave(docId);
       return;
     }
-    const baseText = runtime.lastCloudSave.current;
+    const baseText = runtime.state.lastCloudSave;
     if (!baseText) return;
     const timer = window.setTimeout(() => {
       try {
         writePendingSave(docId, {
           base: JSON.parse(baseText) as BoardStateDoc,
           local: snapshot,
-          baseRev: runtime.cloudRev.current,
+          baseRev: runtime.state.cloudRev,
           savedAt: timestamp(),
         });
       } catch {
@@ -162,10 +148,10 @@ const usePendingSaveWrite = (
 
 const useCloudRecovery = (runtime: ICloudRuntime) => {
   React.useEffect(() => {
-    const onOnline = () => runtime.retrySaveRef.current();
+    const onOnline = () => runtime.state.retrySave();
     const onVisible = () => {
       if (document.visibilityState === "visible") {
-        runtime.retrySaveRef.current();
+        runtime.state.retrySave();
       }
     };
     window.addEventListener("online", onOnline);
@@ -184,7 +170,7 @@ const useCloudLoadRetry = (
 ) => {
   React.useEffect(() => {
     const retryLoad = () => {
-      if (runtime.cloudReady.current) return;
+      if (runtime.state.ready) return;
       setCloudStatus("loading");
       setCloudAttempt(value => value + 1);
     };
@@ -273,8 +259,6 @@ export function useCloudSync(props: ICloudSyncArgs) {
     cloudConflict,
     retrySave: actions.retrySave,
     retryLoad: actions.retryLoad,
-    cloudReady: runtime.cloudReady,
-    lastCloudSave: runtime.lastCloudSave,
-    cloudRev: runtime.cloudRev,
+    cloudState: runtime.state,
   };
 }

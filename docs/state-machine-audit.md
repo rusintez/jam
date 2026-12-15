@@ -107,14 +107,18 @@ site, and callbacks receive the primitive state/API directly instead of
 Remaining casts are limited to popup slot plumbing (whose state/API contracts
 are not exported by ui-sdk) and opaque resize-handle string props.
 
-### F8 — Open: cloud runtime state is a broad implicit machine
+### F8 — Partly fixed: cloud runtime state is grouped
 
-[cloud/types.ts](../packages/board/src/board/surface/cloud/types.ts) exposes
-many mutable refs, and [cloud/engine.ts](../packages/board/src/board/surface/cloud/engine.ts)
-transitions them in several async helpers. Existing unit tests and TLA models
-cover the main races, but adding another flag is error-prone. Consolidating the
-phase/conflict/retry fields into one runtime state object would make
-invariants easier to reason about.
+[cloud/types.ts](../packages/board/src/board/surface/cloud/types.ts) now exposes
+one mutable `ICloudState` object initialized by `createCloudState()` in
+[cloud/engine.ts](../packages/board/src/board/surface/cloud/engine.ts), instead
+of separate refs for revision, conflict, retry, readiness, abort, and pending
+save fields. Presence reads and updates the same consolidated `cloudState`.
+
+Transitions are still coordinated manually in async helpers, and the existing
+unit tests plus TLA models cover the main races. If the machine grows further,
+the next step is to move transitions into a pure reducer keyed by explicit
+events rather than adding fields to `ICloudState`.
 
 ### F9 — Open: shallow entrypoints and adapter wrappers
 

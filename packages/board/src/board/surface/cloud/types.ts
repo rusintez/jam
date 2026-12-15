@@ -11,20 +11,24 @@ export type ICloudContext = {
   docId?: string;
 };
 
+export type ICloudState = {
+  cloudRev: number;
+  conflict: boolean;
+  conflictAttempts: number;
+  retryTimer: number | null;
+  retryDelay: number;
+  retrySave: () => void;
+  ready: boolean;
+  lastCloudSave: string;
+  saveInFlight: boolean;
+  saveAbort: AbortController | null;
+  disposed: boolean;
+  pendingSave: IPendingCloudSave | null;
+};
+
 export type ICloudRuntime = {
   stateRef: React.RefObject<BoardState>;
-  cloudRev: React.RefObject<number>;
-  conflictRef: React.RefObject<boolean>;
-  conflictAttempts: React.RefObject<number>;
-  retryTimer: React.RefObject<number | null>;
-  retryDelay: React.RefObject<number>;
-  retrySaveRef: React.RefObject<() => void>;
-  cloudReady: React.RefObject<boolean>;
-  lastCloudSave: React.RefObject<string>;
-  saveInFlight: React.RefObject<boolean>;
-  saveAbort: React.RefObject<AbortController | null>;
-  disposed: React.RefObject<boolean>;
-  pendingSave: React.RefObject<IPendingCloudSave | null>;
+  state: ICloudState;
   onSavedRef: React.RefObject<((serialized: string) => void) | undefined>;
   setCloudStatus: React.Dispatch<React.SetStateAction<ICloudStatus>>;
   setCloudConflict: React.Dispatch<React.SetStateAction<boolean>>;
