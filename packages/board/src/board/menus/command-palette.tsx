@@ -1,7 +1,7 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { board } from "../board";
-import { buildCommands } from "./commands";
+import { buildCommands } from "./commands/build";
 import { commandIcon } from "./command-icon";
 import { CommandDialog } from "./command-dialog";
 import type { Command } from "./types";

@@ -315,6 +315,11 @@
 - statements: none
 - branches: 83
 
+## packages/board/src/board/menus/commands/edit-view.ts
+
+- statements: none
+- branches: 49
+
 ## packages/board/src/board/model/colors.ts
 
 - statements: none
@@ -345,4 +350,4 @@
 - statements: none
 - branches: 13, 14, 45
 
-Files with gaps: 69
+Files with gaps: 70
