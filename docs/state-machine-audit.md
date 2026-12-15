@@ -167,4 +167,7 @@ npx --yes tla specs/agent-run.tla.ts
 ```
 
 The current models live in [specs/cloud-sync.tla.ts](../specs/cloud-sync.tla.ts)
-and [specs/agent-run.tla.ts](../specs/agent-run.tla.ts).
+and [specs/agent-run.tla.ts](../specs/agent-run.tla.ts). The cloud model mirrors
+the reducer/engine lifecycle fields (`pendingSave`, `saveInFlight`, `conflict`,
+bounded recovery, and `disposed`), while the agent model covers terminal run
+statuses after abort/timeout.

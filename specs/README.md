@@ -13,8 +13,9 @@ The models use finite state only. They do not model React rendering, Durable
 Object storage, network failures inside individual calls, or the full agent
 tool loop.
 
-- [`cloud-sync.tla.ts`](cloud-sync.tla.ts) checks serialized saves, load-before-
-  save, conflict stopping, and error-state work retention.
+- [`cloud-sync.tla.ts`](cloud-sync.tla.ts) mirrors the cloud reducer/engine
+  save lifecycle: serialized saves, ready-before-save, conflict stopping,
+  bounded conflict recovery, disposal, and error-state work retention.
 - [`agent-run.tla.ts`](agent-run.tla.ts) checks that abort and timeout terminal
   states cannot be overwritten by the resumed run path.
 

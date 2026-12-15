@@ -1,75 +1,107 @@
-// Reduced model of the BoardApp cloud-save lifecycle. It verifies that saves
-// are serialized, require a loaded board, and stop on a revision conflict.
-let loaded = false;
+// Reduced model of the cloud reducer/engine sync lifecycle. It verifies that
+// saves are serialized, require a ready board, stop on conflicts or disposal,
+// and retain pending work after errors.
+let ready = false;
 let status: "loading" | "ready" | "saving" | "error" = "loading";
 let dirty = false;
-let pending = false;
-let inFlight = false;
+let pendingSave = false;
+let saveInFlight = false;
 let conflict = false;
+let recoveryTried = false;
+let disposed = false;
 let tick = false;
 
 export const load = () => {
-  if (loaded || inFlight) return;
-  loaded = true;
+  if (ready || saveInFlight) return;
+  ready = true;
   status = "ready";
 };
 
 export const edit = () => {
-  if (!loaded || conflict) return;
+  if (!ready || conflict || disposed) return;
   dirty = true;
-  if (!inFlight) status = "ready";
+  if (!saveInFlight) status = "ready";
 };
 
 export const beginSave = () => {
-  if (!loaded || (!dirty && !pending) || inFlight || conflict) return;
+  if (
+    !ready ||
+    disposed ||
+    (!dirty && !pendingSave) ||
+    saveInFlight ||
+    conflict
+  ) {
+    return;
+  }
   dirty = false;
-  pending = false;
-  inFlight = true;
+  pendingSave = false;
+  saveInFlight = true;
   status = "saving";
 };
 
 export const saveSuccess = () => {
-  if (!inFlight) return;
-  inFlight = false;
+  if (!saveInFlight) return;
+  saveInFlight = false;
+  dirty = false;
   status = "ready";
 };
 
 export const saveConflict = () => {
-  if (!inFlight) return;
-  inFlight = false;
+  if (!saveInFlight) return;
+  saveInFlight = false;
   dirty = true;
   conflict = true;
   status = "error";
 };
 
 export const recover = () => {
-  if (!conflict) return;
+  if (!conflict || recoveryTried) return;
+  recoveryTried = true;
   conflict = false;
   dirty = true;
+  pendingSave = true;
   status = "ready";
 };
 
 export const fail = () => {
-  if (!inFlight) return;
-  inFlight = false;
+  if (!saveInFlight) return;
+  saveInFlight = false;
   dirty = true;
   status = "error";
 };
 
 export const retry = () => {
-  if (status !== "error" || conflict || !dirty) return;
-  pending = true;
+  if (disposed || status !== "error" || conflict || !dirty) return;
+  pendingSave = true;
   status = "ready";
+};
+
+export const dispose = () => {
+  if (disposed) return;
+  disposed = true;
+  if (saveInFlight) {
+    saveInFlight = false;
+    dirty = true;
+    status = "error";
+  }
+};
+
+export const activate = () => {
+  disposed = false;
 };
 
 export const noop = () => {
   tick = !tick;
 };
 
-export const noOverlappingSaves = () => !inFlight || status === "saving";
+export const noOverlappingSaves = () => !saveInFlight || status === "saving";
 
-export const conflictStopsSaves = () => !conflict || (!inFlight && !pending);
+export const conflictStopsSaves = () =>
+  !conflict || (!saveInFlight && !pendingSave);
 
-export const savesRequireLoad = () => !inFlight || loaded;
+export const savesRequireLoad = () => !saveInFlight || ready;
 
-export const errorsKeepWork = () => status !== "error" || dirty || conflict;
+export const errorsKeepWork = () =>
+  status !== "error" || dirty || conflict || pendingSave;
+
+export const disposedStopsSaves = () => !disposed || !saveInFlight;
