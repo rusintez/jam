@@ -226,8 +226,7 @@ State-machine audit and reduced TLA-ts models live in
 [`specs/`](specs/README.md):
 
 ```bash
-npx --yes tla specs/cloud-sync.tla.ts
-npx --yes tla specs/agent-run.tla.ts
+pnpm tla:check    # also runs in CI
 ```
 
 ## Deployment

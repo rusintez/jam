@@ -17,3 +17,4 @@ coverage
 .stryker-tmp/
 reports/
 repomix-output.*
+specs/Program_TTrace_*

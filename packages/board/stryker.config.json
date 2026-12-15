@@ -25,7 +25,8 @@
     "src/board/thumbnail-fit.ts",
     "src/board/with-timeout.ts",
     "src/board/latest-gate.ts",
-    "src/board/link-url.ts"
+    "src/board/link-url.ts",
+    "src/board/surface/cloud/reducer.ts"
   ],
   "plugins": ["@stryker-mutator/vitest-runner"]
 }

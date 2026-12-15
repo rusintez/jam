@@ -162,8 +162,8 @@ models as design checks and run them manually; do not replace unit tests with
 them.
 
 ```bash
-npx --yes tla specs/cloud-sync.tla.ts
-npx --yes tla specs/agent-run.tla.ts
+pnpm tla:cloud
+pnpm tla:agent
 ```
 
 The current models live in [specs/cloud-sync.tla.ts](../specs/cloud-sync.tla.ts)

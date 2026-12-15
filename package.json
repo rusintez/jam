@@ -24,7 +24,10 @@
     "sg": "ast-grep",
     "ast-grep": "ast-grep",
     "sg:outline": "ast-grep outline",
-    "snapshot": "repomix --compress --style markdown --include \"package.json,packages/*/package.json,packages/*/src/index.ts,packages/app/src/main.tsx,packages/api/src/app.ts,packages/api/src/agent.ts,packages/board/src/App.tsx,packages/board/src/board/board.ts,packages/board/src/board/BoardApp.tsx,packages/board/src/flow/flow.ts,docs/code-organization.md\" --include-full-directory-structure --token-budget 15000 --output repomix-output.md"
+    "snapshot": "repomix --compress --style markdown --include \"package.json,packages/*/package.json,packages/*/src/index.ts,packages/app/src/main.tsx,packages/api/src/app.ts,packages/api/src/agent.ts,packages/board/src/App.tsx,packages/board/src/board/board.ts,packages/board/src/board/BoardApp.tsx,packages/board/src/flow/flow.ts,docs/code-organization.md\" --include-full-directory-structure --token-budget 15000 --output repomix-output.md",
+    "tla:cloud": "tla specs/cloud-sync.tla.ts",
+    "tla:agent": "tla specs/agent-run.tla.ts",
+    "tla:check": "pnpm tla:cloud && pnpm tla:agent"
   },
   "devDependencies": {
     "@ast-grep/cli": "^0.51.4",
@@ -32,6 +35,7 @@
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "repomix": "^1.19.0",
+    "tla": "0.0.21",
     "turbo": "^2.11.13",
     "typescript": "~5.9.3"
   },

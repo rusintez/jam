@@ -32,6 +32,7 @@ const noopRetry = () => {};
 describe("cloud reducer lifecycle and retry", () => {
   it("returns new state without mutating the input", () => {
     const state = createCloudState();
+    assert.equal(state.lastCloudSave, "");
     const ready = reduceCloudState(state, { type: "set-ready", ready: true });
     assert.equal(state.ready, false);
     assert.equal(ready.ready, true);
@@ -154,6 +155,7 @@ describe("cloud reducer conflict and restore", () => {
       pendingSave: null,
     });
     assert.equal(restored.ready, true);
+    assert.equal(restored.conflict, false);
     assert.equal(restored.conflictAttempts, 0);
     assert.equal(restored.pendingSave, null);
     assert.equal(restored.lastCloudSave, "snapshot");
