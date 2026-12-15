@@ -14,22 +14,15 @@ import { Lifecycle } from "agents/lifecycle";
 import { WebSockets } from "agents/websockets";
 import {
   zAgentActions,
-  zBoardSnapshot,
   type IAgentAction,
   type IBoardSnapshot,
 } from "@uikit/protocol";
 import { eventPayload } from "./events";
 import type { IAgentAttachment } from "./attachments";
-import { parseAgentBoardContext } from "./board-sense";
 import type { Env } from "./env";
 import type { FinalAgentRunStatus } from "./agent-run-state";
 import { initAgentTables } from "./agent/storage";
-import {
-  buildBoardWire,
-  saveBoardState,
-  storedBoardState,
-} from "./agent/board";
-import { fallbackText, requestText } from "./agent/context";
+import { saveBoardState } from "./agent/board";
 
 import { type AgentMessage } from "./agent/messages";
 import {
@@ -59,6 +52,12 @@ import { handleAgentRequest } from "./agent/routes";
 import { recoverRunningRuns, syncRunningSubagents } from "./agent/recovery";
 import { publishAssistant as publishAssistantFor } from "./agent/suggestions-runtime";
 import { createAgentWebSockets, installBoardTooling } from "./agent/setup";
+import {
+  captureBoardBoundary,
+  currentBoard,
+  prepareBoardWire,
+} from "./agent/board-loader";
+import { askAgent } from "./agent/turn-ask";
 import {
   createRecoveryHost,
   createSubagentHost,
@@ -98,21 +97,30 @@ export class BoardAgent extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.models.setProvider(deepseekProvider());
-    const model =
-      this.models.getModel("deepseek", "deepseek-flash") ??
-      this.models.getModel("deepseek", "deepseek-v4-pro");
-    if (!model) throw new Error("DeepSeek model unavailable");
     installBoardTooling({
       registry: this.registry,
       env: this.env,
-      captureBoardBoundary: reason => this.captureBoardBoundary(reason),
+      captureBoardBoundary: reason =>
+        captureBoardBoundary(this.boardHost(), reason),
       agentTools: () => this.agentTools(),
       addEvent: (kind, data) => this.addEvent(kind, data),
     });
     this.webSockets = createAgentWebSockets({
       events: after => this.events(after),
     });
-    this.harness = new PiHarness({
+    this.harness = this.createHarness();
+    this.lifecycle = Lifecycle.install(this)
+      .use(this.webSockets)
+      .use(this.harness);
+    initAgentTables(this.ctx.storage.sql);
+  }
+
+  private createHarness() {
+    const model =
+      this.models.getModel("deepseek", "deepseek-flash") ??
+      this.models.getModel("deepseek", "deepseek-v4-pro");
+    if (!model) throw new Error("DeepSeek model unavailable");
+    return new PiHarness({
       harness: async ({ storage, context, instrument }) => {
         this.agentContext = context;
         if (!this.skillsLoaded) {
@@ -131,19 +139,13 @@ export class BoardAgent extends DurableObject<Env> {
           instrument({
             models: this.models,
             registry: this.registry,
-            settings: {
-              compaction: COMPACTION_SETTINGS,
-            },
+            settings: { compaction: COMPACTION_SETTINGS },
           }),
           context,
         );
       },
       defaults: { model, thinkingLevel: "low", maxTurns: 200 },
     });
-    this.lifecycle = Lifecycle.install(this)
-      .use(this.webSockets)
-      .use(this.harness);
-    initAgentTables(this.ctx.storage.sql);
   }
 
   private agentTools() {
@@ -151,7 +153,7 @@ export class BoardAgent extends DurableObject<Env> {
       env: this.env,
       docId: () => this.docId,
       sql: () => this.ctx.storage.sql,
-      currentBoard: () => this.currentBoard(),
+      currentBoard: () => currentBoard(this.boardHost()),
       boardRev: () => this.boardRev,
       pendingActions: () => this.pendingActions,
       sense: () => ({
@@ -231,61 +233,32 @@ export class BoardAgent extends DurableObject<Env> {
     return activity(this.ctx.storage.sql);
   }
 
-  private async loadDocBoard() {
-    if (!this.docId) return;
-    try {
-      const stub = this.env.DOCS.get(this.env.DOCS.idFromName(this.docId));
-      const response = await stub.fetch("https://doc.internal/snapshot");
-      if (!response.ok) {
-        this.boardSnapshot = null;
-        this.boardRev = 0;
-        return;
-      }
-      const data = (await response.json()) as {
-        snapshot?: IBoardSnapshot | null;
-        rev?: number;
-      };
-      const parsed = zBoardSnapshot.safeParse(data.snapshot);
-      this.boardSnapshot = parsed.success ? parsed.data : null;
-      this.boardRev = Math.max(0, Number(data.rev) || 0);
-    } catch {
-      this.boardSnapshot = null;
-      this.boardRev = 0;
-    }
-  }
-
-  private async prepareBoardWire(context: string) {
-    const parsed = parseAgentBoardContext(context);
-    this.boardSelected = parsed.selected;
-    this.boardViewport = parsed.viewport;
-    await this.loadDocBoard();
-    const stored = storedBoardState(this.ctx.storage.sql);
-    this.boardWire = buildBoardWire(
-      this.boardSnapshot,
-      this.boardRev,
-      stored,
-      parsed,
-    );
-    return this.boardWire;
-  }
-
-  private async currentBoard() {
-    if (!this.boardSnapshot) await this.loadDocBoard();
-    return this.boardSnapshot;
-  }
-
-  private captureBoardBoundary(reason: string) {
-    if (!this.boardSnapshot) return;
-    const title = this.boardSnapshot.doc.title || "untitled board";
-    const ids = this.boardSnapshot.doc.order.slice(0, 40).join(", ");
-    const text = `Compaction boundary (${reason}): ${title}. Object IDs: ${ids}`;
-    this.ctx.storage.sql.exec(
-      "INSERT INTO agent_memory (id, text, tags, created_at) VALUES (?, ?, ?, ?)",
-      crypto.randomUUID(),
-      text.slice(0, 2_000),
-      "compaction",
-      Date.now(),
-    );
+  private boardHost() {
+    return {
+      env: this.env,
+      sql: () => this.ctx.storage.sql,
+      docId: () => this.docId,
+      boardSnapshot: () => this.boardSnapshot,
+      setBoardSnapshot: (value: IBoardSnapshot | null) => {
+        this.boardSnapshot = value;
+      },
+      boardRev: () => this.boardRev,
+      setBoardRev: (value: number) => {
+        this.boardRev = value;
+      },
+      boardWire: () => this.boardWire,
+      setBoardWire: (value: string) => {
+        this.boardWire = value;
+      },
+      boardSelected: () => this.boardSelected,
+      setBoardSelected: (value: string[]) => {
+        this.boardSelected = value;
+      },
+      boardViewport: () => this.boardViewport,
+      setBoardViewport: (value: [number, number, number]) => {
+        this.boardViewport = value;
+      },
+    };
   }
 
   private addEvent(kind: string, data: unknown) {
@@ -489,55 +462,46 @@ export class BoardAgent extends DurableObject<Env> {
     return publishAssistantFor(this.suggestionHost(), message, text, actions);
   }
 
+  private askHost() {
+    return {
+      prepareBoardWire: (context: string) =>
+        prepareBoardWire(this.boardHost(), context),
+      save: (message: AgentMessage) => this.save(message),
+      addActivity: (id: string, kind: string, label: string, status?: string) =>
+        this.addActivity(id, kind, label, status),
+      addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
+      startRun: (runId: string, messageId: string) =>
+        this.startRun(runId, messageId),
+      resetActions: () => this.resetActions(),
+      configureRoot: () => this.configureRoot(),
+      pendingSubagentResults: () => this.pendingSubagentResults(),
+      promptInput: (text: string, attachments: AgentAttachment[]) =>
+        this.promptInput(text, attachments),
+      runPrompt: (input: string | readonly unknown[]) => this.runPrompt(input),
+      markSubagentsDelivered: (ids: string[]) =>
+        this.markSubagentsDelivered(ids),
+      saveBoardState: () =>
+        saveBoardState(this.ctx.storage.sql, this.boardRev, this.boardSnapshot),
+      finishRun: (runId: string, status: "done" | "error", reason?: string) =>
+        this.finishRun(runId, status, reason),
+      latestAssistantAfter: (id: string) => this.latestAssistantAfter(id),
+      pendingActions: () => [...this.pendingActions, ...this.imageActions],
+      publishAssistant: (
+        message: string,
+        text: string,
+        actions: IAgentAction[],
+      ) => this.publishAssistant(message, text, actions),
+      maybeCompactAfterRun: (messages: readonly unknown[]) =>
+        this.maybeCompactAfterRun(messages),
+    };
+  }
+
   private async ask(
     message: string,
     context: string,
     attachments: AgentAttachment[] = [],
   ) {
-    const wire = await this.prepareBoardWire(context);
-    const user: AgentMessage = {
-      id: crypto.randomUUID(),
-      role: "user",
-      text: message,
-      actions: [],
-      attachments,
-      createdAt: Date.now(),
-    };
-    this.save(user);
-    const runId = crypto.randomUUID();
-    this.addActivity(runId, "run", "Thinking…");
-    this.addEvent("run", { status: "running", runId });
-    await this.startRun(runId, user.id);
-    this.resetActions();
-    await this.configureRoot();
-    const background = this.pendingSubagentResults();
-    const prompt = await this.promptInput(
-      requestText(wire, message, background.text),
-      attachments,
-    );
-    const result = await this.runPrompt(prompt);
-    if (result.status === "done") {
-      this.markSubagentsDelivered(background.ids);
-      saveBoardState(this.ctx.storage.sql, this.boardRev, this.boardSnapshot);
-    }
-    const finalized = await this.finishRun(
-      runId,
-      result.status === "done" ? "done" : "error",
-      result.reason,
-    );
-    this.addEvent("run", {
-      status: result.status,
-      reason: result.reason,
-      runId,
-    });
-    const existing = finalized ? null : this.latestAssistantAfter(user.id);
-    if (existing) return existing;
-    const actions = [...this.pendingActions, ...this.imageActions];
-    const text =
-      result.text?.trim() || fallbackText(result.reason, actions.length);
-    const assistant = this.publishAssistant(message, text, actions);
-    await this.maybeCompactAfterRun(result.messages).catch(() => undefined);
-    return assistant;
+    return askAgent(this.askHost(), message, context, attachments);
   }
 
   private subagentHost() {
