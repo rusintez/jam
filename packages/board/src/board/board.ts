@@ -6,8 +6,6 @@ import {
   createViewport,
   definePrimitive,
 } from "@ui-sdk/core";
-import type { IAgentAction } from "@uikit/protocol";
-import { arrangePositions, type ArrangeMode } from "./arrange";
 import { setMarkdownTask } from "./markdown";
 import {
   boundsOf,
@@ -15,11 +13,8 @@ import {
   type BoardDoc,
   type BoardSnapshot,
   type BoardStateDoc,
-  type ColorId,
-  type TextColorId,
   type ConnectorSide,
   type ConnectorStyle,
-  type FontSize,
   type ObjectKind,
   type Point,
   type Tool,
@@ -89,9 +84,9 @@ import {
   replaceBoardSnapshot,
   restoreSnapshotEntry,
   type ISnapshotHost,
-  type SnapshotKey,
 } from "./engine/snapshot-controller";
 import { createInitialBoardState } from "./engine/initial-state";
+import { createBoardActions } from "./engine/selection/actions";
 import {
   connectorDeletedDoc,
   connectorLabelAtDoc,
@@ -111,15 +106,7 @@ import {
   framePointerDown as framePointerDownFor,
 } from "./engine/frame-pointer";
 import { planObjectCreation } from "./engine/create-object";
-import {
-  deleteObjectsPatch,
-  groupSelectionDoc,
-  nudgePatch,
-  reorderSelectionDoc,
-  selectObjectTargets,
-  toggleObjectTargets,
-  ungroupSelectionDoc,
-} from "./engine/selection/ops";
+import { nudgePatch } from "./engine/selection/ops";
 import { startReconnectGesture } from "./engine/connectors/reconnect";
 import { startConnectGesture } from "./engine/connectors/gesture";
 import { markdownModeDoc } from "./engine/markdown-ops";
@@ -140,15 +127,6 @@ import {
   startResizeSelectGesture,
 } from "./engine/resize-gesture";
 import { computeTextCommit, stickyHeightForObject } from "./engine/text-commit";
-import {
-  alignSelection,
-  colorSelection,
-  fontSizeSelection,
-  hiddenSelection,
-  lockedSelection,
-  showHiddenObjects,
-} from "./engine/object-style";
-import { applyAgentActionsToBoard } from "./engine/agent/actions";
 import { createBoardClipboard } from "./engine/clipboard";
 import { moveStyleFor, selectionMoveStyleFor } from "./engine/move/style";
 import { createFrameSlots } from "./render/frame-slots";
@@ -217,15 +195,12 @@ const boardPrimitive = definePrimitive({
       );
     };
 
-    const setSnapshotValue = (
-      key: SnapshotKey,
-      value: unknown,
-      reason: string,
-    ) => change(key as never, value as never, { reason: reason as never });
+    const setBoardValue = (key: string, value: unknown, reason: string) =>
+      change(key as never, value as never, { reason: reason as never });
 
     const snapshotHost: ISnapshotHost = {
       getState: () => store.get(),
-      setValue: setSnapshotValue,
+      setValue: setBoardValue,
       clearHistory: () => history.clear(),
       clearClipboard: () => clipboard.clear(),
       refreshIds: () => boardIds.refresh(store.get().doc),
@@ -261,6 +236,41 @@ const boardPrimitive = definePrimitive({
         rect.top + rect.height / 2,
       );
     };
+
+    const actions = createBoardActions({
+      getState: () => store.get(),
+      setValue: setBoardValue,
+      pushHistory,
+      ids: boardIds,
+      clipboard,
+      center,
+    });
+    const {
+      removeObject,
+      removeSelected,
+      groupSelection,
+      ungroupSelection,
+      reorderSelection,
+      duplicateSelection,
+      copySelection,
+      paste,
+      canPaste,
+      clearClipboard,
+      setColor,
+      setTitle,
+      toggleTheme,
+      setAlign,
+      setFontSize,
+      arrangeSelection,
+      setLocked,
+      setHidden,
+      showHidden,
+      selectObject,
+      toggleObject,
+      clearSelectedConnector,
+      clearSelection,
+      applyAgentActions,
+    } = actions;
 
     const moveDraft = createMoveDraftHandler({
       getPositions: () => store.get().positions,
@@ -408,98 +418,6 @@ const boardPrimitive = definePrimitive({
       });
     };
 
-    const removeObject = (id: string, recordHistory = true) => {
-      const state = store.get();
-      if (!state.doc.objects[id]) return;
-      if (recordHistory) pushHistory();
-      const patch = deleteObjectsPatch(state.doc, state.positions, [id]);
-      if (!patch) return;
-      change("doc", patch.doc, { reason: "delete" });
-      change("positions", patch.positions, { reason: "delete" });
-      change(
-        "selected",
-        state.selected.filter(key => key !== id),
-        { reason: "delete" },
-      );
-      change("editing", state.editing === id ? null : state.editing, {
-        reason: "delete",
-      });
-      if (state.selectedConnector) {
-        change("selectedConnector", null, { reason: "delete" });
-      }
-    };
-
-    const removeSelected = () => {
-      const state = store.get();
-      const ids = state.selected.filter(id => !state.doc.objects[id]?.locked);
-      const patch = deleteObjectsPatch(state.doc, state.positions, ids);
-      if (!patch) return;
-      pushHistory();
-      change("doc", patch.doc, { reason: "delete" });
-      change("positions", patch.positions, { reason: "delete" });
-      change("selected", [], { reason: "delete" });
-      change("selectedConnector", null, { reason: "delete" });
-      change("editing", null, { reason: "delete" });
-    };
-
-    const groupSelection = () => {
-      const state = store.get();
-      const doc = groupSelectionDoc(
-        state.doc,
-        state.selected,
-        boardIds.groupId(),
-      );
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "group" });
-    };
-
-    const ungroupSelection = () => {
-      const state = store.get();
-      const doc = ungroupSelectionDoc(state.doc, state.selected);
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "ungroup" });
-    };
-
-    const reorderSelection = (
-      direction: "forward" | "front" | "backward" | "back",
-    ) => {
-      const state = store.get();
-      const doc = reorderSelectionDoc(state.doc, state.selected, direction);
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "reorder" });
-    };
-
-    const duplicateSelection = () => {
-      const state = store.get();
-      if (!state.selected.length) return;
-      pushHistory();
-      const result = clipboard.duplicate(state, boardIds.objectId);
-      if (!result) return;
-      change("doc", result.doc, { reason: "duplicate" });
-      change("positions", result.positions, { reason: "duplicate" });
-      change("selected", result.selected, { reason: "duplicate" });
-      change("editing", null, { reason: "duplicate" });
-    };
-
-    const copySelection = () => clipboard.copy(store.get());
-
-    const paste = () => {
-      const result = clipboard.paste(store.get(), center(), boardIds.objectId);
-      if (!result) return;
-      pushHistory();
-      change("doc", result.doc, { reason: "paste" });
-      change("positions", result.positions, { reason: "paste" });
-      change("selected", result.selected, { reason: "paste" });
-      change("editing", null, { reason: "paste" });
-    };
-
-    const canPaste = () => clipboard.canPaste();
-
-    const clearClipboard = () => clipboard.clear();
-
     const addImage = (
       src: string,
       width: number,
@@ -539,45 +457,6 @@ const boardPrimitive = definePrimitive({
       if (!patch) return;
       change("doc", patch.doc, { reason: "image" });
       change("positions", patch.positions, { reason: "image" });
-    };
-
-    const setColor = (color: ColorId | TextColorId) => {
-      const doc = colorSelection(store.get(), color);
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "style" });
-    };
-
-    const setTitle = (title: string) => {
-      const state = store.get();
-      const next = title.trim();
-      if (!next || next === state.doc.title) return;
-      pushHistory();
-      change("doc", { ...state.doc, title: next }, { reason: "title" });
-    };
-
-    const toggleTheme = () => {
-      const next = store.get().theme === "dark" ? "light" : "dark";
-      try {
-        localStorage.setItem("uikit-board-theme", next);
-      } catch {
-        // Theme is a local preference; storage can be unavailable.
-      }
-      change("theme", next, { reason: "theme" });
-    };
-
-    const setAlign = (align: "left" | "center" | "right") => {
-      const doc = alignSelection(store.get(), align);
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "style" });
-    };
-
-    const setFontSize = (fontSize: FontSize) => {
-      const doc = fontSizeSelection(store.get(), fontSize);
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "style" });
     };
 
     const beginEdit = (id: string) => {
@@ -719,41 +598,6 @@ const boardPrimitive = definePrimitive({
       change("doc", doc, { reason: "edit" });
     };
 
-    const arrangeSelection = (mode: ArrangeMode) => {
-      const state = store.get();
-      const positions = arrangePositions(
-        state.selected,
-        state.doc,
-        state.positions,
-        mode,
-      );
-      if (!positions) return;
-      pushHistory();
-      change("positions", positions, { reason: "arrange" });
-    };
-
-    const setLocked = (locked: boolean) => {
-      const doc = lockedSelection(store.get(), locked);
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "lock" });
-    };
-
-    const setHidden = (hidden: boolean) => {
-      const doc = hiddenSelection(store.get(), hidden);
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "hide" });
-      if (hidden) change("selected", [], { reason: "hide" });
-    };
-
-    const showHidden = () => {
-      const doc = showHiddenObjects(store.get());
-      if (!doc) return;
-      pushHistory();
-      change("doc", doc, { reason: "show-hidden" });
-    };
-
     const beginSectionMove = (event: PointerEvent, id: string) =>
       startSectionMoveGesture(event, id, {
         getState: () => store.get(),
@@ -853,22 +697,6 @@ const boardPrimitive = definePrimitive({
       },
     });
 
-    const selectObject = (id: string) => {
-      const targets = selectObjectTargets(store.get(), id);
-      if (targets.clearConnector) {
-        change("selectedConnector", null, { reason: "select" });
-      }
-      change("selected", targets.selected, { reason: "select" });
-    };
-
-    const toggleObject = (id: string) => {
-      const targets = toggleObjectTargets(store.get(), id);
-      if (targets.clearConnector) {
-        change("selectedConnector", null, { reason: "select" });
-      }
-      change("selected", targets.selected, { reason: "select" });
-    };
-
     const setTool = (tool: Tool) => {
       if (tool !== "select") {
         const state = store.get();
@@ -889,37 +717,6 @@ const boardPrimitive = definePrimitive({
         }
       }
       change("tool", tool, { reason: "tool" });
-    };
-
-    const clearSelectedConnector = () => {
-      if (store.get().selectedConnector) {
-        change("selectedConnector", null, { reason: "select" });
-      }
-    };
-
-    const applyAgentActions = (actions: IAgentAction[]) => {
-      if (!actions.length) return;
-      const state = store.get();
-      pushHistory();
-      const result = applyAgentActionsToBoard(state, actions, {
-        objectId: boardIds.objectId,
-        groupId: boardIds.groupId,
-        connectorStart: boardIds.connectorStart(),
-      });
-      change("doc", result.doc, { reason: "agent" });
-      change("positions", result.positions, { reason: "agent" });
-      change("selected", [], { reason: "agent" });
-      change("editing", null, { reason: "agent" });
-    };
-
-    const clearSelection = () => {
-      const state = store.get();
-      if (state.selected.length) {
-        change("selected", [], { reason: "clear" });
-      }
-      if (state.selectedConnector) {
-        change("selectedConnector", null, { reason: "clear" });
-      }
     };
 
     const frameDeps = () => ({
