@@ -10,6 +10,7 @@ import {
   removeMessageFromSnapshot,
 } from "./engine/snapshot";
 import type { IShellNavItem } from "./engine/permissions";
+import { clampSidebarWidth } from "./engine/sidebar";
 import type { IShellHydrateInput, IShellState } from "./model/types";
 
 export type IShellGet = () => IShellState;
@@ -158,6 +159,10 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   removeMessage: (messageId: string) => removeMessage(get, set, messageId),
   setComposer: (composer: string) => set({ composer }),
   toggleSidebar: () => toggleSidebar(get, set),
+  toggleSidebarCollapsed: () =>
+    set({ sidebarCollapsed: !get().sidebarCollapsed }),
+  setSidebarWidth: (width: number) =>
+    set({ sidebarWidth: clampSidebarWidth(width) }),
   toggleContext: () => toggleContext(get, set),
   openInvite: () => set({ inviteOpen: true }),
   closeInvite: () => set({ inviteOpen: false }),

@@ -16,7 +16,6 @@
   background: var(--ui-background);
 }
 
-.shell-menu-toggle,
 .shell-context-toggle {
   display: none;
 }

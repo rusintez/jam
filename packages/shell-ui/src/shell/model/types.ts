@@ -14,6 +14,8 @@ export type IShellState = {
   activeNav: IShellNav;
   activeThreadId: string | null;
   sidebarOpen: boolean;
+  sidebarCollapsed: boolean;
+  sidebarWidth: number;
   contextOpen: boolean;
   composer: string;
   inviteOpen: boolean;

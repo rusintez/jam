@@ -1,6 +1,21 @@
 import { definePrimitive } from "@ui-sdk/core";
 import { createShellActions } from "./actions";
+import {
+  parseSidebarWidth,
+  SIDEBAR_DEFAULT_WIDTH,
+  SIDEBAR_WIDTH_STORAGE_KEY,
+} from "./engine/sidebar";
 import type { IShellState } from "./model/types";
+
+const storedSidebarWidth = () => {
+  try {
+    return parseSidebarWidth(
+      globalThis.localStorage?.getItem(SIDEBAR_WIDTH_STORAGE_KEY),
+    );
+  } catch {
+    return SIDEBAR_DEFAULT_WIDTH;
+  }
+};
 
 const initialState = (): IShellState => ({
   me: null,
@@ -10,6 +25,8 @@ const initialState = (): IShellState => ({
   activeNav: "inbox",
   activeThreadId: null,
   sidebarOpen: false,
+  sidebarCollapsed: false,
+  sidebarWidth: storedSidebarWidth(),
   contextOpen: false,
   composer: "",
   inviteOpen: false,
@@ -41,6 +58,7 @@ export const shell = definePrimitive({
     sidebar: slot({
       attrs: state => ({
         "data-open": state.sidebarOpen ? "" : undefined,
+        "data-collapsed": state.sidebarCollapsed ? "" : undefined,
       }),
     }),
     main: slot({

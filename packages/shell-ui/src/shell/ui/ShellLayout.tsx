@@ -8,6 +8,7 @@ import { InboxView } from "./InboxView";
 import { InviteDialog } from "./InviteDialog";
 import { LibraryPlaceholder } from "./LibraryPlaceholder";
 import { Sidebar } from "./sidebar/Sidebar";
+import { SidebarResizer } from "./sidebar-resizer";
 import { ThreadView } from "./thread/ThreadView";
 import { Topbar } from "./Topbar";
 
@@ -140,8 +141,19 @@ export function ShellLayout(props: IShellLayoutProps) {
         aria-label="Close sidebar"
         onClick={() => api.toggleSidebar()}
       />
-      <ShellSidebar className="shell-sidebar">
+      <ShellSidebar
+        className="shell-sidebar"
+        style={
+          {
+            "--shell-sidebar-width": `${state.sidebarWidth}px`,
+          } as React.CSSProperties
+        }
+      >
         <Sidebar state={state} api={api} />
+        <SidebarResizer
+          width={state.sidebarWidth}
+          onResize={api.setSidebarWidth}
+        />
       </ShellSidebar>
       <MainColumn
         state={state}

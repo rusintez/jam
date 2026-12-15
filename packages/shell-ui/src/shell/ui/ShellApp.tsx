@@ -5,7 +5,7 @@ import { createFixtureTransport } from "../transport/fixture";
 import type { IShellTransport } from "../transport/types";
 import {
   useBootstrapShell,
-  useDocumentTitle,
+  useShellUiEffects,
   useThreadSnapshot,
   useWorkspaceEvents,
   useWorkspaceHome,
@@ -39,7 +39,7 @@ export function ShellApp({
     [provided],
   );
   const { demoMode, onToggleDemo } = useDemoMode(transport, demo);
-  useDocumentTitle();
+  useShellUiEffects(viewState.sidebarWidth);
   useBootstrapShell(transport, demo, demoMode, api);
   useWorkspaceHome(
     transport,

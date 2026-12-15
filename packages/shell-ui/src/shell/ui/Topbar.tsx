@@ -99,6 +99,15 @@ function TopbarActions({
   );
 }
 
+const useSidebarToggle = (api: ShellApi) =>
+  React.useCallback(() => {
+    const compact =
+      typeof globalThis.matchMedia === "function" &&
+      globalThis.matchMedia("(max-width: 820px)").matches;
+    if (compact) api.toggleSidebar();
+    else api.toggleSidebarCollapsed();
+  }, [api]);
+
 export function Topbar({
   state,
   api,
@@ -113,13 +122,14 @@ export function Topbar({
   onToggleDemo?: () => void;
 }) {
   const workspaceName = state.home?.workspace.name ?? "Shell";
+  const toggleSidebar = useSidebarToggle(api);
   return (
     <header className="shell-topbar">
       <Tooltip>
         <TooltipTrigger
           className="shell-menu-toggle"
           aria-label="Toggle sidebar"
-          onClick={() => api.toggleSidebar()}
+          onClick={toggleSidebar}
         >
           <MenuIcon size={16} />
         </TooltipTrigger>
