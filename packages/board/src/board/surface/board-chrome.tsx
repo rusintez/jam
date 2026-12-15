@@ -25,12 +25,9 @@ const BoardStatus = ({ board }: IBoardChromeProps) => {
       commentUnread={comments.loaded ? comments.unread : 0}
       commentsOpen={ui.commentsOpen}
       canComment={board.canComment}
-      historyOpen={ui.historyOpen}
-      canHistory={Boolean(docId)}
       agentOpen={ui.agentOpen}
       canAgent={Boolean(docId && user && board.role !== "viewer")}
       onToggleComments={toggles.toggleComments}
-      onToggleHistory={toggles.toggleHistory}
       onToggleAgent={toggles.toggleAgent}
       signInHref={
         docId
@@ -76,6 +73,9 @@ const BoardBottom = ({ board }: IBoardChromeProps) => {
         state={board.state}
         api={board.api}
         compactView={layout.compact}
+        canHistory={Boolean(board.docId)}
+        historyOpen={board.ui.historyOpen}
+        onToggleHistory={board.toggles.toggleHistory}
         renderMenuTools={renderMenuTools}
         onCommand={() => board.ui.setCommandOpen(true)}
         onExportPng={() => void board.boardExport.exportPng()}

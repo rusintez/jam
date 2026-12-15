@@ -4237,7 +4237,7 @@
   .board-title {
     flex: 1;
     min-width: 0;
-    max-width: 90px;
+    max-width: none;
   }
 
   .board-back-arrow {
@@ -4265,10 +4265,6 @@
 
   .board-title-pill {
     padding: 0 6px;
-  }
-
-  .board-title {
-    max-width: 44px;
   }
 
   .board-share-button {

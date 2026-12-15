@@ -1,7 +1,6 @@
 import * as React from "react";
 import { AgentIcon } from "../../agent-panel";
 import { CommentIcon } from "../../comments";
-import { HistoryIcon } from "../../versions/icon";
 import type { ActionsProps } from "./types";
 
 function AgentAction({ canAgent, agentOpen, onToggleAgent }: ActionsProps) {
@@ -45,22 +44,6 @@ function CommentAction(props: ActionsProps) {
   );
 }
 
-function HistoryAction(props: ActionsProps) {
-  if (!props.canHistory) return null;
-  return (
-    <button
-      type="button"
-      className="board-icon-btn board-history-button"
-      aria-label="Version history"
-      aria-pressed={props.historyOpen}
-      title="Version history"
-      onClick={props.onToggleHistory}
-    >
-      <HistoryIcon />
-    </button>
-  );
-}
-
 function ShareAction(props: ActionsProps) {
   return (
     <>
@@ -85,7 +68,6 @@ export function BoardActions(props: ActionsProps) {
     <>
       <AgentAction {...props} />
       <CommentAction {...props} />
-      <HistoryAction {...props} />
       <ShareAction {...props} />
     </>
   );

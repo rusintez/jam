@@ -11,6 +11,9 @@ export type ViewProps = {
   onExportPng: () => void;
   onExportPdf: () => void;
   exporting: boolean;
+  canHistory: boolean;
+  historyOpen: boolean;
+  onToggleHistory: () => void;
   compactView?: boolean;
   renderMenuTools?: (onClose: () => void) => React.ReactNode;
 };

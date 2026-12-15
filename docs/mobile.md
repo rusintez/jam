@@ -50,10 +50,12 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
   Tools are prioritized in this order: Select, Sticky note, Shape, Comment,
   Text, Hand, Section, Search images, Insert icon. Anything that does not fit
   is moved into the existing `…` menu, along with secondary view actions (dark
-  mode, fullscreen). This keeps Select/Sticky/Shape/Comment visible on narrow
-  phones while Section, image search, and icon search overflow first. See
-  `chrome/bottom-layout.ts` and `chrome/toolbar-overflow.tsx`. Top-bar actions
-  should fit down to 320px without clipping.
+  mode, fullscreen, version history). This keeps Select/Sticky/Shape/Comment
+  visible on narrow phones while Section, image search, and icon search
+  overflow first. See `chrome/bottom-layout.ts` and
+  `chrome/toolbar-overflow.tsx`. Top-bar actions should fit down to 320px
+  without clipping; the mobile title flexes to fill the pill so the account
+  avatar stays flush right.
 - **Canvas gestures:** keep `touch-action: none` on the board frame so panning
   and object gestures work. Preserve the edge-swipe guard in
   `use-board-interactions.tsx`; do not put interactive chrome over the canvas

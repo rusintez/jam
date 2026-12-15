@@ -1,13 +1,3 @@
-.board-history-button {
-  width: 26px;
-  height: 26px;
-}
-
-.board-history-button[aria-pressed="true"] {
-  background: var(--b-accent-soft);
-  color: var(--b-accent);
-}
-
 .board-history-pane {
   position: fixed;
   top: 66px;

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { HistoryIcon } from "../../versions/icon";
 import {
   BoardsIcon,
   DownloadIcon,
@@ -35,6 +36,25 @@ function ViewItem({
       <span>{label}</span>
       {hint ? <kbd>{hint}</kbd> : null}
     </button>
+  );
+}
+
+function VersionHistoryItem({
+  canHistory,
+  historyOpen,
+  onToggleHistory,
+  onClose,
+}: MenuContext) {
+  if (!canHistory) return null;
+  return (
+    <ViewItem
+      icon={<HistoryIcon />}
+      label={historyOpen ? "Hide version history" : "Version history"}
+      onClick={() => {
+        onToggleHistory();
+        onClose();
+      }}
+    />
   );
 }
 
@@ -179,6 +199,7 @@ export function ViewMenu(props: MenuContext) {
         </>
       ) : null}
       <HistoryItems {...props} />
+      <VersionHistoryItem {...props} />
       <span className="board-view-menu-sep" />
       <NavigationItems {...props} />
       {props.compactView ? (

@@ -7,12 +7,9 @@ export type ActionsProps = {
   commentUnread: number;
   commentsOpen: boolean;
   canComment: boolean;
-  historyOpen: boolean;
-  canHistory: boolean;
   agentOpen: boolean;
   canAgent: boolean;
   onToggleComments: () => void;
-  onToggleHistory: () => void;
   onToggleAgent: () => void;
   onShare: () => void;
 };
