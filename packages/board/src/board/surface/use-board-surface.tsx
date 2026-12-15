@@ -3,7 +3,7 @@ import { useComments } from "../comments";
 import type { IBoardSurfaceProps } from "./board-types";
 import { useAgentProposal } from "./use-agent-proposal";
 import { useBoardDerived } from "./use-board-derived";
-import { useBoardExport } from "./use-board-export";
+import { useBoardExport } from "./export/use-board-export";
 import { useBoardImages } from "./use-board-images";
 import { useBoardInteractions } from "./use-board-interactions";
 import { useBoardLabels } from "./use-board-labels";
