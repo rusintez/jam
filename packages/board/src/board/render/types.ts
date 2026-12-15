@@ -34,6 +34,7 @@ export type BoardSlotApi = {
     pointerdown(event: PointerEvent): void;
     style(state: BoardSlotState): string;
     rectOf(el: HTMLElement): unknown;
+    visible(): { left: number; top: number; right: number; bottom: number };
     reveal(rect: unknown, options?: { padding?: number }): void;
     bindPan(el: HTMLElement): () => void;
   };

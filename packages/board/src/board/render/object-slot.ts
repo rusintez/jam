@@ -1,6 +1,7 @@
 import { live, type SlotFactory } from "@ui-sdk/core";
 import { registerTouchTap } from "../engine/double-tap";
 import { GRID } from "../engine/geometry";
+import { fitsInViewport, type IRevealRect } from "../engine/reveal";
 
 import { attrsForObject } from "./object-attrs";
 import type { BoardSlotApi, BoardSlotState } from "./types";
@@ -185,7 +186,9 @@ const focusIn = (ctx: ObjectCtx) => {
   if (!state.editing && !state.selected.includes(ctx.key)) {
     ctx.api.selectObject(ctx.key);
   }
-  ctx.api.viewport.reveal(ctx.api.viewport.rectOf(ctx.el), { padding: 64 });
+  const rect = ctx.api.viewport.rectOf(ctx.el) as IRevealRect;
+  if (!fitsInViewport(rect, ctx.api.viewport.visible())) return;
+  ctx.api.viewport.reveal(rect, { padding: 64 });
 };
 
 const asObjectCtx = (ctx: ObjectCtx): ObjectCtx => ctx;
