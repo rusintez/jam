@@ -1,4 +1,5 @@
 import * as React from "react";
+import { registerTouchTap } from "../engine/double-tap";
 import { BoardConnector } from "../parts";
 import { EDGE_COLORS, EDGE_COLOR_IDS, type ConnectorCap } from "../model";
 import type { IBoardSurface } from "./use-board-surface";
@@ -76,6 +77,16 @@ const BoardEdgeHitTargets = ({ board }: IBoardEdgesProps) => (
         onPointerDown={event => {
           event.stopPropagation();
           board.api.selectConnector(connector.id);
+          if (
+            registerTouchTap(
+              board.api.touch,
+              `edge:${connector.id}`,
+              event.pointerType,
+            )
+          ) {
+            event.preventDefault();
+            board.labels.beginLabel(connector.id, connector.label ?? "");
+          }
         }}
         onDoubleClick={event => {
           event.preventDefault();

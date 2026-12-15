@@ -1,4 +1,5 @@
 import { live, type SlotFactory } from "@ui-sdk/core";
+import { registerTouchTap } from "../engine/double-tap";
 import { GRID } from "../engine/geometry";
 
 import { attrsForObject } from "./object-attrs";
@@ -30,17 +31,11 @@ const secondaryTouch = (event: PointerEvent, ctx: ObjectCtx) => {
 const touchTap = (event: PointerEvent, ctx: ObjectCtx) => {
   if (event.pointerType === "mouse") return false;
   ctx.api.touch.panMode = false;
-  const now = Date.now();
-  if (
-    ctx.api.touch.lastTap?.id === ctx.key &&
-    now - ctx.api.touch.lastTap.time < 500
-  ) {
+  if (registerTouchTap(ctx.api.touch, ctx.key, event.pointerType)) {
     event.preventDefault();
-    ctx.api.touch.lastTap = null;
     ctx.api.beginEdit(ctx.key);
     return true;
   }
-  ctx.api.touch.lastTap = { id: ctx.key, time: now };
   return false;
 };
 

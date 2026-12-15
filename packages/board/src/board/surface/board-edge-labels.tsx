@@ -1,4 +1,5 @@
 import * as React from "react";
+import { registerTouchTap } from "../engine/double-tap";
 import type { IBoardSurface } from "./use-board-surface";
 
 type IBoardEdgeLabelsProps = { board: IBoardSurface };
@@ -21,9 +22,21 @@ const BoardEdgeLabelList = ({ board }: IBoardEdgeLabelsProps) => (
           className="board-edge-label"
           style={{ left: mid.x, top: mid.y }}
           title="Drag to reposition · Double-click to edit"
-          onPointerDown={event =>
-            board.api.dragConnectorLabel(connector.id, event.nativeEvent)
-          }
+          onPointerDown={event => {
+            if (
+              registerTouchTap(
+                board.api.touch,
+                `label:${connector.id}`,
+                event.pointerType,
+              )
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              board.labels.beginLabel(connector.id, connector.label ?? "");
+              return;
+            }
+            board.api.dragConnectorLabel(connector.id, event.nativeEvent);
+          }}
           onDoubleClick={event => {
             event.preventDefault();
             event.stopPropagation();

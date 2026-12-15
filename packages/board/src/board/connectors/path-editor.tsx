@@ -1,7 +1,8 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { board } from "../board";
-import { connectorStyle } from "../model";
+import { connectorStyle, type Point } from "../model";
+import { registerTouchTap } from "../engine/double-tap";
 
 type BoardApi = TypesOf<typeof board>["api"];
 type BoardState = StateOf<typeof board, "root">;
@@ -42,55 +43,85 @@ export function PathEndpoints({
   );
 }
 
+const segmentPointerDown = (
+  api: BoardApi,
+  id: string,
+  index: number,
+  event: React.PointerEvent<HTMLButtonElement>,
+) => {
+  event.preventDefault();
+  event.stopPropagation();
+  if (
+    registerTouchTap(api.touch, `segment:${id}:${index}`, event.pointerType)
+  ) {
+    api.removePathSegment(id, index);
+    return;
+  }
+  api.startPathSegment(id, index, event.nativeEvent);
+};
+
+function PathSegmentButton({
+  id,
+  api,
+  index,
+  point,
+  next,
+}: {
+  id: string;
+  api: BoardApi;
+  index: number;
+  point: Point;
+  next: Point;
+}) {
+  const length = Math.hypot(next.x - point.x, next.y - point.y);
+  if (length < 18) return null;
+  const horizontal = point.y === next.y;
+  return (
+    <button
+      type="button"
+      className={`board-path-segment board-path-segment--${horizontal ? "h" : "v"}`}
+      style={{ left: (point.x + next.x) / 2, top: (point.y + next.y) / 2 }}
+      aria-label={`Move ${horizontal ? "horizontal" : "vertical"} segment`}
+      title="Drag to move · double-click to merge away"
+      tabIndex={-1}
+      onPointerDown={event => segmentPointerDown(api, id, index, event)}
+      onDoubleClick={event => {
+        event.preventDefault();
+        event.stopPropagation();
+        api.removePathSegment(id, index);
+      }}
+    >
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M6 1.5v9M3.5 4 6 1.5 8.5 4M3.5 8 6 10.5 8.5 8" />
+      </svg>
+    </button>
+  );
+}
+
 export function PathSegments({
   id,
   route,
   api,
 }: {
   id: string;
-  route: { x: number; y: number }[];
+  route: Point[];
   api: BoardApi;
 }) {
   return (
     <>
-      {route.slice(0, -1).map((point, index) => {
-        const next = route[index + 1]!;
-        const length = Math.hypot(next.x - point.x, next.y - point.y);
-        if (length < 18) return null;
-        const horizontal = point.y === next.y;
-        return (
-          <button
-            key={`segment-${index}`}
-            type="button"
-            className={`board-path-segment board-path-segment--${horizontal ? "h" : "v"}`}
-            style={{
-              left: (point.x + next.x) / 2,
-              top: (point.y + next.y) / 2,
-            }}
-            aria-label={`Move ${horizontal ? "horizontal" : "vertical"} segment`}
-            title="Drag to move · double-click to merge away"
-            tabIndex={-1}
-            onPointerDown={event => {
-              event.preventDefault();
-              event.stopPropagation();
-              api.startPathSegment(id, index, event.nativeEvent);
-            }}
-            onDoubleClick={event => {
-              event.preventDefault();
-              event.stopPropagation();
-              api.removePathSegment(id, index);
-            }}
-          >
-            <svg viewBox="0 0 12 12" aria-hidden="true">
-              <path d="M6 1.5v9M3.5 4 6 1.5 8.5 4M3.5 8 6 10.5 8.5 8" />
-            </svg>
-          </button>
-        );
-      })}
+      {route.slice(0, -1).map((point, index) => (
+        <PathSegmentButton
+          key={`segment-${index}`}
+          id={id}
+          api={api}
+          index={index}
+          point={point}
+          next={route[index + 1]!}
+        />
+      ))}
     </>
   );
 }
-
 export function PathJoints({
   id,
   route,
@@ -114,6 +145,16 @@ export function PathJoints({
           onPointerDown={event => {
             event.preventDefault();
             event.stopPropagation();
+            if (
+              registerTouchTap(
+                api.touch,
+                `joint:${id}:${index}`,
+                event.pointerType,
+              )
+            ) {
+              api.removePathJoint(id, index + 1);
+              return;
+            }
             api.startPathJoint(id, index + 1, event.nativeEvent);
           }}
           onDoubleClick={event => {

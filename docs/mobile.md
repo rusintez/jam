@@ -50,6 +50,9 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
 - **Comments on touch:** comment pins are enlarged on coarse pointers, the
   comment placer says “Tap to place a comment”, and comment/reply composers use
   the same viewport-aware sheet.
+- **Connector labels and path handles:** desktop double-click behavior is
+  matched on touch with a 500ms double-tap helper (`engine/double-tap.ts`):
+  connector labels open editing, and elbow path segments/joints remove/merge.
 
 ## Testing mobile changes
 
