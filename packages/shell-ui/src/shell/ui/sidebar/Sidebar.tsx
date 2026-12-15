@@ -8,7 +8,6 @@ import {
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from "@ui-sdk/react/scroll-area";
-import { Separator } from "@ui-sdk/react/separator";
 import { InboxIcon, LibraryIcon, SparklesIcon } from "lucide-react";
 import { shell } from "../../shell";
 import {
@@ -86,7 +85,6 @@ function SidebarNav({
           <Button
             key={item}
             className="shell-nav-item"
-            data-variant={active ? "solid" : undefined}
             aria-current={active ? "page" : undefined}
             onClick={() => api.selectNav(item)}
           >
@@ -147,7 +145,6 @@ export function Sidebar({ state, api }: { state: ShellState; api: ShellApi }) {
         </p>
       ) : null}
       <SidebarNav state={state} api={api} inboxCount={home.inbox.length} />
-      <Separator className="shell-sidebar-divider" />
       <ScrollArea className="shell-sidebar-scroll">
         <ScrollAreaViewport className="shell-sidebar-scroll-viewport">
           <ScrollAreaContent className="shell-sidebar-scroll-content">
@@ -164,7 +161,6 @@ export function Sidebar({ state, api }: { state: ShellState; api: ShellApi }) {
           <ScrollAreaThumb className="shell-scrollbar-thumb" />
         </ScrollAreaScrollbar>
       </ScrollArea>
-      <Separator className="shell-sidebar-divider" />
       <SidebarFooter state={state} isPrincipal={isPrincipal} />
     </div>
   );
