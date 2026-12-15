@@ -1,11 +1,7 @@
 import { FONT_SIZES, fontSizeOf, type BoardDoc } from "../model";
 import { markdownToHtml, markdownToText } from "../markdown";
-import {
-  hasFormatting,
-  measureTextHeight,
-  measureTextWidth,
-  sanitizeHtml,
-} from "../rich-text";
+import { measureTextHeight, measureTextWidth } from "../rich-text";
+import { hasFormatting, sanitizeHtml } from "../rich-text/sanitize";
 import { stickyHeightForText } from "../sticky-size";
 import { snapUp } from "./geometry";
 

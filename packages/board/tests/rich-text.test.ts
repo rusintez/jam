@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import {
-  hasFormatting,
-  measureTextHeight,
-  measureTextWidth,
-  sanitizeHtml,
-} from "../src/board/rich-text";
+import { measureTextHeight, measureTextWidth } from "../src/board/rich-text";
+import { hasFormatting, sanitizeHtml } from "../src/board/rich-text/sanitize";
 
 describe("rich text", () => {
   it("drops scripts and event attributes", () => {

@@ -6,7 +6,7 @@ import {
   type SavedViewport,
   type Tool,
 } from "../model";
-import { hasFormatting, sanitizeHtml } from "../rich-text";
+import { hasFormatting, sanitizeHtml } from "../rich-text/sanitize";
 import type {
   ConnectDraft,
   ConnectDrop,

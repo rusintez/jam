@@ -1,6 +1,6 @@
 import { marked } from "marked";
 import TurndownService from "turndown";
-import { sanitizeHtml } from "./rich-text";
+import { sanitizeHtml } from "./rich-text/sanitize";
 
 marked.setOptions({ gfm: true, breaks: true });
 
