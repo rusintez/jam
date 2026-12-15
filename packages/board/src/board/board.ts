@@ -5,19 +5,13 @@ import {
   createSelection,
   createViewport,
   definePrimitive,
-  type LassoDraft,
-  type MoveDraft,
-  type Viewport,
 } from "@ui-sdk/core";
 import type { IAgentAction } from "@uikit/protocol";
 import { arrangePositions, type ArrangeMode } from "./arrange";
 import { setMarkdownTask } from "./markdown";
-import { hasFormatting, sanitizeHtml } from "./rich-text";
 import {
   boundsOf,
-  createSeed,
   KIND_LABEL,
-  loadSaved,
   type BoardDoc,
   type BoardSnapshot,
   type BoardStateDoc,
@@ -28,19 +22,11 @@ import {
   type FontSize,
   type ObjectKind,
   type Point,
-  type SavedViewport,
   type Tool,
 } from "./model";
 import { GRID, sideNormal } from "./engine/geometry";
 import { focusCode, objectAtPoint, suppressNextClick } from "./engine/dom";
-import type {
-  ConnectDrop,
-  ConnectDraft,
-  CreateDraft,
-  GapGuide,
-  ReconnectDraft,
-  ResizeHandle,
-} from "./engine/types";
+import type { GapGuide, ResizeHandle } from "./engine/types";
 export {
   GRID,
   SIDES,
@@ -97,6 +83,7 @@ import {
 } from "./engine/connectors/label";
 import { createMoveDraftHandler, snapMoveDraft } from "./engine/move/draft";
 import { createBoardHistory } from "./engine/history";
+import { createInitialBoardState } from "./engine/initial-state";
 import {
   connectorDeletedDoc,
   connectorLabelAtDoc,
@@ -160,59 +147,7 @@ import { createOverlaySlots } from "./render/overlay-slots";
 
 const boardPrimitive = definePrimitive({
   name: "board",
-  state: () => {
-    const restored: (BoardStateDoc & { viewport?: SavedViewport }) | null =
-      loadSaved();
-    if (restored) {
-      for (const object of Object.values(restored.doc.objects)) {
-        if (!object.html) continue;
-        const clean = sanitizeHtml(object.html);
-        object.html = hasFormatting(clean) ? clean : undefined;
-        if (
-          object.kind === "text" &&
-          object.autoWidth &&
-          object.html &&
-          /<pre[\s>]/i.test(object.html)
-        ) {
-          object.autoWidth = false;
-          const size = restored.doc.sizes[object.id];
-          if (size) size.width = Math.max(424, size.width);
-        }
-      }
-    }
-    const seed = createSeed();
-    const storedTheme =
-      typeof localStorage !== "undefined" &&
-      localStorage.getItem("uikit-board-theme") === "dark"
-        ? "dark"
-        : "light";
-    return {
-      theme: storedTheme as "light" | "dark",
-      viewport: (restored?.viewport ?? {
-        x: 0,
-        y: 0,
-        zoom: 1,
-      }) as Viewport,
-      doc: restored?.doc ?? seed.doc,
-      positions: restored?.positions ?? seed.positions,
-      selected: [] as string[],
-      selectedConnector: null as string | null,
-      connecting: null as ConnectDraft | null,
-      connectDrop: null as ConnectDrop | null,
-      reconnecting: null as ReconnectDraft | null,
-      pathSnap: null as { axis: "x" | "y"; value: number } | null,
-      guides: null as { x: number | null; y: number | null } | null,
-      gapGuides: [] as GapGuide[],
-      creating: null as CreateDraft | null,
-      editing: null as string | null,
-      tool: "select" as Tool,
-      moving: null as MoveDraft | null,
-      settling: null as MoveDraft | null,
-      lasso: null as LassoDraft | null,
-      history: { past: 0, future: 0 },
-      needsFit: !restored?.viewport,
-    };
-  },
+  state: createInitialBoardState,
   live: ["viewport", "moving", "settling", "positions", "guides", "gapGuides"],
   api: context => {
     const change = createChange(context);
