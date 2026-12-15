@@ -18,14 +18,8 @@
   "overrides": [
     {
       "files": [
-        "packages/board/src/App.tsx",
         "packages/board/src/board/board.ts",
-        "packages/board/src/board/BoardApp.tsx",
-        "packages/board/src/board/code-text.ts",
-        "packages/board/src/board/code.ts",
-        "packages/board/src/board/rich-text.ts",
-        "packages/board/src/flow/flow.ts",
-        "packages/board/src/flow/parts.ts"
+        "packages/board/src/flow/flow.ts"
       ],
       "rules": {
         "complexity": "off",

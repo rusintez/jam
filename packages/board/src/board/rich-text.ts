@@ -84,6 +84,144 @@ const FORMATTING_TAGS = new Set([
   "TD",
 ]);
 
+type IElementMeta = {
+  href: string | null;
+  codeClass: string | null;
+  imageSource: string | null;
+  imageAlt: string | null;
+  imageIcon: boolean;
+  inputType: string | null;
+  inputChecked: boolean;
+};
+
+const attributeFor = (element: HTMLElement, name: string) =>
+  element.getAttribute(name);
+
+const codeClassFor = (element: HTMLElement) => {
+  if (element.tagName !== "CODE") return null;
+  return (
+    /(?:^|\s)language-([\w+#-]+)/i.exec(
+      attributeFor(element, "class") ?? "",
+    )?.[1] ?? null
+  );
+};
+
+const readElementMeta = (element: HTMLElement): IElementMeta => ({
+  href: element.tagName === "A" ? attributeFor(element, "href") : null,
+  codeClass: codeClassFor(element),
+  imageSource: element.tagName === "IMG" ? attributeFor(element, "src") : null,
+  imageAlt: element.tagName === "IMG" ? attributeFor(element, "alt") : null,
+  imageIcon:
+    element.tagName === "IMG" && attributeFor(element, "data-icon") === "true",
+  inputType: element.tagName === "INPUT" ? attributeFor(element, "type") : null,
+  inputChecked: element.tagName === "INPUT" && element.hasAttribute("checked"),
+});
+
+const clearAttributes = (element: HTMLElement) => {
+  for (const attribute of Array.from(element.attributes)) {
+    element.removeAttribute(attribute.name);
+  }
+};
+
+const combinePreCodes = (element: HTMLElement) => {
+  const codes = Array.from(
+    element.querySelectorAll(":scope > code"),
+  ) as HTMLElement[];
+  if (codes.length <= 1) return;
+  codes[0].textContent = codes.map(code => readCodeText(code)).join("\n");
+  codes.slice(1).forEach(code => code.remove());
+};
+
+const unwrapElement = (element: HTMLElement) => {
+  const fragment = document.createDocumentFragment();
+  while (element.firstChild) fragment.appendChild(element.firstChild);
+  element.replaceWith(fragment);
+};
+
+const keepCheckbox = (element: HTMLElement, meta: IElementMeta) => {
+  if (meta.inputType !== "checkbox") {
+    element.remove();
+    return;
+  }
+  element.setAttribute("type", "checkbox");
+  if (meta.inputChecked) element.setAttribute("checked", "");
+};
+
+const safeLink = (href: string | null) => {
+  const candidate = href?.trim() ?? "";
+  return /^(https?:|mailto:)/i.test(candidate) ? candidate : null;
+};
+
+const keepLink = (element: HTMLElement, href: string | null) => {
+  const safe = safeLink(href);
+  if (!safe) return;
+  element.setAttribute("href", safe);
+  element.setAttribute("target", "_blank");
+  element.setAttribute("rel", "noreferrer noopener");
+};
+
+const keepCode = (element: HTMLElement, codeClass: string | null) => {
+  if (element.parentElement?.tagName === "PRE") {
+    element.textContent = readCodeText(element);
+  }
+  if (codeClass) {
+    element.setAttribute("class", `language-${codeClass.toLowerCase()}`);
+  }
+};
+
+const validImageSource = (source: string) =>
+  /^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,[a-z0-9+/=\s]+$/i.test(
+    source,
+  ) || /^\/api\/assets\/[^/]+\/[^/]+$/.test(source);
+
+const keepImage = (element: HTMLElement, meta: IElementMeta) => {
+  const safe = meta.imageSource?.trim() ?? "";
+  if (!validImageSource(safe)) {
+    element.remove();
+    return false;
+  }
+  element.setAttribute("src", safe);
+  element.setAttribute("alt", meta.imageAlt ?? "");
+  element.setAttribute("loading", "lazy");
+  if (meta.imageIcon) element.setAttribute("data-icon", "true");
+  return true;
+};
+
+const sanitizeTag = (element: HTMLElement, meta: IElementMeta) => {
+  if (element.tagName === "A") {
+    keepLink(element, meta.href);
+    return true;
+  }
+  if (element.tagName === "CODE") {
+    keepCode(element, meta.codeClass);
+    return true;
+  }
+  if (element.tagName === "IMG") return keepImage(element, meta);
+  return true;
+};
+
+type IHtmlVisitor = (parent: ParentNode) => void;
+
+const sanitizeElement = (element: HTMLElement, visit: IHtmlVisitor) => {
+  if (DROP.has(element.tagName)) {
+    element.remove();
+    return;
+  }
+  if (!ALLOWED.has(element.tagName)) {
+    visit(element);
+    unwrapElement(element);
+    return;
+  }
+  if (element.tagName === "PRE") combinePreCodes(element);
+  const meta = readElementMeta(element);
+  clearAttributes(element);
+  if (element.tagName === "INPUT") {
+    keepCheckbox(element, meta);
+    return;
+  }
+  if (sanitizeTag(element, meta)) visit(element);
+};
+
 /**
  * Keep only the tags a sticky note can actually render, and no attributes
  * except a safe href on links. Everything else is unwrapped or removed.
@@ -93,102 +231,14 @@ export function sanitizeHtml(html: string): string {
   const template = document.createElement("template");
   template.innerHTML = html;
 
-  const visit = (parent: ParentNode) => {
+  const visit: IHtmlVisitor = parent => {
     for (const node of Array.from(parent.childNodes)) {
       if (node.nodeType === Node.TEXT_NODE) continue;
       if (node.nodeType !== Node.ELEMENT_NODE) {
         node.remove();
         continue;
       }
-      const element = node as HTMLElement;
-      if (DROP.has(element.tagName)) {
-        element.remove();
-        continue;
-      }
-      if (!ALLOWED.has(element.tagName)) {
-        visit(element);
-        const fragment = document.createDocumentFragment();
-        while (element.firstChild) fragment.appendChild(element.firstChild);
-        element.replaceWith(fragment);
-        continue;
-      }
-
-      if (element.tagName === "PRE") {
-        const codes = Array.from(
-          element.querySelectorAll(":scope > code"),
-        ) as HTMLElement[];
-        if (codes.length > 1) {
-          const combined = codes.map(code => readCodeText(code)).join("\n");
-          codes[0].textContent = combined;
-          codes.slice(1).forEach(code => code.remove());
-        }
-      }
-      const href =
-        element.tagName === "A" ? element.getAttribute("href") : null;
-      const codeClass =
-        element.tagName === "CODE"
-          ? /(?:^|\s)language-([\w+#-]+)/i.exec(
-              element.getAttribute("class") ?? "",
-            )?.[1]
-          : null;
-      const imageSource =
-        element.tagName === "IMG" ? element.getAttribute("src") : null;
-      const imageAlt =
-        element.tagName === "IMG" ? element.getAttribute("alt") : null;
-      const imageIcon =
-        element.tagName === "IMG" &&
-        element.getAttribute("data-icon") === "true";
-      const inputType =
-        element.tagName === "INPUT" ? element.getAttribute("type") : null;
-      const inputChecked =
-        element.tagName === "INPUT" && element.hasAttribute("checked");
-      for (const attribute of Array.from(element.attributes)) {
-        element.removeAttribute(attribute.name);
-      }
-      if (element.tagName === "INPUT") {
-        if (inputType !== "checkbox") {
-          element.remove();
-          continue;
-        }
-        element.setAttribute("type", "checkbox");
-        if (inputChecked) element.setAttribute("checked", "");
-        continue;
-      }
-      if (element.tagName === "A") {
-        const safe = href?.trim() ?? "";
-        if (/^(https?:|mailto:)/i.test(safe)) {
-          element.setAttribute("href", safe);
-          element.setAttribute("target", "_blank");
-          element.setAttribute("rel", "noreferrer noopener");
-        }
-      } else if (
-        element.tagName === "CODE" &&
-        element.parentElement?.tagName === "PRE"
-      ) {
-        element.textContent = readCodeText(element);
-        if (codeClass) {
-          element.setAttribute("class", `language-${codeClass.toLowerCase()}`);
-        }
-      } else if (element.tagName === "CODE" && codeClass) {
-        element.setAttribute("class", `language-${codeClass.toLowerCase()}`);
-      } else if (element.tagName === "IMG") {
-        const safe = imageSource?.trim() ?? "";
-        if (
-          /^data:image\/(png|jpe?g|gif|webp|svg\+xml);base64,[a-z0-9+/=\s]+$/i.test(
-            safe,
-          ) ||
-          /^\/api\/assets\/[^/]+\/[^/]+$/.test(safe)
-        ) {
-          element.setAttribute("src", safe);
-          element.setAttribute("alt", imageAlt ?? "");
-          element.setAttribute("loading", "lazy");
-          if (imageIcon) element.setAttribute("data-icon", "true");
-        } else {
-          element.remove();
-          continue;
-        }
-      }
-      visit(element);
+      sanitizeElement(node as HTMLElement, visit);
     }
   };
 

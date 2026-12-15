@@ -4,32 +4,45 @@ const isBlock = (element: Element) =>
   element.tagName === "P" ||
   element.tagName === "LI";
 
+type IWalkText = { text: string };
+
+const walkChildren = (parent: Node, state: IWalkText) => {
+  for (const child of Array.from(parent.childNodes)) walkNode(child, state);
+};
+
+const skippedLineBreak = (element: HTMLElement) => {
+  const parent = element.parentElement;
+  if (!parent || !isBlock(parent)) return false;
+  return !(parent.textContent ?? "").trim();
+};
+
+const walkBlock = (element: HTMLElement, state: IWalkText) => {
+  if (state.text) state.text += "\n";
+  walkChildren(element, state);
+};
+
+const walkNode = (node: Node, state: IWalkText) => {
+  if (node.nodeType === Node.TEXT_NODE) {
+    state.text += node.nodeValue ?? "";
+    return;
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) return;
+  const element = node as HTMLElement;
+  if (element.tagName === "BR") {
+    if (!skippedLineBreak(element)) state.text += "\n";
+    return;
+  }
+  if (isBlock(element)) {
+    walkBlock(element, state);
+    return;
+  }
+  walkChildren(element, state);
+};
+
 export function readCodeText(root: Node, trimTrailing = false) {
-  let text = "";
-  const walk = (node: Node) => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      text += node.nodeValue ?? "";
-      return;
-    }
-    if (node.nodeType !== Node.ELEMENT_NODE) return;
-    const element = node as HTMLElement;
-    if (element.tagName === "BR") {
-      const parent = element.parentElement;
-      if (parent && isBlock(parent) && !(parent.textContent ?? "").trim()) {
-        return;
-      }
-      text += "\n";
-      return;
-    }
-    if (isBlock(element)) {
-      if (text) text += "\n";
-      for (const child of Array.from(element.childNodes)) walk(child);
-      return;
-    }
-    for (const child of Array.from(element.childNodes)) walk(child);
-  };
-  walk(root);
-  let clean = text.replace(/\u200b/g, "");
+  const state: IWalkText = { text: "" };
+  walkNode(root, state);
+  let clean = state.text.replace(/\u200b/g, "");
   const hasBlock = Array.from(root.childNodes).some(
     node => node.nodeType === Node.ELEMENT_NODE && isBlock(node as Element),
   );

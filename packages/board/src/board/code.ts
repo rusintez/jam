@@ -82,47 +82,54 @@ export const subscribeCodeHighlighter = (
   return () => highlighterListeners.delete(listener);
 };
 
+const isJson = (text: string) => {
+  if (!text.startsWith("{") && !text.startsWith("[")) return false;
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const looksLikeMarkup = (text: string) => /<\/?[a-z][\s\S]*>/i.test(text);
+const looksLikeMarkdown = (text: string) =>
+  /^#{1,6}\s|^\s*[-*]\s|^\s*\d+\.\s/m.test(text);
+const looksLikePython = (text: string) =>
+  /^\s*(def |class |from |import )/m.test(text) && /:\s*$/m.test(text);
+const looksLikeBash = (text: string) =>
+  /^(#!\/|echo\s|\$\{|\w+=\S+$)/m.test(text);
+const looksLikeCss = (text: string) =>
+  /[.#][\w-]+\s*\{[^}]*:[^}]*\}/.test(text);
+const looksLikeTypeScript = (text: string) =>
+  /\b(interface|type)\s+\w+|:\s*(string|number|boolean)\b/.test(text);
+const looksLikeJavaScript = (text: string) =>
+  /\b(const|let|var|function|class|import|export|return|if|for|while)\b/.test(
+    text,
+  ) || /=>/.test(text);
+
+const detectByRules = (text: string): CodeLanguage | null => {
+  const rules: Array<[RegExp, CodeLanguage]> = [
+    [/^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|WITH)\b/im, "sql"],
+  ];
+  for (const [pattern, language] of rules) {
+    if (pattern.test(text)) return language;
+  }
+  if (looksLikeBash(text)) return "bash";
+  if (looksLikeCss(text)) return "css";
+  if (looksLikeTypeScript(text)) return "typescript";
+  if (looksLikeJavaScript(text)) return "javascript";
+  return null;
+};
+
 export function detectLanguage(code: string): CodeLanguage {
   const trimmed = code.trim();
   if (!trimmed) return "plain";
-  if (
-    (trimmed.startsWith("{") || trimmed.startsWith("[")) &&
-    (() => {
-      try {
-        JSON.parse(trimmed);
-        return true;
-      } catch {
-        return false;
-      }
-    })()
-  ) {
-    return "json";
-  }
-  if (/<\/?[a-z][\s\S]*>/i.test(trimmed)) return "markup";
-  if (/^#{1,6}\s|^\s*[-*]\s|^\s*\d+\.\s/m.test(trimmed)) return "plain";
-  if (
-    /^\s*(def |class |from |import )/m.test(trimmed) &&
-    /:\s*$/m.test(trimmed)
-  ) {
-    return "python";
-  }
-  if (/^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|WITH)\b/im.test(trimmed)) {
-    return "sql";
-  }
-  if (/^(#!\/|echo\s|\$\{|\w+=\S+$)/m.test(trimmed)) return "bash";
-  if (/[.#][\w-]+\s*\{[^}]*:[^}]*\}/.test(trimmed)) return "css";
-  if (/\b(interface|type)\s+\w+|:\s*(string|number|boolean)\b/.test(trimmed)) {
-    return "typescript";
-  }
-  if (
-    /\b(const|let|var|function|class|import|export|return|if|for|while)\b/.test(
-      trimmed,
-    ) ||
-    /=>/.test(trimmed)
-  ) {
-    return "javascript";
-  }
-  return "plain";
+  if (isJson(trimmed)) return "json";
+  if (looksLikeMarkup(trimmed)) return "markup";
+  if (looksLikeMarkdown(trimmed)) return "plain";
+  if (looksLikePython(trimmed)) return "python";
+  return detectByRules(trimmed) ?? "plain";
 }
 
 export function languageFromClass(className: string | null | undefined) {
@@ -150,6 +157,47 @@ export function highlightCode(code: string, language: CodeLanguage) {
  * Stored rich text keeps raw code blocks. Highlight them at display time so
  * the editor continues to edit plain code.
  */
+const codeLanguageFor = (block: HTMLElement, code: string) => {
+  const requested = languageFromClass(block.getAttribute("class") ?? "");
+  return requested && requested !== "auto" ? requested : detectLanguage(code);
+};
+
+const prepareCodeBlock = (pre: HTMLElement) => {
+  const codes = Array.from(
+    pre.querySelectorAll(":scope > code"),
+  ) as HTMLElement[];
+  if (!codes.length) return null;
+  const block = codes[0];
+  if (codes.length > 1) {
+    block.textContent = codes.map(code => readCodeText(code)).join("\n");
+    codes.slice(1).forEach(code => code.remove());
+  }
+  const code = readCodeText(block);
+  const language = codeLanguageFor(block, code);
+  block.setAttribute("class", `language-${language}`);
+  return { block, code, language };
+};
+
+const addCodeGutter = (pre: HTMLElement, code: string) => {
+  pre.classList.add("board-code-block");
+  const gutter = document.createElement("span");
+  gutter.className = "board-code-lines";
+  gutter.setAttribute("aria-hidden", "true");
+  const lineCount = code ? code.split(/\r?\n/).length : 1;
+  gutter.textContent = Array.from({ length: lineCount }, (_, index) =>
+    String(index + 1),
+  ).join("\n");
+  pre.prepend(gutter);
+};
+
+const highlightPre = (pre: HTMLElement, revision: number) => {
+  const prepared = prepareCodeBlock(pre);
+  if (!prepared) return;
+  addCodeGutter(pre, prepared.code);
+  if (revision !== highlighterRevision) return;
+  prepared.block.innerHTML = highlightCode(prepared.code, prepared.language);
+};
+
 export function highlightRichHtml(
   html: string | undefined,
   revision = highlighterRevision,
@@ -159,35 +207,7 @@ export function highlightRichHtml(
   template.innerHTML = html;
   const pres = Array.from(template.content.querySelectorAll("pre"));
   if (!pres.length) return html;
-  for (const pre of pres) {
-    const codes = Array.from(
-      pre.querySelectorAll(":scope > code"),
-    ) as HTMLElement[];
-    if (!codes.length) continue;
-    const block = codes[0];
-    if (codes.length > 1) {
-      block.textContent = codes.map(code => readCodeText(code)).join("\n");
-      codes.slice(1).forEach(code => code.remove());
-    }
-    const className = block.getAttribute("class") ?? "";
-    const requested = languageFromClass(className);
-    const code = readCodeText(block);
-    const language =
-      requested && requested !== "auto" ? requested : detectLanguage(code);
-    block.setAttribute("class", `language-${language}`);
-    pre.classList.add("board-code-block");
-    const gutter = document.createElement("span");
-    gutter.className = "board-code-lines";
-    gutter.setAttribute("aria-hidden", "true");
-    const lineCount = code ? code.split(/\r?\n/).length : 1;
-    gutter.textContent = Array.from({ length: lineCount }, (_, index) =>
-      String(index + 1),
-    ).join("\n");
-    pre.prepend(gutter);
-    if (revision === highlighterRevision) {
-      block.innerHTML = highlightCode(code, language);
-    }
-  }
+  for (const pre of pres) highlightPre(pre, revision);
   return template.innerHTML;
 }
 
