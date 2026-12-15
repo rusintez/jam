@@ -9,7 +9,6 @@ import {
 import {
   boundsOf,
   KIND_LABEL,
-  type BoardDoc,
   type BoardSnapshot,
   type BoardStateDoc,
   type ObjectKind,
@@ -17,7 +16,7 @@ import {
   type Tool,
 } from "./model";
 import { GRID } from "./engine/geometry";
-import { focusCode, suppressNextClick } from "./engine/dom";
+import { focusCode } from "./engine/dom";
 import type { GapGuide, ResizeHandle } from "./engine/types";
 export {
   GRID,
@@ -81,21 +80,12 @@ import {
 import { createInitialBoardState } from "./engine/initial-state";
 import { createBoardActions } from "./engine/selection/actions";
 import { createEditingActions } from "./engine/editing-actions";
+import { createCreateInteractions } from "./engine/create-interactions";
+import { createManipulationActions } from "./engine/manipulation-actions";
 import { createConnectorInteractions } from "./engine/connectors/interactions";
-import { startSectionMoveGesture } from "./engine/section-gesture";
-import {
-  canvasClick as canvasClickFor,
-  framePointerDown as framePointerDownFor,
-} from "./engine/frame-pointer";
 import { planObjectCreation } from "./engine/create-object";
-import { nudgePatch } from "./engine/selection/ops";
 import { imageDisplaySize, normalizeImagePatch } from "./engine/image-ops";
-import { startCreateGesture } from "./engine/create-gesture";
 import { handleBoardKey } from "./engine/keyboard";
-import {
-  startResizeImageGesture,
-  startResizeSelectGesture,
-} from "./engine/resize-gesture";
 import { createBoardClipboard } from "./engine/clipboard";
 import { moveStyleFor, selectionMoveStyleFor } from "./engine/move/style";
 import { createFrameSlots } from "./render/frame-slots";
@@ -212,45 +202,17 @@ const boardPrimitive = definePrimitive({
       clipboard,
       center,
     });
+    const { removeObject, ...boardActions } = actions;
     const {
-      removeObject,
       removeSelected,
       groupSelection,
       ungroupSelection,
-      reorderSelection,
       duplicateSelection,
       copySelection,
-      paste,
-      canPaste,
-      clearClipboard,
-      setColor,
-      setTitle,
-      toggleTheme,
-      setAlign,
-      setFontSize,
-      arrangeSelection,
-      setLocked,
-      setHidden,
-      showHidden,
-      selectObject,
-      toggleObject,
-      clearSelectedConnector,
       clearSelection,
-      applyAgentActions,
-    } = actions;
+    } = boardActions;
 
-    const {
-      resetEditSession,
-      beginEdit,
-      fitStickyHeight,
-      commitText,
-      commitMarkdown,
-      toggleMarkdownTask,
-      setMarkdownMode,
-      fitTextWidth,
-      fitCodeHeight,
-      setCodeBlockMode,
-    } = createEditingActions({
+    const editingActions = createEditingActions({
       getState: () => store.get(),
       setValue: setBoardValue,
       pushHistory,
@@ -258,6 +220,7 @@ const boardPrimitive = definePrimitive({
       pushSnapshot,
       removeObject,
     });
+    const { resetEditSession, ...editingApi } = editingActions;
 
     const moveDraft = createMoveDraftHandler({
       getPositions: () => store.get().positions,
@@ -311,23 +274,8 @@ const boardPrimitive = definePrimitive({
       toCanvas: (x, y) => viewport.toCanvas(x, y),
       boxOf,
     });
-    const {
-      selectConnector,
-      setConnectorStyle,
-      setConnectorLabel,
-      deleteConnector,
-      dragConnectorLabel,
-      startConnect,
-      cancelConnect,
-      dismissConnectDrop,
-      addConnectTarget,
-      startPathSegment,
-      startPathJoint,
-      removePathJoint,
-      removePathSegment,
-      startReconnect,
-      cancelReconnect,
-    } = connectorInteractions;
+    const { cancelConnect, cancelReconnect, deleteConnector } =
+      connectorInteractions;
 
     const connectorGeometry = (state: BoardRenderState, id: string) =>
       computeConnectorGeometry(state, id, boxOf);
@@ -450,53 +398,6 @@ const boardPrimitive = definePrimitive({
       change("positions", patch.positions, { reason: "image" });
     };
 
-    const beginSectionMove = (event: PointerEvent, id: string) =>
-      startSectionMoveGesture(event, id, {
-        getState: () => store.get(),
-        getZoom: () => viewport.get().zoom,
-        setSelected: ids => change("selected", ids, { reason: "select" }),
-        setPositions: positions =>
-          change("positions", positions, { reason: "move" }),
-        pushHistory,
-        suppressNextClick,
-      });
-
-    const nudge = (key: string, dx: number, dy: number) => {
-      const state = store.get();
-      const patch = nudgePatch(state, key, dx, dy);
-      pushHistory();
-      if (patch.selectKey) {
-        change("selected", [key], { reason: "move-key" });
-      }
-      change("positions", patch.positions, { reason: "move-key" });
-    };
-
-    const resizeGestureDeps = () => ({
-      getState: () => store.get(),
-      applyPositions: (positions: Record<string, Point>) =>
-        change("positions", positions, { reason: "resize" }),
-      applyDoc: (doc: BoardDoc) => change("doc", doc, { reason: "resize" }),
-      pushHistory,
-    });
-
-    const resizeImage = (
-      id: string,
-      handle: ResizeHandle,
-      event: PointerEvent,
-    ) => startResizeImageGesture(id, handle, event, resizeGestureDeps());
-
-    const resizeSelect = (handle: ResizeHandle, event: PointerEvent) => {
-      const state = store.get();
-      if (state.selected.length === 1) {
-        const id = state.selected[0];
-        if (state.doc.objects[id]?.kind === "image") {
-          resizeImage(id, handle, event);
-          return;
-        }
-      }
-      startResizeSelectGesture(handle, event, resizeGestureDeps());
-    };
-
     const move = createMove(context, {
       key: "positions",
       draft: "moving",
@@ -549,6 +450,24 @@ const boardPrimitive = definePrimitive({
       },
     });
 
+    const createActions = createCreateInteractions({
+      getState: () => store.get(),
+      setValue: setBoardValue,
+      viewportPointerDown: event => viewport.pointerdown(event),
+      lassoPointerDown: (event, el) => lasso.pointerdown(event, el),
+      toCanvas: (x, y) => viewport.toCanvas(x, y),
+      addObject: (kind, at, bounds) => addObject(kind, at, bounds),
+      clearSelection,
+    });
+    const { cancelCreate } = createActions;
+
+    const manipulationActions = createManipulationActions({
+      getState: () => store.get(),
+      setValue: setBoardValue,
+      pushHistory,
+      getZoom: () => viewport.get().zoom,
+    });
+
     const setTool = (tool: Tool) => {
       if (tool !== "select") {
         const state = store.get();
@@ -570,50 +489,6 @@ const boardPrimitive = definePrimitive({
       }
       change("tool", tool, { reason: "tool" });
     };
-
-    const frameDeps = () => ({
-      getState: () => store.get(),
-      startCreate,
-      clearSelection,
-      viewport: {
-        pointerdown: (event: PointerEvent) => viewport.pointerdown(event),
-      },
-      lasso: {
-        pointerdown: (event: PointerEvent, el: HTMLElement) =>
-          lasso.pointerdown(event, el),
-      },
-      addObject: (kind: ObjectKind, at: Point) => addObject(kind, at),
-      toCanvas: (x: number, y: number) => viewport.toCanvas(x, y),
-    });
-
-    const canvasClick = (event: MouseEvent) =>
-      canvasClickFor(event, frameDeps());
-
-    const framePointerDown = (event: PointerEvent, el: HTMLElement) =>
-      framePointerDownFor(event, el, frameDeps());
-
-    let stopCreate: (() => void) | null = null;
-
-    const cancelCreate = () => {
-      stopCreate?.();
-      stopCreate = null;
-      if (store.get().creating) {
-        change("creating", null, { reason: "create" });
-      }
-    };
-
-    const startCreate = (kind: ObjectKind, event: PointerEvent) =>
-      startCreateGesture(kind, event, {
-        getState: () => store.get(),
-        toCanvas: (x, y) => viewport.toCanvas(x, y),
-        setCreating: draft => change("creating", draft, { reason: "create" }),
-        addObject: (createdKind, at, bounds) =>
-          addObject(createdKind, at, bounds),
-        suppressNextClick,
-        setStop: cleanup => {
-          stopCreate = cleanup;
-        },
-      });
 
     const keyDown = (event: KeyboardEvent) =>
       handleBoardKey(event, {
@@ -675,69 +550,21 @@ const boardPrimitive = definePrimitive({
       selection,
       lasso,
       setTool,
-      clearSelection,
-      clearSelectedConnector,
       addObject,
-      applyAgentActions,
       addCodeBlock,
       addImage,
       normalizeImage,
-      canvasClick,
-      framePointerDown,
-      cancelCreate,
       keyDown,
-      beginEdit,
-      commitText,
-      commitMarkdown,
-      toggleMarkdownTask,
-      setMarkdownMode,
-      fitStickyHeight,
-      fitTextWidth,
-      fitCodeHeight,
-      setCodeBlockMode,
-      removeSelected,
-      groupSelection,
-      ungroupSelection,
-      reorderSelection,
-      duplicateSelection,
-      copySelection,
-      paste,
-      canPaste,
-      clearClipboard,
-      setColor,
-      setAlign,
-      setFontSize,
-      arrangeSelection,
-      beginSectionMove,
-      setLocked,
-      setHidden,
-      showHidden,
-      toggleTheme,
-      setTitle,
-      nudge,
-      resizeSelect,
-      startConnect,
-      cancelConnect,
-      selectObject,
-      toggleObject,
-      dismissConnectDrop,
-      addConnectTarget,
-      startReconnect,
-      cancelReconnect,
-      selectConnector,
-      deleteConnector,
-      setConnectorStyle,
-      setConnectorLabel,
+      ...boardActions,
+      ...editingApi,
+      ...connectorInteractions,
+      ...createActions,
+      ...manipulationActions,
       connectorLabelPoint,
-      dragConnectorLabel,
       connectorPath,
       connectorLinePath,
       connectorMidpoint,
       connectorRoute,
-      startPathSegment,
-      startPathJoint,
-      removePathJoint,
-      removePathSegment,
       draftPath,
       undo,
       redo,
