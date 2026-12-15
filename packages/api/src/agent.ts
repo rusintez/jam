@@ -1,20 +1,13 @@
-import { BOARD_SKILLS, SYSTEM_PROMPT } from "./agent/prompts";
+import { BOARD_SKILLS } from "./agent/prompts";
 import { DurableObject } from "cloudflare:workers";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { deepseekProvider } from "@earendil-works/pi-ai/providers/deepseek";
 import {
-  CompactionTask,
   createRegistry,
-  GenerationTask,
-  ToolTask,
   Harness,
-  hook,
   type ToolRegistration,
 } from "@earendil-works/pi-durable";
 import { PiHarness, skills as piSkills } from "agents/harness/pi";
-import { webSearchTool } from "agents/websearch/pi";
-import { createWebSearchSource } from "./web-search";
-import { webFetchTool } from "agents/webfetch/pi";
 import type { Context } from "@earendil-works/chord/context";
 import * as agentSkills from "agents/skills";
 import { Lifecycle } from "agents/lifecycle";
@@ -25,7 +18,6 @@ import {
   type IAgentAction,
   type IBoardSnapshot,
 } from "@uikit/protocol";
-import { addsBoardObjects, fallbackSuggestionList } from "./suggestions";
 import { eventPayload } from "./events";
 import type { IAgentAttachment } from "./attachments";
 import { parseAgentBoardContext } from "./board-sense";
@@ -37,13 +29,7 @@ import {
   saveBoardState,
   storedBoardState,
 } from "./agent/board";
-import {
-  buildPromptInput,
-  fallbackText,
-  requestText,
-  suggestionContext,
-  toolText,
-} from "./agent/context";
+import { fallbackText, requestText } from "./agent/context";
 
 import { type AgentMessage } from "./agent/messages";
 import {
@@ -60,7 +46,6 @@ import {
   pendingSubagentResults,
 } from "./agent/subagents";
 import {
-  expiredRunRows,
   finishRunRecord,
   hasRunningRunRows,
   hasRunningSubagentRows,
@@ -73,6 +58,20 @@ import { delegateAgent, spawnAgent } from "./agent/subagent-tools";
 import { handleAgentRequest } from "./agent/routes";
 import { recoverRunningRuns, syncRunningSubagents } from "./agent/recovery";
 import { publishAssistant as publishAssistantFor } from "./agent/suggestions-runtime";
+import { createAgentWebSockets, installBoardTooling } from "./agent/setup";
+import {
+  createRecoveryHost,
+  createSubagentHost,
+  createSuggestionHost,
+} from "./agent/host-adapters";
+import {
+  agentCompactContext,
+  agentConfigureRoot,
+  agentMaybeCompactAfterRun,
+  agentPromptInput,
+  agentRunPrompt,
+  agentTimeoutRuns,
+} from "./agent/turn-runtime";
 
 type AgentAttachment = IAgentAttachment;
 
@@ -103,8 +102,16 @@ export class BoardAgent extends DurableObject<Env> {
       this.models.getModel("deepseek", "deepseek-flash") ??
       this.models.getModel("deepseek", "deepseek-v4-pro");
     if (!model) throw new Error("DeepSeek model unavailable");
-    this.installBoardTools();
-    this.webSockets = this.createWebSockets();
+    installBoardTooling({
+      registry: this.registry,
+      env: this.env,
+      captureBoardBoundary: reason => this.captureBoardBoundary(reason),
+      agentTools: () => this.agentTools(),
+      addEvent: (kind, data) => this.addEvent(kind, data),
+    });
+    this.webSockets = createAgentWebSockets({
+      events: after => this.events(after),
+    });
     this.harness = new PiHarness({
       harness: async ({ storage, context, instrument }) => {
         this.agentContext = context;
@@ -137,101 +144,6 @@ export class BoardAgent extends DurableObject<Env> {
       .use(this.webSockets)
       .use(this.harness);
     initAgentTables(this.ctx.storage.sql);
-  }
-
-  private createWebSockets() {
-    return new WebSockets({
-      handlers: {
-        onConnect: connection => {
-          for (const event of this.events(0)) {
-            connection.send(JSON.stringify({ type: "event", event }));
-          }
-        },
-        onMessage: (connection, message) => {
-          if (typeof message !== "string") return false;
-          try {
-            const data = JSON.parse(message) as { after?: number };
-            if (typeof data.after === "number") {
-              for (const event of this.events(data.after)) {
-                connection.send(JSON.stringify({ type: "event", event }));
-              }
-            }
-          } catch {
-            // Ignore malformed client frames.
-          }
-          return true;
-        },
-      },
-    });
-  }
-
-  private installBoardTools() {
-    this.registry.install({
-      name: "web",
-      tools: [
-        webSearchTool({
-          source: createWebSearchSource(this.env.AI),
-          limit: 5,
-          timeoutMs: 25_000,
-        }),
-        webFetchTool({ binding: this.env.AI }),
-      ],
-    });
-    this.registry.install({
-      name: "compaction-memory",
-      hooks: [
-        hook(CompactionTask, {
-          beforeCompact: (compaction, _api, _context) => {
-            this.captureBoardBoundary(compaction.reason);
-            return undefined;
-          },
-        }),
-      ],
-    });
-    this.installAgentHooks();
-    this.registry.install({
-      name: "board",
-      sections: [{ key: "preamble", render: () => SYSTEM_PROMPT, tag: false }],
-      tools: this.agentTools(),
-    });
-  }
-
-  private installAgentHooks() {
-    this.registry.install({
-      name: "agent-events",
-      hooks: [
-        hook(GenerationTask, {
-          afterResponse: message => {
-            const text = message.content
-              .filter(part => part.type === "thinking")
-              .map(part => (part.type === "thinking" ? part.thinking : ""))
-              .join("\n");
-            if (text) this.addEvent("reasoning", { text });
-            return undefined;
-          },
-        }),
-        hook(ToolTask, {
-          beforeTool: call => {
-            this.addEvent("tool", {
-              callId: call.id,
-              name: call.name,
-              status: "running",
-              input: call.arguments,
-            });
-            return undefined;
-          },
-          afterTool: (call, result) => {
-            this.addEvent("tool", {
-              callId: call.id,
-              name: call.name,
-              status: result.isError ? "error" : "done",
-              output: toolText(result.output),
-            });
-            return result;
-          },
-        }),
-      ],
-    });
   }
 
   private agentTools() {
@@ -408,21 +320,14 @@ export class BoardAgent extends DurableObject<Env> {
   }
 
   private recoveryHost() {
-    return {
+    return createRecoveryHost({
       sql: () => this.ctx.storage.sql,
       addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
       finishActivity: (id: string, status: string, note?: string) =>
         this.finishActivity(id, status, note),
       save: (message: AgentMessage) => this.save(message),
-      sessionBusy: (sessionId?: string) =>
-        sessionId
-          ? this.harness.session(sessionId).busy()
-          : this.harness.session().busy(),
-      sessionMessages: (sessionId?: string) =>
-        sessionId
-          ? this.harness.session(sessionId).messages()
-          : this.harness.session().messages(),
-    };
+      harness: () => this.harness,
+    });
   }
 
   private pendingSubagentResults() {
@@ -517,85 +422,44 @@ export class BoardAgent extends DurableObject<Env> {
     });
   }
 
-  private async timeoutRuns() {
-    const expired = expiredRunRows(this.ctx.storage.sql, Date.now());
-    if (!expired.length) return;
-    await this.harness.abort();
-    for (const run of expired) {
-      this.ctx.storage.sql.exec(
-        "UPDATE agent_runs SET status = 'timeout' WHERE id = ?",
-        run.id,
-      );
-      this.finishActivity(run.id, "error", "60-minute wall-clock limit");
-      this.saveTimeoutReply(run.message_id);
-    }
+  private turnHost() {
+    return {
+      env: this.env,
+      sql: () => this.ctx.storage.sql,
+      harness: () => this.harness,
+      agentContext: () => this.agentContext,
+      docId: () => this.docId,
+      addActivity: (id: string, kind: string, label: string, status?: string) =>
+        this.addActivity(id, kind, label, status),
+      finishActivity: (id: string, status: string, note?: string) =>
+        this.finishActivity(id, status, note),
+      addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
+      saveTimeoutReply: (id: string) => this.saveTimeoutReply(id),
+    };
   }
 
-  private async compactContext(label = "Compacting context…") {
-    if (!this.agentContext) return;
-    const pi = await this.harness.pi();
-    const root = await pi.root(this.agentContext);
-    const eventId = `compaction:${crypto.randomUUID()}`;
-    this.addActivity(eventId, "compaction", label);
-    const taskId = await root.compact(
-      "Preserve board goals, decisions, constraints, unresolved questions, object IDs, memory entries, and applied-action outcomes. Drop raw tool output and fetched page text.",
-      this.agentContext,
-    );
-    void pi
-      .waitForTask(taskId, this.agentContext)
-      .then(() => this.finishActivity(eventId, "done"))
-      .catch(() => this.finishActivity(eventId, "error"));
+  private async timeoutRuns() {
+    await agentTimeoutRuns(this.turnHost());
+  }
+
+  private async compactContext(label?: string) {
+    await agentCompactContext(this.turnHost(), label);
   }
 
   private async maybeCompactAfterRun(messages: readonly unknown[]) {
-    if (!this.agentContext) return;
-    const chars = messages.reduce(
-      (total: number, message) => total + JSON.stringify(message).length,
-      0,
-    );
-    if (chars < 600_000) return;
-    await this.compactContext("Compacting after run…");
+    await agentMaybeCompactAfterRun(this.turnHost(), messages);
   }
 
   private async promptInput(text: string, attachments: AgentAttachment[]) {
-    if (!this.docId) return text;
-    return buildPromptInput(this.env.WORKSPACES, this.docId, text, attachments);
+    return agentPromptInput(this.turnHost(), text, attachments);
   }
 
   private async runPrompt(input: string | readonly unknown[]) {
-    const watch = await this.harness
-      .session()
-      .watch()
-      .catch(() => null);
-    let lastText = "";
-    let lastThinking = "";
-    watch?.start(async call => {
-      if (call.kind !== "value") return;
-      const live = call.value.docs["pi.live"] as
-        | { generation?: { message?: { content?: unknown[] } } }
-        | undefined;
-      const content = live?.generation?.message?.content;
-      if (!Array.isArray(content)) return;
-      const text = content
-        .filter(part => (part as { type?: string }).type === "text")
-        .map(part => String((part as { text?: string }).text ?? ""))
-        .join("");
-      const thinking = content
-        .filter(part => (part as { type?: string }).type === "thinking")
-        .map(part => String((part as { thinking?: string }).thinking ?? ""))
-        .join("");
-      if (text === lastText && thinking === lastThinking) return;
-      lastText = text;
-      lastThinking = thinking;
-      this.addEvent("delta", { text, thinking });
-    });
-    try {
-      return await this.harness.prompt(
-        input as Parameters<typeof this.harness.prompt>[0],
-      );
-    } finally {
-      await watch?.stop();
-    }
+    return agentRunPrompt(this.turnHost(), input);
+  }
+
+  private async configureRoot() {
+    await agentConfigureRoot(this.turnHost());
   }
 
   private resetActions() {
@@ -603,63 +467,18 @@ export class BoardAgent extends DurableObject<Env> {
     this.imageActions = [];
   }
 
-  private async configureRoot() {
-    if (!this.agentContext) return;
-    const pi = await this.harness.pi();
-    const root = await pi.root(this.agentContext);
-    await root.configure(
-      {
-        model: { provider: "deepseek", modelId: "deepseek-flash" },
-        maxTurns: 200,
-        tools: null,
-        modelTools: null,
-      },
-      this.agentContext,
-    );
-  }
-
   private suggestionHost() {
-    return {
+    return createSuggestionHost({
       sql: () => this.ctx.storage.sql,
-      fallback: (actions: IAgentAction[] = []) =>
-        fallbackSuggestionList(
-          this.boardSelected.length > 0,
-          Boolean(this.boardSnapshot?.doc.order.length) ||
-            addsBoardObjects(actions),
-        ),
-      context: () => suggestionContext(this.boardSnapshot, this.boardSelected),
-      complete: async (systemPrompt: string, content: string) => {
-        const model = this.models.getModel("deepseek", "deepseek-flash");
-        if (!model) return null;
-        const result = await this.models.complete(
-          model,
-          {
-            systemPrompt,
-            messages: [
-              {
-                role: "user",
-                content,
-                timestamp: Date.now(),
-              },
-            ],
-          },
-          {
-            maxTokens: 180,
-            temperature: 0.5,
-            signal: AbortSignal.timeout(4_000),
-          },
-        );
-        return result.content
-          .filter(part => part.type === "text")
-          .map(part => (part.type === "text" ? part.text : ""))
-          .join("");
-      },
+      boardSelected: () => this.boardSelected,
+      boardSnapshot: () => this.boardSnapshot,
+      models: this.models,
       save: (message: AgentMessage) => this.save(message),
       addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
-      schedule: (task: Promise<unknown>) => {
+      schedule: task => {
         this.ctx.waitUntil(task);
       },
-    };
+    });
   }
 
   private publishAssistant(
@@ -722,7 +541,7 @@ export class BoardAgent extends DurableObject<Env> {
   }
 
   private subagentHost() {
-    return {
+    return createSubagentHost({
       sql: () => this.ctx.storage.sql,
       addEvent: (kind: string, data: unknown) => this.addEvent(kind, data),
       addActivity: (id: string, kind: string, label: string, status?: string) =>
@@ -730,24 +549,8 @@ export class BoardAgent extends DurableObject<Env> {
       finishActivity: (id: string, status: string, note?: string) =>
         this.finishActivity(id, status, note),
       boardWire: () => this.boardWire,
-      runSession: (sessionId: string, task: string) =>
-        this.harness.session(sessionId).prompt(task),
-      createConversation: async (context: Context) => {
-        const pi = await this.harness.pi();
-        return pi.createConversation(
-          {
-            ownership: { kind: "ownerless" },
-            agent: {
-              model: { provider: "deepseek", modelId: "deepseek-flash" },
-              maxTurns: 200,
-              tools: null,
-              modelTools: null,
-            },
-          },
-          context,
-        );
-      },
-    };
+      harness: () => this.harness,
+    });
   }
 
   private async spawn(
