@@ -35,6 +35,7 @@ describe("pending save storage", () => {
       baseRev: 3,
       savedAt: 10,
     });
+    assert.ok(localStorage.getItem("uikit-board-pending-v1:doc-test"));
   });
 
   it("ignores corrupt storage", () => {
@@ -61,16 +62,19 @@ describe("pending save validation and failures", () => {
   });
 
   it("rejects partial payloads", () => {
-    localStorage.setItem(
-      "uikit-board-pending-v1:doc-test",
-      JSON.stringify({ base: doc, local: doc, baseRev: 1 }),
-    );
-    assert.equal(readPendingSave("doc-test"), null);
-    localStorage.setItem(
-      "uikit-board-pending-v1:doc-test",
-      JSON.stringify({ base: doc, local: doc, baseRev: "1", savedAt: 1 }),
-    );
-    assert.equal(readPendingSave("doc-test"), null);
+    const key = "uikit-board-pending-v1:doc-test";
+    for (const value of [
+      { base: doc, local: doc, baseRev: 1 },
+      { local: doc, baseRev: 1, savedAt: 1 },
+      { base: doc, baseRev: 1, savedAt: 1 },
+      { base: doc, local: doc, savedAt: 1 },
+      { base: doc, local: doc, baseRev: "1", savedAt: 1 },
+      { base: doc, local: doc, baseRev: 1, savedAt: "1" },
+      { base: null, local: doc, baseRev: 1, savedAt: 1 },
+    ]) {
+      localStorage.setItem(key, JSON.stringify(value));
+      assert.equal(readPendingSave("doc-test"), null);
+    }
   });
 
   it("returns null when storage is empty", () => {
