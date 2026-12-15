@@ -75,6 +75,14 @@ describe("markdown formatting controls", () => {
     document.body.append(host);
     const root = createRoot(host);
     await act(async () => root.render(<MarkdownFormattingControls />));
+    assert.equal(
+      host.querySelector('[aria-label="Markdown bulleted list"]'),
+      null,
+    );
+    assert.equal(
+      host.querySelector('[aria-label="Markdown numbered list"]'),
+      null,
+    );
     const bold = host.querySelector('[aria-label="Markdown bold"]')!;
     await act(async () => {
       bold.dispatchEvent(

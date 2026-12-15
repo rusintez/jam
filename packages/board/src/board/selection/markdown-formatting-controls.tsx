@@ -16,13 +16,6 @@ const BUTTONS: IMarkdownButton[] = [
   { command: "italic", label: "I", title: "Markdown italic" },
   { command: "code", label: "</>", title: "Markdown inline code" },
   { command: "link", label: "↗", title: "Markdown link" },
-  { command: "bullet", label: "•", title: "Markdown bulleted list" },
-  {
-    command: "ordered",
-    label: "1.",
-    title: "Markdown numbered list",
-    className: "board-format-numbered",
-  },
 ];
 
 export const MarkdownFormattingControls = () => (

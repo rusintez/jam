@@ -89,8 +89,10 @@ describe("board app interactions", () => {
       editor.dispatchEvent(new InputEvent("input", { bubbles: true }));
       editor.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
     });
+    assert.equal(host.querySelector('[aria-label="Bulleted list"]'), null);
+    assert.equal(host.querySelector('[aria-label="Numbered list"]'), null);
     const buttons = Array.from(host.querySelectorAll(".board-format-btn"));
-    for (const button of buttons.slice(0, 5)) {
+    for (const button of buttons.slice(0, 3)) {
       await act(async () => {
         button.dispatchEvent(
           new PointerEvent("pointerdown", { bubbles: true, cancelable: true }),

@@ -41,42 +41,10 @@ const FormatButton = ({ command, label, title }: IFormatButtonProps) => (
   </button>
 );
 
-const ListButton = ({
-  command,
-  label,
-  title,
-  className,
-}: IFormatButtonProps & { className?: string }) => (
-  <button
-    type="button"
-    className={className}
-    aria-label={title}
-    title={title}
-    onPointerDown={event => {
-      event.preventDefault();
-      formatTextCommand(command);
-    }}
-  >
-    {label}
-  </button>
-);
-
 export const FormattingControls = () => (
   <>
     {FORMAT_BUTTONS.map(button => (
       <FormatButton key={button.command} {...button} />
     ))}
-    <ListButton
-      command="insertUnorderedList"
-      label="•"
-      title="Bulleted list"
-      className="board-format-btn"
-    />
-    <ListButton
-      command="insertOrderedList"
-      label="1."
-      title="Numbered list"
-      className="board-format-btn board-format-numbered"
-    />
   </>
 );
