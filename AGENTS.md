@@ -3,10 +3,11 @@
 Before changing anything that uses ui-sdk:
 
 1. If the `ui-sdk` skill is installed, follow it.
-2. Read `node_modules/@ui-sdk/react/docs/llms.txt`.
+2. Read `packages/board/node_modules/@ui-sdk/react/docs/llms.txt` (the docs are
+   installed with the board workspace package).
 3. To build a new component or behavior, search
-   `node_modules/@ui-sdk/react/docs/core.md` by heading, then read
-   `node_modules/@ui-sdk/react/docs/rendering.md`.
+   `packages/board/node_modules/@ui-sdk/react/docs/core.md` by heading, then
+   read `packages/board/node_modules/@ui-sdk/react/docs/rendering.md`.
 
 ## Workspace
 
@@ -107,9 +108,10 @@ Read concrete modules and verify with tests before editing.
 - Use `node:assert/strict` in tests instead of throwing manually.
 - Name Zod schemas `zThing` (`zUser`), not `thingSchema`.
 - Keep imports extensionless and use bundler module resolution.
-- New code must stay under complexity 8 and 50 lines per function. The legacy
-  files listed in `.oxlintrc.json` carry temporary rule overrides while they
-  are split up; do not add to that list.
+- New code must stay under complexity 8 and 50 lines per function. Only the
+  `board.ts` / `flow.ts` primitive composition callbacks and the existing board
+  test suite carry overrides in `.oxlintrc.json`; do not add new source
+  overrides.
 - Target source modules at ≤300 lines and split by feature/domain boundary, not
   by one function per file. Keep related operations and their small helpers
   together as deep modules. Do not create broad catch-all barrels; the existing

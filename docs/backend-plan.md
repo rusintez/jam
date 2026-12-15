@@ -1,5 +1,7 @@
 # Backend plan: Cloudflare Worker + Durable Object per document
 
+> Historical design plan. Paths and package names below may differ from the current implementation; see [README](../README.md) and [code-organization](code-organization.md) for the current layout.
+
 Status: Phase 1, live sync, presence, groups, R2 uploads, Google OAuth, and passkeys deployed. Old inline-image migration and conflict-free editing are pending.  
 Scope: cloud persistence, live sync, assets, sharing, migration  
 Recommendation: Durable Object per document, SQLite-backed, with object-level

@@ -1,8 +1,9 @@
 # Kitchen Sink demo
 
-Canonical shareable board: https://uikit-board-api.runcible.workers.dev/board/doc-ea014e08-6d5f-4887-afcd-be473c6d6bf0
+Canonical demo board: https://jam.zsx.app/board/kitchen-sink
 
-Use this URL in place of `/board/new` when demonstrating or testing the board.
-It includes stickies, rectangle/ellipse/diamond shapes, text, a numbered code
-block, an image, labeled curve/straight/elbow connectors with arrowheads, and a
-persistent group. The link grants editor access via the document capability URL.
+Use this URL when demonstrating or testing the board. It is built into the app
+and needs no backend or sign-in. It includes stickies,
+rectangle/ellipse/diamond shapes, text, a numbered code block, an image,
+labeled curve/straight/elbow connectors with arrowheads, and a persistent
+group. For a shareable cloud document, create one at `/board/new`.

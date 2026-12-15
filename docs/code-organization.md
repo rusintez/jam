@@ -31,8 +31,9 @@ the module tree.
   components and React hooks live in `.tsx`. New `.ts` modules need tests to
   keep the coverage floor green.
 - New code must stay under complexity 8 and 50 lines per function without lint
-  overrides. Legacy files in `.oxlintrc.json` carry temporary overrides while
-  they are split; remove them as sections move out and never add new files.
+  overrides. Only the `board.ts` / `flow.ts` primitive composition callbacks
+  and the existing board test suite carry overrides in `.oxlintrc.json`; never
+  add new source overrides.
 - Large test suites are split by feature when they are next touched.
 
 ## Board layout
@@ -71,8 +72,10 @@ packages/board/src/board/
   surface/              BoardSurface, presence, sync, export, render
     cloud/              sync feature
       types.ts          cloud state/context/runtime types
-      engine.ts         load/save/retry/conflict/pending-save logic
+      reducer.ts        pure cloud state transitions and actions
+      engine.ts         load/save/retry/conflict/pending-save effects
       use-cloud-sync.tsx hook entrypoint
+    export/             PNG/PDF/capture export helpers and hooks
   selection/            selection toolbar and its menus
   canvas/               object rendering, editing, image preparation
   chrome/               toolbar, zoom, status, search, autosave
@@ -81,7 +84,9 @@ packages/board/src/board/
   icons/                shared icons and the tool icon map
   agent/                agent panel, messages, composer, trace, prompts
   comments/             comments hooks, pins, composer, popovers, API
-  versions.tsx          version history panel
+  versions/             version history panel, hook, icons, types
+  rich-text/            sanitizer and rich-text projection helpers
+  share/                sharing type contracts
 ```
 
 The flow primitive follows the same split:
@@ -90,7 +95,12 @@ The flow primitive follows the same split:
 packages/board/src/flow/
   flow.ts               primitive composition and slots
   engine.ts             types, seeds, ports, routing, layout helpers
-  parts.ts              slot mappings
+  operations.ts         pure flow operations and patches
+  frame-slots.ts        frame/grid/world slot definitions
+  slots.ts              node/port/handle/lasso/zoom/popup slots
+  slot-types.ts         slot state/API contracts
+  parts.ts              React part mappings
+  app/                  view, scene, edges, chrome, toolbar, status
 ```
 
 ## Completed extraction
@@ -116,13 +126,15 @@ packages/board/src/flow/
 ## Current composition
 
 ```text
-board.ts                 278
+board.ts                 282
 flow.ts                  293
 agent.ts                 103
-App.tsx                  501
-surface/cloud/use-cloud-sync  cloud hook entrypoint
+App.tsx                   21
+BoardApp.tsx              61
 ```
 
-Remaining files above 300 lines are mostly the API runtime and a handful of
-board/surface UI modules; split them by feature in the same pattern. The full
-suite, lint, typecheck, and coverage floor must stay green after each slice.
+All source modules are currently at or below the 300-line target; the largest
+are `flow.ts` (293), `board/chrome/toolbar.tsx` (292), and
+`api/auth/passkeys.ts` (288). Large board test files remain under the existing
+test lint override and are split by feature when next touched. The full suite,
+lint, typecheck, and coverage floor must stay green after each slice.

@@ -44,8 +44,7 @@ packages/
   board/        React/TypeScript board and flow canvas
   api/          Hono Cloudflare Worker, Durable Objects, D1, R2
   api-client/   Typed Hono client
-  protocol/     Shared Zod schemas and compact board wire format
-  agent/        Board copilot UI and contracts
+  protocol/     Shared Zod schemas, agent contracts, and compact board wire format
 ```
 
 The API uses:
@@ -61,7 +60,7 @@ The API uses:
 
 ## Requirements
 
-- Node.js 20 or newer
+- Node.js 24 or newer (CI uses Node 24)
 - pnpm 12 (`corepack enable` is the easiest way to get it)
 - Optional: a Cloudflare account for the API and deployment
 
@@ -158,8 +157,9 @@ Run individual checks with `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`,
 
 - **Vitest** runs the board, API, and protocol tests.
 - **Oxlint** enforces correctness, complexity 8, and 50 lines per function. Only
-  legacy files still being decomposed remain exempted in `.oxlintrc.json`; do
-  not add new files to that override list.
+  the `board.ts` / `flow.ts` primitive composition callbacks and the existing
+  board test suite are exempted in `.oxlintrc.json`; do not add new source
+  overrides.
 - **Oxfmt** formats at 80 columns with semicolons, two-space soft tabs, and no
   parentheses for a single arrow parameter.
 
@@ -269,7 +269,9 @@ The board primitive is [`packages/board/src/board/board.ts`](packages/board/src/
 Its pure state and interaction logic lives in `board/engine/`, render-slot wiring
 in `board/render/`, and domain types/colors/persistence in `board/model/`.
 The flow primitive is [`packages/board/src/flow/flow.ts`](packages/board/src/flow/flow.ts),
-with layout and routing helpers in `flow/engine.ts` and slot mappings in `flow/parts.ts`.
+with layout/routing helpers in `flow/engine.ts`, pure operations in
+`flow/operations.ts`, slot definitions in `flow/slots.ts` /
+`flow/frame-slots.ts`, and React parts in `flow/parts.ts`.
 The visual design is plain CSS.
 
 Key behaviors:

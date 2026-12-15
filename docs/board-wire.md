@@ -307,7 +307,7 @@ Do not copy the full board or full code bodies into a child prompt.
 
 ## Implementation notes
 
-- Wire schema and encoder: `packages/protocol/src/board-wire.ts`
+- Wire schema and encoder: `packages/protocol/src/board-wire/index.ts` (split by concern in `packages/protocol/src/board-wire/`)
 - Pipe codec: `packages/protocol/src/board-codec.ts` (experimental)
 - Tests: `packages/protocol/tests/board-wire.test.ts`
 - `add_sticky` now accepts optional `width` and `height`.

@@ -1,5 +1,7 @@
 # Board P0 — status
 
+> Historical P0 slice snapshot. Current features and limitations are documented in the [README](../README.md).
+
 The new board runs at **`/board`**. The flow canvas stays at `/`.
 
 This is the first P0 slice, not the whole spec. It is intentionally small enough
