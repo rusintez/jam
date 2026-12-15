@@ -6,7 +6,7 @@ import { CommandPalette } from "../menus/command-palette";
 import { ImageSearchDialog } from "../chrome/image-search";
 import { ObjectContextMenu } from "../connectors/context-menu";
 import { ShareDialog } from "../share/share-dialog";
-import { VersionPanel } from "../versions";
+import { VersionPanel } from "../versions/panel";
 import { BoardCloudScreens } from "./board-cloud-screens";
 import { BoardCommentOverlays } from "./board-comment-overlays";
 import type { IBoardSurface } from "./use-board-surface";

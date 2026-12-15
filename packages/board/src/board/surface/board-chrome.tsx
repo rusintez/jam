@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Autosave } from "../chrome/autosave";
-import { DocumentStatus } from "../chrome/document-status";
+import { DocumentStatus } from "../chrome/status/status";
 import { Toolbar } from "../chrome/toolbar";
 import { ZoomBar } from "../chrome/zoom-bar";
 import type { IBoardSurface } from "./use-board-surface";
