@@ -26,6 +26,29 @@ Before changing anything that uses ui-sdk:
   components and hooks live in `.tsx`. Any new `.ts` module needs tests that
   keep the board coverage floor green (`pnpm coverage:gaps` lists gaps).
 
+## Code navigation with CodeGraph
+
+This repo has a local CodeGraph index (`.codegraph/`, gitignored database; its
+`.gitignore` is committed) and the CLI is a root dev dependency. The tree is
+split into many feature modules, so use CodeGraph before broad `grep`/`glob`
+exploration for architecture, flows, callers, impact, and "where is X?":
+
+- MCP clients: call `codegraph_explore` with a natural-language question or a bag
+  of symbol/file names. It returns verbatim line-numbered source plus call paths
+  and blast radius.
+- CLI fallback: `pnpm exec codegraph explore "<question>"`,
+  `pnpm exec codegraph node <symbol|file>`,
+  `pnpm exec codegraph callers <symbol>`, or
+  `pnpm exec codegraph impact <symbol>`.
+- Use `pnpm codegraph:status` to check the index, `pnpm codegraph:sync` for a
+  manual incremental sync, and `pnpm codegraph:reindex` after upgrades or when
+  the index warns it predates the engine. `pnpm exec codegraph init` builds a
+  fresh index on a new checkout.
+- Start with CodeGraph and stop once it answers; read a file directly only for
+  exact edit context or when CodeGraph marks it stale. Use `codegraph files
+  --format package` to see the monorepo split. Do not commit machine-specific
+  MCP config.
+
 ## Commands
 
 - `pnpm dev` starts the Vite app through Turbo.

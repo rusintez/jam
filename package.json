@@ -16,9 +16,14 @@
     "dev:api": "turbo run dev --filter=@uikit/api",
     "deploy": "pnpm --filter @uikit/api run deploy",
     "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
-    "coverage:gaps": "node scripts/coverage-gaps.mjs"
+    "coverage:gaps": "node scripts/coverage-gaps.mjs",
+    "codegraph:status": "codegraph status",
+    "codegraph:sync": "codegraph sync",
+    "codegraph:reindex": "codegraph index",
+    "codegraph:explore": "codegraph explore"
   },
   "devDependencies": {
+    "@colbymchenry/codegraph": "^1.6.7",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "turbo": "^2.11.13",

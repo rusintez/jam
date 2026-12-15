@@ -3,6 +3,13 @@
 The UI is organized by feature, not by file type. `BoardApp.tsx` is composition
 only; `BoardSurface` owns board interaction and orchestration.
 
+## Navigating the tree
+
+This project is indexed with CodeGraph. Use `codegraph_explore` (MCP) or
+`pnpm exec codegraph explore "<question>"` (CLI) to jump from a feature to the
+right module, symbol, callers, and impact radius without scanning the whole
+folder tree. See [AGENTS.md](../AGENTS.md) for the agent workflow.
+
 ## Rules
 
 - Group code by **domain/feature** and build deep modules: one module owns a

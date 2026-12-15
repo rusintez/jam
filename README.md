@@ -167,6 +167,37 @@ Conventions: type aliases over interfaces, `I`-prefixed domain types, arrow
 functions, `node:assert/strict` in tests, extensionless imports, and Zod schemas
 named `zThing`.
 
+## Code navigation (CodeGraph)
+
+The modular tree is indexed with [CodeGraph](https://colbymchenry.github.io/codegraph/),
+a local-first code-intelligence tool. The CLI is a root dev dependency and the
+local SQLite index lives in `.codegraph/` (ignored; `.codegraph/.gitignore` is
+committed).
+
+```bash
+# Fresh checkout: create .codegraph/ and build the graph.
+pnpm exec codegraph init
+
+# Query the graph from the CLI.
+pnpm exec codegraph explore "how does cloud sync resolve conflicts?"
+pnpm exec codegraph node startRun
+pnpm exec codegraph callers requireRole
+pnpm exec codegraph impact saveBoardState
+pnpm exec codegraph files --format package
+
+# Index maintenance.
+pnpm codegraph:status
+pnpm codegraph:sync
+pnpm codegraph:reindex
+```
+
+If your agent supports MCP, configure the CodeGraph server with
+`codegraph serve --mcp` (project-local fallback:
+`pnpm exec codegraph serve --mcp`) and use its `codegraph_explore` tool before
+broad file searches. Agent-specific workflow guidance lives in
+[`AGENTS.md`](AGENTS.md). The CodeGraph database is local and never committed;
+MCP configuration is machine-specific and also not committed.
+
 State-machine audit and reduced TLA-ts models live in
 [`docs/state-machine-audit.md`](docs/state-machine-audit.md) and
 [`specs/`](specs/README.md):
