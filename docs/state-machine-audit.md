@@ -107,18 +107,18 @@ site, and callbacks receive the primitive state/API directly instead of
 Remaining casts are limited to popup slot plumbing (whose state/API contracts
 are not exported by ui-sdk) and opaque resize-handle string props.
 
-### F8 — Partly fixed: cloud runtime state is grouped
+### F8 — Fixed: cloud runtime state and pure transitions
 
-[cloud/types.ts](../packages/board/src/board/surface/cloud/types.ts) now exposes
-one mutable `ICloudState` object initialized by `createCloudState()` in
-[cloud/engine.ts](../packages/board/src/board/surface/cloud/engine.ts), instead
-of separate refs for revision, conflict, retry, readiness, abort, and pending
-save fields. Presence reads and updates the same consolidated `cloudState`.
+[cloud/types.ts](../packages/board/src/board/surface/cloud/types.ts) exposes one
+mutable `ICloudState` object instead of separate refs for revision, conflict,
+retry, readiness, abort, and pending save fields.
 
-Transitions are still coordinated manually in async helpers, and the existing
-unit tests plus TLA models cover the main races. If the machine grows further,
-the next step is to move transitions into a pure reducer keyed by explicit
-events rather than adding fields to `ICloudState`.
+State transitions live in [cloud/reducer.ts](../packages/board/src/board/surface/cloud/reducer.ts)
+as a pure reducer (`reduceCloudState`) keyed by explicit actions. The engine
+and presence layer apply those results through `applyCloudAction`, while the
+engine keeps only effectful orchestration: network loads/saves, timers, abort
+controllers, React setters, and local pending-save storage. Unit tests cover
+the reducer directly as well as the async engine paths and TLA models.
 
 ### F9 — Partly fixed: shared host contracts; small facades retained
 

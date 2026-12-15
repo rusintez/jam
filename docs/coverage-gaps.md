@@ -120,11 +120,6 @@
 - statements: 60, 78, 102
 - branches: 60, 78, 102
 
-## packages/board/src/board/surface/cloud/engine.ts
-
-- statements: 19, 187, 195
-- branches: 120, 187, 215, 244, 252, 261
-
 ## packages/board/src/flow/slots.ts
 
 - statements: 35, 36, 93
@@ -169,6 +164,11 @@
 
 - statements: 68, 88
 - branches: 44, 68, 88, 90
+
+## packages/board/src/board/surface/cloud/engine.ts
+
+- statements: 183, 189
+- branches: 121, 183, 237, 251, 255
 
 ## packages/board/src/flow/frame-slots.ts
 
@@ -244,6 +244,11 @@
 
 - statements: 230
 - branches: 151, 178, 230
+
+## packages/board/src/board/surface/cloud/reducer.ts
+
+- statements: 9
+- branches: none
 
 ## packages/board/src/board/surface/export/capture.ts
 
@@ -380,4 +385,4 @@
 - statements: none
 - branches: 5
 
-Files with gaps: 76
+Files with gaps: 77

@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { board } from "../board";
+import { applyCloudAction } from "./cloud/reducer";
 import type { ICloudState } from "./cloud/types";
 import type {
   IBoardCloud,
@@ -58,8 +59,11 @@ function subscribe(
         positions: current.positions,
       });
       if (isEditing(current) || serialized !== cloudState.lastCloudSave) return;
-      if (typeof rev === "number") cloudState.cloudRev = rev;
-      cloudState.lastCloudSave = JSON.stringify(snapshot);
+      applyCloudAction(cloudState, {
+        type: "remote-snapshot",
+        rev: typeof rev === "number" ? rev : undefined,
+        serialized: JSON.stringify(snapshot),
+      });
       api.applyRemoteSnapshot(snapshot);
     },
     setPresence,

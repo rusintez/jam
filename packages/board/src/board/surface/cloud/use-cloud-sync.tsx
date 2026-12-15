@@ -4,6 +4,7 @@ import type { BoardState } from "../board-types";
 import { clearPendingSave, writePendingSave } from "../../pending-save";
 import { shouldSkipCloudSave } from "../../save-guard";
 import { withTimeout } from "../../with-timeout";
+import { applyCloudAction } from "./reducer";
 import {
   activateCloud,
   createCloudState,
@@ -107,7 +108,10 @@ const useCloudAutosave = (
       return;
     }
     const timer = window.setTimeout(() => {
-      runtime.state.pendingSave = { snapshot, serialized };
+      applyCloudAction(runtime.state, {
+        type: "queue-save",
+        pending: { snapshot, serialized },
+      });
       void flushCloudSave(runtime, context);
     }, 600);
     return () => window.clearTimeout(timer);
