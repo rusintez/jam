@@ -9,7 +9,7 @@ import { useBoardInteractions } from "./use-board-interactions";
 import { useBoardLabels } from "./use-board-labels";
 import { useBoardToggles } from "./use-board-toggles";
 import { useBoardUi } from "./use-board-ui";
-import { useCloudSync } from "./use-cloud-sync";
+import { useCloudSync } from "./cloud/use-cloud-sync";
 import { useCommentsPlacement } from "./use-comments-placement";
 import { usePresence } from "./use-presence";
 

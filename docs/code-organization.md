@@ -54,8 +54,10 @@ packages/board/src/board/
   model/                domain model split by concern
     types.ts, colors.ts, objects.ts, seed.ts, saved.ts
   surface/              BoardSurface, presence, sync, export, render
-    cloud/              sync types, engine, hooks
-    use-cloud-sync.tsx  stable facade
+    cloud/              sync feature
+      types.ts          cloud state/context/runtime types
+      engine.ts         load/save/retry/conflict/pending-save logic
+      use-cloud-sync.tsx hook entrypoint
   selection/            selection toolbar and its menus
   canvas/               object rendering, editing, image preparation
   chrome/               toolbar, zoom, status, search, autosave
@@ -103,7 +105,7 @@ board.ts                1495
 flow.ts                  293
 agent.ts                 799
 App.tsx                  501
-surface/use-cloud-sync     1 (facade; cloud engine/hooks split)
+surface/cloud/use-cloud-sync  cloud hook entrypoint
 ```
 
 Remaining files above 300 lines are mostly the API runtime and a handful of
