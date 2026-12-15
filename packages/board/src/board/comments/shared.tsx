@@ -27,17 +27,26 @@ export function CommentIcon() {
   );
 }
 
+type ICommentPositionStyle = React.CSSProperties & {
+  "--board-comment-left": string;
+  "--board-comment-top": string;
+};
+
 export function commentPosition({
   screen,
   width = 360,
 }: {
   screen: { x: number; y: number };
   width?: number;
-}) {
+}): ICommentPositionStyle {
   const left = Math.min(
     window.innerWidth - width - 16,
     Math.max(16, screen.x - width / 2),
   );
-  const top = Math.max(72, Math.min(screen.y + 18, window.innerHeight - 420));
-  return { left: Math.max(12, left), top };
+  const height = window.visualViewport?.height ?? window.innerHeight;
+  const top = Math.max(72, Math.min(screen.y + 18, height - 420));
+  return {
+    "--board-comment-left": `${Math.max(12, left)}px`,
+    "--board-comment-top": `${top}px`,
+  };
 }

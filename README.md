@@ -271,7 +271,8 @@ The flow primitive is [`packages/board/src/flow/flow.ts`](packages/board/src/flo
 with layout/routing helpers in `flow/engine.ts`, pure operations in
 `flow/operations.ts`, slot definitions in `flow/slots.ts` /
 `flow/frame-slots.ts`, and React parts in `flow/parts.ts`.
-The visual design is plain CSS.
+The visual design is plain CSS. Mobile/touch usability rules and a smoke
+checklist live in [`docs/mobile.md`](docs/mobile.md).
 
 Key behaviors:
 

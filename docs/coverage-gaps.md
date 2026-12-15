@@ -380,9 +380,14 @@
 - statements: none
 - branches: 13, 14, 45
 
+## packages/board/src/board/surface/viewport-metrics.ts
+
+- statements: none
+- branches: 16
+
 ## packages/board/src/board/surface/export/pdf.ts
 
 - statements: none
 - branches: 5
 
-Files with gaps: 77
+Files with gaps: 78

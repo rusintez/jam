@@ -1,0 +1,63 @@
+# Mobile usability
+
+The board is desktop-first, but phone and touch layouts must remain usable.
+Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
+
+## Core rules
+
+- **Tap targets:** interactive controls should be at least 36px and ideally
+  44px on touch. Dense board chrome uses 36px minimum; primary actions such as
+  comment submit are 40px+. Never rely on hover or tiny 20px icon buttons.
+- **Tap, don't hover:** use pointer/click handlers that work without hover.
+  Keep `pointer-events: auto` on overlay controls and avoid blocking taps with
+  invisible layers.
+- **Inputs must not zoom iOS:** set input, textarea, select, and contenteditable
+  title/editor font sizes to at least 16px on mobile contexts. Keep the submit
+  action visible next to the input.
+- **Respect the virtual keyboard:** use the `VisualViewport` API when a focused
+  input matters. `useVisualViewport()` in
+  `packages/board/src/board/surface/use-visual-viewport.tsx` sets
+  `--board-vv-height` and `--board-vv-bottom` on the document root; CSS can use
+  them with `dvh` fallbacks. Do not position important controls using only
+  `window.innerHeight` or `100vh` while a keyboard may open.
+- **Comment sheets:** below 720px or on coarse pointers, comment popovers are a
+  bottom sheet centered over the board. They clear the bottom bar when the
+  keyboard is closed and sit above the visual viewport bottom when it is open.
+  Sheet height is capped by both `dvh` and the visual viewport height.
+- **Safe areas:** include `env(safe-area-inset-top/bottom)` in fixed top and
+  bottom chrome placements.
+- **Overflow:** fixed bars must fit the viewport. On narrow screens the bottom
+  bar wraps into two rows: tools (horizontally scrollable if needed) and
+  zoom/view controls. Top-bar actions should fit down to 320px without clipping.
+- **Canvas gestures:** keep `touch-action: none` on the board frame so panning
+  and object gestures work. Preserve the edge-swipe guard in
+  `use-board-interactions.tsx`; do not put interactive chrome over the canvas
+  edges unless it is intentionally modal.
+- **Comments on touch:** comment pins are enlarged on coarse pointers, the
+  comment placer says “Tap to place a comment”, and comment/reply composers use
+  the same viewport-aware sheet.
+
+## Testing mobile changes
+
+Run the full local stack from the README (`pnpm dev:api` and `pnpm dev`) with
+development auth, open `/board/new`, and use a narrow preview viewport:
+
+```text
+390 × 844   iPhone-sized layout
+390 × 480   keyboard-open visual viewport approximation
+320 × 640   narrow-phone overflow check
+```
+
+Checklist:
+
+1. Top bar and both rows of the bottom bar stay inside the viewport; no clipped
+   left/right controls.
+2. Tap **Comment**, tap the canvas, type in the new comment composer, and
+   submit. The textarea and submit button must stay above the keyboard when the
+   viewport shrinks to 390 × 480.
+3. The created pin is tappable, opens the thread, and the reply textarea plus
+   reply button stay visible with the reduced viewport.
+4. Close the thread via the × button; tap a comment pin to reopen it.
+5. Canvas pan, object tap/double-tap edit, and toolbar tool switching still work
+   with the mobile chrome.
+6. Run `pnpm verify` and `pnpm test:coverage`.

@@ -26,6 +26,9 @@ Before changing anything that uses ui-sdk:
 - Pure logic belongs in `.ts` files so it is included in coverage; React
   components and hooks live in `.tsx`. Any new `.ts` module needs tests that
   keep the board coverage floor green (`pnpm coverage:gaps` lists gaps).
+- Before changing board mobile or touch behavior, read [docs/mobile.md](docs/mobile.md).
+  Keep tap targets usable, prevent iOS input zoom with 16px inputs, and respect
+  the visual viewport when the keyboard is open.
 
 ## Code navigation with CodeGraph
 

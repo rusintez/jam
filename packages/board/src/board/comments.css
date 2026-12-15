@@ -68,11 +68,14 @@
 
 .board-comment-popover {
   position: fixed;
+  top: var(--board-comment-top, 72px);
+  left: var(--board-comment-left, 12px);
   z-index: 45;
   display: flex;
   width: 360px;
   max-width: calc(100vw - 24px);
   max-height: min(520px, calc(100vh - 96px));
+  max-height: min(520px, calc(100dvh - 96px));
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--b-line);
@@ -148,7 +151,9 @@
 
 .board-comment-messages {
   display: flex;
+  min-height: 0;
   max-height: 300px;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
   overflow: auto;
@@ -498,4 +503,105 @@
   margin-top: 7px;
   border-radius: 50%;
   background: var(--b-accent);
+}
+
+/* mobile comments: sheet above the virtual keyboard */
+
+@media (max-width: 720px), (pointer: coarse) {
+  .board-comment-popover {
+    top: auto;
+    left: 50%;
+    right: auto;
+    bottom: max(
+      calc(env(safe-area-inset-bottom, 0px) + 108px),
+      calc(var(--board-vv-bottom, 0px) + 8px)
+    );
+    width: min(460px, calc(100vw - 16px));
+    max-width: none;
+    max-height: min(460px, 55dvh, calc(var(--board-vv-height, 100dvh) - 108px));
+    border-radius: 14px;
+    transform: translateX(-50%);
+  }
+
+  .board-comment-popover-head {
+    min-height: 46px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .board-comment-popover-head > button,
+  .board-comment-resolve,
+  .board-comment-delete {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 18px !important;
+  }
+
+  .board-comment-composer {
+    padding: 10px;
+  }
+
+  .board-comment-composer textarea {
+    min-height: 64px;
+    padding: 10px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .board-comment-composer > div {
+    justify-content: flex-end;
+  }
+
+  .board-comment-composer > div > span {
+    display: none;
+  }
+
+  .board-comment-composer button {
+    min-height: 40px;
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+
+  .board-comment-messages {
+    min-height: 0;
+    max-height: none;
+    flex: 1;
+    padding: 10px;
+  }
+
+  .board-comment-message p {
+    font-size: 13px;
+  }
+
+  .board-comment-avatar {
+    width: 26px;
+    height: 26px;
+  }
+
+  .board-comment-count {
+    font-size: 11px;
+  }
+
+  .board-comment-as .board-comment-avatar {
+    margin-top: 18px;
+  }
+
+  .board-comment-error {
+    font-size: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .board-comment-pin {
+    width: 34px;
+    height: 34px;
+    font-size: 12px;
+    touch-action: manipulation;
+  }
+
+  .board-comment-placer::after {
+    content: "Tap to place a comment";
+    padding: 7px 12px;
+    font-size: 12px;
+  }
 }
