@@ -83,6 +83,14 @@ import {
 } from "./engine/connectors/label";
 import { createMoveDraftHandler, snapMoveDraft } from "./engine/move/draft";
 import { createBoardHistory } from "./engine/history";
+import { createBoardIds } from "./engine/ids";
+import {
+  remoteSnapshotPatch,
+  replaceBoardSnapshot,
+  restoreSnapshotEntry,
+  type ISnapshotHost,
+  type SnapshotKey,
+} from "./engine/snapshot-controller";
 import { createInitialBoardState } from "./engine/initial-state";
 import {
   connectorDeletedDoc,
@@ -108,6 +116,8 @@ import {
   groupSelectionDoc,
   nudgePatch,
   reorderSelectionDoc,
+  selectObjectTargets,
+  toggleObjectTargets,
   ungroupSelectionDoc,
 } from "./engine/selection/ops";
 import { startReconnectGesture } from "./engine/connectors/reconnect";
@@ -155,22 +165,7 @@ const boardPrimitive = definePrimitive({
     const history = createBoardHistory((past, future) =>
       change("history", { past, future }, { reason: "history" }),
     );
-    let nextId = 1;
-    for (const id of Object.keys(store.get().doc.objects)) {
-      const match = /^o-(\d+)$/.exec(id);
-      if (match) nextId = Math.max(nextId, Number(match[1]) + 1);
-    }
-    let nextConnectorId = 1;
-    for (const connector of store.get().doc.connectors) {
-      const match = /^c-(\d+)$/.exec(connector.id);
-      if (match)
-        nextConnectorId = Math.max(nextConnectorId, Number(match[1]) + 1);
-    }
-    let nextGroupId = 1;
-    for (const group of store.get().doc.groups ?? []) {
-      const match = /^g-(\d+)$/.exec(group.id);
-      if (match) nextGroupId = Math.max(nextGroupId, Number(match[1]) + 1);
-    }
+    const boardIds = createBoardIds(store.get().doc);
     let shiftHeld = false;
     const trackShift = (event: KeyboardEvent | PointerEvent) => {
       shiftHeld = event.shiftKey;
@@ -204,34 +199,6 @@ const boardPrimitive = definePrimitive({
     const { pushSnapshot } = history;
     const pushHistory = () => history.push(store.get());
 
-    const restore = (entry: BoardSnapshot) => {
-      change("doc", entry.doc, { reason: "history" });
-      change("positions", entry.positions, { reason: "history" });
-      change("selected", entry.selected, { reason: "history" });
-      const currentConnector = store.get().selectedConnector;
-      change(
-        "selectedConnector",
-        currentConnector &&
-          entry.doc.connectors.some(
-            connector => connector.id === currentConnector,
-          )
-          ? currentConnector
-          : null,
-        { reason: "history" },
-      );
-      change("connecting", null, { reason: "history" });
-      change("connectDrop", null, { reason: "history" });
-      change("reconnecting", null, { reason: "history" });
-      change("pathSnap", null, { reason: "history" });
-      change("gapGuides", [], { reason: "history" });
-      change("creating", null, { reason: "history" });
-      change("settling", null, { reason: "history" });
-      change("editing", null, { reason: "history" });
-    };
-
-    const undo = () => history.undo(store.get(), restore);
-    const redo = () => history.redo(store.get(), restore);
-
     const fitAll = () => {
       const state = store.get();
       const bounds = boundsOf(state.doc.order, state.doc, state.positions);
@@ -250,70 +217,39 @@ const boardPrimitive = definePrimitive({
       );
     };
 
-    const refreshNextIds = () => {
-      for (const id of Object.keys(store.get().doc.objects)) {
-        const match = /^o-(\d+)$/.exec(id);
-        if (match) nextId = Math.max(nextId, Number(match[1]) + 1);
-      }
-      for (const connector of store.get().doc.connectors) {
-        const match = /^c-(\d+)$/.exec(connector.id);
-        if (match) {
-          nextConnectorId = Math.max(nextConnectorId, Number(match[1]) + 1);
-        }
-      }
-      for (const group of store.get().doc.groups ?? []) {
-        const match = /^g-(\d+)$/.exec(group.id);
-        if (match) nextGroupId = Math.max(nextGroupId, Number(match[1]) + 1);
-      }
+    const setSnapshotValue = (
+      key: SnapshotKey,
+      value: unknown,
+      reason: string,
+    ) => change(key as never, value as never, { reason: reason as never });
+
+    const snapshotHost: ISnapshotHost = {
+      getState: () => store.get(),
+      setValue: setSnapshotValue,
+      clearHistory: () => history.clear(),
+      clearClipboard: () => clipboard.clear(),
+      refreshIds: () => boardIds.refresh(store.get().doc),
+      fitAll,
     };
 
-    const replaceSnapshot = (incoming: BoardStateDoc, fit = true) => {
-      history.clear();
-      clipboard.clear();
-      change("doc", incoming.doc, { reason: "load" });
-      change("positions", incoming.positions, { reason: "load" });
-      change("selected", [], { reason: "load" });
-      change("selectedConnector", null, { reason: "load" });
-      change("editing", null, { reason: "load" });
-      change("connecting", null, { reason: "load" });
-      change("connectDrop", null, { reason: "load" });
-      change("gapGuides", [], { reason: "load" });
-      change("reconnecting", null, { reason: "load" });
-      change("moving", null, { reason: "load" });
-      change("settling", null, { reason: "load" });
-      change("creating", null, { reason: "load" });
-      change("needsFit", false, { reason: "load" });
-      refreshNextIds();
-      if (fit) fitAll();
-    };
+    const restore = (entry: BoardSnapshot) =>
+      restoreSnapshotEntry(snapshotHost, entry);
+
+    const undo = () => history.undo(store.get(), restore);
+    const redo = () => history.redo(store.get(), restore);
+
+    const replaceSnapshot = (incoming: BoardStateDoc, fit = true) =>
+      replaceBoardSnapshot(snapshotHost, incoming, fit);
 
     const applyRemoteSnapshot = (incoming: BoardStateDoc) => {
-      const current = store.get();
-      if (
-        JSON.stringify(current.doc) === JSON.stringify(incoming.doc) &&
-        JSON.stringify(current.positions) === JSON.stringify(incoming.positions)
-      ) {
-        return;
-      }
+      const patch = remoteSnapshotPatch(store.get(), incoming);
+      if (!patch) return;
       change("doc", incoming.doc, { reason: "sync" });
       change("positions", incoming.positions, { reason: "sync" });
-      change(
-        "selected",
-        current.selected.filter(id => Boolean(incoming.doc.objects[id])),
-        { reason: "sync" },
-      );
-      change(
-        "selectedConnector",
-        current.selectedConnector &&
-          incoming.doc.connectors.some(
-            connector => connector.id === current.selectedConnector,
-          )
-          ? current.selectedConnector
-          : null,
-        { reason: "sync" },
-      );
+      change("selected", patch.selected, { reason: "sync" });
+      change("selectedConnector", patch.selectedConnector, { reason: "sync" });
       change("editing", null, { reason: "sync" });
-      refreshNextIds();
+      boardIds.refresh(store.get().doc);
     };
 
     const center = () => {
@@ -426,7 +362,7 @@ const boardPrimitive = definePrimitive({
         point: at ?? center(),
         bounds,
         content,
-        id: `o-${nextId++}`,
+        id: boardIds.objectId(),
       });
       pushHistory();
       change(
@@ -511,7 +447,7 @@ const boardPrimitive = definePrimitive({
       const doc = groupSelectionDoc(
         state.doc,
         state.selected,
-        `g-${nextGroupId++}`,
+        boardIds.groupId(),
       );
       if (!doc) return;
       pushHistory();
@@ -540,7 +476,7 @@ const boardPrimitive = definePrimitive({
       const state = store.get();
       if (!state.selected.length) return;
       pushHistory();
-      const result = clipboard.duplicate(state, () => `o-${nextId++}`);
+      const result = clipboard.duplicate(state, boardIds.objectId);
       if (!result) return;
       change("doc", result.doc, { reason: "duplicate" });
       change("positions", result.positions, { reason: "duplicate" });
@@ -551,11 +487,7 @@ const boardPrimitive = definePrimitive({
     const copySelection = () => clipboard.copy(store.get());
 
     const paste = () => {
-      const result = clipboard.paste(
-        store.get(),
-        center(),
-        () => `o-${nextId++}`,
-      );
+      const result = clipboard.paste(store.get(), center(), boardIds.objectId);
       if (!result) return;
       pushHistory();
       change("doc", result.doc, { reason: "paste" });
@@ -921,35 +853,20 @@ const boardPrimitive = definePrimitive({
       },
     });
 
-    const groupForObject = (state: BoardRenderState, id: string) =>
-      state.doc.groups?.find(group => group.objectIds.includes(id));
-
     const selectObject = (id: string) => {
-      const state = store.get();
-      const group = groupForObject(state, id);
-      const ids = group
-        ? group.objectIds.filter(item => Boolean(state.doc.objects[item]))
-        : [id];
-      if (state.selectedConnector) {
+      const targets = selectObjectTargets(store.get(), id);
+      if (targets.clearConnector) {
         change("selectedConnector", null, { reason: "select" });
       }
-      change("selected", ids, { reason: "select" });
+      change("selected", targets.selected, { reason: "select" });
     };
 
     const toggleObject = (id: string) => {
-      const state = store.get();
-      const group = groupForObject(state, id);
-      const ids = group
-        ? group.objectIds.filter(item => Boolean(state.doc.objects[item]))
-        : [id];
-      const allSelected = ids.every(item => state.selected.includes(item));
-      const selected = allSelected
-        ? state.selected.filter(item => !ids.includes(item))
-        : [...new Set([...state.selected, ...ids])];
-      if (state.selectedConnector) {
+      const targets = toggleObjectTargets(store.get(), id);
+      if (targets.clearConnector) {
         change("selectedConnector", null, { reason: "select" });
       }
-      change("selected", selected, { reason: "select" });
+      change("selected", targets.selected, { reason: "select" });
     };
 
     const setTool = (tool: Tool) => {
@@ -985,9 +902,9 @@ const boardPrimitive = definePrimitive({
       const state = store.get();
       pushHistory();
       const result = applyAgentActionsToBoard(state, actions, {
-        objectId: () => `o-${nextId++}`,
-        groupId: () => `g-${nextGroupId++}`,
-        connectorStart: nextConnectorId,
+        objectId: boardIds.objectId,
+        groupId: boardIds.groupId,
+        connectorStart: boardIds.connectorStart(),
       });
       change("doc", result.doc, { reason: "agent" });
       change("positions", result.positions, { reason: "agent" });
@@ -1112,7 +1029,7 @@ const boardPrimitive = definePrimitive({
         objectAtPoint,
         nearestSide: (state, id, point) =>
           nearestSideFor(state, id, point, boxOf),
-        nextConnectorId: () => `c-${nextConnectorId++}`,
+        nextConnectorId: () => boardIds.connectorId(),
         setStop: cleanup => {
           stopConnect = cleanup;
         },
@@ -1132,8 +1049,8 @@ const boardPrimitive = definePrimitive({
         state,
         drop,
         choice,
-        nextObjectId: () => `o-${nextId++}`,
-        nextConnectorId: () => `c-${nextConnectorId++}`,
+        nextObjectId: boardIds.objectId,
+        nextConnectorId: () => boardIds.connectorId(),
         boxOf,
       });
       if (!result) return;

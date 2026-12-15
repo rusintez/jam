@@ -127,3 +127,36 @@ export const deleteObjectsPatch = (
     positions: nextPositions,
   };
 };
+
+export const groupForObject = (doc: BoardDoc, id: string) =>
+  doc.groups?.find(group => group.objectIds.includes(id));
+
+export const selectObjectTargets = (
+  state: { doc: BoardDoc; selectedConnector: string | null },
+  id: string,
+) => {
+  const group = groupForObject(state.doc, id);
+  const ids = group
+    ? group.objectIds.filter(item => Boolean(state.doc.objects[item]))
+    : [id];
+  return { selected: ids, clearConnector: Boolean(state.selectedConnector) };
+};
+
+export const toggleObjectTargets = (
+  state: {
+    doc: BoardDoc;
+    selected: string[];
+    selectedConnector: string | null;
+  },
+  id: string,
+) => {
+  const group = groupForObject(state.doc, id);
+  const ids = group
+    ? group.objectIds.filter(item => Boolean(state.doc.objects[item]))
+    : [id];
+  const allSelected = ids.every(item => state.selected.includes(item));
+  const selected = allSelected
+    ? state.selected.filter(item => !ids.includes(item))
+    : [...new Set([...state.selected, ...ids])];
+  return { selected, clearConnector: Boolean(state.selectedConnector) };
+};
