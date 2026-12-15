@@ -103,9 +103,6 @@ function SidebarNav({
             {item === "inbox" ? (
               <span className="shell-nav-count">{inboxCount}</span>
             ) : null}
-            {item === "cos" ? (
-              <span className="shell-nav-pin">Principal</span>
-            ) : null}
           </Button>
         );
       })}
@@ -158,12 +155,6 @@ export function Sidebar({ state, api }: { state: ShellState; api: ShellApi }) {
       <ScrollArea className="shell-sidebar-scroll">
         <ScrollAreaViewport className="shell-sidebar-scroll-viewport">
           <ScrollAreaContent className="shell-sidebar-scroll-content">
-            <div className="shell-sidebar-section-head">
-              <span>Threads</span>
-              <span className="shell-sidebar-section-count">
-                {home.threads.length}
-              </span>
-            </div>
             <ProjectList state={state} api={api} />
           </ScrollAreaContent>
         </ScrollAreaViewport>
