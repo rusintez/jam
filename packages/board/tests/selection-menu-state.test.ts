@@ -103,5 +103,9 @@ describe("selection menu state", () => {
       true,
     );
     assert.equal(menuStateOf([]).hasObjectStyle, false);
+    assert.equal(
+      menuStateOf([objectOf({ kind: "section" })]).hasObjectStyle,
+      false,
+    );
   });
 });

@@ -98,6 +98,7 @@ export function fontSizePx(object: BoardObject): number | undefined {
 }
 
 export function alignOf(object: BoardObject): TextAlign {
+  if (object.kind === "section") return "left";
   if (object.align) return object.align;
   return object.kind === "sticky" || object.kind === "text" ? "left" : "center";
 }

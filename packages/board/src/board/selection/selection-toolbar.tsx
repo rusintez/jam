@@ -107,14 +107,7 @@ const editableTarget = (
 ): BoardObject | null => {
   if (editing || selected.length !== 1) return null;
   const object = selected[0];
-  if (
-    !object ||
-    object.locked ||
-    object.kind === "image" ||
-    object.kind === "section"
-  ) {
-    return null;
-  }
+  if (!object || object.locked || object.kind === "image") return null;
   return object;
 };
 

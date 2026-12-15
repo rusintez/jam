@@ -94,5 +94,7 @@ export const menuStateOf = (objects: BoardObject[]): ISelectionMenuState => ({
   ...colorStateOf(objects),
   ...fontStateOf(objects),
   activeAlign: commonAlignOf(objects),
-  hasObjectStyle: objects.some(object => object.kind !== "image"),
+  hasObjectStyle: objects.some(
+    object => object.kind !== "image" && object.kind !== "section",
+  ),
 });

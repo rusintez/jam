@@ -3822,6 +3822,7 @@
   color: var(--b-muted);
   font-size: 12px;
   font-weight: 600;
+  text-align: left;
   pointer-events: none;
 }
 
@@ -3849,6 +3850,7 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
+  text-align: left;
 }
 
 .board-object[data-hidden] {

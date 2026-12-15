@@ -50,6 +50,14 @@ describe("board model", () => {
     assert.equal(fontSizeOf(makeObject({ fontSize: "xl" })), "xl");
   });
 
+  it("always keeps section text left-aligned", () => {
+    assert.equal(alignOf(makeObject({ kind: "section" })), "left");
+    assert.equal(
+      alignOf(makeObject({ kind: "section", align: "center" })),
+      "left",
+    );
+  });
+
   it("only allows label sizing on text and shapes", () => {
     assert.equal(canChangeFontSize(makeObject()), true);
     assert.equal(canChangeFontSize(makeObject({ kind: "sticky" })), false);
