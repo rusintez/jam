@@ -1,10 +1,11 @@
 # Shell: multiplayer AI workspace
 
 > Durable design record for the new Codex/ChatGPT-desktop-style web app.
-> **Status (2026-12-15): M0/M1 foundations and the M3 fixture shell UI are implemented on `feat/shell`.**
-> `packages/shell-ui` and `packages/shell-api` exist as isolated packages; real
-> Worker auth/tenancy routes and ThreadAgent/CoS/Computer DO implementations are
-> still ahead (M2/M4+).
+> **Status (2026-12-16): fixture preview stays at `/`; real app implementation is live at `/ui/`.**
+> `packages/shell-ui` + `packages/shell-api` now include real dev-auth/D1
+> tenancy routes, WorkspaceDO invalidation, ThreadAgent event log + DeepSeek
+> streaming runs, and a real HTTP/WebSocket transport. CoS/Computer/Library
+> tooling remains ahead; swap `/ui/` over the fixture root only after sign-off.
 
 This directory is the source of truth for the Shell product. Read it in this
 order:

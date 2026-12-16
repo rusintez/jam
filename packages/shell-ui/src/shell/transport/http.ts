@@ -1,0 +1,161 @@
+import {
+  zThreadEvent,
+  zWorkspaceEvent,
+  type IInviteInput,
+  type IInviteSummary,
+  type IMeResponse,
+  type ISendMessageInput,
+  type ISendMessageResult,
+  type IThreadEvent,
+  type IThreadSnapshot,
+  type IThreadSummary,
+  type IWorkspaceEvent,
+  type IWorkspaceHome,
+} from "@uikit/shell-api/contracts";
+import type { IFixtureMode } from "./fixture-data";
+import type { IShellTransport } from "./types";
+
+const jsonHeaders = { "content-type": "application/json" };
+
+const responseJson = async <T>(response: Response): Promise<T> => {
+  const data = (await response.json().catch(() => null)) as
+    | (T & { error?: string })
+    | null;
+  if (!response.ok)
+    throw new Error(data?.error ?? `Request failed (${response.status})`);
+  if (data === null) throw new Error("Empty response");
+  return data;
+};
+
+const wsUrl = (path: string) =>
+  `${globalThis.location.protocol === "https:" ? "wss:" : "ws:"}//${globalThis.location.host}${path}`;
+
+const reconnectable = <T>(
+  url: string,
+  parse: (value: unknown) => T | null,
+  onEvent: (event: T) => void,
+  after: () => number,
+) => {
+  let closed = false;
+  let socket: WebSocket | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const connect = () => {
+    if (closed) return;
+    const target = `${url}${url.includes("?") ? "&" : "?"}after=${after()}`;
+    socket = new WebSocket(target);
+    socket.addEventListener("message", event => {
+      try {
+        const parsed = parse(JSON.parse(String(event.data)));
+        if (parsed) onEvent(parsed);
+      } catch {
+        // Ignore malformed frames.
+      }
+    });
+    socket.addEventListener("close", () => {
+      if (closed) return;
+      timer = setTimeout(connect, 900);
+    });
+  };
+  connect();
+  return () => {
+    closed = true;
+    if (timer) clearTimeout(timer);
+    socket?.close();
+  };
+};
+
+const createHttpCore = (baseUrl: string) => {
+  const api = (path: string, init?: RequestInit) =>
+    fetch(`${baseUrl}${path}`, { credentials: "include", ...init });
+  const requestJson = <T>(path: string, init?: RequestInit): Promise<T> =>
+    api(path, init).then(responseJson<T>);
+  return {
+    setMode: (mode: IFixtureMode) =>
+      requestJson<void>("/api/shell/dev/session", {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify({
+          email: mode === "principal" ? "avery@acme.test" : "jordan@acme.test",
+        }),
+      }),
+    getMe: () => requestJson<IMeResponse>("/api/shell/me"),
+    listWorkspace: (workspaceId: string) =>
+      requestJson<IWorkspaceHome>(
+        `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/home`,
+      ),
+    getThreadSnapshot: (threadId: string) =>
+      requestJson<IThreadSnapshot>(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/snapshot`,
+      ),
+    sendMessage: (threadId: string, input: ISendMessageInput) =>
+      requestJson<ISendMessageResult>(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/messages`,
+        { method: "POST", headers: jsonHeaders, body: JSON.stringify(input) },
+      ),
+    createThread: (input: { workspaceId: string; title: string }) =>
+      requestJson<IThreadSummary>("/api/shell/threads", {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify(input),
+      }),
+    inviteToThread: (input: IInviteInput) =>
+      requestJson<IInviteSummary>(
+        `/api/shell/threads/${encodeURIComponent(input.threadId)}/members/invite`,
+        { method: "POST", headers: jsonHeaders, body: JSON.stringify(input) },
+      ),
+    cancelRun: async (threadId: string, runId: string) => {
+      await requestJson(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/runs/${encodeURIComponent(runId)}/cancel`,
+        { method: "POST" },
+      );
+    },
+  };
+};
+
+const subscribeWorkspace = (
+  workspaceId: string,
+  onEvent: (event: IWorkspaceEvent) => void,
+) =>
+  reconnectable(
+    wsUrl(`/api/shell/workspaces/${encodeURIComponent(workspaceId)}/ws`),
+    value => {
+      const parsed = zWorkspaceEvent.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    },
+    onEvent,
+    () => Date.now(),
+  );
+
+const subscribeThread = (
+  threadId: string,
+  after: number,
+  onEvent: (event: IThreadEvent) => void,
+) => {
+  let lastSeq = after;
+  return reconnectable(
+    wsUrl(`/api/shell/threads/${encodeURIComponent(threadId)}/ws`),
+    value => {
+      const parsed = zThreadEvent.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    },
+    event => {
+      lastSeq = Math.max(lastSeq, event.seq);
+      onEvent(event);
+    },
+    () => lastSeq,
+  );
+};
+
+export const createHttpTransport = (
+  baseUrl = "",
+): IShellTransport & {
+  setMode: (mode: IFixtureMode) => Promise<void>;
+} => {
+  const core = createHttpCore(baseUrl);
+  return {
+    ...core,
+    setMode: core.setMode as (mode: IFixtureMode) => Promise<void>,
+    subscribeWorkspace,
+    subscribeThread,
+  };
+};

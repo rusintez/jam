@@ -24,7 +24,9 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "db:migrate:local": "wrangler d1 migrations apply uikit-shell --local",
-    "db:migrate": "wrangler d1 migrations apply uikit-shell --remote"
+    "db:migrate": "wrangler d1 migrations apply uikit-shell --remote",
+    "db:seed:local": "wrangler d1 execute uikit-shell --local --file=dev/seed.sql",
+    "dev:seed": "wrangler d1 execute uikit-shell --local --file=dev/seed.sql"
   },
   "dependencies": {
     "@earendil-works/chord": "1.8.0",

@@ -11,12 +11,15 @@ export type Env = {
   AUTH_ORIGIN?: string;
   SESSION_SECRET?: string;
   DEEPSEEK_API_KEY?: string;
+  DEEPSEEK_MODEL?: string;
+  SHELL_DEV_USER_EMAIL?: string;
   SPRITE_TOKEN?: string;
 };
 
 export type AppEnv = {
   Bindings: Env;
   Variables: {
-    userId?: string;
+    userId: string;
+    user: import("./db/rows").IUserRow;
   };
 };

@@ -1,0 +1,139 @@
+import type {
+  IAccountMemberRole,
+  ICapabilities,
+  ICollaborator,
+  IInboxRow,
+  IProject,
+  IThreadSummary,
+  IUser,
+  IWorkspace,
+} from "../contracts";
+
+export type IUserRow = {
+  id: string;
+  email: string;
+  name: string;
+  picture: string | null;
+};
+
+export type IAccountRow = {
+  id: string;
+  principal_user_id: string;
+  name: string;
+  plan: string;
+  seat_limit: number;
+};
+
+export type IWorkspaceRow = {
+  id: string;
+  account_id: string;
+  name: string;
+  slug: string;
+};
+
+export type IProjectRow = {
+  id: string;
+  workspace_id: string;
+  name: string;
+  created_at: number;
+};
+
+export type IThreadRow = {
+  id: string;
+  workspace_id: string;
+  project_id: string | null;
+  kind: "thread" | "cos";
+  title: string;
+  read_only: number;
+  created_by: string;
+  last_message_at: number | null;
+  last_summary: string | null;
+  last_author_name: string | null;
+  created_at: number;
+};
+
+export const toUser = (row: IUserRow): IUser => ({
+  id: row.id,
+  email: row.email,
+  name: row.name,
+  picture: row.picture,
+});
+
+export const toProject = (row: IProjectRow): IProject => ({
+  id: row.id,
+  workspaceId: row.workspace_id,
+  name: row.name,
+  createdAt: row.created_at,
+});
+
+export const toWorkspace = (row: IWorkspaceRow): IWorkspace => ({
+  id: row.id,
+  accountId: row.account_id,
+  name: row.name,
+  slug: row.slug,
+});
+
+export const toThreadSummary = (
+  row: IThreadRow,
+  collaborators: ICollaborator[],
+): IThreadSummary => ({
+  id: row.id,
+  workspaceId: row.workspace_id,
+  projectId: row.project_id,
+  kind: row.kind,
+  title: row.title,
+  readOnly: Boolean(row.read_only),
+  createdBy: row.created_by,
+  lastMessageAt: row.last_message_at,
+  lastSummary: row.last_summary,
+  lastAuthorName: row.last_author_name,
+  collaborators,
+  createdAt: row.created_at,
+});
+
+export const toInboxRow = (thread: IThreadSummary): IInboxRow | null => {
+  if (thread.lastMessageAt === null) return null;
+  return {
+    threadId: thread.id,
+    workspaceId: thread.workspaceId,
+    threadTitle: thread.title,
+    readOnly: thread.readOnly,
+    lastMessageAt: thread.lastMessageAt,
+    lastSummary: thread.lastSummary ?? "",
+    lastAuthorName: thread.lastAuthorName ?? "Unknown",
+  };
+};
+
+export const capabilitiesFor = (isPrincipal: boolean): ICapabilities => ({
+  principal: isPrincipal,
+  cos: isPrincipal,
+  library: isPrincipal,
+  manageWorkspace: isPrincipal,
+  createThread: isPrincipal,
+  inviteToThread: isPrincipal,
+  linkResources: isPrincipal,
+});
+
+export const roleForAccount = (
+  user: IUserRow,
+  account: IAccountRow,
+): IAccountMemberRole =>
+  account.principal_user_id === user.id ? "principal" : "member";
+
+export const messageText = (parts: readonly unknown[]) =>
+  parts
+    .map(part => {
+      if (!part || typeof part !== "object") return "";
+      const value = part as { type?: string; text?: string; markdown?: string };
+      if (value.type === "text") return value.text ?? "";
+      if (value.type === "markdown") return value.markdown ?? "";
+      return "";
+    })
+    .filter(Boolean)
+    .join(" ");
+
+export const summaryLine = (text: string, maxLength = 140) => {
+  const collapsed = text.replace(/\s+/g, " ").trim();
+  if (collapsed.length <= maxLength) return collapsed;
+  return `${collapsed.slice(0, Math.max(1, maxLength - 1)).trimEnd()}…`;
+};

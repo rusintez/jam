@@ -249,6 +249,7 @@ function ProfileMenuContent({
         ))}
       </MenuGroup>
       <MenuSeparator className="shell-menu-separator" />
+      <MenuSeparator />
       <AppearanceItems preference={preference} />
     </MenuContent>
   );

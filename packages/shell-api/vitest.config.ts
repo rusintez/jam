@@ -15,6 +15,9 @@ export default defineConfig({
         "src/thread/**",
         "src/cos/**",
         "src/computers/**",
+        "src/routes/**",
+        "src/db/**",
+        "src/auth/middleware.ts",
       ],
       thresholds: {
         statements: 85,

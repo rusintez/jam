@@ -1,0 +1,5 @@
+# Local dev secrets for shell-api (copy to .dev.vars; gitignored).
+ENVIRONMENT=development
+SHELL_DEV_USER_EMAIL=avery@acme.test
+DEEPSEEK_API_KEY=
+DEEPSEEK_MODEL=deepseek-flash

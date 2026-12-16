@@ -1,11 +1,291 @@
 import { DurableObject } from "cloudflare:workers";
+import type {
+  IThreadEvent,
+  IThreadMessage,
+  IThreadSnapshot,
+  IWorkspaceEvent,
+} from "../contracts";
+import {
+  getResourceLinks,
+  getThreadById,
+  getThreadSummary,
+  updateThreadSummary,
+} from "../db/threads";
+import { messageText, summaryLine, type IThreadRow } from "../db/rows";
 import type { Env } from "../env";
+import { notifyWorkspace } from "../workspace/notify";
+import { createDeepSeekModels } from "./models";
+import { runDeepSeekTurn } from "./runtime";
+import { seedDraft } from "./seed";
+import {
+  appendMessage,
+  findMessageByMutation,
+  hasMeta,
+  initThreadStore,
+  lastEventSeq,
+  listEvents,
+  listMessages,
+  listRuns,
+  setMeta,
+} from "./store";
+
+type ISendBody = {
+  clientMutationId: string;
+  parts: IThreadMessage["parts"];
+};
+
+const internalUser = (request: Request) => ({
+  id: request.headers.get("x-shell-user-id") ?? "u-avery",
+  name: request.headers.get("x-shell-user-name") ?? "Avery Quinn",
+  picture: request.headers.get("x-shell-user-picture") || null,
+});
 
 export class ThreadAgent extends DurableObject<Env> {
-  async fetch(): Promise<Response> {
-    return Response.json(
-      { error: "ThreadAgent not implemented yet" },
-      { status: 501 },
+  private readonly models = createDeepSeekModels(this.env.DEEPSEEK_API_KEY);
+  private readonly activeRuns = new Map<string, AbortController>();
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    initThreadStore(ctx.storage.sql);
+  }
+
+  private get sql() {
+    return this.ctx.storage.sql;
+  }
+
+  private broadcast(event: IThreadEvent) {
+    const message = JSON.stringify(event);
+    for (const socket of this.ctx.getWebSockets()) {
+      try {
+        socket.send(message);
+      } catch {
+        // Disconnected sockets are cleaned up by the runtime.
+      }
+    }
+  }
+
+  private canSeed(thread: IThreadRow) {
+    return (
+      thread.last_message_at !== null &&
+      Boolean(thread.last_summary) &&
+      listMessages(this.sql).length === 0
     );
+  }
+
+  private seedFromThread(thread: IThreadRow) {
+    if (!this.canSeed(thread)) return;
+    appendMessage(this.sql, seedDraft(thread, Boolean(thread.read_only)));
+  }
+
+  private async ensureSeeded(thread: IThreadRow) {
+    if (hasMeta(this.sql, "seeded")) return;
+    this.seedFromThread(thread);
+    setMeta(this.sql, "seeded", "1");
+  }
+
+  private async snapshot(threadId: string, request: Request) {
+    const thread = await getThreadById(this.env.DB, threadId);
+    if (!thread)
+      return Response.json({ error: "Thread not found" }, { status: 404 });
+    await this.ensureSeeded(thread);
+    const summary = await getThreadSummary(this.env.DB, threadId);
+    if (!summary)
+      return Response.json({ error: "Thread not found" }, { status: 404 });
+    const user = internalUser(request);
+    const snapshot: IThreadSnapshot = {
+      thread: summary,
+      seq: lastEventSeq(this.sql),
+      messages: listMessages(this.sql),
+      runs: listRuns(this.sql),
+      resourceLinks: await getResourceLinks(this.env.DB, threadId),
+      presence: [
+        {
+          userId: user.id,
+          name: user.name,
+          picture: user.picture,
+          color: "#18181b",
+        },
+      ],
+    };
+    return Response.json(snapshot);
+  }
+
+  private async notifySummary(thread: IThreadRow, message: IThreadMessage) {
+    const summary = await updateThreadSummary(this.env.DB, thread.id, {
+      lastMessageAt: message.createdAt,
+      lastSummary: summaryLine(messageText(message.parts) || "New activity"),
+      lastAuthorName: message.authorName,
+    });
+    if (!summary) return;
+    const events: IWorkspaceEvent[] = [
+      { type: "thread.updated", thread: summary },
+      {
+        type: "inbox.updated",
+        row: {
+          threadId: summary.id,
+          workspaceId: summary.workspaceId,
+          threadTitle: summary.title,
+          readOnly: summary.readOnly,
+          lastMessageAt: summary.lastMessageAt ?? summary.createdAt,
+          lastSummary: summary.lastSummary ?? "",
+          lastAuthorName: summary.lastAuthorName ?? "Unknown",
+        },
+      },
+    ];
+    for (const event of events) {
+      await notifyWorkspace(this.env, summary.workspaceId, event);
+    }
+  }
+
+  private startRun(thread: IThreadRow, requestId: string) {
+    const runId = crypto.randomUUID();
+    const controller = new AbortController();
+    this.activeRuns.set(runId, controller);
+    const task = runDeepSeekTurn({
+      env: this.env,
+      sql: this.sql,
+      models: this.models,
+      thread,
+      runId,
+      requestId,
+      signal: controller.signal,
+      broadcast: event => this.broadcast(event),
+      commitSummary: message => this.notifySummary(thread, message),
+    })
+      .catch(error => {
+        console.error(error instanceof Error ? error.stack : error);
+      })
+      .finally(() => {
+        this.activeRuns.delete(runId);
+      });
+    this.ctx.waitUntil(task);
+    return runId;
+  }
+
+  private async postMessage(threadId: string, request: Request) {
+    const thread = await getThreadById(this.env.DB, threadId);
+    if (!thread)
+      return Response.json({ error: "Thread not found" }, { status: 404 });
+    if (thread.read_only)
+      return Response.json({ error: "Thread is read-only" }, { status: 403 });
+    const isPrincipal = request.headers.get("x-shell-principal") === "true";
+    if (thread.kind === "cos" && !isPrincipal) {
+      return Response.json({ error: "Forbidden" }, { status: 403 });
+    }
+    const body = (await request.json()) as ISendBody;
+    const existing = findMessageByMutation(this.sql, body.clientMutationId);
+    if (existing) {
+      return Response.json({
+        clientMutationId: body.clientMutationId,
+        messageId: existing.id,
+        seq: existing.seq,
+      });
+    }
+    await this.ensureSeeded(thread);
+    const user = internalUser(request);
+    const message: Omit<IThreadMessage, "seq"> = {
+      id: `m-${crypto.randomUUID()}`,
+      threadId,
+      authorKind: "user",
+      authorId: user.id,
+      authorName: user.name,
+      authorPicture: user.picture,
+      parts: body.parts,
+      runId: null,
+      clientMutationId: body.clientMutationId,
+      createdAt: Date.now(),
+    };
+    const created = appendMessage(this.sql, message);
+    this.broadcast(created.event);
+    await this.notifySummary(thread, created.message);
+    this.startRun(thread, body.clientMutationId);
+    return Response.json({
+      clientMutationId: body.clientMutationId,
+      messageId: created.message.id,
+      seq: created.message.seq,
+    });
+  }
+
+  private cancelRun(runId: string) {
+    const controller = this.activeRuns.get(runId);
+    if (!controller) return Response.json({ ok: false });
+    controller.abort();
+    return Response.json({ ok: true });
+  }
+
+  private handleWebSocket(request: Request) {
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    this.ctx.acceptWebSocket(server);
+    const after = Number(new URL(request.url).searchParams.get("after") ?? 0);
+    for (const event of listEvents(
+      this.sql,
+      Number.isFinite(after) ? after : 0,
+    )) {
+      server.send(JSON.stringify(event));
+    }
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  private handlePost(threadId: string, request: Request, pathname: string) {
+    if (pathname.endsWith("/messages"))
+      return this.postMessage(threadId, request);
+    if (pathname.endsWith("/cancel")) return this.cancelRoute(request);
+    return Response.json({ error: "Not found" }, { status: 404 });
+  }
+
+  private async cancelRoute(request: Request) {
+    const body = (await request.json()) as { runId?: string };
+    return body.runId
+      ? this.cancelRun(body.runId)
+      : Response.json({ error: "Missing runId" }, { status: 400 });
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const threadId = request.headers.get("x-shell-thread-id");
+    if (!threadId)
+      return Response.json({ error: "Missing thread" }, { status: 400 });
+    const upgrade = request.headers.get("upgrade");
+    if (upgrade?.toLowerCase() === "websocket")
+      return this.handleWebSocket(request);
+    const url = new URL(request.url);
+    if (url.pathname.endsWith("/snapshot"))
+      return this.snapshot(threadId, request);
+    if (request.method === "POST")
+      return this.handlePost(threadId, request, url.pathname);
+    return Response.json({ error: "Not found" }, { status: 404 });
+  }
+
+  private replay(socket: WebSocket, after: number) {
+    for (const event of listEvents(this.sql, after)) {
+      socket.send(JSON.stringify(event));
+    }
+  }
+
+  private handleFrame(socket: WebSocket, message: string) {
+    let frame: { type?: string; after?: number; runId?: string };
+    try {
+      frame = JSON.parse(message);
+    } catch {
+      return;
+    }
+    if (frame.type === "subscribe") {
+      this.replay(socket, typeof frame.after === "number" ? frame.after : 0);
+    }
+    if (frame.type === "cancel_run" && frame.runId) {
+      this.activeRuns.get(frame.runId)?.abort();
+    }
+  }
+
+  webSocketMessage(socket: WebSocket, message: string | ArrayBuffer) {
+    if (typeof message === "string") this.handleFrame(socket, message);
+  }
+
+  webSocketClose(socket: WebSocket) {
+    try {
+      socket.close();
+    } catch {
+      // Already closed.
+    }
   }
 }

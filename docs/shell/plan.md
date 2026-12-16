@@ -6,21 +6,19 @@ relevant frontend/backend doc first.
 ## Status
 
 - **Date:** 2026-12-15
-- **State:** M0 package scaffolds, M1 browser-safe contracts + tenancy/authz
-  helpers, D1 migration, and pure `shell-ui` engine complete. M3 fixture slice
-  is running: isolated Vite harness with a ui-sdk Shell primitive, principal vs
-  member preview switch, Inbox, CoS, Library placeholder, project-grouped
-  threads, read-only thread, context aside, invite dialog, and simulated
-  streaming Astra runs. UI uses actual ui-sdk React components (Button,
-  Menu, Dialog, Tooltip, Avatar, Field/Input, Textarea, Collapsible, ScrollArea,
-  Separator) with ui-sdk default styling from `@ui-sdk/core/web.css`; shell CSS
-  is layout-only and uses `--ui-*` tokens. Light/dark/system theme drives
-  `color-scheme`; Geist typography and lucide icons remain. `shell-api` routes
-  beyond `/api/health` and DO classes remain placeholders; real M2/M4+ work is
-  next.
-- **Next step:** M2 — isolated session/dev auth, `GET /api/shell/me`,
-  workspace home/list, and thread snapshot HTTP routes on D1, then
-  `WorkspaceDO` invalidation; M4 ThreadAgent + pi-durable after that.
+- **State:** fixture preview at `/` (port 5175) stays live for sign-off. The
+  real implementation is now available separately at **`/ui/`** on the same
+  Vite dev host (proxying `/api` to `shell-api` on 8788): real dev session auth
+  - D1 tenancy, real workspace/thread/read-only/member enforcement, real
+    WorkspaceDO live invalidation and ThreadAgent event-log Durable Object,
+    real DeepSeek streaming runs via pi-ai, and a real HTTP/WebSocket transport
+    in `shell-ui`. Local seed users: Avery (principal Acme, member Northwind),
+    Jordan (member Acme), Maya (principal Northwind). Local `shell-api/.dev.vars`
+    holds the DeepSeek key (gitignored); seed D1 with `db:migrate:local` +
+    `db:seed:local`.
+- **Next step:** exercise `/ui/` end-to-end with DeepSeek, finish remaining
+  actual UX gaps (thread creation UI, invites UI, approvals/tools, Library),
+  then swap actual UI over the fixture preview root only after sign-off.
 - **Local preview:** `pnpm --filter @uikit/shell-ui dev` serves the fixture
   preview on loopback port 5175; share through Tailscale Serve HTTPS, not
   localhost/LAN links.

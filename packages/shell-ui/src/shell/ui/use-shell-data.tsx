@@ -10,7 +10,7 @@ import { CONTEXT_WIDTH_STORAGE_KEY } from "../engine/context";
 type ShellApi = TypesOf<typeof shell>["api"];
 
 type FixtureCapableTransport = IShellTransport & {
-  setMode?: (mode: IFixtureMode) => void;
+  setMode?: (mode: IFixtureMode) => void | Promise<void>;
 };
 
 const errorText = (error: unknown) =>
@@ -35,10 +35,10 @@ export const useBootstrapShell = (
   React.useEffect(() => {
     let alive = true;
     const fixture = transport as FixtureCapableTransport;
-    if (demo) fixture.setMode?.(demoMode);
     api.setLoading(true);
     void (async () => {
       try {
+        if (demo) await fixture.setMode?.(demoMode);
         const me = await transport.getMe();
         const workspace = resolveWorkspace(me.workspaces, null);
         if (!workspace) throw new Error("No accessible workspace");
