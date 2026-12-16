@@ -1,5 +1,11 @@
 import type {
   IAuthProviders,
+  IArtifactComment,
+  IArtifactCommentInput,
+  IArtifactCommentUpdate,
+  IArtifactDetail,
+  IArtifactList,
+  IArtifactRenameInput,
   ISandboxSummary,
   IInviteAcceptResult,
   IInviteInput,
@@ -109,6 +115,31 @@ export type IShellTransport = {
     input: ISkillInput,
   ): Promise<ISkill>;
   deleteWorkspaceSkill?(workspaceId: string, skillId: string): Promise<void>;
+  listWorkspaceArtifacts?(
+    workspaceId: string,
+    query?: {
+      q?: string;
+      kind?: string;
+      projectId?: string;
+      threadId?: string;
+    },
+  ): Promise<IArtifactList>;
+  listThreadArtifacts?(threadId: string): Promise<IArtifactList>;
+  getArtifact?(artifactId: string): Promise<IArtifactDetail>;
+  createArtifactComment?(
+    artifactId: string,
+    input: IArtifactCommentInput,
+  ): Promise<IArtifactComment>;
+  updateArtifactComment?(
+    artifactId: string,
+    commentId: string,
+    input: IArtifactCommentUpdate,
+  ): Promise<IArtifactComment>;
+  renameArtifact?(
+    artifactId: string,
+    input: IArtifactRenameInput,
+  ): Promise<IArtifactDetail>;
+  deleteArtifact?(artifactId: string): Promise<void>;
   linkThreadResource?(threadId: string, resourceId: string): Promise<void>;
   unlinkThreadResource?(threadId: string, resourceId: string): Promise<void>;
   createSandbox?(

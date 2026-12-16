@@ -1,11 +1,19 @@
 import { app } from "./app";
 import { isDesktopOriginRequest } from "./workspaces/desktop-auth";
+import { handlePreviewRequest } from "./artifacts/preview";
+import { isPreviewOriginRequest } from "./artifacts/config";
 import { handleDesktopRequest } from "./workspaces/desktop";
 import type { Env } from "./env";
 
 export default {
   fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const { pathname } = new URL(request.url);
+    if (
+      isPreviewOriginRequest(request, env) ||
+      (env.ENVIRONMENT !== "production" && pathname.startsWith("/p/"))
+    ) {
+      return handlePreviewRequest(request, env);
+    }
     if (isDesktopOriginRequest(request, env)) {
       return handleDesktopRequest(request, env);
     }

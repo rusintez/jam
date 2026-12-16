@@ -29,6 +29,7 @@ import {
   BellRingIcon,
   CheckIcon,
   ChevronsUpDownIcon,
+  FolderOpenIcon,
   InboxIcon,
   LibraryIcon,
   LogOutIcon,
@@ -62,6 +63,7 @@ const NAV_META = {
   inbox: { label: "Inbox", icon: <InboxIcon size={15} /> },
   cos: { label: "CoS", icon: <SparklesIcon size={15} /> },
   library: { label: "Library", icon: <LibraryIcon size={15} /> },
+  drive: { label: "Drive", icon: <FolderOpenIcon size={15} /> },
 } as const;
 
 function ProjectList({ state, api }: { state: ShellState; api: ShellApi }) {

@@ -25,6 +25,12 @@ import {
   type IWorkspaceDesktopState,
   type IWorkspaceEvent,
   type IWorkspaceFiles,
+  type IArtifactComment,
+  type IArtifactCommentInput,
+  type IArtifactCommentUpdate,
+  type IArtifactDetail,
+  type IArtifactList,
+  type IArtifactRenameInput,
   type IScheduleList,
   type ISkill,
   type ISkillInput,
@@ -262,6 +268,63 @@ const createHttpSkills = (requestJson: Requester) => ({
   },
 });
 
+const createHttpArtifactReads = (requestJson: Requester) => ({
+  listWorkspaceArtifacts: (
+    workspaceId: string,
+    query?: {
+      q?: string;
+      kind?: string;
+      projectId?: string;
+      threadId?: string;
+    },
+  ) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query ?? {})) {
+      if (value) params.set(key, value);
+    }
+    const suffix = params.toString() ? `?${params.toString()}` : "";
+    return requestJson<IArtifactList>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/artifacts${suffix}`,
+    );
+  },
+  listThreadArtifacts: (threadId: string) =>
+    requestJson<IArtifactList>(
+      `/api/shell/threads/${encodeURIComponent(threadId)}/artifacts`,
+    ),
+  getArtifact: (artifactId: string) =>
+    requestJson<IArtifactDetail>(
+      `/api/shell/artifacts/${encodeURIComponent(artifactId)}`,
+    ),
+});
+
+const createHttpArtifactComments = (requestJson: Requester) => ({
+  createArtifactComment: (artifactId: string, input: IArtifactCommentInput) =>
+    requestJson<IArtifactComment>(
+      `/api/shell/artifacts/${encodeURIComponent(artifactId)}/comments`,
+      { method: "POST", headers: jsonHeaders, body: JSON.stringify(input) },
+    ),
+  updateArtifactComment: (
+    artifactId: string,
+    commentId: string,
+    input: IArtifactCommentUpdate,
+  ) =>
+    requestJson<IArtifactComment>(
+      `/api/shell/artifacts/${encodeURIComponent(artifactId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
+    ),
+  renameArtifact: (artifactId: string, input: IArtifactRenameInput) =>
+    requestJson<IArtifactDetail>(
+      `/api/shell/artifacts/${encodeURIComponent(artifactId)}`,
+      { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
+    ),
+  deleteArtifact: async (artifactId: string) => {
+    await requestJson(
+      `/api/shell/artifacts/${encodeURIComponent(artifactId)}`,
+      { method: "DELETE" },
+    );
+  },
+});
+
 const createHttpResourceLinks = (requestJson: Requester) => ({
   linkThreadResource: async (threadId: string, resourceId: string) => {
     await requestJson(
@@ -293,50 +356,54 @@ const createHttpWorkspaceRuntime = (baseUrl: string) => {
   return {
     ...createHttpSchedules(requestJson),
     ...createHttpSkills(requestJson),
+    ...createHttpArtifactReads(requestJson),
+    ...createHttpArtifactComments(requestJson),
     ...createHttpResourceLinks(requestJson),
     ...createHttpTeam(requestJson),
-    getWorkspaceFiles: (workspaceId: string, sandboxId: string) =>
-      requestJson<IWorkspaceFiles>(
-        sandboxPath(workspaceId, sandboxId, "/files"),
-      ),
-    getWorkspaceRuntime: (workspaceId: string, sandboxId: string) =>
-      requestJson<IWorkspaceRuntime>(
-        sandboxPath(workspaceId, sandboxId, "/runtime"),
-      ),
-    ensureWorkspaceDesktop: (
-      workspaceId: string,
-      sandboxId: string,
-      retry = false,
-    ) =>
-      requestJson<IWorkspaceDesktopState>(
-        sandboxPath(workspaceId, sandboxId, "/desktop"),
-        {
-          method: "POST",
-          headers: jsonHeaders,
-          body: JSON.stringify({ retry }),
-        },
-      ),
-    createWorkspaceDesktopSession: (workspaceId: string, sandboxId: string) =>
-      requestJson<IWorkspaceDesktopSession>(
-        sandboxPath(workspaceId, sandboxId, "/desktop/session"),
-        { method: "POST" },
-      ),
-    renameSandbox: (workspaceId: string, sandboxId: string, name: string) =>
-      requestJson<import("@uikit/shell-api/contracts").ISandboxSummary>(
-        sandboxPath(workspaceId, sandboxId),
-        {
-          method: "PATCH",
-          headers: jsonHeaders,
-          body: JSON.stringify({ name }),
-        },
-      ),
-    deleteSandbox: async (workspaceId: string, sandboxId: string) => {
-      await requestJson(sandboxPath(workspaceId, sandboxId), {
-        method: "DELETE",
-      });
-    },
+    ...createHttpSandboxRuntime(requestJson),
   };
 };
+
+const createHttpSandboxRuntime = (requestJson: Requester) => ({
+  getWorkspaceFiles: (workspaceId: string, sandboxId: string) =>
+    requestJson<IWorkspaceFiles>(sandboxPath(workspaceId, sandboxId, "/files")),
+  getWorkspaceRuntime: (workspaceId: string, sandboxId: string) =>
+    requestJson<IWorkspaceRuntime>(
+      sandboxPath(workspaceId, sandboxId, "/runtime"),
+    ),
+  ensureWorkspaceDesktop: (
+    workspaceId: string,
+    sandboxId: string,
+    retry = false,
+  ) =>
+    requestJson<IWorkspaceDesktopState>(
+      sandboxPath(workspaceId, sandboxId, "/desktop"),
+      {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify({ retry }),
+      },
+    ),
+  createWorkspaceDesktopSession: (workspaceId: string, sandboxId: string) =>
+    requestJson<IWorkspaceDesktopSession>(
+      sandboxPath(workspaceId, sandboxId, "/desktop/session"),
+      { method: "POST" },
+    ),
+  renameSandbox: (workspaceId: string, sandboxId: string, name: string) =>
+    requestJson<import("@uikit/shell-api/contracts").ISandboxSummary>(
+      sandboxPath(workspaceId, sandboxId),
+      {
+        method: "PATCH",
+        headers: jsonHeaders,
+        body: JSON.stringify({ name }),
+      },
+    ),
+  deleteSandbox: async (workspaceId: string, sandboxId: string) => {
+    await requestJson(sandboxPath(workspaceId, sandboxId), {
+      method: "DELETE",
+    });
+  },
+});
 
 const createHttpFiles = (baseUrl: string) => {
   return {

@@ -5,7 +5,7 @@ import type {
   IWorkspaceHome,
 } from "@uikit/shell-api/contracts";
 
-export type IShellNavItem = "inbox" | "cos" | "library";
+export type IShellNavItem = "inbox" | "cos" | "library" | "drive";
 
 const MEMBER_CAPABILITIES: ICapabilities = {
   principal: false,
@@ -39,6 +39,7 @@ export const visibleNavItems = (
   const items: IShellNavItem[] = ["inbox"];
   if (capabilities.cos) items.push("cos");
   if (capabilities.library) items.push("library");
+  items.push("drive");
   return items;
 };
 

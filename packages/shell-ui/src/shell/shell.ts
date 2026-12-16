@@ -45,6 +45,8 @@ const initialState = (): IShellState => ({
   contextOpen: false,
   contextCollapsed: false,
   contextWidth: storedContextWidth(),
+  studioOpen: false,
+  studioArtifactId: null,
   composer: "",
   inviteOpen: false,
   newThreadOpen: false,

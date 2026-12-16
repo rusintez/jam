@@ -475,3 +475,10 @@ packages/shell-ui/
   - Composer already respected bottom inset.
 - Bumped PWA service-worker cache from `shell-pwa-v1` to `shell-pwa-v2` so installed PWAs drop stale cached HTML/assets on update.
 - Verified mobile 414×896 layout: topbar 50px at top with menu toggle clickable, sidebar opens (translateX 0) and backdrop shows.
+
+## Drive + Studio foundation (2026-12-16)
+
+- New sidebar **Drive** nav item for principals and members (API scopes member view to shared threads). `DriveView`: search, kind filters (All/Sites/Designs/Docs/Files/Other), artifact cards with source thread, creator, version count, comment counts, external preview link; clicking a card opens the thread and Studio panel for that artifact.
+- **Studio panel** (right-side; fixed overlay ≤1080px): artifact selector, refresh/close, version select, device presets (desktop/tablet/mobile), preview reload/open external, sandboxed iframe of the isolated preview URL.
+- **Viewport comments:** comment mode overlays the preview; clicking places an `{x,y}` percent anchor and opens the composer; pins render on the preview; comment list supports replies, resolve/reopen (author or principal), and updates via `artifact.comments`.
+- Thread header has a **Studio** toggle button. Agent tool `publish_artifact` appends an artifact message card and preview URL in the thread; Studio refreshes with thread messages.

@@ -30,6 +30,8 @@ const hydrateShell = (set: IShellSet, input: IShellHydrateInput) => {
     newThreadOpen: false,
     sidebarOpen: false,
     contextOpen: false,
+    studioOpen: false,
+    studioArtifactId: null,
     loading: false,
     signedOut: false,
     error: null,
@@ -49,6 +51,8 @@ const markSignedOut = (set: IShellSet) => {
     newThreadOpen: false,
     sidebarOpen: false,
     contextOpen: false,
+    studioOpen: false,
+    studioArtifactId: null,
     loading: false,
     signedOut: true,
     error: null,
@@ -70,6 +74,8 @@ const selectShellWorkspace = (
     sidebarOpen: false,
     inviteOpen: false,
     newThreadOpen: false,
+    studioOpen: false,
+    studioArtifactId: null,
     error: null,
   });
 };
@@ -84,6 +90,8 @@ const selectShellNav = (get: IShellGet, set: IShellSet, nav: IShellNavItem) => {
       snapshot: null,
       contextOpen: false,
       sidebarOpen: false,
+      studioOpen: false,
+      studioArtifactId: null,
     });
     return;
   }
@@ -92,6 +100,8 @@ const selectShellNav = (get: IShellGet, set: IShellSet, nav: IShellNavItem) => {
     activeThreadId: null,
     snapshot: null,
     sidebarOpen: false,
+    studioOpen: false,
+    studioArtifactId: null,
   });
 };
 
@@ -105,7 +115,32 @@ const openShellThread = (set: IShellSet, threadId: string) => {
     sidebarOpen: false,
     inviteOpen: false,
     newThreadOpen: false,
+    studioOpen: false,
+    studioArtifactId: null,
   });
+};
+
+const openShellArtifact = (
+  set: IShellSet,
+  threadId: string,
+  artifactId: string,
+) => {
+  set({
+    activeNav: "thread",
+    activeThreadId: threadId,
+    snapshot: null,
+    composer: "",
+    contextOpen: false,
+    sidebarOpen: false,
+    inviteOpen: false,
+    newThreadOpen: false,
+    studioOpen: true,
+    studioArtifactId: artifactId,
+  });
+};
+
+const toggleStudio = (get: IShellGet, set: IShellSet) => {
+  set({ studioOpen: !get().studioOpen });
 };
 
 const applyShellThreadEvent = (
@@ -175,6 +210,12 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
     selectShellWorkspace(get, set, workspaceId),
   selectNav: (nav: IShellNavItem) => selectShellNav(get, set, nav),
   openThread: (threadId: string) => openShellThread(set, threadId),
+  openArtifact: (threadId: string, artifactId: string) =>
+    openShellArtifact(set, threadId, artifactId),
+  toggleStudio: () => toggleStudio(get, set),
+  closeStudio: () => set({ studioOpen: false }),
+  selectStudioArtifact: (artifactId: string | null) =>
+    set({ studioArtifactId: artifactId }),
   applyThreadEvent: (event: IThreadEvent) =>
     applyShellThreadEvent(get, set, event),
   applyWorkspaceEvent: (event: IWorkspaceEvent) =>

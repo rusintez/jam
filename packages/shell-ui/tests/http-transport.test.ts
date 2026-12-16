@@ -359,6 +359,34 @@ describe("http transport resource link requests", () => {
   });
 });
 
+describe("http transport artifact requests", () => {
+  it("lists, reads, comments, renames, and deletes artifacts", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.listWorkspaceArtifacts?.("w1", { kind: "site" });
+    await transport.listThreadArtifacts?.("t1");
+    await transport.getArtifact?.("a1");
+    await transport.createArtifactComment?.("a1", {
+      body: "Hi",
+      anchor: { x: 10, y: 20 },
+    });
+    await transport.updateArtifactComment?.("a1", "c1", {
+      status: "resolved",
+    });
+    await transport.renameArtifact?.("a1", { title: "New" });
+    await transport.deleteArtifact?.("a1");
+    assert.equal(calls.length, 7);
+    assert.equal(calls[0]!.url, "/api/shell/workspaces/w1/artifacts?kind=site");
+    assert.equal(calls[1]!.url, "/api/shell/threads/t1/artifacts");
+    assert.equal(calls[2]!.url, "/api/shell/artifacts/a1");
+    assert.equal(calls[3]!.init!.method, "POST");
+    assert.equal(calls[4]!.init!.method, "PATCH");
+    assert.equal(calls[5]!.init!.method, "PATCH");
+    assert.equal(calls[6]!.init!.method, "DELETE");
+  });
+});
+
 describe("http transport MCP token requests", () => {
   it("calls MCP token endpoints", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];

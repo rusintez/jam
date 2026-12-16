@@ -774,3 +774,18 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
   - Tool map (inspect / organize & delegate / access / personal work) and guardrails (inspect before mutate, real ids, audit-logged, confirm destructive, never claim unconfirmed tool effects).
 - CoS composer placeholder updated to “Ask your Chief of Staff to delegate, organize, or brief you…”.
 - Added `tests/cos-prompt.test.ts` covering key behaviours.
+
+## 18. Studio/Drive artifacts + preview hosting + comments foundation (2026-12-16)
+
+- **Migration 0008_artifacts_comments.sql:** `artifacts` (workspace/project/thread, kind, title, current_version_id, created_by/at, updated_at), `artifact_versions` (entry_path, file_count, size_bytes, r2_prefix, created_by/at), `artifact_comments` (version_id, parent_id, author, body, anchor_json, status open/resolved, timestamps).
+- **Storage:** snapshots stored in R2 at `artifacts/<workspaceId>/<artifactId>/<versionId>/<relativePath>`; versions immutable; publish tool creates a new version and updates current_version_id.
+- **Preview origin:** dedicated `preview.breezy.zsx.app` custom domain (`PREVIEW_ORIGIN`, local `http://localhost:8788`) dispatched before desktop/assets in `src/index.ts`. `handlePreviewRequest` serves `/p/<artifactId>/<versionId>/<path>` from R2 with MIME types, CSP (allows inline/remote assets), `nosniff`, `no-referrer`, no auth cookies required; stable per-version preview URLs. Local dev uses `/p/` path fallback when `ENVIRONMENT !== "production"`.
+- **Agent publish tool:** `publish_artifact` snapshots files from a linked thread sandbox directory (default `/workspace/site`, max 100 files / 8 MB, requires entry `index.html` or `entry`) via `publishArtifactFromSandbox`, writing R2 + D1 rows, audit `artifact.published`, appending an artifact card message to the thread, and returning `{artifactId, versionId, previewUrl}`. Passing `artifactId` (or same title in the thread) creates a new version of the existing artifact.
+- **Comment loop:** `artifact_comments` stored per artifact/version with optional `{x,y}` viewport anchor (percent), selector/text metadata; `loadThreadOpenComments` + `renderArtifactCommentsPrompt` inject open comments into ThreadAgent context dynamically; agent tool `resolve_artifact_comment` marks them resolved. Push notifications for comments not yet wired.
+- **API routes:**
+  - `GET /api/shell/workspaces/:workspaceId/artifacts` (principal: all workspace artifacts; member: only artifacts in threads they belong to; filters `q`, `kind`, `projectId`, `threadId`).
+  - `GET /api/shell/threads/:threadId/artifacts` (thread access).
+  - `GET /api/shell/artifacts/:artifactId` (detail with versions + comments).
+  - `POST /api/shell/artifacts/:artifactId/comments`; `PATCH /api/shell/artifacts/:artifactId/comments/:commentId` (status open/resolved; author or principal).
+  - `PATCH /api/shell/artifacts/:artifactId` (rename, principal/creator); `DELETE /api/shell/artifacts/:artifactId` (principal/creator; removes D1 rows + R2 objects).
+  - All mutations audited (`artifact.*`). MCP artifact tools not yet added.

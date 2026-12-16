@@ -58,6 +58,12 @@ import {
 } from "../schedules/jobs";
 import { createScheduleToolRegistrations } from "../schedules/tools";
 import { aiheroSkillSource } from "../skills/aihero";
+import {
+  loadThreadOpenComments,
+  renderArtifactCommentsPrompt,
+} from "../artifacts/comments";
+import { publishArtifactFromSandbox } from "../artifacts/publish";
+import { createArtifactToolRegistrations } from "../artifacts/tools";
 import { loadThreadSkills, renderThreadSkillsPrompt } from "./skills";
 import {
   appendEvent,
@@ -150,43 +156,63 @@ export class ThreadAgent extends DurableObject<Env> {
     initThreadStore(ctx.storage.sql);
   }
 
+  private shellSections() {
+    return [
+      { key: "preamble", render: () => sandboxSystemPrompt(), tag: false },
+      {
+        key: "clock",
+        render: () =>
+          `Current UTC time: ${new Date().toISOString()}. Use this for relative reminders and dates; ask the user for their timezone when unclear.`,
+        tag: false,
+      },
+      {
+        key: "thread-skills",
+        render: async () =>
+          renderThreadSkillsPrompt(
+            await loadThreadSkills(this.env, this.threadId),
+          ),
+        tag: false,
+      },
+      {
+        key: "thread-artifacts",
+        render: async () =>
+          renderArtifactCommentsPrompt(
+            await loadThreadOpenComments(this.env, this.threadId),
+          ),
+        tag: false,
+      },
+    ];
+  }
+
+  private shellTools() {
+    return [
+      ...createSandboxToolRegistrations(this.env, this.threadId),
+      ...createArtifactToolRegistrations({
+        publish: args => this.publishArtifactTool(args),
+        resolveComment: id => this.resolveArtifactCommentTool(id),
+      }),
+      ...createScheduleToolRegistrations({
+        create: input => this.createSchedule(input),
+        list: () => this.listSchedules(),
+        cancel: id => this.cancelSchedule(id),
+      }),
+      this.attachFileTool(),
+      webSearchTool({
+        source: createShellWebSearchSource(this.env.AI),
+        limit: 5,
+        timeoutMs: 25_000,
+      }),
+      webFetchTool({ binding: this.env.AI }),
+    ];
+  }
+
   private async installTools() {
     if (this.toolsInstalled) return;
     this.toolsInstalled = true;
     this.registry.install({
       name: "shell-sandbox",
-      sections: [
-        { key: "preamble", render: () => sandboxSystemPrompt(), tag: false },
-        {
-          key: "clock",
-          render: () =>
-            `Current UTC time: ${new Date().toISOString()}. Use this for relative reminders and dates; ask the user for their timezone when unclear.`,
-          tag: false,
-        },
-        {
-          key: "thread-skills",
-          render: async () =>
-            renderThreadSkillsPrompt(
-              await loadThreadSkills(this.env, this.threadId),
-            ),
-          tag: false,
-        },
-      ],
-      tools: [
-        ...createSandboxToolRegistrations(this.env, this.threadId),
-        ...createScheduleToolRegistrations({
-          create: input => this.createSchedule(input),
-          list: () => this.listSchedules(),
-          cancel: id => this.cancelSchedule(id),
-        }),
-        this.attachFileTool(),
-        webSearchTool({
-          source: createShellWebSearchSource(this.env.AI),
-          limit: 5,
-          timeoutMs: 25_000,
-        }),
-        webFetchTool({ binding: this.env.AI }),
-      ],
+      sections: this.shellSections(),
+      tools: this.shellTools(),
     });
     this.registry.install(await piSkills([aiheroSkillSource()]));
     await this.installCosTools();
@@ -477,6 +503,61 @@ export class ThreadAgent extends DurableObject<Env> {
       return Response.json({ error: "Not found" }, { status: 404 });
     }
     return Response.json({ ok: true });
+  }
+
+  private async publishArtifactTool(args: {
+    artifactId?: string;
+    title?: string;
+    path?: string;
+    entry?: string;
+  }) {
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread) throw new Error("Thread not found");
+    const result = await publishArtifactFromSandbox(this.env, {
+      threadId: this.threadId,
+      workspaceId: thread.workspace_id,
+      createdBy: this.activeActor.id,
+      ...args,
+    });
+    const message: Omit<IThreadMessage, "seq"> = {
+      id: `m-${crypto.randomUUID()}`,
+      threadId: this.threadId,
+      authorKind: "agent",
+      authorId: "agent-astra",
+      authorName: "Astra",
+      parts: [
+        {
+          type: "artifact",
+          id: result.artifactId,
+          kind: "site",
+          title: result.title,
+          url: result.previewUrl,
+        },
+      ],
+      runId: null,
+      createdAt: Date.now(),
+    };
+    const created = appendMessage(this.sql, message);
+    this.broadcast(created.event);
+    await this.notifySummary(thread, created.message);
+    return result;
+  }
+
+  private async resolveArtifactCommentTool(commentId: string) {
+    const row = await this.env.DB.prepare(
+      `SELECT c.id FROM artifact_comments c
+       JOIN artifacts a ON a.id = c.artifact_id
+       WHERE c.id = ? AND a.thread_id = ?`,
+    )
+      .bind(commentId, this.threadId)
+      .first<{ id: string }>();
+    if (!row) return false;
+    await this.env.DB.prepare(
+      "UPDATE artifact_comments SET status = 'resolved', updated_at = ? WHERE id = ?",
+    )
+      .bind(Date.now(), commentId)
+      .run();
+    return true;
   }
 
   private get sql() {

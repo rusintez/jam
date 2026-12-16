@@ -12,7 +12,9 @@ import {
   NewThreadDialog,
   type ICreateThreadFormInput,
 } from "./NewThreadDialog";
+import { DriveView } from "./DriveView";
 import { LibraryView } from "./LibraryView";
+import { StudioPanel } from "./studio/StudioPanel";
 import { Sidebar } from "./sidebar/Sidebar";
 import { PanelResizer } from "./panel-resizer";
 import {
@@ -47,6 +49,15 @@ export type IShellLayoutProps = {
   onLinkSandbox: (sandboxId: string) => Promise<string | null>;
 };
 
+function MainLoading() {
+  return (
+    <div className="shell-empty-state">
+      <span className="shell-spinner" aria-hidden="true" />
+      <p>Loading workspace…</p>
+    </div>
+  );
+}
+
 function MainContent({
   state,
   api,
@@ -65,15 +76,11 @@ function MainContent({
     linkToThread: boolean,
   ) => Promise<string | null>;
 }) {
-  if (state.loading && !state.home) {
-    return (
-      <div className="shell-empty-state">
-        <span className="shell-spinner" aria-hidden="true" />
-        <p>Loading workspace…</p>
-      </div>
-    );
-  }
+  if (state.loading && !state.home) return <MainLoading />;
   if (state.activeNav === "inbox") return <InboxView state={state} api={api} />;
+  if (state.activeNav === "drive") {
+    return <DriveView state={state} api={api} transport={transport} />;
+  }
   if (state.activeNav === "library") {
     return (
       <LibraryView
@@ -257,6 +264,27 @@ function LayoutContext({
   );
 }
 
+function LayoutStudio({
+  state,
+  api,
+  transport,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  transport: IShellTransport;
+}) {
+  const show =
+    (state.activeNav === "thread" || state.activeNav === "cos") &&
+    Boolean(state.snapshot) &&
+    state.studioOpen;
+  if (!show) return null;
+  return (
+    <aside className="shell-studio">
+      <StudioPanel state={state} api={api} transport={transport} />
+    </aside>
+  );
+}
+
 export function ShellLayout(props: IShellLayoutProps) {
   const { state, api, onInvite } = props;
   return (
@@ -289,6 +317,7 @@ export function ShellLayout(props: IShellLayoutProps) {
         onCreateSandbox={props.onCreateSandbox}
         onLinkSandbox={props.onLinkSandbox}
       />
+      <LayoutStudio state={state} api={api} transport={props.transport} />
       <ShellOverlays
         state={state}
         api={api}

@@ -46,8 +46,13 @@ const thread = (patch: Partial<IThreadSummary> = {}): IThreadSummary => ({
 
 describe("shell UI permissions", () => {
   it("shows CoS and Library nav only to the principal", () => {
-    assert.deepEqual(visibleNavItems(principal), ["inbox", "cos", "library"]);
-    assert.deepEqual(visibleNavItems(member), ["inbox"]);
+    assert.deepEqual(visibleNavItems(principal), [
+      "inbox",
+      "cos",
+      "library",
+      "drive",
+    ]);
+    assert.deepEqual(visibleNavItems(member), ["inbox", "drive"]);
     assert.equal(canManageWorkspaceUi(principal), true);
     assert.equal(canManageWorkspaceUi(member), false);
   });

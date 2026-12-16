@@ -23,6 +23,7 @@ export type Env = {
   VAPID_SUBJECT?: string;
   DESKTOP_ORIGIN?: string;
   DESKTOP_COOKIE_DOMAIN?: string;
+  PREVIEW_ORIGIN?: string;
 };
 
 export type AppEnv = {

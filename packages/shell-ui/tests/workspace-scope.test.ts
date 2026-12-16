@@ -69,7 +69,7 @@ describe("workspace-scoped capabilities", () => {
     );
     const member = capabilitiesForWorkspace(me, home("member"));
     assert.equal(member.principal, false);
-    assert.deepEqual(visibleNavItems(member), ["inbox"]);
+    assert.deepEqual(visibleNavItems(member), ["inbox", "drive"]);
     assert.equal(canInviteToThreadUi(thread, member), false);
     assert.equal(canWriteThreadUi(thread, member), true);
     assert.equal(isWorkspacePrincipal(me, home("principal")), true);

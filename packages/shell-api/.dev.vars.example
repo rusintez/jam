@@ -21,3 +21,5 @@ VAPID_SUBJECT=mailto:admin@breezy.zsx.app
 DESKTOP_ORIGIN=http://localhost:8788
 # Production only: parent cookie domain for the desktop session cookie.
 # DESKTOP_COOKIE_DOMAIN=.breezy.zsx.app
+# Preview site origin (separate origin avoids Shell session cookies)
+# PREVIEW_ORIGIN=https://preview.breezy.zsx.app

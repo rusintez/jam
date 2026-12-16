@@ -1,0 +1,99 @@
+import { z } from "zod";
+import type { ToolRegistration } from "@earendil-works/pi-durable";
+
+export type IArtifactToolDeps = {
+  publish: (args: {
+    artifactId?: string;
+    title?: string;
+    path?: string;
+    entry?: string;
+  }) => Promise<{
+    artifactId: string;
+    versionId: string;
+    title: string;
+    previewUrl: string;
+    fileCount: number;
+    updated: boolean;
+  }>;
+  resolveComment: (commentId: string) => Promise<boolean>;
+};
+
+const schemaOf = (shape: z.ZodRawShape) =>
+  z.toJSONSchema(z.object(shape), { io: "input" }) as object;
+
+const errorResult = (prefix: string, error: unknown) => ({
+  isError: true,
+  output: [
+    {
+      type: "text" as const,
+      text: `${prefix}: ${error instanceof Error ? error.message : "unknown error"}`,
+    },
+  ],
+});
+
+const publishTool = (deps: IArtifactToolDeps): ToolRegistration => ({
+  name: "publish_artifact",
+  description:
+    "Publish a website or static artifact from a sandbox directory (default /workspace/site) as a live preview. Requires an index.html entry file (or pass entry). Creates a new artifact, or a new version when artifactId is given (or when the title matches an existing artifact in this thread). Returns artifactId, versionId, and a preview URL. Use this whenever the user asks for a website, landing page, portfolio, dashboard, or visual prototype/preview.",
+  parameters: schemaOf({
+    artifactId: z.string().min(1).optional(),
+    title: z.string().trim().min(1).max(160).optional(),
+    path: z.string().trim().min(1).optional(),
+    entry: z.string().trim().min(1).optional(),
+  }),
+  replay: "unsafe",
+  execute: async (args: Record<string, unknown>) => {
+    try {
+      const parsed = z
+        .object({
+          artifactId: z.string().min(1).optional(),
+          title: z.string().trim().min(1).max(160).optional(),
+          path: z.string().trim().min(1).optional(),
+          entry: z.string().trim().min(1).optional(),
+        })
+        .parse(args);
+      const result = await deps.publish(parsed);
+      return {
+        output: [
+          {
+            type: "text" as const,
+            text: `Published "${result.title}" (artifactId ${result.artifactId}, versionId ${result.versionId}, ${result.fileCount} files${result.updated ? ", updated" : ", created"}). Preview: ${result.previewUrl}`,
+          },
+        ],
+      };
+    } catch (error) {
+      return errorResult("Could not publish artifact", error);
+    }
+  },
+});
+
+const resolveCommentTool = (deps: IArtifactToolDeps): ToolRegistration => ({
+  name: "resolve_artifact_comment",
+  description:
+    "Mark an open artifact comment in this thread as resolved after addressing it in a new published version.",
+  parameters: schemaOf({ commentId: z.string().trim().min(1) }),
+  replay: "unsafe",
+  execute: async (args: Record<string, unknown>) => {
+    try {
+      const commentId = z.string().trim().min(1).parse(args.commentId);
+      const ok = await deps.resolveComment(commentId);
+      return {
+        isError: !ok,
+        output: [
+          {
+            type: "text" as const,
+            text: ok
+              ? `Resolved comment ${commentId}.`
+              : `Comment ${commentId} was not found in this thread.`,
+          },
+        ],
+      };
+    } catch (error) {
+      return errorResult("Could not resolve comment", error);
+    }
+  },
+});
+
+export const createArtifactToolRegistrations = (
+  deps: IArtifactToolDeps,
+): ToolRegistration[] => [publishTool(deps), resolveCommentTool(deps)];

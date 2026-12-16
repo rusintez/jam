@@ -5,6 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import type { IThreadSnapshot } from "@uikit/shell-api/contracts";
 import {
   LockIcon,
+  MonitorIcon,
   PanelRightIcon,
   UserPlusIcon,
   UsersIcon,
@@ -59,6 +60,16 @@ function ThreadActions({ state, api }: { state: ShellState; api: ShellApi }) {
           Invite
         </Button>
       ) : null}
+      <Button
+        className="shell-studio-toggle"
+        data-open={state.studioOpen ? "" : undefined}
+        aria-label="Toggle Studio"
+        title="Studio"
+        onClick={() => api.toggleStudio()}
+      >
+        <MonitorIcon size={14} aria-hidden="true" />
+        Studio
+      </Button>
       <Tooltip>
         <TooltipTrigger
           className="shell-context-toggle"
