@@ -462,3 +462,7 @@ packages/shell-ui/
 - Skills category now shows custom workspace skills plus 27 AI Hero built-ins with a `Built-in` pill; built-ins open a read-only dialog (disabled fields, `Built-in · AI Hero · MIT`, Close only). Custom skills remain editable/deletable.
 - Thread context **Linked resources** section now supports linking/unlinking: principal gets an enabled **Link resource** button opening a dialog of unlinked workspace resources (custom skills etc.); linked rows get an icon-only unlink button; after link/unlink the snapshot refreshes. Built-ins are available to every thread automatically and don't need linking.
 - Creating/editing/deleting a skill also refreshes the workspace home so newly created custom skills appear in the Link resource dialog immediately.
+
+## CoS composer wording (2026-12-16)
+
+- CoS composer placeholder now reads “Ask your Chief of Staff to delegate, organize, or brief you…”.

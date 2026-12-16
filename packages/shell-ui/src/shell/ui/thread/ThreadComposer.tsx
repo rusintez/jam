@@ -48,7 +48,7 @@ function ComposerField({
         onValueChange={value => api.setComposer(value)}
         placeholder={
           state.snapshot?.thread.kind === "cos"
-            ? "Ask CoS about your inbox, threads, or projects…"
+            ? "Ask your Chief of Staff to delegate, organize, or brief you…"
             : "Message the thread…"
         }
         aria-label="Message"

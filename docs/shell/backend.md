@@ -761,3 +761,16 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
   - `ThreadAgent.installTools()` installs the `agents/skills` pi extension via `skills([aiheroSkillSource()])` using `manifest` — exposes `activate_skill` and `read_skill_resource` tools plus the `skills` system prompt catalog to every thread (including CoS). All 27 are model-invocable (source `disable-model-invocation` is not carried into the manifest) so users can type `/skill` or ask Astra to activate one.
   - Custom workspace skills shared into a thread (`thread_resource_links` + `resources.kind='skill'`) are injected by a dynamic `thread-skills` prompt section rendered per generation via `loadThreadSkills` + `renderThreadSkillsPrompt` (only those with `access.use !== false`), so edits/links take effect without restarting the DO.
 - **Skill linking API (principal-only):** `POST /api/shell/threads/:threadId/resources` (`{resourceId, access?}`) and `DELETE /api/shell/threads/:threadId/resources/:resourceId` call existing `linkResourceToThread`/`unlinkResourceFromThread` (audited `thread.resource_linked/unlinked`).
+
+## 17. Chief of Staff custom system prompt (2026-12-16)
+
+- Replaced the generic CoS workspace-manager prompt in `src/mcp/cos.ts` with a custom chief-of-staff operating prompt:
+  - **Triage → delegate → organize → follow up → synthesize** operating loop.
+  - Prioritises delegation: create/find the right thread, put it in the right project, send a real brief via `send_thread_message` (new threads only start on message), link resources/skills, one workstream per thread.
+  - **Back-and-forth with agents:** `read_thread` to inspect replies/run status; send focused follow-ups; challenge vague results, reconcile disagreements, surface tradeoffs; use `schedule_create` in CoS for check-ins instead of busy-looping.
+  - **Workspace organization:** projects for related threads, move unfiled threads, improve titles, link resources/skills; confirm destructive/high-impact actions.
+  - **Consumable synthesis:** TL;DR first, status by project/thread (done/in progress/waiting/blocked), decisions/evidence, risks/disagreements, recommended next actions/owners; cite thread/project names + ids; no raw log dumps.
+  - **Always available:** respond now with best status; delegate/schedule longer work and state what is running and when CoS will report back; proactive flagging of stale/unowned/blocked/overlapping work; periodic briefings via schedules.
+  - Tool map (inspect / organize & delegate / access / personal work) and guardrails (inspect before mutate, real ids, audit-logged, confirm destructive, never claim unconfirmed tool effects).
+- CoS composer placeholder updated to “Ask your Chief of Staff to delegate, organize, or brief you…”.
+- Added `tests/cos-prompt.test.ts` covering key behaviours.
