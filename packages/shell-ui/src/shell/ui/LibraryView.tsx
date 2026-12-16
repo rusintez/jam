@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type {
+  ISite,
   ISkill,
   IWorkspaceHome,
   IWorkspaceSchedule,
@@ -19,6 +20,7 @@ import { LibraryResourceCategoryView } from "./LibraryResourceCategoryView";
 import { McpAccessSection } from "./McpAccessSection";
 import { NewSandboxDialog } from "./NewSandboxDialog";
 import { SchedulesCategoryView } from "./SchedulesCategoryView";
+import { SitesCategoryView } from "./SitesCategoryView";
 import { SkillsCategoryView } from "./SkillsCategoryView";
 import { TeammatesCategoryView } from "./TeammatesCategoryView";
 import { WorkspaceCard, NewWorkspaceCard } from "./WorkspaceCard";
@@ -100,6 +102,24 @@ const useWorkspaceSkills = (
   return { skills, loading: skills === null, refresh };
 };
 
+const useWorkspaceSites = (
+  transport: IShellTransport,
+  workspaceId: string | undefined,
+) => {
+  const [sites, setSites] = React.useState<ISite[] | null>(null);
+  const refresh = React.useCallback(() => {
+    if (!workspaceId) return;
+    transport
+      .listWorkspaceSites?.(workspaceId)
+      .then(next => setSites(next.sites))
+      .catch(() => setSites([]));
+  }, [transport, workspaceId]);
+  React.useEffect(() => {
+    refresh();
+  }, [refresh]);
+  return { sites, loading: sites === null, refresh };
+};
+
 function LibraryLoading() {
   return (
     <div className="shell-library-view">
@@ -125,6 +145,7 @@ function LibraryLanding({
   team,
   schedules,
   skills,
+  sites,
   transport,
   onOpen,
 }: {
@@ -132,13 +153,14 @@ function LibraryLanding({
   team: IWorkspaceTeam | null;
   schedules: IWorkspaceSchedule[] | null;
   skills: ISkill[] | null;
+  sites: ISite[] | null;
   transport: IShellTransport;
   onOpen: (key: LibraryCategoryKey) => void;
 }) {
   return (
     <>
       <LibraryCategoryGrid
-        context={{ home, team, schedules, skills }}
+        context={{ home, team, schedules, skills, sites }}
         onOpen={onOpen}
       />
       <McpAccessSection transport={transport} />
@@ -289,6 +311,9 @@ type ILibraryData = {
   schedulesLoading: boolean;
   skills: ISkill[] | null;
   skillsLoading: boolean;
+  sites: ISite[] | null;
+  sitesLoading: boolean;
+  onRefreshSites: () => void;
   onCancelSchedule: (schedule: IWorkspaceSchedule) => Promise<void>;
   onRefreshSkills: () => void;
   onOpenCategory: (key: LibraryCategoryKey) => void;
@@ -342,9 +367,29 @@ function CategoryContent({
       />
     );
   }
+  if (category === "sites") {
+    return (
+      <SitesCategoryView
+        transport={data.transport}
+        sites={data.sites}
+        loading={data.sitesLoading}
+        onRefresh={data.onRefreshSites}
+      />
+    );
+  }
+  return <ResourceCategoryFallback category={category} home={data.home} />;
+}
+
+function ResourceCategoryFallback({
+  category,
+  home,
+}: {
+  category: LibraryCategoryKey;
+  home: IWorkspaceHome;
+}) {
   const descriptor = LIBRARY_CATEGORIES.find(item => item.key === category);
   if (!descriptor) return null;
-  return <LibraryResourceCategoryView category={descriptor} home={data.home} />;
+  return <LibraryResourceCategoryView category={descriptor} home={home} />;
 }
 
 function LibraryCategoryPage({
@@ -364,6 +409,7 @@ function LibraryCategoryPage({
     team: data.team,
     schedules: data.schedules,
     skills: data.skills,
+    sites: data.sites,
   };
   return (
     <>
@@ -386,6 +432,7 @@ function LibraryLandingPage({ data }: { data: ILibraryData }) {
         team={data.team}
         schedules={data.schedules}
         skills={data.skills}
+        sites={data.sites}
         transport={data.transport}
         onOpen={data.onOpenCategory}
       />
@@ -523,6 +570,7 @@ function LibraryReady({
   selection: ReturnType<typeof useLibrarySelection>;
   feed: ReturnType<typeof useLibraryFeed>;
 }) {
+  const sitesFeed = useWorkspaceSites(transport, home.workspace.id);
   const refreshSkills = () => {
     feed.refreshSkills();
     void transport
@@ -534,6 +582,7 @@ function LibraryReady({
     selection.setCategory(key);
     if (key === "schedules") feed.refreshSchedules();
     if (key === "skills") refreshSkills();
+    if (key === "sites") sitesFeed.refresh();
   };
   const data: ILibraryData = {
     home,
@@ -543,6 +592,9 @@ function LibraryReady({
     schedulesLoading: feed.schedulesLoading,
     skills: feed.skills,
     skillsLoading: feed.skillsLoading,
+    sites: sitesFeed.sites,
+    sitesLoading: sitesFeed.loading,
+    onRefreshSites: sitesFeed.refresh,
     onCancelSchedule: feed.cancelSchedule,
     onRefreshSkills: refreshSkills,
     onOpenCategory: openCategory,

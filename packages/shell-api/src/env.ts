@@ -24,6 +24,7 @@ export type Env = {
   DESKTOP_ORIGIN?: string;
   DESKTOP_COOKIE_DOMAIN?: string;
   PREVIEW_ORIGIN?: string;
+  SITES_DOMAIN?: string;
 };
 
 export type AppEnv = {

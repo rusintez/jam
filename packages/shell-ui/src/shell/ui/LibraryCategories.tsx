@@ -1,6 +1,7 @@
 import * as React from "react";
 import type {
   IResourceKind,
+  ISite,
   ISkill,
   IWorkspaceHome,
   IWorkspaceSchedule,
@@ -49,6 +50,7 @@ export type ILibraryContext = {
   team: IWorkspaceTeam | null;
   schedules: IWorkspaceSchedule[] | null;
   skills: ISkill[] | null;
+  sites?: ISite[] | null;
 };
 
 export const LIBRARY_CATEGORIES: ILibraryCategory[] = [
@@ -143,11 +145,15 @@ export const resourceChildren = (
     .filter(resource => kinds.includes(resource.kind))
     .map(resource => resource);
 
+const countOf = (items: unknown[] | null | undefined) =>
+  items ? items.length : 0;
+
 const specialCounts = (context: ILibraryContext) => ({
   workspaces: context.home.sandboxes.length,
-  teammates: context.team?.members.length ?? 0,
-  schedules: context.schedules?.length ?? 0,
-  skills: context.skills?.length ?? 0,
+  teammates: countOf(context.team?.members),
+  schedules: countOf(context.schedules),
+  skills: countOf(context.skills),
+  sites: countOf(context.sites),
 });
 
 export const categoryCount = (

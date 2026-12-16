@@ -308,6 +308,8 @@ export type ISpriteService = {
   name: string;
   cmd?: string;
   args?: string[];
+  env?: Record<string, string>;
+  dir?: string;
   http_port?: number | null;
   needs?: string[];
   state?: { status?: string; pid?: number } | null;
@@ -360,6 +362,36 @@ export const createSpriteService = async (
   );
   if (!response.ok) {
     throw new Error(`Could not start workspace service (${response.status})`);
+  }
+};
+
+export const updateSpriteService = async (
+  env: Env,
+  workspaceId: string,
+  sandboxId: string,
+  serviceName: string,
+  body: {
+    cmd: string;
+    args?: string[];
+    env?: Record<string, string>;
+    dir?: string;
+    http_port?: number;
+    needs?: string[];
+  },
+) => {
+  const name = sandboxName(workspaceId, sandboxId);
+  const response = await request(
+    env,
+    `/v1/sprites/${encodeURIComponent(name)}/services/${encodeURIComponent(serviceName)}`,
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    25_000,
+  );
+  if (!response.ok) {
+    throw new Error(`Could not update workspace service (${response.status})`);
   }
 };
 

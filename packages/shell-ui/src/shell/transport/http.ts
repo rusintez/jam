@@ -33,6 +33,10 @@ import {
   type IArtifactRenameInput,
   type IProjectStyleGuideInput,
   type IProjectStyleGuideResponse,
+  type ISite,
+  type ISiteInput,
+  type ISiteList,
+  type ISiteUpdateInput,
   type IScheduleList,
   type ISkill,
   type ISkillInput,
@@ -348,6 +352,32 @@ const createHttpStyleGuide = (requestJson: Requester) => ({
     ),
 });
 
+const createHttpSites = (requestJson: Requester) => ({
+  listWorkspaceSites: (workspaceId: string) =>
+    requestJson<ISiteList>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/sites`,
+    ),
+  listThreadSites: (threadId: string) =>
+    requestJson<ISiteList>(
+      `/api/shell/threads/${encodeURIComponent(threadId)}/sites`,
+    ),
+  createSite: (workspaceId: string, input: ISiteInput) =>
+    requestJson<{ site: ISite }>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/sites`,
+      { method: "POST", headers: jsonHeaders, body: JSON.stringify(input) },
+    ),
+  updateSite: (siteId: string, input: ISiteUpdateInput) =>
+    requestJson<{ site: ISite }>(
+      `/api/shell/sites/${encodeURIComponent(siteId)}`,
+      { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
+    ),
+  deleteSite: async (siteId: string) => {
+    await requestJson(`/api/shell/sites/${encodeURIComponent(siteId)}`, {
+      method: "DELETE",
+    });
+  },
+});
+
 const createHttpResourceLinks = (requestJson: Requester) => ({
   linkThreadResource: async (threadId: string, resourceId: string) => {
     await requestJson(
@@ -382,6 +412,7 @@ const createHttpWorkspaceRuntime = (baseUrl: string) => {
     ...createHttpArtifactReads(requestJson),
     ...createHttpArtifactComments(requestJson),
     ...createHttpStyleGuide(requestJson),
+    ...createHttpSites(requestJson),
     ...createHttpResourceLinks(requestJson),
     ...createHttpTeam(requestJson),
     ...createHttpSandboxRuntime(requestJson),

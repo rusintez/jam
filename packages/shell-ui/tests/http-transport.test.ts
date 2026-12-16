@@ -408,6 +408,23 @@ describe("http transport style guide requests", () => {
   });
 });
 
+describe("http transport site requests", () => {
+  it("lists, creates, updates, and deletes sites", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.listWorkspaceSites?.("w1");
+    await transport.createSite?.("w1", { port: 3000, slug: "demo" });
+    await transport.updateSite?.("s1", { title: "Demo 2" });
+    await transport.deleteSite?.("s1");
+    assert.equal(calls.length, 4);
+    assert.equal(calls[0]!.url, "/api/shell/workspaces/w1/sites");
+    assert.equal(calls[1]!.init!.method, "POST");
+    assert.equal(calls[2]!.init!.method, "PATCH");
+    assert.equal(calls[3]!.init!.method, "DELETE");
+  });
+});
+
 describe("http transport MCP token requests", () => {
   it("calls MCP token endpoints", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];

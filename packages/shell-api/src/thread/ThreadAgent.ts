@@ -71,6 +71,11 @@ import {
   styleGuideAudit,
 } from "../style-guides/service";
 import { createStyleGuideToolRegistration } from "../style-guides/tools";
+import { createSiteToolRegistrations } from "../sites/tools";
+import { listThreadSandboxRows } from "../sandboxes/store";
+import { createSite, removeSite } from "../sites/service";
+import { findSiteForThread, listSites } from "../sites/store";
+import { sitesSkillSource } from "../skills/sites";
 import { loadThreadSkills, renderThreadSkillsPrompt } from "./skills";
 import {
   appendEvent,
@@ -214,6 +219,11 @@ export class ThreadAgent extends DurableObject<Env> {
       createStyleGuideToolRegistration({
         set: input => this.setStyleGuideTool(input),
       }),
+      ...createSiteToolRegistrations({
+        expose: input => this.exposeSiteTool(input),
+        list: () => this.listSitesTool(),
+        remove: id => this.removeSiteTool(id),
+      }),
       this.attachFileTool(),
       webSearchTool({
         source: createShellWebSearchSource(this.env.AI),
@@ -232,7 +242,9 @@ export class ThreadAgent extends DurableObject<Env> {
       sections: this.shellSections(),
       tools: this.shellTools(),
     });
-    this.registry.install(await piSkills([aiheroSkillSource()]));
+    this.registry.install(
+      await piSkills([aiheroSkillSource(), sitesSkillSource()]),
+    );
     await this.installCosTools();
   }
 
@@ -576,6 +588,71 @@ export class ThreadAgent extends DurableObject<Env> {
       .bind(Date.now(), commentId)
       .run();
     return true;
+  }
+
+  private async exposeSiteTool(input: {
+    port: number;
+    slug?: string;
+    title?: string;
+    sandbox?: string;
+  }) {
+    if (!this.activePrincipal) {
+      throw new Error("Only the workspace principal can expose public sites");
+    }
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread) throw new Error("Thread not found");
+    const linked = await listThreadSandboxRows(this.env.DB, this.threadId);
+    if (linked.length === 0) {
+      throw new Error("Link a workspace to this thread before exposing a site");
+    }
+    const requested = input.sandbox?.trim();
+    const sandbox = requested
+      ? linked.find(row => row.id === requested || row.name === requested)
+      : (linked.find(row => row.isDefault) ?? linked[0]);
+    if (!sandbox) {
+      throw new Error(`Sandbox "${requested}" is not linked to this thread`);
+    }
+    return createSite(this.env, {
+      workspaceId: thread.workspace_id,
+      projectId: thread.project_id,
+      threadId: this.threadId,
+      sandboxId: sandbox.id,
+      body: { port: input.port, slug: input.slug, title: input.title },
+      actor: {
+        id: this.activeActor.id,
+        name: this.activeActor.name,
+      },
+    });
+  }
+
+  private async listSitesTool() {
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread) throw new Error("Thread not found");
+    const result = await listSites(this.env, {
+      workspaceId: thread.workspace_id,
+      userId: this.activeActor.id,
+      principal: this.activePrincipal,
+      threadId: this.threadId,
+    });
+    return result.sites;
+  }
+
+  private async removeSiteTool(identifier: string) {
+    if (!this.activePrincipal) {
+      throw new Error("Only the workspace principal can remove public sites");
+    }
+    const row = await findSiteForThread(
+      this.env,
+      this.threadId,
+      identifier.trim(),
+    );
+    if (!row)
+      throw new Error(`Site "${identifier}" was not found in this thread`);
+    await removeSite(this.env, {
+      site: row,
+      actor: { id: this.activeActor.id, name: this.activeActor.name },
+    });
+    return { slug: row.slug, title: row.title };
   }
 
   private async setStyleGuideTool(input: {

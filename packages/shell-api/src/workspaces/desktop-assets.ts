@@ -162,7 +162,7 @@ sprite-env services create dbus --cmd "$home/computer/dbus-svc.sh" --duration 5s
   || fail "dbus service failed"
 DBUS_SESSION_BUS_ADDRESS="unix:path=$home/computer/dbus.sock" \
   dbus-send --session --print-reply --dest=org.a11y.Bus /org/a11y/bus org.a11y.Bus.GetAddress >/dev/null 2>&1 || true
-sprite-env services create kasmvnc --cmd "$home/computer/kasmvnc.sh" --http-port 8080 --duration 5s \
+sprite-env services create kasmvnc --cmd "$home/computer/kasmvnc.sh" --duration 5s \
   || fail "KasmVNC service failed"
 sprite-env services create computer-chrome --cmd "$home/computer/chrome-svc.sh" \
   --needs dbus,kasmvnc \

@@ -9,6 +9,7 @@
     { "pattern": "breezy.zsx.app", "custom_domain": true },
     { "pattern": "desktop.breezy.zsx.app", "custom_domain": true },
     { "pattern": "preview.breezy.zsx.app", "custom_domain": true },
+    { "pattern": "*.breezy.zsx.app/*", "zone_name": "zsx.app" },
   ],
   "assets": {
     "directory": "../shell-ui/dist",
@@ -23,6 +24,7 @@
     "DESKTOP_ORIGIN": "https://desktop.breezy.zsx.app",
     "DESKTOP_COOKIE_DOMAIN": ".breezy.zsx.app",
     "PREVIEW_ORIGIN": "https://preview.breezy.zsx.app",
+    "SITES_DOMAIN": "breezy.zsx.app",
   },
   "d1_databases": [
     {

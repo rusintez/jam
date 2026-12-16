@@ -8,6 +8,10 @@ import type {
   IArtifactRenameInput,
   IProjectStyleGuideInput,
   IProjectStyleGuideResponse,
+  ISite,
+  ISiteInput,
+  ISiteList,
+  ISiteUpdateInput,
   ISandboxSummary,
   IInviteAcceptResult,
   IInviteInput,
@@ -155,6 +159,14 @@ export type IShellTransport = {
     workspaceId: string,
     projectId: string,
   ): Promise<IProjectStyleGuideResponse>;
+  listWorkspaceSites?(workspaceId: string): Promise<ISiteList>;
+  listThreadSites?(threadId: string): Promise<ISiteList>;
+  createSite?(workspaceId: string, input: ISiteInput): Promise<{ site: ISite }>;
+  updateSite?(
+    siteId: string,
+    input: ISiteUpdateInput,
+  ): Promise<{ site: ISite }>;
+  deleteSite?(siteId: string): Promise<void>;
   linkThreadResource?(threadId: string, resourceId: string): Promise<void>;
   unlinkThreadResource?(threadId: string, resourceId: string): Promise<void>;
   createSandbox?(

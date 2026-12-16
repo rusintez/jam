@@ -487,3 +487,8 @@ packages/shell-ui/
 
 - Studio header shows a **Project style guide** icon button when the current thread belongs to a project; opens a dialog with Name + `DESIGN.md` markdown textarea, loaded from `GET projects/:id/style-guide`; principal can Save/Clear, members read-only.
 - Dialog copy explains the guide is stored as DESIGN.md and injected into Astra for every thread in the project.
+
+## Library Sites (2026-12-16)
+
+- Library → Sites fetches `GET workspaces/:id/sites` via transport; cards show title, clickable host URL, port, source thread, Copy URL, Remove (principal). Empty state points to asking Astra to start a server and call `expose_port`.
+- Sites expose live HTTP/WS ports at `https://<slug>.breezy.zsx.app/`; local dev uses Worker path fallback `http://localhost:8788/__site/<slug>/`.

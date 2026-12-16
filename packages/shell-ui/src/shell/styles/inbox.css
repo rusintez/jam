@@ -246,3 +246,49 @@
   color: var(--ui-muted-foreground);
   font-size: calc(var(--ui-font-size) - 0.125rem);
 }
+
+.shell-site-card {
+  gap: 6px;
+}
+
+.shell-site-url {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.shell-site-url:hover {
+  color: var(--ui-foreground);
+}
+
+.shell-site-meta {
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.25rem);
+}
+
+.shell-site-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.shell-site-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.25rem);
+  cursor: pointer;
+}
+
+.shell-site-action:hover {
+  color: var(--ui-foreground);
+}

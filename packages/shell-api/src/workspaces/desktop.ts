@@ -256,6 +256,15 @@ const spriteBase = (spriteUrl: string) => {
   return `${parsed.origin}/`;
 };
 
+const portalSecretFor = async (env: Env, sandboxId: string) => {
+  const portal = await env.DB.prepare(
+    "SELECT secret FROM sandbox_portals WHERE sandbox_id = ?",
+  )
+    .bind(sandboxId)
+    .first<{ secret: string }>();
+  return portal?.secret ?? null;
+};
+
 const desktopTarget = async (
   env: Env,
   session: { workspaceId: string; sandboxId: string },
@@ -275,7 +284,11 @@ const desktopTarget = async (
   );
   if (!info?.url) return null;
   try {
-    return { row, base: spriteBase(info.url) };
+    return {
+      row,
+      base: spriteBase(info.url),
+      portalSecret: await portalSecretFor(env, session.sandboxId),
+    };
   } catch {
     return null;
   }
@@ -296,10 +309,15 @@ const proxyDesktop = async (
   const headers = new Headers(request.headers);
   headers.delete("cookie");
   headers.delete("authorization");
+  headers.delete("x-shell-portal-secret");
   headers.set(
     "authorization",
     `Basic ${btoa(`${target.row.kasm_user}:${target.row.kasm_password}`)}`,
   );
+  headers.set("x-shell-target-port", "8080");
+  if (target.portalSecret) {
+    headers.set("x-shell-portal-secret", target.portalSecret);
+  }
   const method = request.method;
   return fetch(url, {
     method,
