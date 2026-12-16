@@ -378,3 +378,9 @@ packages/shell-ui/
   and workspace resources (`home.resources`), with a `New sandbox` action.
   Members still have no Library nav or access.
 - Shared UI copy uses **sandbox** only; provider terminology stays internal.
+
+### Web tools (2026-12-16)
+
+- `web_search` renders as `Search the web` and `web_fetch` as `Fetch web page`
+  in tool cards; streamed input/output follows the same message-part flow as
+  sandbox tools.

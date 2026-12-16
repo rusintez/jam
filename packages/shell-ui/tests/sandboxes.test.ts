@@ -33,6 +33,8 @@ describe("sandbox UI helpers", () => {
     );
     assert.equal(sandboxRoleLabel({}), "Workspace sandbox");
     assert.equal(sandboxToolLabel("sandbox_exec"), "Run command in sandbox");
+    assert.equal(sandboxToolLabel("web_search"), "Search the web");
+    assert.equal(sandboxToolLabel("web_fetch"), "Fetch web page");
     assert.equal(sandboxToolLabel("other"), "other");
   });
 });

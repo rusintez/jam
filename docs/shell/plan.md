@@ -16,7 +16,10 @@ relevant frontend/backend doc first.
     Jordan (member Acme), Maya (principal Northwind). Local `shell-api/.dev.vars`
     holds the DeepSeek key (gitignored); seed D1 with `db:migrate:local` +
     `db:seed:local`.
-- **Next step:** sandbox + streaming slice is live in `/ui/`: workspace default
+- **Next step:** `web_search` and `web_fetch` are now installed on the
+  pi-durable registry via `agents/websearch/pi` and `agents/webfetch/pi`
+  (Workers AI binding), streamed/rendered as tool cards and available to every
+  thread. Sandbox + streaming slice is live in `/ui/`: workspace default
   sandboxes are seeded as D1 resources/computers and provisioned with the
   provider token; the new-thread dialog lets principals choose linked sandboxes
   (default selected); the context sidebar shows linked sandboxes with default

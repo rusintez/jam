@@ -2,6 +2,9 @@ import { DurableObject } from "cloudflare:workers";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { Lifecycle } from "agents/lifecycle";
 import { PiHarness } from "agents/harness/pi";
+import { webSearchTool } from "agents/websearch/pi";
+import { webFetchTool } from "agents/webfetch/pi";
+import { createShellWebSearchSource } from "../web/search";
 import type {
   IThreadEvent,
   IThreadMessage,
@@ -99,7 +102,15 @@ export class ThreadAgent extends DurableObject<Env> {
       sections: [
         { key: "preamble", render: () => sandboxSystemPrompt(), tag: false },
       ],
-      tools: createSandboxToolRegistrations(this.env, this.threadId),
+      tools: [
+        ...createSandboxToolRegistrations(this.env, this.threadId),
+        webSearchTool({
+          source: createShellWebSearchSource(this.env.AI),
+          limit: 5,
+          timeoutMs: 25_000,
+        }),
+        webFetchTool({ binding: this.env.AI }),
+      ],
     });
   }
 

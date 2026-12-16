@@ -587,6 +587,17 @@ Testing:
   cards, and text into its thread event log and WebSocket sockets. `pi.live`
   tool slots and assistant/tool-result entries map to the same `tool` message
   parts rendered by the UI.
+- Web tools: `ThreadAgent` installs `webSearchTool` and `webFetchTool` from
+  `agents/websearch/pi` and `agents/webfetch/pi`; both run through the same
+  pi-durable registry as the sandbox tools and render as tool cards.
+  `web_fetch` uses `env.AI` for Markdown conversion; fetched content is wrapped
+  in untrusted-content tags and the prompt tells the model to treat it as
+  untrusted. `web_search` uses the native Workers AI web search through AI
+  Gateway (`ceramic`) when available, and falls back to the open Mwmbl index
+  (`api.mwmbl.org`, JSON) when the gateway has no provider key/credits
+  (`web_search_byok_not_configured` / `web_search_payment_required`). The
+  source is implemented in `shell-api/src/web/search.ts` and tested with
+  pure parsing + mocked fetch tests.
 - Local secret: `SPRITES_TOKEN` (provider API token) lives in gitignored
   `packages/shell-api/.dev.vars`; `.dev.vars.example` documents it.
 - `POST /api/shell/workspaces/:workspaceId/sandboxes` (principal only) creates

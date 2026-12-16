@@ -45,6 +45,8 @@ const TOOL_LABELS: Record<string, string> = {
   sandbox_write: "Write sandbox file",
   sandbox_list: "List sandbox files",
   sandbox_delete: "Remove sandbox file",
+  web_search: "Search the web",
+  web_fetch: "Fetch web page",
 };
 
 export const sandboxToolLabel = (name: string) => TOOL_LABELS[name] ?? name;
