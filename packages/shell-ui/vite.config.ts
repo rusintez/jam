@@ -19,7 +19,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        preview: `${root}index.html`,
+        main: `${root}index.html`,
+        preview: `${root}preview/index.html`,
         ui: `${root}ui/index.html`,
       },
     },

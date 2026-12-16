@@ -1,7 +1,7 @@
 # Shell: multiplayer AI workspace
 
 > Durable design record for the new Codex/ChatGPT-desktop-style web app.
-> **Status (2026-12-16): fixture preview stays at `/`; real app implementation is live at `/ui/`.**
+> **Status (2026-12-16): the real app is now served at `/` (and `/ui/`); the isolated fixture mock stays available at `/preview/`.**
 > `packages/shell-ui` + `packages/shell-api` now include real dev-auth/D1
 > tenancy routes, WorkspaceDO invalidation, ThreadAgent event log + DeepSeek
 > streaming runs with streaming thinking and tool calls, workspace-scoped

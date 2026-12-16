@@ -6,9 +6,9 @@ relevant frontend/backend doc first.
 ## Status
 
 - **Date:** 2026-12-15
-- **State:** fixture preview at `/` (port 5175) stays live for sign-off. The
-  real implementation is now available separately at **`/ui/`** on the same
-  Vite dev host (proxying `/api` to `shell-api` on 8788): real dev session auth
+- **State:** the real implementation is now served at **`/`** (and `/ui/`) on
+  the Vite dev host (port 5175, proxying `/api` to `shell-api` on 8788); the
+  isolated fixture mock moved to **`/preview/`**: real dev session auth
   - D1 tenancy, real workspace/thread/read-only/member enforcement, real
     WorkspaceDO live invalidation and ThreadAgent event-log Durable Object,
     real DeepSeek streaming runs via pi-ai, and a real HTTP/WebSocket transport
@@ -30,8 +30,7 @@ relevant frontend/backend doc first.
   workspace sandboxes from that sidebar, and manage the workspace's sandboxes
   and resources in the real Library view (sandboxes + workspace resources;
   members still have no Library access). Remaining gaps: invites UI, approvals,
-  richer resource linking, then swap actual UI over the fixture preview root
-  only after sign-off.
+  richer resource linking.
 - **Local preview:** `pnpm --filter @uikit/shell-ui dev` serves the fixture
   preview on loopback port 5175; share through Tailscale Serve HTTPS, not
   localhost/LAN links.
