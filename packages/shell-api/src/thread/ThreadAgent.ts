@@ -1,4 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
+import { createRegistry, Harness } from "@earendil-works/pi-durable";
+import { Lifecycle } from "agents/lifecycle";
+import { PiHarness } from "agents/harness/pi";
 import type {
   IThreadEvent,
   IThreadMessage,
@@ -15,8 +18,11 @@ import { messageText, summaryLine, type IThreadRow } from "../db/rows";
 import type { Env } from "../env";
 import { notifyWorkspace } from "../workspace/notify";
 import { createDeepSeekModels } from "./models";
-import { runAgentTurn } from "./agent-turn";
-import { createSandboxTools } from "../sandboxes/tools";
+import { runPiTurn } from "./pi-turn";
+import {
+  createSandboxToolRegistrations,
+  sandboxSystemPrompt,
+} from "../sandboxes/tools";
 import { seedDraft } from "./seed";
 import {
   appendMessage,
@@ -43,11 +49,58 @@ const internalUser = (request: Request) => ({
 
 export class ThreadAgent extends DurableObject<Env> {
   private readonly models = createDeepSeekModels(this.env.DEEPSEEK_API_KEY);
-  private readonly activeRuns = new Map<string, AbortController>();
+  private readonly registry = createRegistry();
+  private threadId = this.ctx.id.name?.replace(/^thread:/, "") ?? "";
+  private toolsInstalled = false;
+
+  readonly harness = new PiHarness({
+    agentName: "ShellThread",
+    harness: async ({ storage, context, onWake }) => {
+      this.installTools();
+      return Harness.open(
+        storage,
+        {
+          models: this.models,
+          registry: this.registry,
+          onWake,
+          settings: {
+            retry: { enabled: true, maxRetries: 2, baseDelayMs: 800 },
+            progress: { persistWithinMs: 120 },
+          },
+        },
+        context,
+      );
+    },
+    defaults: {
+      model: {
+        provider: "deepseek",
+        id:
+          this.env.DEEPSEEK_MODEL === "deepseek-v4-pro"
+            ? "deepseek-v4-pro"
+            : "deepseek-flash",
+      },
+      thinkingLevel: "low",
+      maxTurns: 8,
+    },
+  });
+
+  private readonly lifecycle = Lifecycle.install(this).use(this.harness);
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     initThreadStore(ctx.storage.sql);
+  }
+
+  private installTools() {
+    if (this.toolsInstalled) return;
+    this.toolsInstalled = true;
+    this.registry.install({
+      name: "shell-sandbox",
+      sections: [
+        { key: "preamble", render: () => sandboxSystemPrompt(), tag: false },
+      ],
+      tools: createSandboxToolRegistrations(this.env, this.threadId),
+    });
   }
 
   private get sql() {
@@ -145,30 +198,20 @@ export class ThreadAgent extends DurableObject<Env> {
     userText: string,
   ) {
     const runId = crypto.randomUUID();
-    const controller = new AbortController();
-    this.activeRuns.set(runId, controller);
-    const tools = createSandboxTools(this.env, thread.id);
-    const task = runAgentTurn({
+    const task = runPiTurn({
       env: this.env,
       sql: this.sql,
-      models: this.models,
+      harness: () => this.harness,
       thread,
-      tools,
       runId,
       requestId,
       userMessageId: message.id,
       userText,
-      userCreatedAt: message.createdAt,
-      signal: controller.signal,
       broadcast: event => this.broadcast(event),
       commitSummary: msg => this.notifySummary(thread, msg),
-    })
-      .catch(error => {
-        console.error(error instanceof Error ? error.stack : error);
-      })
-      .finally(() => {
-        this.activeRuns.delete(runId);
-      });
+    }).catch(error => {
+      console.error(error instanceof Error ? error.stack : error);
+    });
     this.ctx.waitUntil(task);
     return runId;
   }
@@ -218,11 +261,12 @@ export class ThreadAgent extends DurableObject<Env> {
     });
   }
 
-  private cancelRun(runId: string) {
-    const controller = this.activeRuns.get(runId);
-    if (!controller) return Response.json({ ok: false });
-    controller.abort();
-    return Response.json({ ok: true });
+  private async cancelRun(runId: string) {
+    const ok = await this.harness
+      .session()
+      .abort(runId)
+      .catch(() => false);
+    return Response.json({ ok });
   }
 
   private handleWebSocket(request: Request) {
@@ -249,7 +293,7 @@ export class ThreadAgent extends DurableObject<Env> {
   private async cancelRoute(request: Request) {
     const body = (await request.json()) as { runId?: string };
     return body.runId
-      ? this.cancelRun(body.runId)
+      ? await this.cancelRun(body.runId)
       : Response.json({ error: "Missing runId" }, { status: 400 });
   }
 
@@ -257,6 +301,7 @@ export class ThreadAgent extends DurableObject<Env> {
     const threadId = request.headers.get("x-shell-thread-id");
     if (!threadId)
       return Response.json({ error: "Missing thread" }, { status: 400 });
+    this.threadId = threadId;
     const upgrade = request.headers.get("upgrade");
     if (upgrade?.toLowerCase() === "websocket")
       return this.handleWebSocket(request);
@@ -285,7 +330,7 @@ export class ThreadAgent extends DurableObject<Env> {
       this.replay(socket, typeof frame.after === "number" ? frame.after : 0);
     }
     if (frame.type === "cancel_run" && frame.runId) {
-      this.activeRuns.get(frame.runId)?.abort();
+      void this.harness.session().abort(frame.runId);
     }
   }
 

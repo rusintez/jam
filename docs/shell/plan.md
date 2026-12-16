@@ -22,10 +22,11 @@ relevant frontend/backend doc first.
   (default selected); the context sidebar shows linked sandboxes with default
   role and status; ThreadAgent streams thinking and tool calls, renders
   input/output cards, executes sandbox tools (`sandbox_exec`, `sandbox_read`,
-  `sandbox_write`, `sandbox_list`, `sandbox_delete`) through a multi-turn
-  DeepSeek tool loop, and persists pi message context per thread DO. Remaining
-  gaps: invites UI, full pi-durable Harness loop migration, approvals, Library,
-  then swap actual UI over the fixture preview root only after sign-off.
+  `sandbox_write`, `sandbox_list`, `sandbox_delete`) through pi-durable
+  `PiHarness` + `Lifecycle` (durable runs/tool tasks, streaming live state mapped
+  into message parts) and persists transcript/runs per thread DO. Remaining
+  gaps: invites UI, approvals, Library, then swap actual UI over the fixture
+  preview root only after sign-off.
 - **Local preview:** `pnpm --filter @uikit/shell-ui dev` serves the fixture
   preview on loopback port 5175; share through Tailscale Serve HTTPS, not
   localhost/LAN links.

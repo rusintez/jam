@@ -1,0 +1,251 @@
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import type {
+  EntryId,
+  EntryRecord,
+  LiveState,
+} from "@earendil-works/pi-durable";
+import type { Message } from "@earendil-works/pi-ai";
+import type { ConversationView } from "@earendil-works/pi-durable";
+import type { PiHarness } from "agents/harness/pi";
+import type { IThreadEvent, IThreadMessage, IThreadRun } from "../contracts";
+import type { IThreadRow } from "../db/rows";
+import type { Env } from "../env";
+import { loadPiMessages } from "./context";
+import { activeToolName, partsFrom } from "./pi-parts";
+import {
+  createRunMessageState,
+  syncRunMessage,
+  type IRunMessageState,
+} from "./pi-message";
+import { appendEvent, saveRun, type IThreadSql } from "./store";
+
+export type IPiTurnHost = {
+  env: Env;
+  sql: IThreadSql;
+  harness: () => PiHarness;
+  thread: IThreadRow;
+  runId: string;
+  requestId: string;
+  userMessageId: string;
+  userText: string;
+  broadcast: (event: IThreadEvent) => void;
+  commitSummary: (message: IThreadMessage) => Promise<void>;
+};
+
+const seedRoot = async (host: IPiTurnHost, harness: PiHarness) => {
+  const prior = loadPiMessages(host.sql, host.userMessageId);
+  const seed = prior
+    .filter(
+      (message): message is Message =>
+        message.role === "user" || message.role === "assistant",
+    )
+    .map(message => ({
+      kind: message.role === "assistant" ? "pi.assistant" : "pi.user",
+      model: [message],
+    }));
+  await harness.root({
+    init: async (tx, conversationId) => {
+      for (const entry of seed) {
+        await tx.appendEntry(conversationId, entry as never);
+      }
+    },
+  });
+};
+
+const emitProgress = (
+  host: IPiTurnHost,
+  state: { last: string },
+  text: string,
+  percent?: number,
+) => {
+  if (state.last === text) return;
+  state.last = text;
+  host.broadcast(
+    appendEvent(host.sql, "run.progress", {
+      runId: host.runId,
+      part: {
+        type: "progress",
+        text,
+        ...(percent === undefined ? {} : { percent }),
+      },
+    }),
+  );
+};
+
+const finishRun = (
+  host: IPiTurnHost,
+  run: IThreadRun,
+  status: IThreadRun["status"],
+  error: string | null,
+) => {
+  run.status = status;
+  run.finishedAt = Date.now();
+  run.error = error;
+  run.parts =
+    status === "completed"
+      ? [{ type: "thought", text: "Completed response.", status: "done" }]
+      : [];
+  saveRun(host.sql, run);
+  const event =
+    status === "completed"
+      ? {
+          type: "run.completed" as const,
+          runId: run.id,
+          finishedAt: run.finishedAt,
+        }
+      : status === "aborted"
+        ? {
+            type: "run.aborted" as const,
+            runId: run.id,
+            finishedAt: run.finishedAt,
+          }
+        : {
+            type: "run.error" as const,
+            runId: run.id,
+            error: error ?? "Run failed",
+            finishedAt: run.finishedAt,
+          };
+  host.broadcast(appendEvent(host.sql, event.type, event));
+};
+
+const liveDocOf = (docs: Readonly<Record<string, unknown>>) =>
+  docs["pi.live"] as LiveState | undefined;
+
+const syncFromView = (
+  host: IPiTurnHost,
+  state: IRunMessageState,
+  entries: readonly EntryRecord[],
+  live: LiveState | undefined,
+  baseline: EntryId,
+  progress: { last: string },
+  force = false,
+) => {
+  syncRunMessage(
+    {
+      sql: host.sql,
+      threadId: host.thread.id,
+      runId: host.runId,
+      broadcast: host.broadcast,
+    },
+    state,
+    partsFrom(entries, live, baseline),
+    force,
+  );
+  const tool = activeToolName(live);
+  if (tool) emitProgress(host, progress, `Running ${tool}…`, 55);
+};
+
+const ensureRun = (host: IPiTurnHost): IThreadRun => {
+  const run: IThreadRun = {
+    id: host.runId,
+    threadId: host.thread.id,
+    requestId: host.requestId,
+    status: "running",
+    startedAt: Date.now(),
+    finishedAt: null,
+    error: null,
+    parts: [],
+  };
+  saveRun(host.sql, run);
+  host.broadcast(
+    appendEvent(host.sql, "run.started", {
+      runId: run.id,
+      requestId: host.requestId,
+      startedAt: run.startedAt,
+    }),
+  );
+  return run;
+};
+
+const finishResult = async (
+  host: IPiTurnHost,
+  run: IThreadRun,
+  result: { status: string; reason?: string; text?: string },
+  messageState: IRunMessageState,
+) => {
+  if (result.status === "done") {
+    finishRun(host, run, "completed", null);
+    if (messageState.message) await host.commitSummary(messageState.message);
+    return;
+  }
+  const aborted = result.reason === "aborted";
+  finishRun(
+    host,
+    run,
+    aborted ? "aborted" : "error",
+    aborted
+      ? null
+      : `${result.reason ?? "error"}${result.text ? `: ${result.text}` : ""}`,
+  );
+};
+
+const watchView = (
+  host: IPiTurnHost,
+  view: ConversationView,
+  baseline: EntryId,
+  messageState: IRunMessageState,
+  progress: { last: string },
+) => {
+  syncFromView(
+    host,
+    messageState,
+    view.entries,
+    liveDocOf(view.docs),
+    baseline,
+    progress,
+  );
+};
+
+const executeSession = async (
+  host: IPiTurnHost,
+  harness: PiHarness,
+  run: IThreadRun,
+  messageState: IRunMessageState,
+  progress: { last: string },
+) => {
+  const session = harness.session();
+  const baseline = (await session.messages()).at(-1)?.id ?? (0 as EntryId);
+  emitProgress(host, progress, "Thinking…", 25);
+  const watch = await session.watch(undefined, BACKGROUND_CONTEXT);
+  watch.start(async call => {
+    if (call.kind === "value") {
+      watchView(host, call.value, baseline, messageState, progress);
+    }
+  });
+  try {
+    await harness.submit(host.userText, {
+      operationId: host.runId,
+      whenBusy: "followUp",
+    });
+    const result = await session.wait(host.runId);
+    await watch.stop();
+    const entries = await session.messages();
+    syncFromView(
+      host,
+      messageState,
+      entries,
+      undefined,
+      baseline,
+      progress,
+      true,
+    );
+    await finishResult(host, run, result, messageState);
+  } catch (error) {
+    await watch.stop().catch(() => undefined);
+    finishRun(
+      host,
+      run,
+      "error",
+      error instanceof Error ? error.message : "Run failed",
+    );
+  }
+};
+
+export const runPiTurn = async (host: IPiTurnHost) => {
+  const run = ensureRun(host);
+  const messageState = createRunMessageState();
+  const progress = { last: "" };
+  const harness = host.harness();
+  await seedRoot(host, harness);
+  await executeSession(host, harness, run, messageState, progress);
+};

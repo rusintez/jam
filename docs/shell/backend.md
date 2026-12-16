@@ -580,10 +580,13 @@ Testing:
 - `shell-api/sandboxes/client.ts` wraps provider lifecycle (`ensure`, REST exec,
   file read/write/list) without importing Jam modules. `tools.ts` exposes
   `sandbox_exec`, `sandbox_read`, `sandbox_write`, `sandbox_list`, and
-  `sandbox_delete`; `createSandboxToolRegistrations()` returns pi-durable
-  `ToolRegistration`s. The current `ThreadAgent` executes the same tools from a
-  streaming pi-ai multi-turn loop with SQLite-persisted pi context; migrating
-  that loop to `PiHarness` can reuse the registrations directly.
+  `sandbox_delete`; `createSandboxToolRegistrations()` wraps them as pi-durable
+  `ToolRegistration`s. `ThreadAgent` opens `PiHarness` + `Lifecycle` over its DO
+  SQLite storage, installs the sandbox extension/tools, resumes/submits root
+  sessions, and watches `pi.live` + entries to mirror streaming thinking, tool
+  cards, and text into its thread event log and WebSocket sockets. `pi.live`
+  tool slots and assistant/tool-result entries map to the same `tool` message
+  parts rendered by the UI.
 - Local secret: `SPRITES_TOKEN` (provider API token) lives in gitignored
   `packages/shell-api/.dev.vars`; `.dev.vars.example` documents it.
 
