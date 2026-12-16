@@ -1,11 +1,12 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type { IArtifactSummary } from "@uikit/shell-api/contracts";
-import { RefreshCwIcon, XIcon } from "lucide-react";
+import { FileTextIcon, RefreshCwIcon, XIcon } from "lucide-react";
 import { shell } from "../../shell";
 import { capabilitiesForWorkspace } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import { ArtifactStudio } from "./ArtifactStudio";
+import { StyleGuideDialog } from "./StyleGuideDialog";
 import { useArtifactDetail, useThreadArtifacts } from "./useStudioData";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -14,12 +15,25 @@ type ShellApi = TypesOf<typeof shell>["api"];
 function StudioHeadTools({
   onRefresh,
   onClose,
+  onStyleGuide,
 }: {
   onRefresh: () => void;
   onClose: () => void;
+  onStyleGuide?: () => void;
 }) {
   return (
     <div className="shell-studio-head-tools">
+      {onStyleGuide ? (
+        <button
+          type="button"
+          className="shell-studio-tool"
+          onClick={onStyleGuide}
+          aria-label="Project style guide"
+          title="Project style guide (DESIGN.md)"
+        >
+          <FileTextIcon size={14} aria-hidden="true" />
+        </button>
+      ) : null}
       <button
         type="button"
         className="shell-studio-tool"
@@ -48,12 +62,16 @@ function StudioHeader({
   onSelect,
   onRefresh,
   onClose,
+  hasProject,
+  onStyleGuide,
 }: {
   artifacts: readonly IArtifactSummary[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   onRefresh: () => void;
   onClose: () => void;
+  hasProject: boolean;
+  onStyleGuide: () => void;
 }) {
   return (
     <header className="shell-studio-head">
@@ -73,7 +91,11 @@ function StudioHeader({
           </option>
         ))}
       </select>
-      <StudioHeadTools onRefresh={onRefresh} onClose={onClose} />
+      <StudioHeadTools
+        onRefresh={onRefresh}
+        onClose={onClose}
+        onStyleGuide={hasProject ? onStyleGuide : undefined}
+      />
     </header>
   );
 }
@@ -153,18 +175,56 @@ const pickSelectedId = (
   return match ? match.id : first;
 };
 
-export function StudioPanel({
+const styleGuideTarget = (state: ShellState) => {
+  const projectId = state.snapshot?.thread.projectId;
+  const workspaceId = state.home?.workspace.id;
+  if (!projectId || !workspaceId) return null;
+  const project = state.home?.projects.find(item => item.id === projectId);
+  return {
+    projectId,
+    workspaceId,
+    projectName: project?.name ?? "this project",
+    canEdit: capabilitiesForWorkspace(state.me, state.home).principal,
+  };
+};
+
+function StyleGuideModal({
+  open,
+  onClose,
   state,
-  api,
   transport,
 }: {
+  open: boolean;
+  onClose: () => void;
+  state: ShellState;
+  transport: IShellTransport;
+}) {
+  if (!open) return null;
+  const target = styleGuideTarget(state);
+  if (!target) return null;
+  return (
+    <StyleGuideDialog
+      transport={transport}
+      workspaceId={target.workspaceId}
+      projectId={target.projectId}
+      projectName={target.projectName}
+      canEdit={target.canEdit}
+      onClose={onClose}
+    />
+  );
+}
+
+type IStudioPanelProps = {
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
-}) {
+};
+
+export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
   const snapshot = state.snapshot;
   const threadId = snapshot?.thread.id ?? "";
   const messageCount = snapshot?.messages.length ?? 0;
+  const [styleOpen, setStyleOpen] = React.useState(false);
   const artifactsState = useThreadArtifacts(transport, threadId, messageCount);
   const selectedId = pickSelectedId(
     artifactsState.artifacts,
@@ -179,6 +239,8 @@ export function StudioPanel({
         onSelect={id => api.selectStudioArtifact(id)}
         onRefresh={artifactsState.refresh}
         onClose={() => api.closeStudio()}
+        hasProject={Boolean(snapshot.thread.projectId)}
+        onStyleGuide={() => setStyleOpen(true)}
       />
       {artifactsState.error ? (
         <p className="shell-form-error" role="alert">
@@ -192,6 +254,12 @@ export function StudioPanel({
         selectedId={selectedId}
         refreshKey={messageCount}
         onRefresh={artifactsState.refresh}
+      />
+      <StyleGuideModal
+        open={styleOpen}
+        onClose={() => setStyleOpen(false)}
+        state={state}
+        transport={transport}
       />
     </div>
   );

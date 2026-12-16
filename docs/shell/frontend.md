@@ -482,3 +482,8 @@ packages/shell-ui/
 - **Studio panel** (right-side; fixed overlay ≤1080px): artifact selector, refresh/close, version select, device presets (desktop/tablet/mobile), preview reload/open external, sandboxed iframe of the isolated preview URL.
 - **Viewport comments:** comment mode overlays the preview; clicking places an `{x,y}` percent anchor and opens the composer; pins render on the preview; comment list supports replies, resolve/reopen (author or principal), and updates via `artifact.comments`.
 - Thread header has a **Studio** toggle button. Agent tool `publish_artifact` appends an artifact message card and preview URL in the thread; Studio refreshes with thread messages.
+
+## Project DESIGN.md style guide UI (2026-12-16)
+
+- Studio header shows a **Project style guide** icon button when the current thread belongs to a project; opens a dialog with Name + `DESIGN.md` markdown textarea, loaded from `GET projects/:id/style-guide`; principal can Save/Clear, members read-only.
+- Dialog copy explains the guide is stored as DESIGN.md and injected into Astra for every thread in the project.

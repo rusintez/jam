@@ -27,6 +27,7 @@ export default defineConfig({
         "src/push/**",
         "src/workspaces/**",
         "src/artifacts/**",
+        "src/style-guides/**",
       ],
       thresholds: {
         statements: 85,

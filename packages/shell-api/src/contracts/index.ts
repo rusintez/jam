@@ -6,6 +6,7 @@ export * from "./push";
 export * from "./messages";
 export * from "./resources";
 export * from "./schedules";
+export * from "./style-guides";
 export * from "./skills";
 export * from "./tenancy";
 export * from "./threads";

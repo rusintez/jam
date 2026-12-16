@@ -31,6 +31,8 @@ import {
   type IArtifactDetail,
   type IArtifactList,
   type IArtifactRenameInput,
+  type IProjectStyleGuideInput,
+  type IProjectStyleGuideResponse,
   type IScheduleList,
   type ISkill,
   type ISkillInput,
@@ -325,6 +327,27 @@ const createHttpArtifactComments = (requestJson: Requester) => ({
   },
 });
 
+const createHttpStyleGuide = (requestJson: Requester) => ({
+  getProjectStyleGuide: (workspaceId: string, projectId: string) =>
+    requestJson<IProjectStyleGuideResponse>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/projects/${encodeURIComponent(projectId)}/style-guide`,
+    ),
+  setProjectStyleGuide: (
+    workspaceId: string,
+    projectId: string,
+    input: IProjectStyleGuideInput,
+  ) =>
+    requestJson<IProjectStyleGuideResponse>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/projects/${encodeURIComponent(projectId)}/style-guide`,
+      { method: "PUT", headers: jsonHeaders, body: JSON.stringify(input) },
+    ),
+  deleteProjectStyleGuide: (workspaceId: string, projectId: string) =>
+    requestJson<IProjectStyleGuideResponse>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/projects/${encodeURIComponent(projectId)}/style-guide`,
+      { method: "DELETE" },
+    ),
+});
+
 const createHttpResourceLinks = (requestJson: Requester) => ({
   linkThreadResource: async (threadId: string, resourceId: string) => {
     await requestJson(
@@ -358,6 +381,7 @@ const createHttpWorkspaceRuntime = (baseUrl: string) => {
     ...createHttpSkills(requestJson),
     ...createHttpArtifactReads(requestJson),
     ...createHttpArtifactComments(requestJson),
+    ...createHttpStyleGuide(requestJson),
     ...createHttpResourceLinks(requestJson),
     ...createHttpTeam(requestJson),
     ...createHttpSandboxRuntime(requestJson),

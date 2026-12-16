@@ -64,6 +64,13 @@ import {
 } from "../artifacts/comments";
 import { publishArtifactFromSandbox } from "../artifacts/publish";
 import { createArtifactToolRegistrations } from "../artifacts/tools";
+import {
+  getStyleGuideForThread,
+  renderProjectStyleGuidePrompt,
+  setProjectStyleGuide,
+  styleGuideAudit,
+} from "../style-guides/service";
+import { createStyleGuideToolRegistration } from "../style-guides/tools";
 import { loadThreadSkills, renderThreadSkillsPrompt } from "./skills";
 import {
   appendEvent,
@@ -181,6 +188,14 @@ export class ThreadAgent extends DurableObject<Env> {
           ),
         tag: false,
       },
+      {
+        key: "project-style-guide",
+        render: async () =>
+          renderProjectStyleGuidePrompt(
+            await getStyleGuideForThread(this.env, this.threadId),
+          ),
+        tag: false,
+      },
     ];
   }
 
@@ -195,6 +210,9 @@ export class ThreadAgent extends DurableObject<Env> {
         create: input => this.createSchedule(input),
         list: () => this.listSchedules(),
         cancel: id => this.cancelSchedule(id),
+      }),
+      createStyleGuideToolRegistration({
+        set: input => this.setStyleGuideTool(input),
       }),
       this.attachFileTool(),
       webSearchTool({
@@ -558,6 +576,39 @@ export class ThreadAgent extends DurableObject<Env> {
       .bind(Date.now(), commentId)
       .run();
     return true;
+  }
+
+  private async setStyleGuideTool(input: { name?: string; content: string }) {
+    if (!this.activePrincipal) {
+      throw new Error(
+        "Only the workspace principal can update the style guide",
+      );
+    }
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread) throw new Error("Thread not found");
+    if (!thread.project_id) {
+      throw new Error(
+        "This thread is not in a project; move it to a project first",
+      );
+    }
+    const guide = await setProjectStyleGuide(this.env, {
+      workspaceId: thread.workspace_id,
+      projectId: thread.project_id,
+      content: input.content,
+      name: input.name,
+      updatedBy: this.activeActor.id,
+    });
+    await styleGuideAudit(
+      this.env,
+      { id: this.activeActor.id, name: this.activeActor.name },
+      {
+        workspaceId: thread.workspace_id,
+        projectId: thread.project_id,
+        kind: "project.style_guide_updated",
+        name: guide.name,
+      },
+    );
+    return { name: guide.name, updatedAt: guide.updatedAt };
   }
 
   private get sql() {

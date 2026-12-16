@@ -599,3 +599,19 @@
     height: 360px;
   }
 }
+
+.shell-style-guide-dialog {
+  max-width: 720px;
+}
+
+.shell-style-guide-dialog .shell-style-guide-content {
+  min-height: 300px;
+  font-family: var(--ui-font-mono);
+  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.shell-style-guide-actions {
+  justify-content: space-between;
+}

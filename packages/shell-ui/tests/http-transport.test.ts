@@ -387,6 +387,27 @@ describe("http transport artifact requests", () => {
   });
 });
 
+describe("http transport style guide requests", () => {
+  it("gets, saves, and clears project style guides", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.getProjectStyleGuide?.("w1", "p1");
+    await transport.setProjectStyleGuide?.("w1", "p1", {
+      name: "DESIGN.md",
+      content: "# Style",
+    });
+    await transport.deleteProjectStyleGuide?.("w1", "p1");
+    assert.equal(calls.length, 3);
+    assert.equal(
+      calls[0]!.url,
+      "/api/shell/workspaces/w1/projects/p1/style-guide",
+    );
+    assert.equal(calls[1]!.init!.method, "PUT");
+    assert.equal(calls[2]!.init!.method, "DELETE");
+  });
+});
+
 describe("http transport MCP token requests", () => {
   it("calls MCP token endpoints", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];

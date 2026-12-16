@@ -6,6 +6,8 @@ import type {
   IArtifactDetail,
   IArtifactList,
   IArtifactRenameInput,
+  IProjectStyleGuideInput,
+  IProjectStyleGuideResponse,
   ISandboxSummary,
   IInviteAcceptResult,
   IInviteInput,
@@ -140,6 +142,19 @@ export type IShellTransport = {
     input: IArtifactRenameInput,
   ): Promise<IArtifactDetail>;
   deleteArtifact?(artifactId: string): Promise<void>;
+  getProjectStyleGuide?(
+    workspaceId: string,
+    projectId: string,
+  ): Promise<IProjectStyleGuideResponse>;
+  setProjectStyleGuide?(
+    workspaceId: string,
+    projectId: string,
+    input: IProjectStyleGuideInput,
+  ): Promise<IProjectStyleGuideResponse>;
+  deleteProjectStyleGuide?(
+    workspaceId: string,
+    projectId: string,
+  ): Promise<IProjectStyleGuideResponse>;
   linkThreadResource?(threadId: string, resourceId: string): Promise<void>;
   unlinkThreadResource?(threadId: string, resourceId: string): Promise<void>;
   createSandbox?(
