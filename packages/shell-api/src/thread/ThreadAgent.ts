@@ -104,6 +104,7 @@ export class ThreadAgent extends DurableObject<Env> {
   private threadId = this.ctx.id.name?.replace(/^thread:/, "") ?? "";
   private toolsInstalled = false;
   private activeActor = { id: "u-unknown", name: "Teammate" };
+  private activePrincipal = false;
 
   readonly harness = new PiHarness({
     agentName: "ShellThread",
@@ -318,10 +319,18 @@ export class ThreadAgent extends DurableObject<Env> {
     return scheduleFromJob(job)!;
   }
 
-  private async cancelSchedule(id: string) {
+  private async cancelSchedule(
+    id: string,
+    actor = { userId: this.activeActor.id, principal: this.activePrincipal },
+  ): Promise<"cancelled" | "not_found" | "forbidden"> {
     const job = this.lifecycle.jobs.get(id);
-    if (!job || job.fn !== SCHEDULE_JOB_FN) return false;
-    return this.lifecycle.jobs.cancel(id);
+    if (!job || job.fn !== SCHEDULE_JOB_FN) return "not_found";
+    const payload = parseScheduledPayload(job.payload);
+    if (!payload) return "not_found";
+    if (!actor.principal && payload.createdBy !== actor.userId) {
+      return "forbidden";
+    }
+    return (await this.lifecycle.jobs.cancel(id)) ? "cancelled" : "not_found";
   }
 
   async onJob(context: LifecycleJobContext) {
@@ -329,7 +338,9 @@ export class ThreadAgent extends DurableObject<Env> {
     if (job.fn !== SCHEDULE_JOB_FN) return;
     const payload = parseScheduledPayload(job.payload);
     if (!payload) return;
-    await this.deliverScheduledPrompt(job, payload);
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread || thread.read_only) return;
+    await this.deliverScheduledPrompt(thread, job, payload);
     if (payload.recurrence.type === "once") return;
     const nextRunAt = nextOccurrenceAfter(
       payload.recurrence,
@@ -340,11 +351,10 @@ export class ThreadAgent extends DurableObject<Env> {
   }
 
   private async deliverScheduledPrompt(
+    thread: IThreadRow,
     job: LifecycleJob,
     payload: IScheduledJobPayload,
   ) {
-    const thread = await getThreadById(this.env.DB, this.threadId);
-    if (!thread || thread.read_only) return;
     await this.ensureSeeded(thread);
     await this.reconcileRuns();
     const occurrenceKey = `${job.id}:${job.time}`;
@@ -372,6 +382,7 @@ export class ThreadAgent extends DurableObject<Env> {
       return;
     }
     this.activeActor = { id: payload.createdBy, name: payload.title };
+    this.activePrincipal = false;
     this.startRun(thread, occurrenceKey, message, promptText, {
       runId: `run-${job.id}-${job.time}`,
       submitOptions: { entry, onAbort: "keep" },
@@ -438,9 +449,18 @@ export class ThreadAgent extends DurableObject<Env> {
   private async cancelScheduleRoute(request: Request, pathname: string) {
     const id = decodeURIComponent(pathname.slice("/schedules/".length));
     if (!id) return Response.json({ error: "Not found" }, { status: 404 });
-    const cancelled = await this.cancelSchedule(id);
-    if (!cancelled)
+    const user = internalUser(request);
+    const principal = request.headers.get("x-shell-principal") === "true";
+    const result = await this.cancelSchedule(id, {
+      userId: user.id,
+      principal,
+    });
+    if (result === "forbidden") {
+      return Response.json({ error: "Forbidden" }, { status: 403 });
+    }
+    if (result === "not_found") {
       return Response.json({ error: "Not found" }, { status: 404 });
+    }
     return Response.json({ ok: true });
   }
 
@@ -664,6 +684,7 @@ export class ThreadAgent extends DurableObject<Env> {
     await this.reconcileRuns();
     const user = internalUser(request);
     this.activeActor = { id: user.id, name: user.name };
+    this.activePrincipal = isPrincipal;
     const message: Omit<IThreadMessage, "seq"> = {
       id: `m-${crypto.randomUUID()}`,
       threadId,

@@ -31,6 +31,8 @@ import { capabilitiesForWorkspace } from "../../engine/permissions";
 import { sandboxRoleLabel, sandboxStatusLabel } from "../../engine/sandboxes";
 import { canLinkResourceUiStub } from "./context-capabilities";
 import { ContextSandboxActions } from "./ContextSandboxActions";
+import { ContextSchedules } from "./ContextSchedules";
+import type { IShellTransport } from "../../transport/types";
 import { useContextPanelToggle } from "../use-shell-actions";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -202,14 +204,58 @@ function ContextNotes({
   );
 }
 
+function ContextMiddle({
+  state,
+  transport,
+  capabilities,
+  onCreateSandbox,
+  onLinkSandbox,
+}: {
+  state: ShellState;
+  transport: IShellTransport;
+  capabilities: ReturnType<typeof capabilitiesForWorkspace>;
+  onCreateSandbox: (
+    name: string,
+    linkToThread: boolean,
+  ) => Promise<string | null>;
+  onLinkSandbox: (sandboxId: string) => Promise<string | null>;
+}) {
+  const snapshot = state.snapshot;
+  if (!snapshot) return null;
+  return (
+    <>
+      {state.home ? (
+        <ContextSandboxActions
+          home={state.home}
+          linkedResourceIds={snapshot.resourceLinks.map(
+            link => link.resourceId,
+          )}
+          canManage={capabilities.principal}
+          onCreate={onCreateSandbox}
+          onLink={onLinkSandbox}
+        />
+      ) : null}
+      <ContextSchedules
+        transport={transport}
+        threadId={snapshot.thread.id}
+        userId={state.me?.user.id ?? ""}
+        principal={capabilities.principal}
+        refreshKey={snapshot.messages.length}
+      />
+    </>
+  );
+}
+
 function ContextBody({
   state,
+  transport,
   canLink,
   capabilities,
   onCreateSandbox,
   onLinkSandbox,
 }: {
   state: ShellState;
+  transport: IShellTransport;
   canLink: boolean;
   capabilities: ReturnType<typeof capabilitiesForWorkspace>;
   onCreateSandbox: (
@@ -224,17 +270,13 @@ function ContextBody({
     <ScrollAreaViewport className="shell-context-viewport">
       <ScrollAreaContent className="shell-context-content">
         <LinkedResources links={snapshot.resourceLinks} canLink={canLink} />
-        {state.home ? (
-          <ContextSandboxActions
-            home={state.home}
-            linkedResourceIds={snapshot.resourceLinks.map(
-              link => link.resourceId,
-            )}
-            canManage={capabilities.principal}
-            onCreate={onCreateSandbox}
-            onLink={onLinkSandbox}
-          />
-        ) : null}
+        <ContextMiddle
+          state={state}
+          transport={transport}
+          capabilities={capabilities}
+          onCreateSandbox={onCreateSandbox}
+          onLinkSandbox={onLinkSandbox}
+        />
         <Separator className="shell-context-separator" />
         <PresenceSection state={state} />
         <ContextNotes
@@ -249,11 +291,13 @@ function ContextBody({
 export function ContextPanel({
   state,
   api,
+  transport,
   onCreateSandbox,
   onLinkSandbox,
 }: {
   state: ShellState;
   api: ShellApi;
+  transport: IShellTransport;
   onCreateSandbox: (
     name: string,
     linkToThread: boolean,
@@ -272,6 +316,7 @@ export function ContextPanel({
       <ScrollArea className="shell-context-scroll">
         <ContextBody
           state={state}
+          transport={transport}
           canLink={canLink}
           capabilities={capabilities}
           onCreateSandbox={onCreateSandbox}

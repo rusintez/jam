@@ -210,11 +210,13 @@ function LayoutSidebar({
 function LayoutContext({
   state,
   api,
+  transport,
   onCreateSandbox,
   onLinkSandbox,
 }: {
   state: ShellState;
   api: ShellApi;
+  transport: IShellTransport;
   onCreateSandbox: (
     name: string,
     linkToThread: boolean,
@@ -237,6 +239,7 @@ function LayoutContext({
       <ContextPanel
         state={state}
         api={api}
+        transport={transport}
         onCreateSandbox={onCreateSandbox}
         onLinkSandbox={onLinkSandbox}
       />
@@ -282,6 +285,7 @@ export function ShellLayout(props: IShellLayoutProps) {
       <LayoutContext
         state={state}
         api={api}
+        transport={props.transport}
         onCreateSandbox={props.onCreateSandbox}
         onLinkSandbox={props.onLinkSandbox}
       />

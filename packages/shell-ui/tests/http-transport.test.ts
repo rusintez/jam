@@ -304,6 +304,20 @@ describe("http transport schedule requests", () => {
   });
 });
 
+describe("http transport thread schedule requests", () => {
+  it("lists and cancels thread schedules", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.listThreadSchedules?.("t1");
+    await transport.cancelThreadSchedule?.("t1", "sch1");
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0]!.url, "/api/shell/threads/t1/schedules");
+    assert.equal(calls[1]!.url, "/api/shell/threads/t1/schedules/sch1");
+    assert.equal(calls[1]!.init!.method, "DELETE");
+  });
+});
+
 describe("http transport MCP token requests", () => {
   it("calls MCP token endpoints", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];

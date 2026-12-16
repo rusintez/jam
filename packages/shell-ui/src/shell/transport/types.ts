@@ -24,6 +24,7 @@ import type {
   IWorkspaceEvent,
   IWorkspaceFiles,
   IWorkspaceHome,
+  IScheduleList,
   IWorkspaceRuntime,
   IWorkspaceSchedules,
   IWorkspaceTeam,
@@ -92,6 +93,8 @@ export type IShellTransport = {
     scheduleId: string,
     threadId: string,
   ): Promise<void>;
+  listThreadSchedules?(threadId: string): Promise<IScheduleList>;
+  cancelThreadSchedule?(threadId: string, scheduleId: string): Promise<void>;
   createSandbox?(
     workspaceId: string,
     name: string,

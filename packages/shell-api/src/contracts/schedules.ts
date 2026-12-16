@@ -82,6 +82,11 @@ export const zWorkspaceSchedule = zSchedule.extend({
 });
 export type IWorkspaceSchedule = z.infer<typeof zWorkspaceSchedule>;
 
+export const zScheduleList = z.object({
+  schedules: z.array(zSchedule),
+});
+export type IScheduleList = z.infer<typeof zScheduleList>;
+
 export const zWorkspaceSchedules = z.object({
   schedules: z.array(zWorkspaceSchedule),
 });

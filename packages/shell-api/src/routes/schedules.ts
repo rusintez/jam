@@ -5,6 +5,7 @@ import {
   type ISchedule,
   type IWorkspaceSchedule,
 } from "../contracts";
+import { getThreadAccess } from "../db/threads";
 import { getWorkspaceAccess } from "../db/workspaces";
 import type { AppEnv, Env } from "../env";
 
@@ -134,7 +135,7 @@ schedules.post("/workspaces/:workspaceId/schedules", async c => {
   const response = await threadStub(c.env, threadId).fetch(
     new Request("https://thread/schedules", {
       method: "POST",
-      headers: internalHeaders(c, threadId),
+      headers: internalHeaders(c, threadId, { "x-shell-principal": "true" }),
       body: JSON.stringify(input),
     }),
   );
@@ -156,7 +157,57 @@ schedules.delete("/workspaces/:workspaceId/schedules/:scheduleId", async c => {
   const response = await threadStub(c.env, threadId).fetch(
     new Request(`https://thread/schedules/${scheduleId}`, {
       method: "DELETE",
-      headers: internalHeaders(c, threadId),
+      headers: internalHeaders(c, threadId, {
+        "x-shell-principal": "true",
+      }),
+    }),
+  );
+  const body = await response.text();
+  return new Response(body, {
+    status: response.status,
+    headers: { "content-type": "application/json" },
+  });
+});
+
+schedules.get("/threads/:threadId/schedules", async c => {
+  const access = await getThreadAccess(
+    c.env.DB,
+    c.get("userId"),
+    c.req.param("threadId"),
+  );
+  if (!access) return c.json({ error: "Forbidden" }, 403);
+  const response = await threadStub(c.env, access.thread.id).fetch(
+    new Request("https://thread/schedules", {
+      headers: { "x-shell-thread-id": access.thread.id },
+    }),
+  );
+  const body = (await response.json().catch(() => null)) as {
+    schedules?: unknown;
+  } | null;
+  const parsed = zSchedule.array().safeParse(body?.schedules ?? []);
+  if (!parsed.success) {
+    return c.json({ error: "Could not load schedules" }, 502);
+  }
+  return c.json({ schedules: parsed.data });
+});
+
+schedules.delete("/threads/:threadId/schedules/:scheduleId", async c => {
+  const access = await getThreadAccess(
+    c.env.DB,
+    c.get("userId"),
+    c.req.param("threadId"),
+  );
+  if (!access) return c.json({ error: "Forbidden" }, 403);
+  if (access.thread.read_only) {
+    return c.json({ error: "Thread is read-only" }, 403);
+  }
+  const scheduleId = encodeURIComponent(c.req.param("scheduleId"));
+  const response = await threadStub(c.env, access.thread.id).fetch(
+    new Request(`https://thread/schedules/${scheduleId}`, {
+      method: "DELETE",
+      headers: internalHeaders(c, access.thread.id, {
+        "x-shell-principal": access.role === "principal" ? "true" : "false",
+      }),
     }),
   );
   const body = await response.text();

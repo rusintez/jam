@@ -25,6 +25,7 @@ import {
   type IWorkspaceDesktopState,
   type IWorkspaceEvent,
   type IWorkspaceFiles,
+  type IScheduleList,
   type IWorkspaceSchedules,
   type IWorkspaceRuntime,
   type IWorkspaceTeam,
@@ -208,6 +209,16 @@ const createHttpSchedules = (requestJson: Requester) => ({
   ) => {
     await requestJson(
       `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/schedules/${encodeURIComponent(scheduleId)}?threadId=${encodeURIComponent(threadId)}`,
+      { method: "DELETE" },
+    );
+  },
+  listThreadSchedules: (threadId: string) =>
+    requestJson<IScheduleList>(
+      `/api/shell/threads/${encodeURIComponent(threadId)}/schedules`,
+    ),
+  cancelThreadSchedule: async (threadId: string, scheduleId: string) => {
+    await requestJson(
+      `/api/shell/threads/${encodeURIComponent(threadId)}/schedules/${encodeURIComponent(scheduleId)}`,
       { method: "DELETE" },
     );
   },

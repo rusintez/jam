@@ -5,7 +5,7 @@ import { zScheduleRecurrence } from "../contracts";
 type IScheduleToolDeps = {
   create: (input: IScheduleInput) => Promise<ISchedule>;
   list: () => ISchedule[];
-  cancel: (id: string) => Promise<boolean>;
+  cancel: (id: string) => Promise<"cancelled" | "not_found" | "forbidden">;
 };
 
 const schemaOf = (shape: z.ZodRawShape) =>
@@ -96,17 +96,25 @@ const cancelScheduleTool = (deps: IScheduleToolDeps) => ({
   execute: async (args: Record<string, unknown>) => {
     try {
       const id = z.string().trim().min(1).parse(args.id);
-      const cancelled = await deps.cancel(id);
+      const result = await deps.cancel(id);
+      if (result === "cancelled") {
+        return {
+          output: [
+            { type: "text" as const, text: `Cancelled schedule ${id}.` },
+          ],
+        };
+      }
       return {
+        isError: true,
         output: [
           {
             type: "text" as const,
-            text: cancelled
-              ? `Cancelled schedule ${id}.`
-              : `Schedule ${id} was not found.`,
+            text:
+              result === "forbidden"
+                ? `You can only cancel schedules you created (or ask the workspace principal).`
+                : `Schedule ${id} was not found.`,
           },
         ],
-        ...(cancelled ? {} : { isError: true }),
       };
     } catch (error) {
       return errorResult("Could not cancel schedule", error);

@@ -449,3 +449,5 @@ packages/shell-ui/
 - Library **Schedules** category tile is live (no longer “Soon”); count comes from workspace schedule fan-out (`GET /workspaces/:id/schedules`).
 - Schedules category view lists each schedule with title, prompt preview, target thread (or Chief of Staff), recurrence label, IANA timezone, next run local time, and a Cancel button that refreshes the list.
 - Creation is conversational via the agent `schedule_create` tool in a thread/CoS; empty state explains this. Library root schedule tile count refreshes when opening the Schedules category and after cancelling a schedule.
+- **Thread context → Schedules** section (member-visible, scoped to current thread): count, icon-only refresh, rows with title/prompt/recurrence/timezone/next run, cancel for creator or principal; refreshes on new thread messages and manual refresh.
+- Scheduled prompts render as a distinct **Scheduled** message card (CalendarClock glyph, dashed card, Scheduled pill) instead of a generic System message.
