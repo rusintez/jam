@@ -4,12 +4,16 @@
 > **Status (2026-12-16): deployed for real at https://breezy.zsx.app (`/` and `/ui/`, Google OAuth callback `/api/auth/callback/google`).**
 > `packages/shell-ui` + `packages/shell-api` now implement real Google
 > sign-in/sign-up, per-user accounts/workspaces with default sandbox + CoS,
-> real thread invite links and acceptance, D1 tenancy, WorkspaceDO
+> real thread invite links and acceptance, MCP resources/tools over the workspace
+> (plus CoS workspace tools that mirror principal actions), D1 tenancy, WorkspaceDO
 > invalidation, ThreadAgent on pi-durable `PiHarness` with DeepSeek streaming
 > thinking/tool calls, workspace-scoped **sandboxes**, web_search/web_fetch,
 > and the Library view. All fixture/mock content and the demo profile switcher
 > were removed; the production D1 starts empty and accounts are provisioned on
-> first Google sign-in. `SPRITES_TOKEN`, `DEEPSEEK_API_KEY`, Google OAuth
+> first Google sign-in. Agents can inspect/manage projects, threads, inbox,
+> teammates, invites, Library resources/sandboxes, and audit history through the
+> `/api/mcp` Streamable HTTP MCP server (bearer token created in Library →
+> Agent access) and through CoS's workspace tools. `SPRITES_TOKEN`, `DEEPSEEK_API_KEY`, Google OAuth
 > credentials, and `SESSION_SECRET` are production Worker secrets.
 
 This directory is the source of truth for the Shell product. Read it in this

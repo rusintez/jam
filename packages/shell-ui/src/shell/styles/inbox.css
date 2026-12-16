@@ -195,3 +195,54 @@
   color: var(--ui-muted-foreground);
   font-size: calc(var(--ui-font-size) - 0.125rem);
 }
+
+.shell-mcp-created {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
+}
+
+.shell-mcp-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shell-mcp-copy input {
+  min-width: 0;
+  flex: 1;
+  font-family: var(--ui-font-mono);
+  font-size: calc(var(--ui-font-size) - 0.0625rem);
+}
+
+.shell-mcp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shell-mcp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+}
+
+.shell-mcp-row-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shell-mcp-row-copy span {
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+}

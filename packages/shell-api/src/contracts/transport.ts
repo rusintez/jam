@@ -141,6 +141,10 @@ export const zWorkspaceEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("inbox.updated"), row: zInboxRow }),
   z.object({ type: z.literal("thread.updated"), thread: zThreadSummary }),
   z.object({
+    type: z.literal("thread.deleted"),
+    threadId: z.string().min(1),
+  }),
+  z.object({
     type: z.literal("presence.updated"),
     presence: z.array(zPresenceUser),
   }),

@@ -23,9 +23,17 @@ relevant frontend/backend doc first.
   web_fetch, real Library view (sandboxes + resources), new-thread sandbox
   chooser, deep-link `/ ?workspace=&thread=`, sign out, real-sidebar profile
   menu with theme + sign out. Fixture transport/preview/demo profiles removed.
-- **Next step:** approvals UI/backend policy, CoS orchestration tools, workspace
-  creation/rename, resource linking beyond sandboxes, billing/seat enforcement,
-  production passkeys/audit UI, and shell-ui cleanup/tests around invites.
+- **MCP/CoS (done 2026-12-16):** 28 MCP tools + workspace/thread resources at
+  `POST /api/mcp` with hashed bearer tokens created from Library → Agent
+  access; shared workspace service enforces principal/member permissions and
+  writes audit events. CoS threads now install the full workspace toolset with
+  a CoS prompt (inspect, organize, fix access, share resources, follow up in
+  threads, summarize work/blockers). Thread deletion broadcasts
+  `thread.deleted`.
+- **Next step:** interactive Approve/Deny approvals for risky CoS/MCP
+  mutations (currently audit-logged + principal-scoped), workspace creation
+  from UI, resource detail/edit UI, email delivery for invites, billing/seat
+  enforcement, audit viewer UI, and production passkey/device management.
 - **Local preview:** `pnpm --filter @uikit/shell-ui dev` serves the real app on
   loopback port 5175 (proxying `/api` to `shell-api` on 8788). Local preview has
   a dev-only sign-in button; production is Google-only.

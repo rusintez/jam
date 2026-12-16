@@ -6,6 +6,9 @@ import {
   type IInviteInput,
   type IInvitePreview,
   type IInviteSummary,
+  type IMcpToken,
+  type IMcpTokenCreated,
+  type IMcpTokenRevoked,
   type IMeResponse,
   type ISandboxSummary,
   type ISendMessageInput,
@@ -177,6 +180,24 @@ const createHttpSandboxMutations = (baseUrl: string) => {
   };
 };
 
+const createHttpMcpTokens = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
+    listMcpTokens: () => requestJson<IMcpToken[]>("/api/shell/mcp-tokens"),
+    createMcpToken: (input: { name?: string } = {}) =>
+      requestJson<IMcpTokenCreated>("/api/shell/mcp-tokens", {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify(input),
+      }),
+    revokeMcpToken: (tokenId: string) =>
+      requestJson<IMcpTokenRevoked>(
+        `/api/shell/mcp-tokens/${encodeURIComponent(tokenId)}`,
+        { method: "DELETE" },
+      ),
+  };
+};
+
 const subscribeWorkspace = (
   workspaceId: string,
   onEvent: (event: IWorkspaceEvent) => void,
@@ -216,6 +237,7 @@ export const createHttpTransport = (baseUrl = ""): IShellTransport => ({
   ...createHttpSession(baseUrl),
   ...createHttpMutations(baseUrl),
   ...createHttpSandboxMutations(baseUrl),
+  ...createHttpMcpTokens(baseUrl),
   subscribeWorkspace,
   subscribeThread,
 });

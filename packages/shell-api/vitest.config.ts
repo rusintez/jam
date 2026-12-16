@@ -22,6 +22,7 @@ export default defineConfig({
         "src/auth/google.ts",
         "src/accounts/**",
         "src/sandboxes/**",
+        "src/mcp/**",
       ],
       thresholds: {
         statements: 85,

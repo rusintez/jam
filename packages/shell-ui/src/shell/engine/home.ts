@@ -46,5 +46,12 @@ export const applyWorkspaceEventToHome = (
   if (event.type === "thread.updated") {
     return updateThreadInHome(home, event.thread);
   }
+  if (event.type === "thread.deleted") {
+    return {
+      ...home,
+      threads: home.threads.filter(thread => thread.id !== event.threadId),
+      inbox: home.inbox.filter(row => row.threadId !== event.threadId),
+    };
+  }
   return home;
 };

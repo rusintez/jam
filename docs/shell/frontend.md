@@ -410,3 +410,13 @@ packages/shell-ui/
   `Open thread` deep link (`/?workspace=...&thread=...`).
 - Thread links support deep-link bootstrap via `?workspace=&thread=`; sign-out
   clears shell state and returns to `AuthScreen`.
+
+## MCP agent access (2026-12-16)
+
+- Library (principal-only) now has an **Agent access (MCP)** section: create
+  access tokens, copy the `/api/mcp` URL and one-time bearer token, inspect
+  created/last-used metadata, and revoke tokens. Transport methods
+  `listMcpTokens`, `createMcpToken`, and `revokeMcpToken` live in
+  `IShellTransport`.
+- `thread.deleted` workspace events remove the thread and its inbox row from
+  the home reducer.

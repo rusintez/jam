@@ -29,6 +29,7 @@ export function ShellApp({ transport: provided }: IShellAppProps = {}) {
             <ShellLayout
               state={current}
               api={controller.api}
+              transport={controller.transport}
               onSend={controller.onSend}
               onCancelRun={controller.onCancelRun}
               onInvite={controller.onInvite}

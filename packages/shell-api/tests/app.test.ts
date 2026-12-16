@@ -35,6 +35,32 @@ describe("shell api app", () => {
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { google: false, dev: false });
   });
+});
+
+describe("shell api auth boundaries", () => {
+  it("rejects unauthenticated MCP requests", async () => {
+    const response = await app.request(
+      "/api/mcp",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      },
+      { SHELL_APP_ORIGIN: "http://localhost:5175" } as never,
+    );
+    assert.equal(response.status, 401);
+    assert.equal(
+      response.headers.get("www-authenticate"),
+      'Bearer realm="shell"',
+    );
+  });
+
+  it("protects MCP token routes", async () => {
+    const response = await app.request("/api/shell/mcp-tokens", {}, {
+      SHELL_APP_ORIGIN: "http://localhost:5175",
+    } as never);
+    assert.equal(response.status, 401);
+  });
 
   it("rejects unauthenticated shell requests", async () => {
     const response = await app.request("/api/shell/me", {}, {

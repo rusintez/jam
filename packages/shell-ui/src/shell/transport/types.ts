@@ -4,6 +4,9 @@ import type {
   IInviteInput,
   IInvitePreview,
   IInviteSummary,
+  IMcpToken,
+  IMcpTokenCreated,
+  IMcpTokenRevoked,
   IMeResponse,
   ISendMessageInput,
   ISendMessageResult,
@@ -35,6 +38,9 @@ export type IShellTransport = {
   inviteToThread?(input: IInviteInput): Promise<IInviteSummary>;
   getInvitePreview(token: string): Promise<IInvitePreview>;
   acceptInvite(token: string): Promise<IInviteAcceptResult>;
+  listMcpTokens?(): Promise<IMcpToken[]>;
+  createMcpToken?(input?: { name?: string }): Promise<IMcpTokenCreated>;
+  revokeMcpToken?(tokenId: string): Promise<IMcpTokenRevoked>;
   createSandbox?(
     workspaceId: string,
     name: string,

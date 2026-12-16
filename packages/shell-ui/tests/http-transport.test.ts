@@ -160,14 +160,14 @@ const installFetch = (calls: Array<{ url: string; init?: RequestInit }>) => {
   );
 };
 
-describe("http transport requests", () => {
-  beforeEach(() => {
-    wsInstances.length = 0;
-    vi.stubGlobal("location", { protocol: "https:", host: "shell.test" });
-    vi.stubGlobal("WebSocket", FakeSocket);
-  });
-  afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  wsInstances.length = 0;
+  vi.stubGlobal("location", { protocol: "https:", host: "shell.test" });
+  vi.stubGlobal("WebSocket", FakeSocket);
+});
+afterEach(() => vi.unstubAllGlobals());
 
+describe("http transport requests", () => {
   it("calls auth, shell, sandbox, and invite endpoints with credentials", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];
     installFetch(calls);
@@ -206,6 +206,22 @@ describe("http transport requests", () => {
     assert.equal(calls[10]!.url, "/api/shell/workspaces/w1/sandboxes");
     assert.equal(calls[11]!.url, "/api/shell/threads/t1/sandboxes");
     assert.equal(calls[13]!.url, "/api/auth/logout");
+  });
+});
+
+describe("http transport MCP token requests", () => {
+  it("calls MCP token endpoints", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.listMcpTokens?.();
+    await transport.createMcpToken?.({ name: "MCP client" });
+    await transport.revokeMcpToken?.("mcp1");
+    assert.equal(calls.length, 3);
+    assert.equal(calls[0]!.url, "/api/shell/mcp-tokens");
+    assert.equal(calls[1]!.init!.method, "POST");
+    assert.equal(calls[2]!.url, "/api/shell/mcp-tokens/mcp1");
+    assert.equal(calls[2]!.init!.method, "DELETE");
   });
 });
 

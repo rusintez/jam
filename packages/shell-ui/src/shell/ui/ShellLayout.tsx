@@ -3,6 +3,7 @@ import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type { IInviteSubmitResult } from "./use-shell-actions";
 import { Button } from "@ui-sdk/react/button";
 import { shell } from "../shell";
+import type { IShellTransport } from "../transport/types";
 import { ShellContext, ShellMain, ShellSidebar } from "../parts";
 import { ContextPanel } from "./context/ContextPanel";
 import { InboxView } from "./InboxView";
@@ -33,6 +34,7 @@ type ShellApi = TypesOf<typeof shell>["api"];
 export type IShellLayoutProps = {
   state: ShellState;
   api: ShellApi;
+  transport: IShellTransport;
   onSend: () => void;
   onCancelRun?: (threadId: string, runId: string) => void;
   onInvite: (email: string) => Promise<IInviteSubmitResult>;
@@ -48,12 +50,14 @@ export type IShellLayoutProps = {
 function MainContent({
   state,
   api,
+  transport,
   onSend,
   onCancelRun,
   onCreateSandbox,
 }: {
   state: ShellState;
   api: ShellApi;
+  transport: IShellTransport;
   onSend: () => void;
   onCancelRun?: (threadId: string, runId: string) => void;
   onCreateSandbox: (
@@ -71,7 +75,13 @@ function MainContent({
   }
   if (state.activeNav === "inbox") return <InboxView state={state} api={api} />;
   if (state.activeNav === "library") {
-    return <LibraryView state={state} onCreateSandbox={onCreateSandbox} />;
+    return (
+      <LibraryView
+        state={state}
+        transport={transport}
+        onCreateSandbox={onCreateSandbox}
+      />
+    );
   }
   if (state.activeNav === "thread" || state.activeNav === "cos") {
     return (
@@ -89,12 +99,13 @@ function MainContent({
 function MainColumn({
   state,
   api,
+  transport,
   onSend,
   onCancelRun,
   onCreateSandbox,
 }: Pick<
   IShellLayoutProps,
-  "state" | "api" | "onSend" | "onCancelRun" | "onCreateSandbox"
+  "state" | "api" | "transport" | "onSend" | "onCancelRun" | "onCreateSandbox"
 >) {
   return (
     <div className="shell-main-column">
@@ -103,6 +114,7 @@ function MainColumn({
         <MainContent
           state={state}
           api={api}
+          transport={transport}
           onSend={onSend}
           onCancelRun={onCancelRun}
           onCreateSandbox={onCreateSandbox}
@@ -248,6 +260,7 @@ export function ShellLayout(props: IShellLayoutProps) {
       <MainColumn
         state={state}
         api={api}
+        transport={props.transport}
         onSend={props.onSend}
         onCancelRun={props.onCancelRun}
         onCreateSandbox={props.onCreateSandbox}

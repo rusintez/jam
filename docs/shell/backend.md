@@ -652,3 +652,32 @@ Testing:
 - Production OAuth/passkeys if not in first slice; billing/seat enforcement.
 - PWA push notifications and offline sync endpoints.
 - CRDT/co-editing for rich docs/jam boards (separate design later).
+
+## 11. MCP resources/tools + CoS workspace tools (2026-12-16)
+
+- **Shared service layer (`src/mcp/service/`):** permissions mirror the signed-in
+  actor (principal vs member): read overviews/digests/threads/messages,
+  teammates, pending invites, Library resources + links, audit events; manage
+  projects, threads (create/update/delete/send message), invites
+  (create/revoke), thread/workspace member removal, non-sandbox Library
+  resources (create/update/delete/link/unlink), sandboxes (create), workspace
+  rename. Every mutation writes `audit_events`. Member tokens can read only
+  workspaces/threads shared with them and cannot list teammates/invites/Library
+  or perform principal mutations.
+- **External MCP server:** `POST/GET /api/mcp` (Streamable HTTP, stateless,
+  `@modelcontextprotocol/server` + `agents/mcp/server`) exposes 28 tools plus
+  static resources (`shell://workspace/{id}/overview|digest|threads|library|teammates|invites`,
+  `shell://thread/{id}`). Auth is `Authorization: Bearer shmc_…` token or
+  session cookie; tokens are stored hashed in `mcp_tokens` (migration
+  `0003_mcp_tokens.sql`) with last-used timestamps. Token management:
+  `GET/POST/DELETE /api/shell/mcp-tokens`; Library → Agent access UI creates,
+  copies URL+token, lists and revokes tokens.
+- **CoS:** for `kind='cos'` threads, ThreadAgent installs all workspace tools
+  (same descriptors as MCP, zod schemas converted to JSON Schema) with the
+  principal actor and a CoS system prompt. CoS can spring-clean/organize
+  projects/threads, fix access (invite/revoke/remove), share/unlink Library
+  resources, follow up via `send_thread_message` (posts as the principal and
+  starts a reply run), and summarize work/blockers from digest + thread reads.
+- **Workspace events:** added `thread.deleted` on workspace WS/engine so
+  agent-driven thread deletion updates open home views; audit viewer/
+  approvals remain future work.

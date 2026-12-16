@@ -19,7 +19,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { sandboxRoleLabel, sandboxStatusLabel } from "../engine/sandboxes";
+import { McpAccessSection } from "./McpAccessSection";
 import { NewSandboxDialog } from "./NewSandboxDialog";
+import type { IShellTransport } from "../transport/types";
 
 const RESOURCE_ICONS: Record<string, LucideIcon> = {
   jam_board: LayoutDashboardIcon,
@@ -143,9 +145,11 @@ function ResourcesSection({ resources }: { resources: readonly IResource[] }) {
 
 export function LibraryView({
   state,
+  transport,
   onCreateSandbox,
 }: {
   state: { home: IWorkspaceHome | null };
+  transport?: IShellTransport;
   onCreateSandbox: (
     name: string,
     linkToThread: boolean,
@@ -164,6 +168,7 @@ export function LibraryView({
       <LibraryHeader onCreate={name => onCreateSandbox(name, false)} />
       <SandboxesSection home={home} />
       <ResourcesSection resources={home.resources ?? []} />
+      <McpAccessSection transport={transport} />
       <p className="shell-library-note">
         Members never get Library access; sandboxes and resources become visible
         to them only when shared into a thread.

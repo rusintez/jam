@@ -4,6 +4,8 @@ import { authMiddleware } from "./auth/middleware";
 import type { AppEnv, Env } from "./env";
 import { oauthRoutes } from "./auth/oauth";
 import { invites } from "./routes/invites";
+import { mcpTokens } from "./routes/mcp-tokens";
+import { handleMcpRequest } from "./mcp/http";
 import { shell } from "./routes/shell";
 
 const allowedOrigins = (env: Env) =>
@@ -18,15 +20,23 @@ const app = new Hono<AppEnv>()
     cors({
       origin: (origin, c) =>
         origin && allowedOrigins(c.env).includes(origin) ? origin : null,
-      allowHeaders: ["Content-Type"],
+      allowHeaders: [
+        "Content-Type",
+        "Authorization",
+        "Mcp-Protocol-Version",
+        "Mcp-Session-Id",
+      ],
       allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
       credentials: true,
     }),
   )
   .get("/api/health", c => c.json({ ok: true }))
+  .all("/api/mcp", c => handleMcpRequest(c.req.raw, c.env))
+  .all("/api/mcp/", c => handleMcpRequest(c.req.raw, c.env))
   .route("/api/auth", oauthRoutes)
   .route("/api/invites", invites)
   .use("/api/shell/*", authMiddleware)
+  .route("/api/shell/mcp-tokens", mcpTokens)
   .route("/api/shell", shell)
   .notFound(c => c.json({ error: "Not found" }, 404))
   .onError((_error, c) => c.json({ error: "Internal server error" }, 500));

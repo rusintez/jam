@@ -19,6 +19,8 @@ import {
 } from "../db/threads";
 import { messageText, summaryLine, type IThreadRow } from "../db/rows";
 import type { Env } from "../env";
+import { cosSystemPrompt, createCosToolRegistrations } from "../mcp/cos";
+import type { IMcpActor } from "../mcp/service/core";
 import { notifyWorkspace } from "../workspace/notify";
 import { createDeepSeekModels } from "./models";
 import { runPiTurn } from "./pi-turn";
@@ -59,7 +61,7 @@ export class ThreadAgent extends DurableObject<Env> {
   readonly harness = new PiHarness({
     agentName: "ShellThread",
     harness: async ({ storage, context, onWake }) => {
-      this.installTools();
+      await this.installTools();
       return Harness.open(
         storage,
         {
@@ -94,7 +96,7 @@ export class ThreadAgent extends DurableObject<Env> {
     initThreadStore(ctx.storage.sql);
   }
 
-  private installTools() {
+  private async installTools() {
     if (this.toolsInstalled) return;
     this.toolsInstalled = true;
     this.registry.install({
@@ -111,6 +113,38 @@ export class ThreadAgent extends DurableObject<Env> {
         }),
         webFetchTool({ binding: this.env.AI }),
       ],
+    });
+    await this.installCosTools();
+  }
+
+  private async installCosTools() {
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread || thread.kind !== "cos") return;
+    const principal = await this.env.DB.prepare(
+      `SELECT u.id, u.email, u.name, u.picture
+       FROM threads t
+       JOIN workspaces w ON w.id = t.workspace_id
+       JOIN accounts a ON a.id = w.account_id
+       JOIN users u ON u.id = a.principal_user_id
+       WHERE t.id = ?`,
+    )
+      .bind(this.threadId)
+      .first<IMcpActor>();
+    if (!principal) return;
+    this.registry.install({
+      name: "shell-cos",
+      sections: [
+        {
+          key: "workspace",
+          render: () => cosSystemPrompt(thread.workspace_id),
+          tag: false,
+        },
+      ],
+      tools: createCosToolRegistrations(
+        this.env,
+        principal,
+        thread.workspace_id,
+      ),
     });
   }
 

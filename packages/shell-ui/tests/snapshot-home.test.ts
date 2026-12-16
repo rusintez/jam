@@ -159,6 +159,42 @@ describe("home workspace events", () => {
   });
 });
 
+describe("deleted thread events", () => {
+  it("removes deleted threads and their inbox rows", () => {
+    const base = home({
+      inbox: [
+        {
+          threadId: "t1",
+          workspaceId: "w1",
+          threadTitle: "Launch",
+          readOnly: false,
+          lastMessageAt: 20,
+          lastSummary: "inbox",
+          lastAuthorName: "Astra",
+        },
+        {
+          threadId: "t2",
+          workspaceId: "w1",
+          threadTitle: "Keep",
+          readOnly: false,
+          lastMessageAt: 21,
+          lastSummary: "keep",
+          lastAuthorName: "Astra",
+        },
+      ],
+    });
+    const after = applyWorkspaceEventToHome(base, {
+      type: "thread.deleted",
+      threadId: "t1",
+    });
+    assert.deepEqual(after.threads, []);
+    assert.deepEqual(
+      after.inbox.map(row => row.threadId),
+      ["t2"],
+    );
+  });
+});
+
 describe("snapshot message events", () => {
   it("replaces snapshot, ignores stale, and checks thread", () => {
     const base = snapshot();
