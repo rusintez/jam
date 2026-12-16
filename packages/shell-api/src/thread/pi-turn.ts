@@ -11,6 +11,7 @@ import type { IThreadEvent, IThreadMessage, IThreadRun } from "../contracts";
 import type { IThreadRow } from "../db/rows";
 import type { Env } from "../env";
 import { loadPiMessages } from "./context";
+import { MAX_TURNS_PER_RUN } from "./limits";
 import { activeToolName, partsFrom } from "./pi-parts";
 import {
   createRunMessageState,
@@ -50,6 +51,15 @@ const seedRoot = async (host: IPiTurnHost, harness: PiHarness) => {
       }
     },
   });
+};
+
+const enforceTurnLimit = async (harness: PiHarness) => {
+  const root = harness.session();
+  const conversation = await harness.conversation(root.id);
+  await conversation.configure(
+    { maxTurns: MAX_TURNS_PER_RUN },
+    BACKGROUND_CONTEXT,
+  );
 };
 
 const emitProgress = (
@@ -247,5 +257,6 @@ export const runPiTurn = async (host: IPiTurnHost) => {
   const progress = { last: "" };
   const harness = host.harness();
   await seedRoot(host, harness);
+  await enforceTurnLimit(harness);
   await executeSession(host, harness, run, messageState, progress);
 };

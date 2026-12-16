@@ -23,6 +23,7 @@ import { cosSystemPrompt, createCosToolRegistrations } from "../mcp/cos";
 import type { IMcpActor } from "../mcp/service/core";
 import { notifyWorkspace } from "../workspace/notify";
 import { createDeepSeekModels } from "./models";
+import { MAX_TURNS_PER_RUN } from "./limits";
 import { runPiTurn } from "./pi-turn";
 import {
   createSandboxToolRegistrations,
@@ -85,7 +86,7 @@ export class ThreadAgent extends DurableObject<Env> {
             : "deepseek-flash",
       },
       thinkingLevel: "low",
-      maxTurns: 8,
+      maxTurns: MAX_TURNS_PER_RUN,
     },
   });
 

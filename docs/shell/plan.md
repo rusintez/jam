@@ -29,7 +29,9 @@ relevant frontend/backend doc first.
   writes audit events. CoS threads now install the full workspace toolset with
   a CoS prompt (inspect, organize, fix access, share resources, follow up in
   threads, summarize work/blockers). Thread deletion broadcasts
-  `thread.deleted`.
+  `thread.deleted`. Agent runs now allow **200 tool rounds per turn**
+  (`MAX_TURNS_PER_RUN`, applied to new roots and reconfigured on existing
+  threads before each run) for autonomous builder work.
 - **Next step:** interactive Approve/Deny approvals for risky CoS/MCP
   mutations (currently audit-logged + principal-scoped), workspace creation
   from UI, resource detail/edit UI, email delivery for invites, billing/seat
