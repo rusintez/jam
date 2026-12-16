@@ -1,7 +1,12 @@
 import * as React from "react";
 import { Button } from "@ui-sdk/react/button";
 import type { ISandboxSummary } from "@uikit/shell-api/contracts";
-import { ArrowLeftIcon } from "lucide-react";
+import {
+  ActivityIcon,
+  ArrowLeftIcon,
+  FolderIcon,
+  MonitorIcon,
+} from "lucide-react";
 import type { IShellTransport } from "../transport/types";
 import { WorkspaceActionsMenu } from "./WorkspaceActionsMenu";
 import { WorkspaceDesktopPanel } from "./WorkspaceDesktopPanel";
@@ -10,19 +15,28 @@ import { WorkspaceMetrics } from "./WorkspaceMetrics";
 import { WorkspaceServicesPanel } from "./WorkspaceServicesPanel";
 import { useWorkspaceDetail } from "./useWorkspaceDetail";
 
-const scrollDesktop = () =>
-  document
-    .getElementById("workspace-desktop")
-    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+type WorkspaceTab = "desktop" | "files" | "stats";
+
+const TABS: Array<{
+  id: WorkspaceTab;
+  label: string;
+  icon: React.ReactNode;
+}> = [
+  { id: "desktop", label: "Desktop", icon: <MonitorIcon size={14} /> },
+  { id: "files", label: "Files", icon: <FolderIcon size={14} /> },
+  { id: "stats", label: "Stats", icon: <ActivityIcon size={14} /> },
+];
 
 function DetailHeader({
   sandbox,
   onBack,
+  onDesktop,
   onRename,
   onDelete,
 }: {
   sandbox: ISandboxSummary;
   onBack: () => void;
+  onDesktop: () => void;
   onRename: () => void;
   onDelete: () => void;
 }) {
@@ -38,7 +52,7 @@ function DetailHeader({
       </div>
       <WorkspaceActionsMenu
         name={sandbox.name}
-        onDesktop={scrollDesktop}
+        onDesktop={onDesktop}
         onRename={onRename}
         onDelete={onDelete}
       />
@@ -46,35 +60,73 @@ function DetailHeader({
   );
 }
 
-function DetailColumns({
+function DetailTabs({
+  active,
+  onChange,
+}: {
+  active: WorkspaceTab;
+  onChange: (tab: WorkspaceTab) => void;
+}) {
+  return (
+    <div
+      className="shell-workspace-tabs"
+      role="tablist"
+      aria-label="Workspace views"
+    >
+      {TABS.map(tab => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={active === tab.id}
+          className="shell-workspace-tab"
+          data-active={active === tab.id}
+          onClick={() => onChange(tab.id)}
+        >
+          {tab.icon}
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function DetailTabPanel({
+  tab,
   workspaceId,
   sandbox,
   transport,
   detail,
 }: {
+  tab: WorkspaceTab;
   workspaceId: string;
   sandbox: ISandboxSummary;
   transport: IShellTransport;
   detail: ReturnType<typeof useWorkspaceDetail>;
 }) {
-  return (
-    <div className="shell-workspace-detail-columns">
+  if (tab === "files") {
+    return (
       <WorkspaceFilesPanel
         files={detail.files}
         loading={detail.loadingFiles}
         onRefresh={detail.refreshFiles}
       />
-      <div className="shell-workspace-detail-side">
-        <div id="workspace-desktop">
-          <WorkspaceDesktopPanel
-            transport={transport}
-            workspaceId={workspaceId}
-            sandboxId={sandbox.id}
-          />
-        </div>
+    );
+  }
+  if (tab === "stats") {
+    return (
+      <div className="shell-workspace-stats">
+        <WorkspaceMetrics runtime={detail.runtime} status={sandbox.status} />
         <WorkspaceServicesPanel services={detail.runtime?.services ?? []} />
       </div>
-    </div>
+    );
+  }
+  return (
+    <WorkspaceDesktopPanel
+      transport={transport}
+      workspaceId={workspaceId}
+      sandboxId={sandbox.id}
+    />
   );
 }
 
@@ -94,11 +146,13 @@ export function WorkspaceDetail({
   onDelete: () => void;
 }) {
   const detail = useWorkspaceDetail(transport, workspaceId, sandbox.id);
+  const [tab, setTab] = React.useState<WorkspaceTab>("desktop");
   return (
     <div className="shell-workspace-detail">
       <DetailHeader
         sandbox={sandbox}
         onBack={onBack}
+        onDesktop={() => setTab("desktop")}
         onRename={onRename}
         onDelete={onDelete}
       />
@@ -110,13 +164,16 @@ export function WorkspaceDetail({
           {detail.error}
         </p>
       ) : null}
-      <WorkspaceMetrics runtime={detail.runtime} status={sandbox.status} />
-      <DetailColumns
-        workspaceId={workspaceId}
-        sandbox={sandbox}
-        transport={transport}
-        detail={detail}
-      />
+      <DetailTabs active={tab} onChange={setTab} />
+      <div className="shell-workspace-tab-panel" role="tabpanel">
+        <DetailTabPanel
+          tab={tab}
+          workspaceId={workspaceId}
+          sandbox={sandbox}
+          transport={transport}
+          detail={detail}
+        />
+      </div>
     </div>
   );
 }

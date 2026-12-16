@@ -216,9 +216,9 @@ export function WorkspaceFilesPanel({
           onClick={onRefresh}
           disabled={loading}
           aria-label="Refresh files"
+          title="Refresh files"
         >
           <RefreshCwIcon size={14} aria-hidden="true" />
-          Refresh
         </Button>
       </div>
       {loading && !files ? (

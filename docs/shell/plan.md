@@ -38,7 +38,7 @@ relevant frontend/backend doc first.
   replies, profile-menu notification controls and test push. Stale/queued run
   reconciliation + single active RunCard fix the stacked-thinking bug.
 - **Wishlist spec (2026-12-16):** see [studio-drive-spec.md](studio-drive-spec.md) for the preserved high-fidelity spec covering Studio backport + comments, Drive tab, Studio 2.0 (sites/viewport comments/style guides/skills/stretch), right-side preview browser, local preview hosting, and plan mode, with sequencing/open questions.
-- **Library workspaces + desktop (done 2026-12-16):** Library shows Workspaces group/count, tiles, plus tile, actions menu; detail view with file tree, utilization metrics, ports/services, and on-demand KasmVNC desktop proxied on `desktop.breezy.zsx.app` with signed session cookie; UI wording standardised to workspace(s); Sprite name trailing-hyphen bug fixed; migrations 0006/0007.
+- **Library workspaces + desktop (done 2026-12-16):** Library shows Workspaces group/count, tiles, plus tile, actions menu; detail view with Desktop/Files/Stats tabs (file tree, utilization metrics, ports/services, on-demand KasmVNC desktop proxied on `desktop.breezy.zsx.app`) with signed session cookie; UI wording standardised to workspace(s); Sprite name trailing-hyphen bug fixed; migrations 0006/0007.
 - **Next step:** interactive Approve/Deny approvals for risky CoS/MCP
   mutations (currently audit-logged + principal-scoped), workspace creation
   from UI, resource detail/edit UI, email delivery for invites, billing/seat

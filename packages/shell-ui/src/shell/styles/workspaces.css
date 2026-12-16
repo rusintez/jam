@@ -447,3 +447,58 @@
     height: 360px;
   }
 }
+
+.shell-workspace-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.shell-workspace-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.0625rem);
+  cursor: pointer;
+}
+
+.shell-workspace-tab:hover {
+  color: var(--ui-foreground);
+}
+
+.shell-workspace-tab[data-active="true"] {
+  border-bottom-color: var(--ui-foreground);
+  color: var(--ui-foreground);
+  font-weight: 500;
+}
+
+.shell-workspace-tab-panel {
+  min-width: 0;
+}
+
+.shell-workspace-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.shell-workspace-stats .shell-metrics-row {
+  margin-bottom: 0;
+}
+
+.shell-files-panel .shell-file-tree-scroll {
+  max-height: 620px;
+}
+
+.shell-workspace-desktop-panel .shell-workspace-desktop-frame {
+  height: min(68vh, 680px);
+}
