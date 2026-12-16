@@ -3,6 +3,8 @@ import { cors } from "hono/cors";
 import { authMiddleware } from "./auth/middleware";
 import type { AppEnv, Env } from "./env";
 import { oauthRoutes } from "./auth/oauth";
+import { files } from "./routes/files";
+import { push } from "./routes/push";
 import { invites } from "./routes/invites";
 import { mcpTokens } from "./routes/mcp-tokens";
 import { handleMcpRequest } from "./mcp/http";
@@ -37,6 +39,8 @@ const app = new Hono<AppEnv>()
   .route("/api/invites", invites)
   .use("/api/shell/*", authMiddleware)
   .route("/api/shell/mcp-tokens", mcpTokens)
+  .route("/api/shell/push", push)
+  .route("/api/shell", files)
   .route("/api/shell", shell)
   .notFound(c => c.json({ error: "Not found" }, 404))
   .onError((_error, c) => c.json({ error: "Internal server error" }, 500));

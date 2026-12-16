@@ -45,3 +45,23 @@
 .shell-readonly-banner strong {
   color: var(--ui-foreground);
 }
+
+.shell-composer-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shell-composer-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.shell-composer-error {
+  margin: 0 22px 4px;
+}

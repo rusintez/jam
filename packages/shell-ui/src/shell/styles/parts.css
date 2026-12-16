@@ -231,3 +231,72 @@
   color: var(--ui-destructive);
   box-shadow: var(--ui-shadow);
 }
+
+.shell-file-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
+}
+
+.shell-file-preview {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  object-fit: cover;
+  background: var(--ui-background);
+}
+
+.shell-file-icon {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-background);
+}
+
+.shell-file-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shell-file-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-file-copy span {
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+}
+
+.shell-file-download {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-background);
+  color: var(--ui-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+  text-decoration: none;
+}
+
+.shell-file-download:hover {
+  background: var(--ui-muted);
+}

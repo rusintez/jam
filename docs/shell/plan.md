@@ -32,6 +32,11 @@ relevant frontend/backend doc first.
   `thread.deleted`. Agent runs now allow **200 tool rounds per turn**
   (`MAX_TURNS_PER_RUN`, applied to new roots and reconfigured on existing
   threads before each run) for autonomous builder work.
+- **Attachments + PWA notifications (done 2026-12-16):** R2 thread files with
+  upload/download UI and agent `attach_file` tool; installable PWA manifest/SW
+  with offline shell caching; Web Push subscriptions + VAPID delivery for agent
+  replies, profile-menu notification controls and test push. Stale/queued run
+  reconciliation + single active RunCard fix the stacked-thinking bug.
 - **Next step:** interactive Approve/Deny approvals for risky CoS/MCP
   mutations (currently audit-logged + principal-scoped), workspace creation
   from UI, resource detail/edit UI, email delivery for invites, billing/seat

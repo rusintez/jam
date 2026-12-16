@@ -13,3 +13,7 @@ DEEPSEEK_MODEL=deepseek-flash
 SPRITES_TOKEN=
 # Optional provider API base override for local tests.
 # SPRITE_API_URL=
+# Web Push VAPID keys (generate P-256 keypair; public 65-byte uncompressed base64url, private 32-byte base64url).
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=mailto:admin@breezy.zsx.app

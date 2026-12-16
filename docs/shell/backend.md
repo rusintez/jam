@@ -681,3 +681,35 @@ Testing:
 - **Workspace events:** added `thread.deleted` on workspace WS/engine so
   agent-driven thread deletion updates open home views; audit viewer/
   approvals remain future work.
+
+## 12. Attachments + PWA push notifications (2026-12-16)
+
+- **Attachments:** migration `0004_attachments.sql` adds `thread_files` (R2 key,
+  name, mime, size, source, creator). `POST /api/shell/threads/:id/files`
+  accepts multipart uploads (≤15 MB), stores bytes in R2, writes the file row,
+  and posts a real thread message with a `file` part (plus optional caption) to
+  the ThreadAgent. `GET /api/shell/files/:id` checks thread access and streams
+  the R2 object with inline/download disposition. Message contract adds
+  `zFilePart`; `messageText` includes `[File: name]` for agent context.
+- **Agent delivery:** `attach_file` tool (sandbox extension) reads a file from a
+  linked sandbox via base64, stores it in R2, and appends an agent file message
+  to the thread (broadcast + summary update). Prompt tells Astra to attach files
+  instead of pasting huge contents.
+- **PWA:** build emits `manifest.webmanifest`, icons (192/512/maskable/apple),
+  and `public/sw.js` (static/runtime cache, offline navigation fallback, push
+  and notificationclick handlers that deep-link to
+  `/?workspace=…&thread=…`). Service worker registers from `main.tsx`.
+- **Web Push:** migration `0005_push_subscriptions.sql` stores subscriptions per
+  user (`endpoint`, `p256dh`, `auth`). Secrets: `VAPID_PUBLIC_KEY`,
+  `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Routes under `/api/shell/push`:
+  `GET /config` (enabled + public key), `POST /subscribe` (upsert by endpoint),
+  `POST /unsubscribe`, `POST /test` (send test to current user's devices).
+  `src/push/webpush.ts` implements RFC 8291 aes128gcm + VAPID ES256 with
+  WebCrypto; ThreadAgent calls `notifyThreadReply` via `ctx.waitUntil` for agent
+  messages to all thread collaborators + principal, pruning 404/410 endpoints.
+  Profile menu exposes Enable / Turn off / Send test notification with browser
+  permission + PushManager subscription flow.
+- **Stacked thinking fix:** ThreadAgent reconciles stale `running`/`queued` run
+  records against `harness.pending()` on snapshot/postMessage (marking
+  interrupted runs completed/aborted/error and broadcasting run events), and
+  the thread timeline renders only the latest active run card.

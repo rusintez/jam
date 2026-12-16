@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zFilePart } from "./files";
 import { zTimestamp } from "./tenancy";
 
 export const zTextPart = z.object({
@@ -81,6 +82,7 @@ export const zMessagePart = z.discriminatedUnion("type", [
   zArtifactPart,
   zResourceCardPart,
   zJamBoardEmbedPart,
+  zFilePart,
 ]);
 export type IMessagePart = z.infer<typeof zMessagePart>;
 

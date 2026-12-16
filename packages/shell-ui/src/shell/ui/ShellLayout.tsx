@@ -88,6 +88,7 @@ function MainContent({
       <ThreadView
         state={state}
         api={api}
+        transport={transport}
         onSend={onSend}
         onCancelRun={onCancelRun}
       />
@@ -168,10 +169,12 @@ function ShellOverlays({
 function LayoutSidebar({
   state,
   api,
+  transport,
   onSignOut,
 }: {
   state: ShellState;
   api: ShellApi;
+  transport: IShellTransport;
   onSignOut: () => Promise<void>;
 }) {
   return (
@@ -183,7 +186,12 @@ function LayoutSidebar({
         } as React.CSSProperties
       }
     >
-      <Sidebar state={state} api={api} onSignOut={onSignOut} />
+      <Sidebar
+        state={state}
+        api={api}
+        transport={transport}
+        onSignOut={onSignOut}
+      />
       <PanelResizer
         width={state.sidebarWidth}
         min={SIDEBAR_MIN_WIDTH}
@@ -256,7 +264,12 @@ export function ShellLayout(props: IShellLayoutProps) {
         aria-label="Close sidebar"
         onClick={() => api.toggleSidebar()}
       />
-      <LayoutSidebar state={state} api={api} onSignOut={props.onSignOut} />
+      <LayoutSidebar
+        state={state}
+        api={api}
+        transport={props.transport}
+        onSignOut={props.onSignOut}
+      />
       <MainColumn
         state={state}
         api={api}

@@ -8,7 +8,9 @@ import type { IMessagePart } from "@uikit/shell-api/contracts";
 import {
   BoxIcon,
   ChevronDownIcon,
+  DownloadIcon,
   FileTextIcon,
+  ImageIcon,
   LayoutDashboardIcon,
 } from "lucide-react";
 import { sandboxToolLabel } from "../engine/sandboxes";
@@ -138,6 +140,45 @@ const JamEmbedPart = ({ part }: IPartProps<"jam_board_embed">) => (
   </div>
 );
 
+const formatBytes = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const FilePart = ({ part }: IPartProps<"file">) => {
+  const url = `/api/shell/files/${encodeURIComponent(part.id)}`;
+  const image = part.mime.startsWith("image/") && part.size <= 5 * 1024 * 1024;
+  return (
+    <div className="shell-file-card">
+      {image ? (
+        <img
+          className="shell-file-preview"
+          src={`${url}?inline=1`}
+          alt={part.name}
+          loading="lazy"
+        />
+      ) : (
+        <span className="shell-file-icon" aria-hidden="true">
+          {part.mime.startsWith("image/") ? (
+            <ImageIcon size={16} />
+          ) : (
+            <FileTextIcon size={16} />
+          )}
+        </span>
+      )}
+      <div className="shell-file-copy">
+        <strong>{part.name}</strong>
+        <span>{formatBytes(part.size)}</span>
+      </div>
+      <a className="shell-file-download" href={url} download={part.name}>
+        <DownloadIcon size={14} aria-hidden="true" />
+        Download
+      </a>
+    </div>
+  );
+};
+
 const ResourceCardPart = ({ part }: IPartProps<"resource_card">) => (
   <div className="shell-resource-card">
     <span className="shell-resource-icon" aria-hidden="true">
@@ -162,6 +203,7 @@ const PART_VIEWS: {
   artifact: ArtifactPart,
   resource_card: ResourceCardPart,
   jam_board_embed: JamEmbedPart,
+  file: FilePart,
 };
 
 function PartView({ part }: { part: IMessagePart }) {

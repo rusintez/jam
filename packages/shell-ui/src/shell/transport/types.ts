@@ -8,11 +8,16 @@ import type {
   IMcpTokenCreated,
   IMcpTokenRevoked,
   IMeResponse,
+  IPushConfig,
+  IPushSubscribeInput,
+  IPushSubscribeResult,
+  IPushTestResult,
   ISendMessageInput,
   ISendMessageResult,
   IThreadEvent,
   IThreadSnapshot,
   IThreadSummary,
+  IUploadFileResult,
   IWorkspaceEvent,
   IWorkspaceHome,
 } from "@uikit/shell-api/contracts";
@@ -38,9 +43,18 @@ export type IShellTransport = {
   inviteToThread?(input: IInviteInput): Promise<IInviteSummary>;
   getInvitePreview(token: string): Promise<IInvitePreview>;
   acceptInvite(token: string): Promise<IInviteAcceptResult>;
+  uploadFile?(
+    threadId: string,
+    file: File,
+    text?: string,
+  ): Promise<IUploadFileResult>;
   listMcpTokens?(): Promise<IMcpToken[]>;
   createMcpToken?(input?: { name?: string }): Promise<IMcpTokenCreated>;
   revokeMcpToken?(tokenId: string): Promise<IMcpTokenRevoked>;
+  getPushConfig?(): Promise<IPushConfig>;
+  subscribePush?(input: IPushSubscribeInput): Promise<IPushSubscribeResult>;
+  unsubscribePush?(endpoint: string): Promise<void>;
+  testPush?(): Promise<IPushTestResult>;
   createSandbox?(
     workspaceId: string,
     name: string,

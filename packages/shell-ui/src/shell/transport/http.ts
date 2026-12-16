@@ -10,12 +10,17 @@ import {
   type IMcpTokenCreated,
   type IMcpTokenRevoked,
   type IMeResponse,
+  type IPushConfig,
+  type IPushSubscribeInput,
+  type IPushSubscribeResult,
+  type IPushTestResult,
   type ISandboxSummary,
   type ISendMessageInput,
   type ISendMessageResult,
   type IThreadEvent,
   type IThreadSnapshot,
   type IThreadSummary,
+  type IUploadFileResult,
   type IWorkspaceEvent,
   type IWorkspaceHome,
 } from "@uikit/shell-api/contracts";
@@ -180,6 +185,43 @@ const createHttpSandboxMutations = (baseUrl: string) => {
   };
 };
 
+const createHttpFiles = (baseUrl: string) => {
+  return {
+    uploadFile: async (threadId: string, file: File, text?: string) => {
+      const form = new FormData();
+      form.append("file", file);
+      if (text?.trim()) form.append("text", text.trim());
+      const response = await fetch(
+        `${baseUrl}/api/shell/threads/${encodeURIComponent(threadId)}/files`,
+        { method: "POST", credentials: "include", body: form },
+      );
+      return responseJson<IUploadFileResult>(response);
+    },
+  };
+};
+
+const createHttpPush = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
+    getPushConfig: () => requestJson<IPushConfig>("/api/shell/push/config"),
+    subscribePush: (input: IPushSubscribeInput) =>
+      requestJson<IPushSubscribeResult>("/api/shell/push/subscribe", {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify(input),
+      }),
+    unsubscribePush: async (endpoint: string) => {
+      await requestJson("/api/shell/push/unsubscribe", {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify({ endpoint }),
+      });
+    },
+    testPush: () =>
+      requestJson<IPushTestResult>("/api/shell/push/test", { method: "POST" }),
+  };
+};
+
 const createHttpMcpTokens = (baseUrl: string) => {
   const requestJson = makeRequester(baseUrl);
   return {
@@ -237,6 +279,8 @@ export const createHttpTransport = (baseUrl = ""): IShellTransport => ({
   ...createHttpSession(baseUrl),
   ...createHttpMutations(baseUrl),
   ...createHttpSandboxMutations(baseUrl),
+  ...createHttpFiles(baseUrl),
+  ...createHttpPush(baseUrl),
   ...createHttpMcpTokens(baseUrl),
   subscribeWorkspace,
   subscribeThread,

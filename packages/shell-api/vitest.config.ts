@@ -23,6 +23,8 @@ export default defineConfig({
         "src/accounts/**",
         "src/sandboxes/**",
         "src/mcp/**",
+        "src/files/**",
+        "src/push/**",
       ],
       thresholds: {
         statements: 85,

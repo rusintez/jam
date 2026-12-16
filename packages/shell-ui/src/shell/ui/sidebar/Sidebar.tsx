@@ -24,6 +24,9 @@ import {
   ScrollAreaViewport,
 } from "@ui-sdk/react/scroll-area";
 import {
+  BellIcon,
+  BellOffIcon,
+  BellRingIcon,
   CheckIcon,
   ChevronsUpDownIcon,
   InboxIcon,
@@ -41,6 +44,8 @@ import {
   type IThemePreference,
 } from "../../engine/theme";
 import { useShellTheme } from "../theme";
+import { usePushNotifications } from "../usePushNotifications";
+import type { IShellTransport } from "../../transport/types";
 import {
   capabilitiesForWorkspace,
   visibleNavItems,
@@ -188,7 +193,58 @@ function AppearanceItems({ preference }: { preference: IThemePreference }) {
   );
 }
 
-function ProfileMenuContent({ preference }: { preference: IThemePreference }) {
+type IPushControls = ReturnType<typeof usePushNotifications>;
+
+function NotificationItems({ push }: { push: IPushControls }) {
+  let body: React.ReactNode;
+  if (!push.supported) {
+    body = <MenuItem value="notifications:noop">Not supported here</MenuItem>;
+  } else if (push.permission === "denied") {
+    body = <MenuItem value="notifications:noop">Blocked in browser</MenuItem>;
+  } else if (!push.configured) {
+    body = <MenuItem value="notifications:noop">Not configured</MenuItem>;
+  } else if (push.subscribed) {
+    body = (
+      <>
+        <MenuItem value="notifications:test">
+          <MenuItemIcon>
+            <BellRingIcon size={14} />
+          </MenuItemIcon>
+          Send test notification
+        </MenuItem>
+        <MenuItem value="notifications:disable">
+          <MenuItemIcon>
+            <BellOffIcon size={14} />
+          </MenuItemIcon>
+          Turn off notifications
+        </MenuItem>
+      </>
+    );
+  } else {
+    body = (
+      <MenuItem value="notifications:enable">
+        <MenuItemIcon>
+          <BellIcon size={14} />
+        </MenuItemIcon>
+        Enable notifications
+      </MenuItem>
+    );
+  }
+  return (
+    <MenuGroup>
+      <MenuGroupLabel>Notifications</MenuGroupLabel>
+      {body}
+    </MenuGroup>
+  );
+}
+
+function ProfileMenuContent({
+  preference,
+  push,
+}: {
+  preference: IThemePreference;
+  push: IPushControls;
+}) {
   return (
     <MenuContent
       className="shell-profile-menu"
@@ -198,6 +254,8 @@ function ProfileMenuContent({ preference }: { preference: IThemePreference }) {
       collisionPadding={10}
     >
       <AppearanceItems preference={preference} />
+      <MenuSeparator className="shell-menu-separator" />
+      <NotificationItems push={push} />
       <MenuSeparator className="shell-menu-separator" />
       <MenuItem value="signout">
         <MenuItemIcon>
@@ -212,18 +270,26 @@ function ProfileMenuContent({ preference }: { preference: IThemePreference }) {
 function ProfileMenu({
   me,
   role,
+  transport,
   onSignOut,
+  onError,
 }: {
   me: NonNullable<ShellState["me"]>;
   role: string;
+  transport?: IShellTransport;
   onSignOut: () => Promise<void>;
+  onError: (message: string) => void;
 }) {
   const { preference, setPreference } = useShellTheme();
+  const push = usePushNotifications(transport, onError);
   const onAction = (value: string) => {
     if (value.startsWith("theme:")) {
       setPreference(parseThemePreference(value.slice("theme:".length)));
       return;
     }
+    if (value === "notifications:enable") void push.enable();
+    if (value === "notifications:disable") void push.disable();
+    if (value === "notifications:test") void push.test();
     if (value === "signout") void onSignOut();
   };
   return (
@@ -238,7 +304,7 @@ function ProfileMenu({
           role={role}
         />
       </MenuTrigger>
-      <ProfileMenuContent preference={preference} />
+      <ProfileMenuContent preference={preference} push={push} />
     </Menu>
   );
 }
@@ -246,18 +312,28 @@ function ProfileMenu({
 function SidebarFooter({
   state,
   isPrincipal,
+  transport,
   onSignOut,
+  onError,
 }: {
   state: ShellState;
   isPrincipal: boolean;
+  transport?: IShellTransport;
   onSignOut: () => Promise<void>;
+  onError: (message: string) => void;
 }) {
   const me = state.me;
   if (!me) return null;
   const role = isPrincipal ? "Account principal" : "Workspace member";
   return (
     <div className="shell-sidebar-footer">
-      <ProfileMenu me={me} role={role} onSignOut={onSignOut} />
+      <ProfileMenu
+        me={me}
+        role={role}
+        transport={transport}
+        onSignOut={onSignOut}
+        onError={onError}
+      />
     </div>
   );
 }
@@ -299,10 +375,12 @@ function ThreadList({ state, api }: { state: ShellState; api: ShellApi }) {
 export function Sidebar({
   state,
   api,
+  transport,
   onSignOut,
 }: {
   state: ShellState;
   api: ShellApi;
+  transport?: IShellTransport;
   onSignOut: () => Promise<void>;
 }) {
   const me = state.me;
@@ -331,7 +409,9 @@ export function Sidebar({
       <SidebarFooter
         state={state}
         isPrincipal={isPrincipal}
+        transport={transport}
         onSignOut={onSignOut}
+        onError={message => api.setError(message)}
       />
     </div>
   );

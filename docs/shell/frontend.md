@@ -420,3 +420,19 @@ packages/shell-ui/
   `IShellTransport`.
 - `thread.deleted` workspace events remove the thread and its inbox row from
   the home reducer.
+
+## Attachments, PWA, and notifications (2026-12-16)
+
+- Composer has an attach-file button + hidden file input; uploads go to
+  `POST /api/shell/threads/:id/files` (15 MB limit) and appear as a user message
+  with a `file` part. MessageParts renders file cards (image previews, size,
+  download link to `/api/shell/files/:id`).
+- PWA metadata is linked from both HTML entrypoints; `sw.js` is registered from
+  `main.tsx` and provides offline shell caching + push/notificationclick
+  deep-links.
+- Profile menu has a Notifications group (enable / turn off / send test) backed
+  by `usePushNotifications` (service worker, permission, PushManager, VAPID key,
+  backend subscription sync). Errors surface through the shell error toast.
+- The thinking/run stack was fixed by showing one active RunCard
+  (`activeRuns(...).slice(-1)`) while backend run reconciliation clears stale
+  runs after restarts/evictions.

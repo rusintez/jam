@@ -1,20 +1,17 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
-import { Textarea } from "@ui-sdk/react/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import type { IThreadSnapshot } from "@uikit/shell-api/contracts";
 import {
   LockIcon,
   PanelRightIcon,
-  SendIcon,
   UserPlusIcon,
   UsersIcon,
 } from "lucide-react";
 import { shell } from "../../shell";
 import {
   canInviteToThreadUi,
-  canWriteThreadUi,
   capabilitiesForWorkspace,
 } from "../../engine/permissions";
 import { activeRuns } from "../../engine/runs";
@@ -22,6 +19,8 @@ import { useContextPanelToggle } from "../use-shell-actions";
 import { MessageItem } from "./MessageItem";
 import { RunCard } from "./RunCard";
 import { useAutoScroll } from "./useAutoScroll";
+import { ThreadComposer } from "./ThreadComposer";
+import type { IShellTransport } from "../../transport/types";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -93,80 +92,6 @@ function ThreadHeader({ state, api }: { state: ShellState; api: ShellApi }) {
   );
 }
 
-function ComposerForm({
-  state,
-  api,
-  onSend,
-}: {
-  state: ShellState;
-  api: ShellApi;
-  onSend: () => void;
-}) {
-  return (
-    <div className="shell-composer">
-      <Textarea
-        className="shell-composer-input"
-        value={state.composer}
-        onValueChange={value => api.setComposer(value)}
-        placeholder={
-          state.snapshot?.thread.kind === "cos"
-            ? "Ask CoS about your inbox, threads, or projects…"
-            : "Message the thread…"
-        }
-        aria-label="Message"
-        rows={1}
-        autoResize
-        submitShortcut="enter"
-        onSubmit={() => onSend()}
-      />
-      <Button
-        data-variant="solid"
-        aria-label="Send message"
-        disabled={!state.composer.trim()}
-        onClick={onSend}
-      >
-        <SendIcon size={15} aria-hidden="true" />
-      </Button>
-      <span className="shell-composer-hint">
-        Enter to send · Shift+Enter for newline
-      </span>
-    </div>
-  );
-}
-
-function ReadOnlyBanner() {
-  return (
-    <div className="shell-readonly-banner">
-      <LockIcon size={16} aria-hidden="true" />
-      <div>
-        <strong>Read-only thread</strong>
-        <span>
-          This conversation is imported context. Messages, context, and agent
-          runs are locked.
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function Composer({
-  state,
-  api,
-  onSend,
-}: {
-  state: ShellState;
-  api: ShellApi;
-  onSend: () => void;
-}) {
-  const snapshot = state.snapshot;
-  const me = state.me;
-  if (!snapshot || !me) return null;
-  const capabilities = capabilitiesForWorkspace(me, state.home);
-  if (snapshot.thread.readOnly) return <ReadOnlyBanner />;
-  if (!canWriteThreadUi(snapshot.thread, capabilities)) return null;
-  return <ComposerForm state={state} api={api} onSend={onSend} />;
-}
-
 function ThreadTimeline({
   snapshot,
   onCancelRun,
@@ -176,7 +101,7 @@ function ThreadTimeline({
 }) {
   const scrollKey = `${snapshot.thread.id}:${snapshot.messages.length}:${snapshot.runs.length}`;
   const { containerRef, contentRef, onScroll } = useAutoScroll(scrollKey);
-  const runs = activeRuns(snapshot.runs);
+  const runs = activeRuns(snapshot.runs).slice(-1);
   return (
     <div className="shell-timeline" ref={containerRef} onScroll={onScroll}>
       <div className="shell-timeline-inner" ref={contentRef}>
@@ -208,11 +133,13 @@ function ThreadTimeline({
 export function ThreadView({
   state,
   api,
+  transport,
   onSend,
   onCancelRun,
 }: {
   state: ShellState;
   api: ShellApi;
+  transport?: IShellTransport;
   onSend: () => void;
   onCancelRun?: (threadId: string, runId: string) => void;
 }) {
@@ -229,7 +156,12 @@ export function ThreadView({
     <div className="shell-thread-view">
       <ThreadHeader state={state} api={api} />
       <ThreadTimeline snapshot={snapshot} onCancelRun={onCancelRun} />
-      <Composer state={state} api={api} onSend={onSend} />
+      <ThreadComposer
+        state={state}
+        api={api}
+        transport={transport}
+        onSend={onSend}
+      />
     </div>
   );
 }

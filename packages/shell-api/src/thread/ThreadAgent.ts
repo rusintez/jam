@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { z } from "zod";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { Lifecycle } from "agents/lifecycle";
 import { PiHarness } from "agents/harness/pi";
@@ -30,7 +31,10 @@ import {
   sandboxSystemPrompt,
 } from "../sandboxes/tools";
 import { seedDraft } from "./seed";
+import { readSandboxAttachment } from "../files/store";
+import { notifyThreadReply } from "../push/store";
 import {
+  appendEvent,
   appendMessage,
   findMessageByMutation,
   hasMeta,
@@ -39,6 +43,7 @@ import {
   listEvents,
   listMessages,
   listRuns,
+  saveRun,
   setMeta,
 } from "./store";
 
@@ -53,11 +58,32 @@ const internalUser = (request: Request) => ({
   picture: request.headers.get("x-shell-user-picture") || null,
 });
 
+type IRunOutcomeResult = {
+  status: string;
+  reason?: string;
+  text?: string;
+};
+
+const staleRunOutcome = (result: IRunOutcomeResult) => {
+  if (result.status === "done")
+    return { status: "completed" as const, error: null };
+  if (result.reason === "aborted")
+    return { status: "aborted" as const, error: null };
+  const interrupted =
+    result.reason === "not_found" || result.reason === "interrupted";
+  const reason = interrupted ? "Interrupted" : (result.reason ?? "error");
+  return {
+    status: "error" as const,
+    error: `${reason}${result.text ? `: ${result.text}` : ""}`,
+  };
+};
+
 export class ThreadAgent extends DurableObject<Env> {
   private readonly models = createDeepSeekModels(this.env.DEEPSEEK_API_KEY);
   private readonly registry = createRegistry();
   private threadId = this.ctx.id.name?.replace(/^thread:/, "") ?? "";
   private toolsInstalled = false;
+  private activeActor = { id: "u-unknown", name: "Teammate" };
 
   readonly harness = new PiHarness({
     agentName: "ShellThread",
@@ -107,6 +133,7 @@ export class ThreadAgent extends DurableObject<Env> {
       ],
       tools: [
         ...createSandboxToolRegistrations(this.env, this.threadId),
+        this.attachFileTool(),
         webSearchTool({
           source: createShellWebSearchSource(this.env.AI),
           limit: 5,
@@ -149,6 +176,75 @@ export class ThreadAgent extends DurableObject<Env> {
     });
   }
 
+  private async deliverSandboxFile(args: Record<string, unknown>) {
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread) throw new Error("Thread not found");
+    const path = typeof args.path === "string" ? args.path : "";
+    if (!path) throw new Error("path is required");
+    const file = await readSandboxAttachment(
+      this.env,
+      thread,
+      typeof args.sandbox === "string" ? args.sandbox : undefined,
+      path,
+      typeof args.name === "string" ? args.name : undefined,
+      this.activeActor.id,
+    );
+    const message: Omit<IThreadMessage, "seq"> = {
+      id: `m-${crypto.randomUUID()}`,
+      threadId: this.threadId,
+      authorKind: "agent",
+      authorId: "agent-astra",
+      authorName: "Astra",
+      parts: [file],
+      runId: null,
+      createdAt: Date.now(),
+    };
+    const created = appendMessage(this.sql, message);
+    this.broadcast(created.event);
+    await this.notifySummary(thread, created.message);
+    return file;
+  }
+
+  private attachFileTool() {
+    return {
+      name: "attach_file",
+      description:
+        "Deliver a file from the linked sandbox into this thread as a downloadable attachment (zip, html, image, pdf, etc). path is relative to /workspace or absolute under /workspace; optional name overrides the download filename; optional sandbox selects a linked sandbox by id or name.",
+      parameters: z.toJSONSchema(
+        z.object({
+          path: z.string().min(1),
+          name: z.string().min(1).optional(),
+          sandbox: z.string().min(1).optional(),
+        }),
+        { io: "input" },
+      ) as object,
+      replay: "unsafe" as const,
+      execute: async (args: Record<string, unknown>) => {
+        try {
+          const file = await this.deliverSandboxFile(args);
+          return {
+            output: [
+              {
+                type: "text" as const,
+                text: `Delivered "${file.name}" (${file.size} bytes) to the thread as a downloadable attachment.`,
+              },
+            ],
+          };
+        } catch (error) {
+          return {
+            isError: true,
+            output: [
+              {
+                type: "text" as const,
+                text: `Could not attach file: ${error instanceof Error ? error.message : "unknown error"}`,
+              },
+            ],
+          };
+        }
+      },
+    };
+  }
+
   private get sql() {
     return this.ctx.storage.sql;
   }
@@ -183,6 +279,77 @@ export class ThreadAgent extends DurableObject<Env> {
     setMeta(this.sql, "seeded", "1");
   }
 
+  private finishStaleRun(
+    run: IThreadSnapshot["runs"][number],
+    status: IThreadSnapshot["runs"][number]["status"],
+    error: string | null,
+  ) {
+    const finishedAt = Date.now();
+    const updated = {
+      ...run,
+      status,
+      finishedAt,
+      error,
+      parts:
+        status === "completed"
+          ? [
+              {
+                type: "thought" as const,
+                text: "Completed response.",
+                status: "done" as const,
+              },
+            ]
+          : [],
+    };
+    saveRun(this.sql, updated);
+    if (status === "completed") {
+      this.broadcast(
+        appendEvent(this.sql, "run.completed", {
+          runId: run.id,
+          finishedAt,
+        }),
+      );
+    } else if (status === "aborted") {
+      this.broadcast(
+        appendEvent(this.sql, "run.aborted", { runId: run.id, finishedAt }),
+      );
+    } else {
+      this.broadcast(
+        appendEvent(this.sql, "run.error", {
+          runId: run.id,
+          error: error ?? "Run failed",
+          finishedAt,
+        }),
+      );
+    }
+  }
+
+  private async reconcileRuns() {
+    const active = listRuns(this.sql).filter(
+      run => run.status === "running" || run.status === "queued",
+    );
+    if (active.length === 0) return;
+    let pending: { operationId: string }[];
+    try {
+      pending = await this.harness.pending();
+    } catch {
+      return;
+    }
+    const pendingIds = new Set(pending.map(op => op.operationId));
+    for (const run of active) {
+      if (pendingIds.has(run.id)) continue;
+      const result = (await this.harness
+        .session()
+        .wait(run.id)
+        .catch(() => ({
+          status: "unanswered",
+          reason: "interrupted",
+        }))) as IRunOutcomeResult;
+      const outcome = staleRunOutcome(result);
+      this.finishStaleRun(run, outcome.status, outcome.error);
+    }
+  }
+
   private async snapshot(threadId: string, request: Request) {
     const thread = await getThreadById(this.env.DB, threadId);
     if (!thread)
@@ -191,6 +358,7 @@ export class ThreadAgent extends DurableObject<Env> {
     const summary = await getThreadSummary(this.env.DB, threadId);
     if (!summary)
       return Response.json({ error: "Thread not found" }, { status: 404 });
+    await this.reconcileRuns();
     const user = internalUser(request);
     const snapshot: IThreadSnapshot = {
       thread: summary,
@@ -234,6 +402,13 @@ export class ThreadAgent extends DurableObject<Env> {
     ];
     for (const event of events) {
       await notifyWorkspace(this.env, summary.workspaceId, event);
+    }
+    if (message.authorKind === "agent") {
+      this.ctx.waitUntil(
+        notifyThreadReply(this.env, thread, message).catch(error => {
+          console.error("thread push failed", error);
+        }),
+      );
     }
   }
 
@@ -282,7 +457,9 @@ export class ThreadAgent extends DurableObject<Env> {
       });
     }
     await this.ensureSeeded(thread);
+    await this.reconcileRuns();
     const user = internalUser(request);
+    this.activeActor = { id: user.id, name: user.name };
     const message: Omit<IThreadMessage, "seq"> = {
       id: `m-${crypto.randomUUID()}`,
       threadId,

@@ -106,6 +106,24 @@ const setupWeb = () => {
 
 const fixedResponses: Array<[string, unknown]> = [
   ["/auth/providers", { google: true, dev: true }],
+  ["/push/config", { enabled: true, publicKey: "test-key" }],
+  ["/push/subscribe", { ok: true, id: "p1" }],
+  ["/push/unsubscribe", { ok: true }],
+  ["/push/test", { configured: true, sent: 1, failed: 0 }],
+  [
+    "/files",
+    {
+      file: {
+        type: "file",
+        id: "f1",
+        name: "a.txt",
+        mime: "text/plain",
+        size: 3,
+      },
+      messageId: "m1",
+      seq: 1,
+    },
+  ],
   ["/auth/dev-login", { ok: true }],
   ["/auth/logout", { ok: true }],
   ["/me", me],
@@ -206,6 +224,32 @@ describe("http transport requests", () => {
     assert.equal(calls[10]!.url, "/api/shell/workspaces/w1/sandboxes");
     assert.equal(calls[11]!.url, "/api/shell/threads/t1/sandboxes");
     assert.equal(calls[13]!.url, "/api/auth/logout");
+  });
+});
+
+describe("http transport push and file requests", () => {
+  it("calls push and upload endpoints", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.getPushConfig?.();
+    await transport.subscribePush?.({
+      endpoint: "https://push.example/sub",
+      keys: { p256dh: "p256dh", auth: "auth" },
+    });
+    await transport.unsubscribePush?.("https://push.example/sub");
+    await transport.testPush?.();
+    await transport.uploadFile?.(
+      "t1",
+      new File(["abc"], "a.txt", { type: "text/plain" }),
+    );
+    assert.equal(calls.length, 5);
+    assert.equal(calls[0]!.url, "/api/shell/push/config");
+    assert.equal(calls[1]!.url, "/api/shell/push/subscribe");
+    assert.equal(calls[2]!.url, "/api/shell/push/unsubscribe");
+    assert.equal(calls[3]!.url, "/api/shell/push/test");
+    assert.equal(calls[4]!.url, "/api/shell/threads/t1/files");
+    assert.equal(calls[4]!.init!.method, "POST");
   });
 });
 

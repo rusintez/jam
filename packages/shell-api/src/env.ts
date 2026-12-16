@@ -17,6 +17,9 @@ export type Env = {
   SPRITE_TOKEN?: string;
   SPRITES_TOKEN?: string;
   SPRITE_API_URL?: string;
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
 };
 
 export type AppEnv = {

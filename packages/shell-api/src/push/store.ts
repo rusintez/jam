@@ -1,0 +1,183 @@
+import type { IPushConfig, IPushSubscribeInput } from "../contracts";
+import type { IThreadMessage } from "../contracts";
+import type { IThreadRow } from "../db/rows";
+import { messageText, summaryLine } from "../db/rows";
+import type { Env } from "../env";
+import { sendWebPush } from "./webpush";
+
+export type IPushSubscriptionRow = {
+  id: string;
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  created_at: number;
+  last_used_at: number | null;
+};
+
+export const getPushConfig = (env: Env): IPushConfig => ({
+  enabled: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
+  publicKey: env.VAPID_PUBLIC_KEY ?? null,
+});
+
+export const upsertPushSubscription = async (
+  env: Env,
+  userId: string,
+  input: IPushSubscribeInput,
+) => {
+  let url: URL;
+  try {
+    url = new URL(input.endpoint);
+  } catch {
+    throw new Error("Invalid endpoint");
+  }
+  if (url.protocol !== "https:") throw new Error("Endpoint must be https");
+  const id = `push-${crypto.randomUUID()}`;
+  await env.DB.prepare(
+    `INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at, last_used_at)
+     VALUES (?, ?, ?, ?, ?, ?, NULL)
+     ON CONFLICT(endpoint) DO UPDATE SET
+       user_id = excluded.user_id,
+       p256dh = excluded.p256dh,
+       auth = excluded.auth,
+       created_at = excluded.created_at,
+       last_used_at = NULL`,
+  )
+    .bind(
+      id,
+      userId,
+      input.endpoint,
+      input.keys.p256dh,
+      input.keys.auth,
+      Date.now(),
+    )
+    .run();
+  const row = await env.DB.prepare(
+    "SELECT id FROM push_subscriptions WHERE endpoint = ?",
+  )
+    .bind(input.endpoint)
+    .first<{ id: string }>();
+  return row?.id ?? id;
+};
+
+export const removePushSubscription = async (
+  env: Env,
+  userId: string,
+  endpoint: string,
+) => {
+  await env.DB.prepare(
+    "DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?",
+  )
+    .bind(userId, endpoint)
+    .run();
+};
+
+export const listUserPushSubscriptions = async (env: Env, userId: string) =>
+  env.DB.prepare("SELECT * FROM push_subscriptions WHERE user_id = ?")
+    .bind(userId)
+    .all<IPushSubscriptionRow>();
+
+const listSubscriptionsForUsers = async (env: Env, userIds: string[]) => {
+  if (userIds.length === 0) return [];
+  const placeholders = userIds.map(() => "?").join(",");
+  const rows = await env.DB.prepare(
+    `SELECT * FROM push_subscriptions WHERE user_id IN (${placeholders})`,
+  )
+    .bind(...userIds)
+    .all<IPushSubscriptionRow>();
+  return rows.results;
+};
+
+const threadRecipients = async (env: Env, threadId: string) => {
+  const rows = await env.DB.prepare(
+    `SELECT DISTINCT user_id FROM (
+       SELECT tm.user_id AS user_id FROM thread_members tm WHERE tm.thread_id = ?
+       UNION
+       SELECT a.principal_user_id AS user_id FROM threads t
+       JOIN workspaces w ON w.id = t.workspace_id
+       JOIN accounts a ON a.id = w.account_id
+       WHERE t.id = ?
+     )`,
+  )
+    .bind(threadId, threadId)
+    .all<{ user_id: string }>();
+  return rows.results.map(row => row.user_id);
+};
+
+const deleteSubscription = async (env: Env, id: string) => {
+  await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?")
+    .bind(id)
+    .run();
+};
+
+const markUsed = async (env: Env, id: string) => {
+  await env.DB.prepare(
+    "UPDATE push_subscriptions SET last_used_at = ? WHERE id = ?",
+  )
+    .bind(Date.now(), id)
+    .run();
+};
+
+export const deliverPush = async (
+  env: Env,
+  subscriptions: IPushSubscriptionRow[],
+  payload: Record<string, unknown>,
+) => {
+  let sent = 0;
+  let failed = 0;
+  let configured = true;
+  await Promise.all(
+    subscriptions.map(async subscription => {
+      try {
+        const result = await sendWebPush(env, subscription, payload);
+        if (result.reason === "not_configured") configured = false;
+        if (result.ok) {
+          sent += 1;
+          await markUsed(env, subscription.id);
+        } else {
+          failed += 1;
+          if (result.status === 404 || result.status === 410) {
+            await deleteSubscription(env, subscription.id);
+          }
+        }
+      } catch (error) {
+        failed += 1;
+        console.error("push delivery failed", error);
+      }
+    }),
+  );
+  return { configured, sent, failed };
+};
+
+export const sendTestPush = async (env: Env, userId: string) => {
+  const rows = await listUserPushSubscriptions(env, userId);
+  if (!getPushConfig(env).enabled) {
+    return { configured: false, sent: 0, failed: 0 };
+  }
+  return deliverPush(env, rows.results, {
+    title: "Shell notifications are on",
+    body: "You'll get notified when Astra replies in your threads.",
+    url: "/",
+    tag: "shell-test",
+  });
+};
+
+export const notifyThreadReply = async (
+  env: Env,
+  thread: IThreadRow,
+  message: IThreadMessage,
+) => {
+  if (!getPushConfig(env).enabled) return;
+  const recipients = await threadRecipients(env, thread.id);
+  const subscriptions = await listSubscriptionsForUsers(env, recipients);
+  if (subscriptions.length === 0) return;
+  const body = summaryLine(messageText(message.parts) || "New reply", 160);
+  await deliverPush(env, subscriptions, {
+    title: thread.title,
+    body,
+    url: `/?workspace=${encodeURIComponent(thread.workspace_id)}&thread=${encodeURIComponent(thread.id)}`,
+    tag: `thread:${thread.id}`,
+    threadId: thread.id,
+    workspaceId: thread.workspace_id,
+  });
+};

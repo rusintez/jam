@@ -120,17 +120,28 @@ export const roleForAccount = (
 ): IAccountMemberRole =>
   account.principal_user_id === user.id ? "principal" : "member";
 
+type IPartLike = {
+  type?: string;
+  text?: string;
+  markdown?: string;
+  name?: string;
+};
+
+const PART_TEXT: Record<string, (value: IPartLike) => string> = {
+  text: value => value.text ?? "",
+  markdown: value => value.markdown ?? "",
+  file: value => `[File: ${value.name ?? "attachment"}]`,
+};
+
+const partText = (part: unknown) => {
+  if (!part || typeof part !== "object") return "";
+  const value = part as IPartLike;
+  const extract = value.type ? PART_TEXT[value.type] : undefined;
+  return extract ? extract(value) : "";
+};
+
 export const messageText = (parts: readonly unknown[]) =>
-  parts
-    .map(part => {
-      if (!part || typeof part !== "object") return "";
-      const value = part as { type?: string; text?: string; markdown?: string };
-      if (value.type === "text") return value.text ?? "";
-      if (value.type === "markdown") return value.markdown ?? "";
-      return "";
-    })
-    .filter(Boolean)
-    .join(" ");
+  parts.map(partText).filter(Boolean).join(" ");
 
 export const summaryLine = (text: string, maxLength = 140) => {
   const collapsed = text.replace(/\s+/g, " ").trim();
