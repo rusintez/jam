@@ -833,3 +833,85 @@
   border-radius: 999px;
   color: var(--ui-muted-foreground);
 }
+
+.shell-skills-view {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.shell-skill-card {
+  display: flex;
+  min-height: 150px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-background);
+  color: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.shell-skill-card:hover {
+  border-color: var(--ui-foreground);
+  background: var(--ui-muted);
+}
+
+.shell-skill-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.shell-skill-card-description {
+  color: var(--ui-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+  line-height: 1.4;
+}
+
+.shell-skill-card-instructions {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.shell-skill-add {
+  width: 100%;
+  background: transparent;
+}
+
+.shell-skill-add strong {
+  font-size: calc(var(--ui-font-size) + 0.0625rem);
+}
+
+.shell-skill-add > span:last-child {
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+}
+
+.shell-skill-dialog {
+  max-width: 620px;
+}
+
+.shell-skill-dialog .shell-skill-instructions {
+  min-height: 180px;
+  resize: vertical;
+}
+
+.shell-skill-actions {
+  justify-content: space-between;
+}
+
+.shell-skill-actions-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

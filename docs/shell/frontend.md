@@ -451,3 +451,8 @@ packages/shell-ui/
 - Creation is conversational via the agent `schedule_create` tool in a thread/CoS; empty state explains this. Library root schedule tile count refreshes when opening the Schedules category and after cancelling a schedule.
 - **Thread context → Schedules** section (member-visible, scoped to current thread): count, icon-only refresh, rows with title/prompt/recurrence/timezone/next run, cancel for creator or principal; refreshes on new thread messages and manual refresh.
 - Scheduled prompts render as a distinct **Scheduled** message card (CalendarClock glyph, dashed card, Scheduled pill) instead of a generic System message.
+
+## Library skills management (2026-12-16)
+
+- Library **Skills** category now has live count from `/workspaces/:id/skills`, a grid of skill cards (name, description, instructions preview), and a dashed **+ New skill** tile.
+- Skill dialog creates/edits `name`, `description`, `instructions` (ui-sdk Input/Textarea); existing skills show Delete with inline confirm; saves/deletes refresh the list and Library tile count.

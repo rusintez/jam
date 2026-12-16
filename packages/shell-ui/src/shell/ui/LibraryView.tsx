@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type {
+  ISkill,
   IWorkspaceHome,
   IWorkspaceSchedule,
   IWorkspaceTeam,
@@ -18,6 +19,7 @@ import { LibraryResourceCategoryView } from "./LibraryResourceCategoryView";
 import { McpAccessSection } from "./McpAccessSection";
 import { NewSandboxDialog } from "./NewSandboxDialog";
 import { SchedulesCategoryView } from "./SchedulesCategoryView";
+import { SkillsCategoryView } from "./SkillsCategoryView";
 import { TeammatesCategoryView } from "./TeammatesCategoryView";
 import { WorkspaceCard, NewWorkspaceCard } from "./WorkspaceCard";
 import { WorkspaceDetail } from "./WorkspaceDetail";
@@ -80,6 +82,24 @@ const useWorkspaceSchedules = (
   return { schedules, loading: schedules === null, refresh };
 };
 
+const useWorkspaceSkills = (
+  transport: IShellTransport,
+  workspaceId: string | undefined,
+) => {
+  const [skills, setSkills] = React.useState<ISkill[] | null>(null);
+  const refresh = React.useCallback(() => {
+    if (!workspaceId) return;
+    transport
+      .listWorkspaceSkills?.(workspaceId)
+      .then(next => setSkills(next.skills))
+      .catch(() => setSkills([]));
+  }, [transport, workspaceId]);
+  React.useEffect(() => {
+    refresh();
+  }, [refresh]);
+  return { skills, loading: skills === null, refresh };
+};
+
 function LibraryLoading() {
   return (
     <div className="shell-library-view">
@@ -104,19 +124,21 @@ function LibraryLanding({
   home,
   team,
   schedules,
+  skills,
   transport,
   onOpen,
 }: {
   home: IWorkspaceHome;
   team: IWorkspaceTeam | null;
   schedules: IWorkspaceSchedule[] | null;
+  skills: ISkill[] | null;
   transport: IShellTransport;
   onOpen: (key: LibraryCategoryKey) => void;
 }) {
   return (
     <>
       <LibraryCategoryGrid
-        context={{ home, team, schedules }}
+        context={{ home, team, schedules, skills }}
         onOpen={onOpen}
       />
       <McpAccessSection transport={transport} />
@@ -259,75 +281,90 @@ function LibraryDialogs({
   );
 }
 
-function CategoryContent({
-  category,
-  home,
-  team,
-  teamLoading,
-  schedules,
-  schedulesLoading,
-  onCancelSchedule,
-  actions,
-}: {
-  category: LibraryCategoryKey;
+type ILibraryData = {
   home: IWorkspaceHome;
   team: IWorkspaceTeam | null;
   teamLoading: boolean;
   schedules: IWorkspaceSchedule[] | null;
   schedulesLoading: boolean;
+  skills: ISkill[] | null;
+  skillsLoading: boolean;
   onCancelSchedule: (schedule: IWorkspaceSchedule) => Promise<void>;
-  actions: {
-    onOpen: (id: string) => void;
-    onDesktop: (id: string) => void;
-    onRename: (id: string) => void;
-    onDelete: (id: string) => void;
-    onNew: () => void;
-    onBack: () => void;
-  };
+  onRefreshSkills: () => void;
+  onOpenCategory: (key: LibraryCategoryKey) => void;
+  transport: IShellTransport;
+  selection: ReturnType<typeof useLibrarySelection>;
+};
+
+type ICategoryActions = {
+  onOpen: (id: string) => void;
+  onDesktop: (id: string) => void;
+  onRename: (id: string) => void;
+  onDelete: (id: string) => void;
+  onNew: () => void;
+  onBack: () => void;
+};
+
+function CategoryContent({
+  category,
+  data,
+  actions,
+}: {
+  category: LibraryCategoryKey;
+  data: ILibraryData;
+  actions: ICategoryActions;
 }) {
   if (category === "workspaces") {
-    return <WorkspacesGrid home={home} actions={actions} />;
+    return <WorkspacesGrid home={data.home} actions={actions} />;
   }
   if (category === "teammates") {
-    return <TeammatesCategoryView team={team} loading={teamLoading} />;
+    return (
+      <TeammatesCategoryView team={data.team} loading={data.teamLoading} />
+    );
   }
   if (category === "schedules") {
     return (
       <SchedulesCategoryView
-        schedules={schedules}
-        loading={schedulesLoading}
-        onCancel={onCancelSchedule}
+        schedules={data.schedules}
+        loading={data.schedulesLoading}
+        onCancel={data.onCancelSchedule}
+      />
+    );
+  }
+  if (category === "skills") {
+    return (
+      <SkillsCategoryView
+        transport={data.transport}
+        workspaceId={data.home.workspace.id}
+        skills={data.skills}
+        loading={data.skillsLoading}
+        onRefresh={data.onRefreshSkills}
       />
     );
   }
   const descriptor = LIBRARY_CATEGORIES.find(item => item.key === category);
   if (!descriptor) return null;
-  return <LibraryResourceCategoryView category={descriptor} home={home} />;
+  return <LibraryResourceCategoryView category={descriptor} home={data.home} />;
 }
 
 function LibraryCategoryPage({
   category,
-  home,
-  team,
-  teamLoading,
-  schedules,
-  schedulesLoading,
-  onCancelSchedule,
+  data,
   actions,
 }: {
   category: LibraryCategoryKey;
-  home: IWorkspaceHome;
-  team: IWorkspaceTeam | null;
-  teamLoading: boolean;
-  schedules: IWorkspaceSchedule[] | null;
-  schedulesLoading: boolean;
-  onCancelSchedule: (schedule: IWorkspaceSchedule) => Promise<void>;
-  actions: React.ComponentProps<typeof CategoryContent>["actions"];
+  data: ILibraryData;
+  actions: ICategoryActions;
 }) {
   const descriptor =
     LIBRARY_CATEGORIES.find(item => item.key === category) ??
     LIBRARY_CATEGORIES[0]!;
-  const context = { home, team, schedules };
+  const context = {
+    home: data.home,
+    team: data.team,
+    schedules: data.schedules,
+    skills: data.skills,
+  };
   return (
     <>
       <LibraryCategoryHeader
@@ -335,42 +372,22 @@ function LibraryCategoryPage({
         count={categoryCount(descriptor, context)}
         onBack={() => actions.onBack()}
       />
-      <CategoryContent
-        category={category}
-        home={home}
-        team={team}
-        teamLoading={teamLoading}
-        schedules={schedules}
-        schedulesLoading={schedulesLoading}
-        onCancelSchedule={onCancelSchedule}
-        actions={actions}
-      />
+      <CategoryContent category={category} data={data} actions={actions} />
     </>
   );
 }
 
-function LibraryLandingPage({
-  home,
-  team,
-  schedules,
-  transport,
-  onOpen,
-}: {
-  home: IWorkspaceHome;
-  team: IWorkspaceTeam | null;
-  schedules: IWorkspaceSchedule[] | null;
-  transport: IShellTransport;
-  onOpen: (key: LibraryCategoryKey) => void;
-}) {
+function LibraryLandingPage({ data }: { data: ILibraryData }) {
   return (
     <>
       <LibraryHeader />
       <LibraryLanding
-        home={home}
-        team={team}
-        schedules={schedules}
-        transport={transport}
-        onOpen={onOpen}
+        home={data.home}
+        team={data.team}
+        schedules={data.schedules}
+        skills={data.skills}
+        transport={data.transport}
+        onOpen={data.onOpenCategory}
       />
     </>
   );
@@ -389,6 +406,11 @@ const useLibraryFeed = (
     loading: schedulesLoading,
     refresh: refreshSchedules,
   } = useWorkspaceSchedules(transport, workspaceId);
+  const {
+    skills,
+    loading: skillsLoading,
+    refresh: refreshSkills,
+  } = useWorkspaceSkills(transport, workspaceId);
   const cancelSchedule = React.useCallback(
     async (schedule: IWorkspaceSchedule) => {
       if (!workspaceId || !transport.cancelWorkspaceSchedule) {
@@ -408,39 +430,38 @@ const useLibraryFeed = (
     teamLoading,
     schedules,
     schedulesLoading,
+    skills,
+    skillsLoading,
     refreshSchedules,
+    refreshSkills,
     cancelSchedule,
   };
 };
 
 function LibrarySelectedWorkspace({
-  home,
+  data,
   selectedId,
-  transport,
-  selection,
 }: {
-  home: IWorkspaceHome;
+  data: ILibraryData;
   selectedId: string;
-  transport: IShellTransport;
-  selection: ReturnType<typeof useLibrarySelection>;
 }) {
-  const selected = home.sandboxes.find(s => s.id === selectedId);
+  const selected = data.home.sandboxes.find(s => s.id === selectedId);
   if (!selected) return null;
   return (
     <WorkspaceDetail
-      workspaceId={home.workspace.id}
+      workspaceId={data.home.workspace.id}
       sandbox={selected}
-      transport={transport}
-      onBack={() => selection.setSelectedId(null)}
-      onRename={() => selection.setRenameId(selected.id)}
-      onDelete={() => selection.setDeleteId(selected.id)}
+      transport={data.transport}
+      onBack={() => data.selection.setSelectedId(null)}
+      onRename={() => data.selection.setRenameId(selected.id)}
+      onDelete={() => data.selection.setDeleteId(selected.id)}
     />
   );
 }
 
 const categoryActionsFor = (
   selection: ReturnType<typeof useLibrarySelection>,
-) => ({
+): ICategoryActions => ({
   onOpen: selection.setSelectedId,
   onDesktop: selection.setSelectedId,
   onRename: selection.setRenameId,
@@ -450,98 +471,43 @@ const categoryActionsFor = (
 });
 
 function LibraryContent({
-  home,
-  team,
-  teamLoading,
-  schedules,
-  schedulesLoading,
-  onCancelSchedule,
-  onOpenCategory,
-  transport,
-  selection,
+  data,
+  actions,
 }: {
-  home: IWorkspaceHome;
-  team: IWorkspaceTeam | null;
-  teamLoading: boolean;
-  schedules: IWorkspaceSchedule[] | null;
-  schedulesLoading: boolean;
-  onCancelSchedule: (schedule: IWorkspaceSchedule) => Promise<void>;
-  onOpenCategory: (key: LibraryCategoryKey) => void;
-  transport: IShellTransport;
-  selection: ReturnType<typeof useLibrarySelection>;
+  data: ILibraryData;
+  actions: ICategoryActions;
 }) {
-  if (!selection.category) {
-    return (
-      <LibraryLandingPage
-        home={home}
-        team={team}
-        schedules={schedules}
-        transport={transport}
-        onOpen={onOpenCategory}
-      />
-    );
+  if (!data.selection.category) {
+    return <LibraryLandingPage data={data} />;
   }
   return (
     <LibraryCategoryPage
-      category={selection.category}
-      home={home}
-      team={team}
-      teamLoading={teamLoading}
-      schedules={schedules}
-      schedulesLoading={schedulesLoading}
-      onCancelSchedule={onCancelSchedule}
-      actions={categoryActionsFor(selection)}
+      category={data.selection.category}
+      data={data}
+      actions={actions}
     />
   );
 }
 
 function LibraryBody({
-  home,
-  team,
-  teamLoading,
-  schedules,
-  schedulesLoading,
-  onCancelSchedule,
-  onOpenCategory,
-  transport,
-  selection,
+  data,
+  actions,
 }: {
-  home: IWorkspaceHome;
-  team: IWorkspaceTeam | null;
-  teamLoading: boolean;
-  schedules: IWorkspaceSchedule[] | null;
-  schedulesLoading: boolean;
-  onCancelSchedule: (schedule: IWorkspaceSchedule) => Promise<void>;
-  onOpenCategory: (key: LibraryCategoryKey) => void;
-  transport: IShellTransport;
-  selection: ReturnType<typeof useLibrarySelection>;
+  data: ILibraryData;
+  actions: ICategoryActions;
 }) {
   if (
-    selection.selectedId &&
-    home.sandboxes.some(s => s.id === selection.selectedId)
+    data.selection.selectedId &&
+    data.home.sandboxes.some(s => s.id === data.selection.selectedId)
   ) {
     return (
       <LibrarySelectedWorkspace
-        home={home}
-        selectedId={selection.selectedId}
-        transport={transport}
-        selection={selection}
+        data={data}
+        selectedId={data.selection.selectedId}
       />
     );
   }
-  return (
-    <LibraryContent
-      home={home}
-      team={team}
-      teamLoading={teamLoading}
-      schedules={schedules}
-      schedulesLoading={schedulesLoading}
-      onCancelSchedule={onCancelSchedule}
-      onOpenCategory={onOpenCategory}
-      transport={transport}
-      selection={selection}
-    />
-  );
+  return <LibraryContent data={data} actions={actions} />;
 }
 
 export function LibraryView({
@@ -565,21 +531,26 @@ export function LibraryView({
   const openCategory = (key: LibraryCategoryKey) => {
     selection.setCategory(key);
     if (key === "schedules") feed.refreshSchedules();
+    if (key === "skills") feed.refreshSkills();
   };
   if (!home) return <LibraryLoading />;
+  const data: ILibraryData = {
+    home,
+    team: feed.team,
+    teamLoading: feed.teamLoading,
+    schedules: feed.schedules,
+    schedulesLoading: feed.schedulesLoading,
+    skills: feed.skills,
+    skillsLoading: feed.skillsLoading,
+    onCancelSchedule: feed.cancelSchedule,
+    onRefreshSkills: feed.refreshSkills,
+    onOpenCategory: openCategory,
+    transport,
+    selection,
+  };
   return (
     <div className="shell-library-view">
-      <LibraryBody
-        home={home}
-        team={feed.team}
-        teamLoading={feed.teamLoading}
-        schedules={feed.schedules}
-        schedulesLoading={feed.schedulesLoading}
-        onCancelSchedule={feed.cancelSchedule}
-        onOpenCategory={openCategory}
-        transport={transport}
-        selection={selection}
-      />
+      <LibraryBody data={data} actions={categoryActionsFor(selection)} />
       <LibraryDialogs
         selection={selection}
         home={home}

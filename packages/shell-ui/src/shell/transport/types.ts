@@ -25,6 +25,9 @@ import type {
   IWorkspaceFiles,
   IWorkspaceHome,
   IScheduleList,
+  ISkill,
+  ISkillInput,
+  ISkills,
   IWorkspaceRuntime,
   IWorkspaceSchedules,
   IWorkspaceTeam,
@@ -95,6 +98,17 @@ export type IShellTransport = {
   ): Promise<void>;
   listThreadSchedules?(threadId: string): Promise<IScheduleList>;
   cancelThreadSchedule?(threadId: string, scheduleId: string): Promise<void>;
+  listWorkspaceSkills?(workspaceId: string): Promise<ISkills>;
+  createWorkspaceSkill?(
+    workspaceId: string,
+    input: ISkillInput,
+  ): Promise<ISkill>;
+  updateWorkspaceSkill?(
+    workspaceId: string,
+    skillId: string,
+    input: ISkillInput,
+  ): Promise<ISkill>;
+  deleteWorkspaceSkill?(workspaceId: string, skillId: string): Promise<void>;
   createSandbox?(
     workspaceId: string,
     name: string,

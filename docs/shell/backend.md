@@ -740,3 +740,15 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 - **Agent tools:** `schedule_create`, `schedule_list`, `schedule_cancel` registered in every thread (including CoS); a dynamic `clock` prompt section provides current UTC time; tool timezone defaults to UTC. Prompt asks the model to clarify timezone if needed.
 - **API/UI:** `GET/POST/DELETE` workspace schedule routes (principal-only); thread-scoped member-safe `GET/DELETE /api/shell/threads/:threadId/schedules(/ :scheduleId)` backed by `getThreadAccess`; DO enforces cancel ownership (creator or workspace principal); Thread context panel Schedules section; Library Schedules tile/category; scheduled system messages styled as Scheduled cards. Create via agent tool in a thread; no direct create dialog yet.
 - **Delivery safety:** `onJob` now checks target thread still exists and is not read-only before delivering; if missing/read-only the job completes without rescheduling. Scheduled idle runs reset principal flag so tools act as creator only.
+
+## 15. Library skill management (2026-12-16)
+
+- **No built-in skills currently exist**: no `SKILL.md` files in the repo, no seeded `kind='skill'` resources, and ThreadAgent does not yet load skills into prompts (Cloudflare Agents `agents/skills` + PiHarness `skills()` extension are available but not installed).
+- Skill management uses existing `resources` rows with `kind='skill'` and `config_json = { description, instructions }` — no new table/migration.
+- Principal-only CRUD API:
+  - `GET /api/shell/workspaces/:workspaceId/skills`
+  - `POST /api/shell/workspaces/:workspaceId/skills`
+  - `PATCH /api/shell/workspaces/:workspaceId/skills/:skillId`
+  - `DELETE /api/shell/workspaces/:workspaceId/skills/:skillId` (also deletes `thread_resource_links`)
+  - duplicate skill names (case-insensitive) return 409; mutations audit as `resource.created/updated/deleted` with `kind: "skill"`.
+- Skills are stored as Library resources and will be linkable/usable by agents in a follow-up (agent skill injection/linking); Library tile count uses the skills API.

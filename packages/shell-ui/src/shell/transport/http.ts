@@ -26,6 +26,9 @@ import {
   type IWorkspaceEvent,
   type IWorkspaceFiles,
   type IScheduleList,
+  type ISkill,
+  type ISkillInput,
+  type ISkills,
   type IWorkspaceSchedules,
   type IWorkspaceRuntime,
   type IWorkspaceTeam,
@@ -224,10 +227,54 @@ const createHttpSchedules = (requestJson: Requester) => ({
   },
 });
 
+const createHttpSkills = (requestJson: Requester) => ({
+  listWorkspaceSkills: (workspaceId: string) =>
+    requestJson<ISkills>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/skills`,
+    ),
+  createWorkspaceSkill: (workspaceId: string, input: ISkillInput) =>
+    requestJson<ISkill>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/skills`,
+      {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify(input),
+      },
+    ),
+  updateWorkspaceSkill: (
+    workspaceId: string,
+    skillId: string,
+    input: ISkillInput,
+  ) =>
+    requestJson<ISkill>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/skills/${encodeURIComponent(skillId)}`,
+      {
+        method: "PATCH",
+        headers: jsonHeaders,
+        body: JSON.stringify(input),
+      },
+    ),
+  deleteWorkspaceSkill: async (workspaceId: string, skillId: string) => {
+    await requestJson(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/skills/${encodeURIComponent(skillId)}`,
+      { method: "DELETE" },
+    );
+  },
+});
+
+const createHttpTeam = (requestJson: Requester) => ({
+  getWorkspaceTeam: (workspaceId: string) =>
+    requestJson<IWorkspaceTeam>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/team`,
+    ),
+});
+
 const createHttpWorkspaceRuntime = (baseUrl: string) => {
   const requestJson = makeRequester(baseUrl);
   return {
     ...createHttpSchedules(requestJson),
+    ...createHttpSkills(requestJson),
+    ...createHttpTeam(requestJson),
     getWorkspaceFiles: (workspaceId: string, sandboxId: string) =>
       requestJson<IWorkspaceFiles>(
         sandboxPath(workspaceId, sandboxId, "/files"),
@@ -268,10 +315,6 @@ const createHttpWorkspaceRuntime = (baseUrl: string) => {
         method: "DELETE",
       });
     },
-    getWorkspaceTeam: (workspaceId: string) =>
-      requestJson<IWorkspaceTeam>(
-        `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/team`,
-      ),
   };
 };
 

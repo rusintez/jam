@@ -7,6 +7,7 @@ import { files } from "./routes/files";
 import { push } from "./routes/push";
 import { sandboxes } from "./routes/sandboxes";
 import { schedules } from "./routes/schedules";
+import { skills } from "./routes/skills";
 import { team } from "./routes/team";
 import { invites } from "./routes/invites";
 import { mcpTokens } from "./routes/mcp-tokens";
@@ -46,6 +47,7 @@ const app = new Hono<AppEnv>()
   .route("/api/shell", files)
   .route("/api/shell", sandboxes)
   .route("/api/shell", schedules)
+  .route("/api/shell", skills)
   .route("/api/shell", team)
   .route("/api/shell", shell)
   .notFound(c => c.json({ error: "Not found" }, 404))
