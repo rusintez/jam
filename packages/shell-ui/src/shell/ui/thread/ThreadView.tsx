@@ -21,6 +21,7 @@ import { activeRuns } from "../../engine/runs";
 import { useContextPanelToggle } from "../use-shell-actions";
 import { MessageItem } from "./MessageItem";
 import { RunCard } from "./RunCard";
+import { useAutoScroll } from "./useAutoScroll";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -173,17 +174,12 @@ function ThreadTimeline({
   snapshot: IThreadSnapshot;
   onCancelRun?: (threadId: string, runId: string) => void;
 }) {
-  const listRef = React.useRef<HTMLDivElement>(null);
-  const scrollKey = `${snapshot.messages.length}:${snapshot.runs.length}`;
-  React.useEffect(() => {
-    const node = listRef.current;
-    if (!node || !scrollKey) return;
-    node.scrollTop = node.scrollHeight;
-  }, [scrollKey]);
+  const scrollKey = `${snapshot.thread.id}:${snapshot.messages.length}:${snapshot.runs.length}`;
+  const { containerRef, contentRef, onScroll } = useAutoScroll(scrollKey);
   const runs = activeRuns(snapshot.runs);
   return (
-    <div className="shell-timeline" ref={listRef}>
-      <div className="shell-timeline-inner">
+    <div className="shell-timeline" ref={containerRef} onScroll={onScroll}>
+      <div className="shell-timeline-inner" ref={contentRef}>
         {snapshot.messages.length === 0 && runs.length === 0 ? (
           <div className="shell-empty-thread">
             <h2>{snapshot.thread.title}</h2>
