@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import {
+  zCreateSandboxInput,
   zCreateThreadInput,
   zInviteInput,
   zSendMessageInput,
@@ -15,6 +16,12 @@ import { getThreadAccess, getThreadSummary } from "../db/threads";
 import type { AppEnv, Env } from "../env";
 import { notifyWorkspace } from "../workspace/notify";
 import { sessionCookie } from "../auth/session";
+import {
+  createSandboxRecord,
+  linkSandboxToThread,
+  listWorkspaceSandboxRows,
+  toSandboxSummary,
+} from "../sandboxes/store";
 
 const shell = new Hono<AppEnv>();
 const now = () => Date.now();
@@ -151,6 +158,56 @@ shell.post("/threads/:threadId/runs/:runId/cancel", async c => {
   });
 });
 
+const chooseSandboxIds = (
+  sandboxes: Awaited<ReturnType<typeof listWorkspaceSandboxRows>>,
+  requested?: string[],
+) => {
+  const ids = new Set(sandboxes.map(row => row.id));
+  if (requested) return requested.every(id => ids.has(id)) ? requested : null;
+  const fallback = sandboxes.find(row => row.isDefault) ?? sandboxes[0];
+  return fallback ? [fallback.id] : [];
+};
+
+const insertThread = async (
+  db: D1Database,
+  input: {
+    workspaceId: string;
+    projectId?: string | null;
+    title: string;
+    readOnly?: boolean;
+  },
+  userId: string,
+  sandboxIds: string[],
+) => {
+  const id = newId("t");
+  const createdAt = now();
+  await db
+    .prepare(
+      `INSERT INTO threads (id, workspace_id, project_id, kind, title, read_only, created_by, last_message_at, last_summary, last_author_name, created_at)
+       VALUES (?, ?, ?, 'thread', ?, ?, ?, NULL, NULL, NULL, ?)`,
+    )
+    .bind(
+      id,
+      input.workspaceId,
+      input.projectId ?? null,
+      input.title,
+      input.readOnly ? 1 : 0,
+      userId,
+      createdAt,
+    )
+    .run();
+  await db
+    .prepare(
+      "INSERT OR IGNORE INTO thread_members (thread_id, user_id, role, created_at) VALUES (?, ?, 'member', ?)",
+    )
+    .bind(id, userId, createdAt)
+    .run();
+  for (const sandboxId of sandboxIds) {
+    await linkSandboxToThread(db, id, sandboxId, userId);
+  }
+  return id;
+};
+
 shell.post("/threads", async c => {
   const parsed = zCreateThreadInput.safeParse(
     await c.req.json().catch(() => null),
@@ -162,31 +219,12 @@ shell.post("/threads", async c => {
     c.get("userId"),
     input.workspaceId,
   );
-  if (!workspace || workspace.role !== "principal") {
+  if (!workspace || workspace.role !== "principal")
     return c.json({ error: "Forbidden" }, 403);
-  }
-  const user = c.get("user");
-  const id = newId("t");
-  const createdAt = now();
-  await c.env.DB.prepare(
-    `INSERT INTO threads (id, workspace_id, project_id, kind, title, read_only, created_by, last_message_at, last_summary, last_author_name, created_at)
-     VALUES (?, ?, ?, 'thread', ?, ?, ?, NULL, NULL, NULL, ?)`,
-  )
-    .bind(
-      id,
-      input.workspaceId,
-      input.projectId ?? null,
-      input.title,
-      input.readOnly ? 1 : 0,
-      user.id,
-      createdAt,
-    )
-    .run();
-  await c.env.DB.prepare(
-    "INSERT OR IGNORE INTO thread_members (thread_id, user_id, role, created_at) VALUES (?, ?, 'member', ?)",
-  )
-    .bind(id, user.id, createdAt)
-    .run();
+  const sandboxes = await listWorkspaceSandboxRows(c.env.DB, input.workspaceId);
+  const sandboxIds = chooseSandboxIds(sandboxes, input.sandboxIds);
+  if (!sandboxIds) return c.json({ error: "Unknown sandbox" }, 400);
+  const id = await insertThread(c.env.DB, input, c.get("userId"), sandboxIds);
   const summary = await getThreadSummary(c.env.DB, id);
   if (summary)
     await notifyWorkspace(c.env, input.workspaceId, {
@@ -194,6 +232,39 @@ shell.post("/threads", async c => {
       thread: summary,
     });
   return c.json(summary, 201);
+});
+
+shell.post("/workspaces/:workspaceId/sandboxes", async c => {
+  const workspace = await getWorkspaceAccess(
+    c.env.DB,
+    c.get("userId"),
+    c.req.param("workspaceId"),
+  );
+  if (!workspace || workspace.role !== "principal") {
+    return c.json({ error: "Forbidden" }, 403);
+  }
+  const parsed = zCreateSandboxInput.safeParse(
+    await c.req.json().catch(() => null),
+  );
+  if (!parsed.success) return c.json({ error: "Invalid sandbox" }, 400);
+  const existing = await listWorkspaceSandboxRows(
+    c.env.DB,
+    workspace.workspace.id,
+  );
+  if (
+    existing.some(
+      row => row.name.toLowerCase() === parsed.data.name.toLowerCase(),
+    )
+  ) {
+    return c.json({ error: "A sandbox with that name already exists" }, 409);
+  }
+  const row = await createSandboxRecord(c.env.DB, {
+    workspaceId: workspace.workspace.id,
+    ownerUserId: c.get("userId"),
+    name: parsed.data.name,
+    isDefault: existing.length === 0,
+  });
+  return c.json(toSandboxSummary(row), 201);
 });
 
 shell.post("/threads/:threadId/members/invite", async c => {

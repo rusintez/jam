@@ -170,6 +170,13 @@ export const listRuns = (sql: IThreadSql): IThreadRun[] =>
     .toArray()
     .map(row => JSON.parse(row.run_json) as IThreadRun);
 
+export const getMeta = (sql: IThreadSql, key: string): string | null => {
+  const row = sql
+    .exec<{ value: string }>("SELECT value FROM thread_meta WHERE key = ?", key)
+    .toArray()[0];
+  return row?.value ?? null;
+};
+
 export const hasMeta = (sql: IThreadSql, key: string) =>
   Boolean(
     sql

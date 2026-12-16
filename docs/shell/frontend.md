@@ -351,3 +351,18 @@ packages/shell-ui/
 5. Invite dialog + member view + CoS thread entry + context resource-link stub.
 6. Mobile drawer/sheets + viewport/keyboard polish.
 7. PWA layer later.
+
+## Sandbox context and streaming (2026-12-16)
+
+- The sidebar exposes **New thread** for workspace principals. `NewThreadDialog`
+  uses ui-sdk Dialog/Field/Input/Select/Checkbox; the default workspace sandbox
+  is preselected and other workspace sandboxes can be included or removed.
+- The right thread context sidebar renders sandbox links (kind `sandbox`) with
+  `Default workspace sandbox` / `Workspace sandbox` role labels and normalized
+  status pills (`Idle`, `Ready`, `Starting`, `Unavailable`); vendor names never
+  appear in UI copy.
+- Thread messages stream live assistant parts: `thought` (Collapsible, open
+  while streaming), `tool` cards (running/done/error with JSON input and
+  output), and markdown text. Thinking and tool cards persist in the final
+  transcript message after the run completes; run cards show progress,
+  cancellation, and status.

@@ -27,6 +27,7 @@ const hydrateShell = (set: IShellSet, input: IShellHydrateInput) => {
     snapshot: null,
     composer: "",
     inviteOpen: false,
+    newThreadOpen: false,
     sidebarOpen: false,
     contextOpen: false,
     loading: false,
@@ -48,6 +49,7 @@ const selectShellWorkspace = (
     composer: "",
     sidebarOpen: false,
     inviteOpen: false,
+    newThreadOpen: false,
     error: null,
   });
 };
@@ -82,6 +84,7 @@ const openShellThread = (set: IShellSet, threadId: string) => {
     contextOpen: false,
     sidebarOpen: false,
     inviteOpen: false,
+    newThreadOpen: false,
   });
 };
 
@@ -171,4 +174,6 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
     set({ contextWidth: clampContextWidth(width) }),
   openInvite: () => set({ inviteOpen: true }),
   closeInvite: () => set({ inviteOpen: false }),
+  openNewThread: () => set({ newThreadOpen: true }),
+  closeNewThread: () => set({ newThreadOpen: false }),
 });

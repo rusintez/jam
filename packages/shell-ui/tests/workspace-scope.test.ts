@@ -45,6 +45,7 @@ const home = (role: "principal" | "member"): IWorkspaceHome => ({
   projects: [],
   threads: [],
   inbox: [],
+  sandboxes: [],
 });
 
 const thread: IThreadSummary = {

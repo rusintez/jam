@@ -18,6 +18,7 @@ export default defineConfig({
         "src/routes/**",
         "src/db/**",
         "src/auth/middleware.ts",
+        "src/sandboxes/**",
       ],
       thresholds: {
         statements: 85,

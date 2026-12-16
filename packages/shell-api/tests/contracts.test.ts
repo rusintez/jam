@@ -95,6 +95,7 @@ describe("tenancy contracts", () => {
         projects: [],
         threads: [],
         inbox: [],
+        sandboxes: [],
       }).success,
       true,
     );

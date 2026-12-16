@@ -64,11 +64,15 @@ const reconnectable = <T>(
   };
 };
 
-const createHttpCore = (baseUrl: string) => {
+const makeRequester = (baseUrl: string) => {
   const api = (path: string, init?: RequestInit) =>
     fetch(`${baseUrl}${path}`, { credentials: "include", ...init });
-  const requestJson = <T>(path: string, init?: RequestInit): Promise<T> =>
+  return <T>(path: string, init?: RequestInit): Promise<T> =>
     api(path, init).then(responseJson<T>);
+};
+
+const createHttpSession = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
   return {
     setMode: (mode: IFixtureMode) =>
       requestJson<void>("/api/shell/dev/session", {
@@ -87,12 +91,24 @@ const createHttpCore = (baseUrl: string) => {
       requestJson<IThreadSnapshot>(
         `/api/shell/threads/${encodeURIComponent(threadId)}/snapshot`,
       ),
+  };
+};
+
+const createHttpMutations = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
     sendMessage: (threadId: string, input: ISendMessageInput) =>
       requestJson<ISendMessageResult>(
         `/api/shell/threads/${encodeURIComponent(threadId)}/messages`,
         { method: "POST", headers: jsonHeaders, body: JSON.stringify(input) },
       ),
-    createThread: (input: { workspaceId: string; title: string }) =>
+    createThread: (input: {
+      workspaceId: string;
+      projectId?: string | null;
+      title: string;
+      readOnly?: boolean;
+      sandboxIds?: string[];
+    }) =>
       requestJson<IThreadSummary>("/api/shell/threads", {
         method: "POST",
         headers: jsonHeaders,
@@ -151,10 +167,9 @@ export const createHttpTransport = (
 ): IShellTransport & {
   setMode: (mode: IFixtureMode) => Promise<void>;
 } => {
-  const core = createHttpCore(baseUrl);
   return {
-    ...core,
-    setMode: core.setMode as (mode: IFixtureMode) => Promise<void>,
+    ...createHttpSession(baseUrl),
+    ...createHttpMutations(baseUrl),
     subscribeWorkspace,
     subscribeThread,
   };

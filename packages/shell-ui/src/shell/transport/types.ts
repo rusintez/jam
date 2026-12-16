@@ -24,6 +24,7 @@ export type IShellTransport = {
     projectId?: string | null;
     title: string;
     readOnly?: boolean;
+    sandboxIds?: string[];
   }): Promise<IThreadSummary>;
   inviteToThread?(input: IInviteInput): Promise<IInviteSummary>;
   cancelRun?(threadId: string, runId: string): Promise<void>;

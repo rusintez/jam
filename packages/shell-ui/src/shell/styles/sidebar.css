@@ -302,3 +302,9 @@
   color: var(--ui-muted-foreground);
   font-size: calc(var(--ui-font-size) - 0.125rem);
 }
+
+.shell-new-thread-button {
+  width: calc(100% - 16px);
+  margin: 0 8px 6px;
+  justify-content: flex-start;
+}

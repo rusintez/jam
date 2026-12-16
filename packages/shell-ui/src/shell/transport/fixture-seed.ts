@@ -159,11 +159,13 @@ export const launchLinks: IThreadResourceLink[] = [
   },
   {
     threadId: "t-launch",
-    resourceId: "res-linkedin",
-    kind: "computer",
-    name: "LinkedIn workstation",
-    access: { inspect: true, use: true, write: false },
+    resourceId: "sb-general",
+    kind: "sandbox",
+    name: "Workspace sandbox",
+    access: { inspect: true, use: true, write: true },
     addedBy: "u-principal",
+    isDefault: true,
+    status: "ready",
   },
 ];
 

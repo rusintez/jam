@@ -30,6 +30,7 @@ import {
   LibraryIcon,
   MonitorIcon,
   MoonIcon,
+  PlusIcon,
   SparklesIcon,
   SunIcon,
 } from "lucide-react";
@@ -249,7 +250,6 @@ function ProfileMenuContent({
         ))}
       </MenuGroup>
       <MenuSeparator className="shell-menu-separator" />
-      <MenuSeparator />
       <AppearanceItems preference={preference} />
     </MenuContent>
   );
@@ -331,6 +331,25 @@ function SidebarFooter({
   );
 }
 
+function NewThreadButton({
+  api,
+  visible,
+}: {
+  api: ShellApi;
+  visible: boolean;
+}) {
+  if (!visible) return null;
+  return (
+    <Button
+      className="shell-new-thread-button"
+      onClick={() => api.openNewThread()}
+    >
+      <PlusIcon size={14} aria-hidden="true" />
+      New thread
+    </Button>
+  );
+}
+
 function ThreadList({ state, api }: { state: ShellState; api: ShellApi }) {
   return (
     <ScrollArea className="shell-sidebar-scroll">
@@ -380,6 +399,7 @@ export function Sidebar({
         </p>
       ) : null}
       <SidebarNav state={state} api={api} inboxCount={home.inbox.length} />
+      <NewThreadButton api={api} visible={capabilities.createThread} />
       <ThreadList state={state} api={api} />
       <SidebarFooter
         state={state}

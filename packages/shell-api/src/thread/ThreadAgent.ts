@@ -15,7 +15,8 @@ import { messageText, summaryLine, type IThreadRow } from "../db/rows";
 import type { Env } from "../env";
 import { notifyWorkspace } from "../workspace/notify";
 import { createDeepSeekModels } from "./models";
-import { runDeepSeekTurn } from "./runtime";
+import { runAgentTurn } from "./agent-turn";
+import { createSandboxTools } from "../sandboxes/tools";
 import { seedDraft } from "./seed";
 import {
   appendMessage,
@@ -137,20 +138,30 @@ export class ThreadAgent extends DurableObject<Env> {
     }
   }
 
-  private startRun(thread: IThreadRow, requestId: string) {
+  private startRun(
+    thread: IThreadRow,
+    requestId: string,
+    message: IThreadMessage,
+    userText: string,
+  ) {
     const runId = crypto.randomUUID();
     const controller = new AbortController();
     this.activeRuns.set(runId, controller);
-    const task = runDeepSeekTurn({
+    const tools = createSandboxTools(this.env, thread.id);
+    const task = runAgentTurn({
       env: this.env,
       sql: this.sql,
       models: this.models,
       thread,
+      tools,
       runId,
       requestId,
+      userMessageId: message.id,
+      userText,
+      userCreatedAt: message.createdAt,
       signal: controller.signal,
       broadcast: event => this.broadcast(event),
-      commitSummary: message => this.notifySummary(thread, message),
+      commitSummary: msg => this.notifySummary(thread, msg),
     })
       .catch(error => {
         console.error(error instanceof Error ? error.stack : error);
@@ -198,7 +209,8 @@ export class ThreadAgent extends DurableObject<Env> {
     const created = appendMessage(this.sql, message);
     this.broadcast(created.event);
     await this.notifySummary(thread, created.message);
-    this.startRun(thread, body.clientMutationId);
+    const userText = messageText(created.message.parts);
+    this.startRun(thread, body.clientMutationId, created.message, userText);
     return Response.json({
       clientMutationId: body.clientMutationId,
       messageId: created.message.id,

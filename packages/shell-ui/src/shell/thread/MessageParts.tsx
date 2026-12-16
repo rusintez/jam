@@ -11,6 +11,7 @@ import {
   FileTextIcon,
   LayoutDashboardIcon,
 } from "lucide-react";
+import { sandboxToolLabel } from "../engine/sandboxes";
 import { MarkdownText } from "./markdown";
 
 const statusLabel: Record<string, string> = {
@@ -35,7 +36,10 @@ const MarkdownPart = ({ part }: IPartProps<"markdown">) => (
 );
 
 const ThoughtPart = ({ part }: IPartProps<"thought">) => (
-  <Collapsible className="shell-thought">
+  <Collapsible
+    className="shell-thought"
+    defaultOpen={part.status === "streaming"}
+  >
     <CollapsibleTrigger>
       <span>
         {part.status === "streaming" ? "Thinking…" : "Thought process"}
@@ -71,7 +75,7 @@ const ToolPart = ({ part }: IPartProps<"tool">) => (
   <div className="shell-tool-card" data-status={part.status}>
     <div className="shell-tool-head">
       <span className="shell-tool-dot" aria-hidden="true" />
-      <code>{part.name}</code>
+      <code>{sandboxToolLabel(part.name)}</code>
       <span className="shell-pill">
         {statusLabel[part.status] ?? part.status}
       </span>

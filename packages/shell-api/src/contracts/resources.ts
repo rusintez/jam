@@ -12,6 +12,7 @@ export const zResourceKind = z.enum([
   "vault",
   "secret",
   "computer",
+  "sandbox",
   "other",
 ]);
 export type IResourceKind = z.infer<typeof zResourceKind>;
@@ -40,6 +41,8 @@ export const zThreadResourceLink = z.object({
   name: z.string().min(1),
   access: zResourceLinkAccess,
   addedBy: z.string().min(1),
+  isDefault: z.boolean().optional(),
+  status: z.string().optional(),
 });
 export type IThreadResourceLink = z.infer<typeof zThreadResourceLink>;
 
@@ -48,3 +51,16 @@ export const zLinkResourceInput = z.object({
   access: zResourceLinkAccess.partial().optional(),
 });
 export type ILinkResourceInput = z.infer<typeof zLinkResourceInput>;
+
+export const zSandboxSummary = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  isDefault: z.boolean(),
+  status: z.string().min(1),
+});
+export type ISandboxSummary = z.infer<typeof zSandboxSummary>;
+
+export const zCreateSandboxInput = z.object({
+  name: z.string().min(1).max(80),
+});
+export type ICreateSandboxInput = z.infer<typeof zCreateSandboxInput>;

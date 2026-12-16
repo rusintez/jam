@@ -20,6 +20,14 @@ const replaceOrAppendPart = (
         )
       : [...parts, part];
   }
+  if (part.type === "progress") {
+    let last = -1;
+    parts.forEach((existing, index) => {
+      if (existing.type === "progress") last = index;
+    });
+    if (last === -1) return [...parts, part];
+    return parts.map((existing, index) => (index === last ? part : existing));
+  }
   if (part.type === "approval_request") {
     const exists = parts.some(
       existing =>

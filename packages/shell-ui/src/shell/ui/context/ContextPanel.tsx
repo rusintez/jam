@@ -22,11 +22,13 @@ import {
   PlugIcon,
   PlusIcon,
   SparklesIcon,
+  TerminalIcon,
   XIcon,
   type LucideIcon,
 } from "lucide-react";
 import { shell } from "../../shell";
 import { capabilitiesForWorkspace } from "../../engine/permissions";
+import { sandboxRoleLabel, sandboxStatusLabel } from "../../engine/sandboxes";
 import { canLinkResourceUiStub } from "./context-capabilities";
 import { useContextPanelToggle } from "../use-shell-actions";
 
@@ -37,6 +39,7 @@ const RESOURCE_ICONS: Record<string, LucideIcon> = {
   jam_board: LayoutDashboardIcon,
   connector: PlugIcon,
   computer: MonitorIcon,
+  sandbox: TerminalIcon,
   file: FileTextIcon,
   site: GlobeIcon,
   design: PaletteIcon,
@@ -64,7 +67,29 @@ function ContextHeader({ onClose }: { onClose: () => void }) {
   );
 }
 
+function SandboxItem({ link }: { link: IThreadResourceLink }) {
+  return (
+    <article className="shell-resource-item" data-kind="sandbox">
+      <span className="shell-resource-glyph" aria-hidden="true">
+        <TerminalIcon size={15} />
+      </span>
+      <div className="shell-resource-copy">
+        <strong>{link.name}</strong>
+        <span>{sandboxRoleLabel(link)}</span>
+        <div className="shell-resource-access">
+          <span className="shell-pill" data-status={link.status}>
+            {sandboxStatusLabel(link.status)}
+          </span>
+          {link.access.use ? <span>Use</span> : null}
+          {link.access.write ? <span>Write</span> : null}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 function ResourceItem({ link }: { link: IThreadResourceLink }) {
+  if (link.kind === "sandbox") return <SandboxItem link={link} />;
   const Icon = RESOURCE_ICONS[link.kind] ?? BoxIcon;
   return (
     <article className="shell-resource-item">
@@ -101,7 +126,7 @@ function LinkedResources({
         <div className="shell-context-empty">
           <p>No resources linked yet.</p>
           <span>
-            Connectors, computers, files, and boards attached here become shared
+            Sandboxes, connectors, files, and boards attached here become shared
             context for this thread.
           </span>
         </div>

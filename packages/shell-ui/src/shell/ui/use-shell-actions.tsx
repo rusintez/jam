@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { TypesOf } from "@ui-sdk/core";
 import type { ISendMessageInput } from "@uikit/shell-api/contracts";
+import type { ICreateThreadFormInput } from "./NewThreadDialog";
 import { shell } from "../shell";
 import { createOptimisticMessage } from "../engine/messages";
 import type { IShellTransport } from "../transport/types";
@@ -55,6 +56,35 @@ export const useShellCancelRun = (transport: IShellTransport, api: ShellApi) =>
       });
     },
     [api, transport],
+  );
+
+export const useShellCreateThread = (
+  transport: IShellTransport,
+  api: ShellApi,
+  handle: ShellHandle,
+) =>
+  React.useCallback(
+    async (input: ICreateThreadFormInput) => {
+      const workspaceId = handle.state.activeWorkspaceId;
+      if (!workspaceId) return "No active workspace";
+      if (!transport.createThread) return "Creating threads is unavailable";
+      try {
+        const thread = await transport.createThread({
+          workspaceId,
+          projectId: input.projectId,
+          title: input.title,
+          sandboxIds: input.sandboxIds,
+        });
+        const home = await transport.listWorkspace(workspaceId);
+        api.setHome(home);
+        api.closeNewThread();
+        api.openThread(thread.id);
+        return null;
+      } catch (error) {
+        return errorText(error);
+      }
+    },
+    [api, handle, transport],
   );
 
 export const useShellInvite = (

@@ -3,3 +3,7 @@ ENVIRONMENT=development
 SHELL_DEV_USER_EMAIL=avery@acme.test
 DEEPSEEK_API_KEY=
 DEEPSEEK_MODEL=deepseek-flash
+# Sandbox provider token (internal provider; user-facing product calls these sandboxes).
+SPRITES_TOKEN=
+# Optional provider API base override for local tests.
+# SPRITE_API_URL=

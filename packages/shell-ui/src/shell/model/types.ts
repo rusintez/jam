@@ -21,6 +21,7 @@ export type IShellState = {
   contextWidth: number;
   composer: string;
   inviteOpen: boolean;
+  newThreadOpen: boolean;
   loading: boolean;
   error: string | null;
 };

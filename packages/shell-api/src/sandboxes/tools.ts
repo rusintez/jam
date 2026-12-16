@@ -1,0 +1,269 @@
+import type { ToolRegistration } from "@earendil-works/pi-durable";
+import { obj, opt, str } from "@earendil-works/pi-schema";
+import type { Env } from "../env";
+import {
+  execInSandbox,
+  listSandboxFiles,
+  readSandboxFile,
+  writeSandboxFile,
+} from "./client";
+import {
+  listThreadSandboxRows,
+  updateSandboxStatus,
+  type ISandboxRow,
+} from "./store";
+
+export type ISandboxToolContext = {
+  conversationId: string;
+  callId: string;
+  signal?: AbortSignal;
+  output: (chunk: string | Uint8Array) => void;
+};
+
+export type ISandboxTool = {
+  name: string;
+  description: string;
+  parameters: object;
+  replay: "safe" | "unsafe";
+  execute: (
+    args: Record<string, unknown>,
+    api: ISandboxToolContext,
+  ) => Promise<{
+    output: { type: "text"; text: string }[];
+    isError?: boolean;
+  }>;
+};
+
+const MAX_OUTPUT = 20_000;
+const truncate = (value: string, max = MAX_OUTPUT) =>
+  value.length > max ? `${value.slice(0, max)}\n… truncated …` : value;
+
+const resolveSandbox = async (
+  env: Env,
+  threadId: string,
+  requested: unknown,
+): Promise<ISandboxRow> => {
+  const rows = await listThreadSandboxRows(env.DB, threadId);
+  if (rows.length === 0) {
+    throw new Error(
+      "No sandbox is linked to this thread. Choose a sandbox in thread context first.",
+    );
+  }
+  const name = typeof requested === "string" ? requested.trim() : "";
+  if (name) {
+    const match = rows.find(row => row.id === name || row.name === name);
+    if (!match)
+      throw new Error(`Sandbox "${name}" is not linked to this thread`);
+    return match;
+  }
+  return rows.find(row => row.isDefault) ?? rows[0]!;
+};
+
+const withSandbox = async (
+  env: Env,
+  threadId: string,
+  requested: unknown,
+  run: (sandbox: ISandboxRow) => Promise<{
+    output: { type: "text"; text: string }[];
+    isError?: boolean;
+  }>,
+) => {
+  const sandbox = await resolveSandbox(env, threadId, requested);
+  await ensureSandboxRow(env, sandbox);
+  const result = await run(sandbox);
+  await updateSandboxStatus(env.DB, sandbox.id, "running");
+  return result;
+};
+
+const ensureSandboxRow = async (env: Env, sandbox: ISandboxRow) => {
+  const { ensureSandbox } = await import("./client");
+  await ensureSandbox(env, sandbox.workspaceId, sandbox.id);
+};
+
+const sandboxArg = opt(
+  str({
+    description:
+      "Optional linked sandbox name or id. Defaults to the workspace default sandbox.",
+  }),
+);
+
+const execTool = (env: Env, threadId: string): ISandboxTool => ({
+  name: "sandbox_exec",
+  description:
+    "Run a shell command in this thread's linked sandbox. The working directory is /workspace. Use it for real file, build, test, git, or script work. Returns stdout, stderr and exit code.",
+  parameters: obj({
+    command: str({ description: "The shell command to run in the sandbox." }),
+    sandbox: sandboxArg,
+  }),
+  replay: "unsafe",
+  execute: (args, api) =>
+    withSandbox(env, threadId, args.sandbox, async sandbox => {
+      const command = String(args.command ?? "").trim();
+      if (!command) throw new Error("The command is empty.");
+      const result = await execInSandbox(
+        env,
+        sandbox.workspaceId,
+        sandbox.id,
+        command,
+        { cwd: "/workspace", timeoutMs: 120_000, signal: api.signal },
+      );
+      await updateSandboxStatus(env.DB, sandbox.id, "running");
+      api.output(result.stdout);
+      return {
+        output: [
+          {
+            type: "text",
+            text: `exit ${result.exitCode}\n\nstdout:\n${truncate(result.stdout) || "(empty)"}\n\nstderr:\n${truncate(result.stderr) || "(empty)"}`,
+          },
+        ],
+        ...(result.exitCode === 0 ? {} : { isError: true }),
+      };
+    }),
+});
+
+const readTool = (env: Env, threadId: string): ISandboxTool => ({
+  name: "sandbox_read",
+  description:
+    "Read a text file from the thread's sandbox at a path under /workspace.",
+  parameters: obj({
+    path: str({
+      description:
+        "Path under /workspace, for example notes.md or /workspace/index.html.",
+    }),
+    sandbox: sandboxArg,
+  }),
+  replay: "safe",
+  execute: args =>
+    withSandbox(env, threadId, args.sandbox, async sandbox => {
+      const content = await readSandboxFile(
+        env,
+        sandbox.workspaceId,
+        sandbox.id,
+        String(args.path ?? ""),
+      );
+      return { output: [{ type: "text", text: truncate(content) }] };
+    }),
+});
+
+const writeTool = (env: Env, threadId: string): ISandboxTool => ({
+  name: "sandbox_write",
+  description:
+    "Write a text file in the thread's sandbox under /workspace, creating parent directories.",
+  parameters: obj({
+    path: str({ description: "Path under /workspace." }),
+    content: str({ description: "File contents." }),
+    sandbox: sandboxArg,
+  }),
+  replay: "safe",
+  execute: args =>
+    withSandbox(env, threadId, args.sandbox, async sandbox => {
+      const written = await writeSandboxFile(
+        env,
+        sandbox.workspaceId,
+        sandbox.id,
+        String(args.path ?? ""),
+        String(args.content ?? ""),
+      );
+      return {
+        output: [
+          { type: "text", text: `Wrote ${written} in ${sandbox.name}.` },
+        ],
+      };
+    }),
+});
+
+const listTool = (env: Env, threadId: string): ISandboxTool => ({
+  name: "sandbox_list",
+  description:
+    "List files in the thread's sandbox under /workspace, up to depth 2.",
+  parameters: obj({
+    path: opt(str({ description: "Optional directory under /workspace." })),
+    sandbox: sandboxArg,
+  }),
+  replay: "safe",
+  execute: args =>
+    withSandbox(env, threadId, args.sandbox, async sandbox => {
+      const files = await listSandboxFiles(
+        env,
+        sandbox.workspaceId,
+        sandbox.id,
+        typeof args.path === "string" && args.path.trim()
+          ? args.path
+          : "/workspace",
+      );
+      const lines = files.map(
+        file =>
+          `${file.directory ? "d" : "-"} ${String(file.size).padStart(8)} ${file.path}`,
+      );
+      return {
+        output: [{ type: "text", text: lines.join("\n") || "(empty)" }],
+      };
+    }),
+});
+
+const deleteTool = (env: Env, threadId: string): ISandboxTool => ({
+  name: "sandbox_delete",
+  description:
+    "Delete a file or directory in the thread's sandbox under /workspace.",
+  parameters: obj({
+    path: str({ description: "Path under /workspace." }),
+    sandbox: sandboxArg,
+  }),
+  replay: "unsafe",
+  execute: (args, api) =>
+    withSandbox(env, threadId, args.sandbox, async sandbox => {
+      const raw = String(args.path ?? "").trim();
+      if (!raw) throw new Error("A path is required.");
+      const path = raw.startsWith("/") ? raw : `/workspace/${raw}`;
+      if (path === "/workspace" || !path.startsWith("/workspace/")) {
+        throw new Error("Sandbox paths must stay under /workspace");
+      }
+      const quoted = `'${path.replaceAll("'", `'\\''`)}'`;
+      const result = await execInSandbox(
+        env,
+        sandbox.workspaceId,
+        sandbox.id,
+        `rm -rf -- ${quoted}`,
+        { cwd: "/workspace", timeoutMs: 30_000, signal: api.signal },
+      );
+      return {
+        output: [{ type: "text", text: `Removed ${path}.` }],
+        ...(result.exitCode === 0 ? {} : { isError: true }),
+      };
+    }),
+});
+
+export const createSandboxTools = (
+  env: Env,
+  threadId: string,
+): ISandboxTool[] => [
+  execTool(env, threadId),
+  readTool(env, threadId),
+  writeTool(env, threadId),
+  listTool(env, threadId),
+  deleteTool(env, threadId),
+];
+
+export const createSandboxToolRegistrations = (
+  env: Env,
+  threadId: string,
+): ToolRegistration[] =>
+  createSandboxTools(env, threadId).map(tool => ({
+    name: tool.name,
+    description: tool.description,
+    parameters: tool.parameters,
+    replay: tool.replay,
+    execute: async (args, api, context) => {
+      const result = await tool.execute(args as Record<string, unknown>, {
+        conversationId: String(api.conversationId),
+        callId: api.callId,
+        signal: context.abortSignal,
+        output: chunk => api.output(chunk),
+      });
+      return result;
+    },
+  }));
+
+export const sandboxSystemPrompt = () =>
+  `You are Astra, a concise, practical AI teammate in a shared multi-user workspace thread.
+A workspace sandbox is available when linked to this thread. Use sandbox tools for real execution work: files, builds, tests, scripts, git, and shell commands. The sandbox workspace is /workspace; sandbox tools are sandbox_exec, sandbox_read, sandbox_write, sandbox_list, and sandbox_delete. Prefer small, verifiable steps and never claim a command succeeded unless the tool result says so. Refer to the environment only as "the sandbox" (never mention vendors or infrastructure providers). If no sandbox is linked, answer from conversation context and say a sandbox can be linked in thread context.`;

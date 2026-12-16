@@ -16,6 +16,7 @@ import {
   type IWorkspaceRow,
 } from "./rows";
 import { listThreadSummaries } from "./threads";
+import { listWorkspaceSandboxes } from "../sandboxes/store";
 
 export const getUserById = async (db: D1Database, id: string) =>
   db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first<IUserRow>();
@@ -158,5 +159,6 @@ export const getWorkspaceHome = async (
     projects,
     threads,
     inbox,
+    sandboxes: await listWorkspaceSandboxes(db, workspaceId),
   };
 };

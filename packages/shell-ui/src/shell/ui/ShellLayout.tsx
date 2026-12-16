@@ -6,6 +6,10 @@ import { ShellContext, ShellMain, ShellSidebar } from "../parts";
 import { ContextPanel } from "./context/ContextPanel";
 import { InboxView } from "./InboxView";
 import { InviteDialog } from "./InviteDialog";
+import {
+  NewThreadDialog,
+  type ICreateThreadFormInput,
+} from "./NewThreadDialog";
 import { LibraryPlaceholder } from "./LibraryPlaceholder";
 import { Sidebar } from "./sidebar/Sidebar";
 import { PanelResizer } from "./panel-resizer";
@@ -34,6 +38,7 @@ export type IShellLayoutProps = {
   onSend: () => void;
   onCancelRun?: (threadId: string, runId: string) => void;
   onInvite: (email: string) => Promise<string | null>;
+  onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
 };
 
 function MainContent({
@@ -95,10 +100,12 @@ function ShellOverlays({
   state,
   api,
   onInvite,
+  onCreateThread,
 }: {
   state: ShellState;
   api: ShellApi;
   onInvite: (email: string) => Promise<string | null>;
+  onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
 }) {
   return (
     <>
@@ -107,6 +114,16 @@ function ShellOverlays({
         onClose={() => api.closeInvite()}
         onSubmit={onInvite}
       />
+      {state.home ? (
+        <NewThreadDialog
+          key={state.newThreadOpen ? "open" : "closed"}
+          open={state.newThreadOpen}
+          onClose={() => api.closeNewThread()}
+          projects={state.home.projects}
+          sandboxes={state.home.sandboxes}
+          onSubmit={onCreateThread}
+        />
+      ) : null}
       {state.error ? (
         <div className="shell-error-toast" role="alert">
           <span>{state.error}</span>
@@ -216,7 +233,12 @@ export function ShellLayout(props: IShellLayoutProps) {
         onCancelRun={props.onCancelRun}
       />
       <LayoutContext state={state} api={api} />
-      <ShellOverlays state={state} api={api} onInvite={onInvite} />
+      <ShellOverlays
+        state={state}
+        api={api}
+        onInvite={onInvite}
+        onCreateThread={props.onCreateThread}
+      />
     </>
   );
 }

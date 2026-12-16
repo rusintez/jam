@@ -134,13 +134,48 @@ class FixtureTransport implements IShellTransport {
     projectId?: string | null;
     title: string;
     readOnly?: boolean;
+    sandboxIds?: string[];
   }): Promise<IThreadSummary> {
     if (!this.isPrincipalInWorkspace(input.workspaceId)) {
       throw new Error("Forbidden");
     }
-    const id = `t-new-${++this.counter}`;
-    const summary: IThreadSummary = {
-      id,
+    const sandboxes = this.data.workspaces[input.workspaceId]?.sandboxes ?? [];
+    const chosen = input.sandboxIds ?? (sandboxes[0] ? [sandboxes[0].id] : []);
+    const summary = this.newThreadSummary(input);
+    this.data.threads[summary.id] = {
+      summary,
+      messages: [],
+      runs: [],
+      links: sandboxes
+        .filter(sandbox => chosen.includes(sandbox.id))
+        .map(sandbox => ({
+          threadId: summary.id,
+          resourceId: sandbox.id,
+          kind: "sandbox" as const,
+          name: sandbox.name,
+          access: { inspect: true, use: true, write: true },
+          addedBy: this.data.me.user.id,
+          isDefault: sandbox.isDefault,
+          status: sandbox.status,
+        })),
+    };
+    const home = this.data.workspaces[input.workspaceId];
+    if (home) home.threads = [...home.threads, summary];
+    this.emitWorkspace(input.workspaceId, {
+      type: "thread.updated",
+      thread: summary,
+    });
+    return summary;
+  }
+
+  private newThreadSummary(input: {
+    workspaceId: string;
+    projectId?: string | null;
+    title: string;
+    readOnly?: boolean;
+  }): IThreadSummary {
+    return {
+      id: `t-new-${++this.counter}`,
       workspaceId: input.workspaceId,
       projectId: input.projectId ?? null,
       kind: "thread",
@@ -159,19 +194,6 @@ class FixtureTransport implements IShellTransport {
       ],
       createdAt: Date.now(),
     };
-    this.data.threads[id] = {
-      summary,
-      messages: [],
-      runs: [],
-      links: [],
-    };
-    const home = this.data.workspaces[input.workspaceId];
-    if (home) home.threads = [...home.threads, summary];
-    this.emitWorkspace(input.workspaceId, {
-      type: "thread.updated",
-      thread: summary,
-    });
-    return summary;
   }
 
   async inviteToThread(input: IInviteInput): Promise<IInviteSummary> {

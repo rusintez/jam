@@ -87,3 +87,26 @@ INSERT OR REPLACE INTO thread_resource_links (thread_id, resource_id, access_jso
   ('t-launch', 'res-gmail', '{"inspect":true,"use":true,"write":false}', 'u-avery', 1766000100001),
   ('t-launch', 'res-computer', '{"inspect":true,"use":true,"write":false}', 'u-avery', 1766000100002),
   ('t-northwind', 'res-northwind-brief', '{"inspect":true,"use":true,"write":false}', 'u-maya', 1766000400000);
+
+-- Workspace sandboxes: every workspace gets a default sandbox at setup.
+DELETE FROM thread_resource_links WHERE resource_id = 'res-computer';
+DELETE FROM resources WHERE id = 'res-computer';
+DELETE FROM computers WHERE id = 'res-computer';
+
+INSERT OR REPLACE INTO resources (id, workspace_id, kind, name, config_json, owner_user_id, created_at) VALUES
+  ('sb-acme-default', 'ws-acme', 'sandbox', 'Workspace sandbox', '{"default":true}', 'u-avery', 1766000013000),
+  ('sb-acme-research', 'ws-acme', 'sandbox', 'Research sandbox', '{"default":false}', 'u-avery', 1766000014000),
+  ('sb-northwind-default', 'ws-northwind', 'sandbox', 'Workspace sandbox', '{"default":true}', 'u-maya', 1766000068000);
+
+INSERT OR REPLACE INTO computers (id, workspace_id, name, sprite_name, status, created_by, created_at) VALUES
+  ('sb-acme-default', 'ws-acme', 'Workspace sandbox', 'shell-ws-acme-sb-acme-default', 'cold', 'u-avery', 1766000013000),
+  ('sb-acme-research', 'ws-acme', 'Research sandbox', 'shell-ws-acme-sb-acme-research', 'cold', 'u-avery', 1766000014000),
+  ('sb-northwind-default', 'ws-northwind', 'Workspace sandbox', 'shell-ws-northwind-sb-northwind-default', 'cold', 'u-maya', 1766000068000);
+
+INSERT OR REPLACE INTO thread_resource_links (thread_id, resource_id, access_json, added_by, created_at) VALUES
+  ('t-launch', 'sb-acme-default', '{"inspect":true,"use":true,"write":true}', 'u-avery', 1766000110000),
+  ('t-whatsapp', 'sb-acme-default', '{"inspect":true,"use":true,"write":true}', 'u-avery', 1766000110001),
+  ('t-owner-notes', 'sb-acme-default', '{"inspect":true,"use":true,"write":true}', 'u-avery', 1766000110002),
+  ('t-cos-acme', 'sb-acme-default', '{"inspect":true,"use":true,"write":true}', 'u-avery', 1766000110003),
+  ('t-northwind', 'sb-northwind-default', '{"inspect":true,"use":true,"write":true}', 'u-maya', 1766000410000),
+  ('t-northwind-brief', 'sb-northwind-default', '{"inspect":true,"use":true,"write":true}', 'u-maya', 1766000410001);

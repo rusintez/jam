@@ -564,6 +564,29 @@ Testing:
 - Keep new packages' typecheck/lint/test in root verification when added;
   don't break existing `pnpm verify`.
 
+### 6.5 Sandbox implementation status (2026-12-16)
+
+- User-facing vocabulary is **sandbox**; never expose the infrastructure
+  provider name in contracts, resources, tool names, prompts, errors, or UI.
+- Workspace setup creates a default sandbox: a `resources` row (`kind =
+  'sandbox'`, `config_json.default = true`) paired with a `computers` row
+  holding the provider-side name. `ensureWorkspaceSandbox()` is the reusable
+  provisioning hook; dev seed provisions Acme's default + Research sandbox and
+  Northwind's default sandbox.
+- Thread context selects sandboxes with `thread_resource_links` rows. New
+  threads link the chosen `sandboxIds` (default workspace sandbox when
+  omitted); snapshot resource links include `isDefault` and provider `status`
+  for sandbox cards in the right context sidebar.
+- `shell-api/sandboxes/client.ts` wraps provider lifecycle (`ensure`, REST exec,
+  file read/write/list) without importing Jam modules. `tools.ts` exposes
+  `sandbox_exec`, `sandbox_read`, `sandbox_write`, `sandbox_list`, and
+  `sandbox_delete`; `createSandboxToolRegistrations()` returns pi-durable
+  `ToolRegistration`s. The current `ThreadAgent` executes the same tools from a
+  streaming pi-ai multi-turn loop with SQLite-persisted pi context; migrating
+  that loop to `PiHarness` can reuse the registrations directly.
+- Local secret: `SPRITES_TOKEN` (provider API token) lives in gitignored
+  `packages/shell-api/.dev.vars`; `.dev.vars.example` documents it.
+
 ## 10. Deferred backend work
 
 - Library/resource implementations (sites, skills, connectors, jam boards,

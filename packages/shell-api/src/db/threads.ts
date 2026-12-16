@@ -95,6 +95,55 @@ export const getThreadAccess = async (
   return { thread, workspace, role: "member" };
 };
 
+type IResourceLinkRow = {
+  thread_id: string;
+  resource_id: string;
+  access_json: string;
+  added_by: string;
+  kind: string;
+  name: string;
+  config_json: string;
+  sandbox_status: string | null;
+};
+
+const parseAccess = (json: string): IThreadResourceLink["access"] => {
+  try {
+    const access = JSON.parse(json) as Record<string, boolean>;
+    return {
+      inspect: access.inspect ?? true,
+      use: access.use ?? false,
+      write: access.write ?? false,
+    };
+  } catch {
+    return { inspect: true, use: false, write: false };
+  }
+};
+
+const toResourceLink = (row: IResourceLinkRow): IThreadResourceLink => {
+  const base: IThreadResourceLink = {
+    threadId: row.thread_id,
+    resourceId: row.resource_id,
+    kind: row.kind as IThreadResourceLink["kind"],
+    name: row.name,
+    addedBy: row.added_by,
+    access: parseAccess(row.access_json),
+  };
+  if (row.kind !== "sandbox") return base;
+  let isDefault = false;
+  try {
+    isDefault =
+      (JSON.parse(row.config_json || "{}") as { default?: boolean }).default ===
+      true;
+  } catch {
+    isDefault = false;
+  }
+  return {
+    ...base,
+    isDefault,
+    status: row.sandbox_status ?? "cold",
+  };
+};
+
 export const getResourceLinks = async (
   db: D1Database,
   threadId: string,
@@ -102,39 +151,16 @@ export const getResourceLinks = async (
   const rows = await db
     .prepare(
       `SELECT l.thread_id, l.resource_id, l.access_json, l.added_by,
-              r.kind, r.name
-       FROM thread_resource_links l JOIN resources r ON r.id = l.resource_id
+              r.kind, r.name, r.config_json,
+              c.status AS sandbox_status
+       FROM thread_resource_links l
+       JOIN resources r ON r.id = l.resource_id
+       LEFT JOIN computers c ON c.id = r.id
        WHERE l.thread_id = ? ORDER BY l.created_at ASC`,
     )
     .bind(threadId)
-    .all<{
-      thread_id: string;
-      resource_id: string;
-      access_json: string;
-      added_by: string;
-      kind: string;
-      name: string;
-    }>();
-  return rows.results.map(row => {
-    let access: Record<string, boolean> = {};
-    try {
-      access = JSON.parse(row.access_json) as Record<string, boolean>;
-    } catch {
-      access = {};
-    }
-    return {
-      threadId: row.thread_id,
-      resourceId: row.resource_id,
-      kind: row.kind as IThreadResourceLink["kind"],
-      name: row.name,
-      addedBy: row.added_by,
-      access: {
-        inspect: access.inspect ?? true,
-        use: access.use ?? false,
-        write: access.write ?? false,
-      },
-    };
-  });
+    .all<IResourceLinkRow>();
+  return rows.results.map(toResourceLink);
 };
 
 export const updateThreadSummary = async (

@@ -47,6 +47,7 @@ const initialState = (): IShellState => ({
   contextWidth: storedContextWidth(),
   composer: "",
   inviteOpen: false,
+  newThreadOpen: false,
   loading: true,
   error: null,
 });

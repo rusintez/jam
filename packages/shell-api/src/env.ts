@@ -14,6 +14,8 @@ export type Env = {
   DEEPSEEK_MODEL?: string;
   SHELL_DEV_USER_EMAIL?: string;
   SPRITE_TOKEN?: string;
+  SPRITES_TOKEN?: string;
+  SPRITE_API_URL?: string;
 };
 
 export type AppEnv = {

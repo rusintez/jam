@@ -79,6 +79,7 @@ const home: IWorkspaceHome = {
   projects: [],
   threads: [],
   inbox: [],
+  sandboxes: [],
 };
 
 const snapshot: IThreadSnapshot = {

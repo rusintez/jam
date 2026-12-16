@@ -4,8 +4,12 @@
 > **Status (2026-12-16): fixture preview stays at `/`; real app implementation is live at `/ui/`.**
 > `packages/shell-ui` + `packages/shell-api` now include real dev-auth/D1
 > tenancy routes, WorkspaceDO invalidation, ThreadAgent event log + DeepSeek
-> streaming runs, and a real HTTP/WebSocket transport. CoS/Computer/Library
-> tooling remains ahead; swap `/ui/` over the fixture root only after sign-off.
+> streaming runs with streaming thinking and tool calls, workspace-scoped
+> **sandboxes** (provider hidden behind the sandbox client; `SPRITES_TOKEN` is
+> an internal provider secret), new-thread sandbox selection, and a context
+> sidebar that shows the default workspace sandbox. CoS/Library tooling and
+> full pi-durable Harness migration remain ahead; swap `/ui/` over the fixture
+> root only after sign-off.
 
 This directory is the source of truth for the Shell product. Read it in this
 order:

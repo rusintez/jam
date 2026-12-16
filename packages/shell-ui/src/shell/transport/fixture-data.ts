@@ -81,6 +81,43 @@ const withInbox = (threads: readonly IThreadSummary[]) =>
     .map(thread => inboxRow(thread))
     .toSorted((a, b) => b.lastMessageAt - a.lastMessageAt);
 
+const generalSandboxes = [
+  {
+    id: "sb-general",
+    name: "Workspace sandbox",
+    isDefault: true,
+    status: "ready",
+  },
+  {
+    id: "sb-research",
+    name: "Research sandbox",
+    isDefault: false,
+    status: "idle",
+  },
+];
+
+const sandboxForWorkspace = (workspaceId: string) =>
+  workspaceId === "ws-general"
+    ? {
+        id: "sb-general",
+        name: "Workspace sandbox",
+        isDefault: true,
+        status: "ready",
+      }
+    : workspaceId === "ws-northwind"
+      ? {
+          id: "sb-northwind",
+          name: "Workspace sandbox",
+          isDefault: true,
+          status: "ready",
+        }
+      : {
+          id: "sb-personal",
+          name: "Workspace sandbox",
+          isDefault: true,
+          status: "ready",
+        };
+
 const memberWorkspace = (): IWorkspaceHome => {
   const threads = generalThreads.filter(thread =>
     memberThreadIds.includes(thread.id),
@@ -92,6 +129,7 @@ const memberWorkspace = (): IWorkspaceHome => {
     projects: projects.map(project => ({ ...project })),
     threads: withThreads(threads),
     inbox: withInbox(threads),
+    sandboxes: structuredClone(generalSandboxes),
   };
 };
 
@@ -102,6 +140,7 @@ const principalGeneral = (): IWorkspaceHome => ({
   projects: projects.map(project => ({ ...project })),
   threads: withThreads(generalThreads),
   inbox: withInbox(generalThreads),
+  sandboxes: structuredClone(generalSandboxes),
 });
 
 const principalPersonal = (): IWorkspaceHome => ({
@@ -110,6 +149,14 @@ const principalPersonal = (): IWorkspaceHome => ({
   projects: [],
   threads: [{ ...personalSummary }],
   inbox: [inboxRow(personalSummary)],
+  sandboxes: [
+    {
+      id: "sb-personal",
+      name: "Workspace sandbox",
+      isDefault: true,
+      status: "ready",
+    },
+  ],
 });
 
 const northwindThreads = [northwindSummary, northwindBriefSummary];
@@ -121,6 +168,14 @@ const northwindWorkspace = (): IWorkspaceHome => ({
   projects: [{ ...projectNorthwind }],
   threads: withThreads(northwindThreads),
   inbox: withInbox(northwindThreads),
+  sandboxes: [
+    {
+      id: "sb-northwind",
+      name: "Workspace sandbox",
+      isDefault: true,
+      status: "ready",
+    },
+  ],
 });
 
 const fixtureUser = (isPrincipal: boolean): IMeResponse["user"] =>
@@ -204,54 +259,73 @@ const fixtureMe = (mode: IFixtureMode): IMeResponse => {
 const cloneMessages = (messages: readonly IThreadMessage[]) =>
   messages.map(message => ({ ...message }));
 
+const sandboxLink = (thread: IThreadSummary): IThreadResourceLink => {
+  const sandbox = sandboxForWorkspace(thread.workspaceId);
+  return {
+    threadId: thread.id,
+    resourceId: sandbox.id,
+    kind: "sandbox",
+    name: sandbox.name,
+    access: { inspect: true, use: true, write: true },
+    addedBy: "u-principal",
+    isDefault: sandbox.isDefault,
+    status: sandbox.status,
+  };
+};
+
+const linksFor = (thread: IThreadSummary, links: IThreadResourceLink[]) =>
+  links.some(link => link.kind === "sandbox")
+    ? structuredClone(links)
+    : [sandboxLink(thread), ...structuredClone(links)];
+
 const fixtureThreads = (): Record<string, IFixtureThreadData> => ({
   "t-launch": {
     summary: { ...launchSummary },
     messages: cloneMessages(launchMessages),
     runs: [structuredClone(launchRun)],
-    links: structuredClone(launchLinks),
+    links: linksFor(launchSummary, launchLinks),
   },
   "t-research": {
     summary: { ...researchSummary },
     messages: cloneMessages(researchMessages),
     runs: [],
-    links: [],
+    links: linksFor(researchSummary, []),
   },
   "t-whatsapp": {
     summary: { ...whatsappSummary },
     messages: cloneMessages(whatsappMessages),
     runs: [],
-    links: [],
+    links: linksFor(whatsappSummary, []),
   },
   "t-private": {
     summary: { ...privateSummary },
     messages: cloneMessages(privateMessages),
     runs: [],
-    links: [],
+    links: linksFor(privateSummary, []),
   },
   "t-personal": {
     summary: { ...personalSummary },
     messages: cloneMessages(personalMessages),
     runs: [],
-    links: [],
+    links: linksFor(personalSummary, []),
   },
   "t-cos": {
     summary: { ...cosSummary },
     messages: cloneMessages(cosMessages),
     runs: [],
-    links: [],
+    links: linksFor(cosSummary, []),
   },
   "t-northwind": {
     summary: { ...northwindSummary },
     messages: cloneMessages(northwindMessages),
     runs: [],
-    links: [],
+    links: linksFor(northwindSummary, []),
   },
   "t-northwind-brief": {
     summary: { ...northwindBriefSummary },
     messages: cloneMessages(northwindBriefMessages),
     runs: [],
-    links: [],
+    links: linksFor(northwindBriefSummary, []),
   },
 });
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zAccountMemberRole, zTimestamp } from "./tenancy";
+import { zSandboxSummary } from "./resources";
 
 export const zThreadKind = z.enum(["thread", "cos"]);
 export type IThreadKind = z.infer<typeof zThreadKind>;
@@ -61,6 +62,7 @@ export const zWorkspaceHome = z.object({
   projects: z.array(zProject),
   threads: z.array(zThreadSummary),
   inbox: z.array(zInboxRow),
+  sandboxes: z.array(zSandboxSummary),
 });
 export type IWorkspaceHome = z.infer<typeof zWorkspaceHome>;
 
@@ -69,6 +71,7 @@ export const zCreateThreadInput = z.object({
   projectId: z.string().nullable().optional(),
   title: z.string().min(1).max(200),
   readOnly: z.boolean().optional(),
+  sandboxIds: z.array(z.string().min(1)).optional(),
 });
 export type ICreateThreadInput = z.infer<typeof zCreateThreadInput>;
 

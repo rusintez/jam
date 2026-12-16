@@ -16,8 +16,15 @@ relevant frontend/backend doc first.
     Jordan (member Acme), Maya (principal Northwind). Local `shell-api/.dev.vars`
     holds the DeepSeek key (gitignored); seed D1 with `db:migrate:local` +
     `db:seed:local`.
-- **Next step:** exercise `/ui/` end-to-end with DeepSeek, finish remaining
-  actual UX gaps (thread creation UI, invites UI, approvals/tools, Library),
+- **Next step:** sandbox + streaming slice is live in `/ui/`: workspace default
+  sandboxes are seeded as D1 resources/computers and provisioned with the
+  provider token; the new-thread dialog lets principals choose linked sandboxes
+  (default selected); the context sidebar shows linked sandboxes with default
+  role and status; ThreadAgent streams thinking and tool calls, renders
+  input/output cards, executes sandbox tools (`sandbox_exec`, `sandbox_read`,
+  `sandbox_write`, `sandbox_list`, `sandbox_delete`) through a multi-turn
+  DeepSeek tool loop, and persists pi message context per thread DO. Remaining
+  gaps: invites UI, full pi-durable Harness loop migration, approvals, Library,
   then swap actual UI over the fixture preview root only after sign-off.
 - **Local preview:** `pnpm --filter @uikit/shell-ui dev` serves the fixture
   preview on loopback port 5175; share through Tailscale Serve HTTPS, not

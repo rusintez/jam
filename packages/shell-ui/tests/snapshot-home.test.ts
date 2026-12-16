@@ -56,6 +56,7 @@ const home = (patch: Partial<IWorkspaceHome> = {}): IWorkspaceHome => ({
   projects: [],
   threads: [thread()],
   inbox: [],
+  sandboxes: [],
   ...patch,
 });
 
