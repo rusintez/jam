@@ -1,6 +1,12 @@
 # Local dev secrets for shell-api (copy to .dev.vars; gitignored).
 ENVIRONMENT=development
-SHELL_DEV_USER_EMAIL=avery@acme.test
+AUTH_ORIGIN=http://localhost:5175
+SHELL_APP_ORIGIN=http://localhost:5175,http://127.0.0.1:5175
+# Production Google OAuth (same client as Jam; callback https://breezy.zsx.app/api/auth/callback/google).
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# Generate with: openssl rand -hex 48
+SESSION_SECRET=
 DEEPSEEK_API_KEY=
 DEEPSEEK_MODEL=deepseek-flash
 # Sandbox provider token (internal provider; user-facing product calls these sandboxes).

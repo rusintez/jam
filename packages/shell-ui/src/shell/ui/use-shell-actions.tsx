@@ -154,46 +154,42 @@ export const useShellCreateThread = (
     [api, handle, transport],
   );
 
+export type IInviteSubmitResult = { error?: string; inviteUrl?: string };
+
 export const useShellInvite = (
   transport: IShellTransport,
   handle: ShellHandle,
 ) =>
   React.useCallback(
-    async (email: string) => {
+    async (email: string): Promise<IInviteSubmitResult> => {
       const thread = handle.state.snapshot?.thread;
-      if (!thread) return "No active thread";
-      if (!transport.inviteToThread) return "Invites are not available";
+      if (!thread) return { error: "No active thread" };
+      if (!transport.inviteToThread)
+        return { error: "Invites are not available" };
       try {
-        await transport.inviteToThread({
+        const invite = await transport.inviteToThread({
           threadId: thread.id,
           email,
           role: "member",
         });
-        return null;
+        return invite.acceptUrl
+          ? { inviteUrl: invite.acceptUrl }
+          : { error: "Invite created without a link" };
       } catch (error) {
-        return errorText(error);
+        return { error: errorText(error) };
       }
     },
     [handle, transport],
   );
 
-export const useDemoMode = (transport: IShellTransport, demo: boolean) => {
-  const [demoMode, setDemoMode] = React.useState<"principal" | "member">(
-    "principal",
-  );
-  const canToggle = demo && "setMode" in transport;
-  const selectDemoMode = React.useCallback(
-    (mode: "principal" | "member") => {
-      if (!canToggle) return;
-      setDemoMode(mode);
-    },
-    [canToggle],
-  );
-  return {
-    demoMode,
-    setDemoMode: canToggle ? selectDemoMode : undefined,
-  };
-};
+export const useShellSignOut = (transport: IShellTransport, api: ShellApi) =>
+  React.useCallback(async () => {
+    try {
+      await transport.signOut();
+    } finally {
+      api.setSignedOut();
+    }
+  }, [api, transport]);
 
 export const useContextPanelToggle = (api: ShellApi) =>
   React.useCallback(() => {

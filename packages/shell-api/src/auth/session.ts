@@ -30,5 +30,12 @@ export const hashToken = async (token: string) => {
   ).join("");
 };
 
-export const sessionCookie = (token: string, maxAge = SESSION_TTL_SECONDS) =>
-  `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+export const sessionCookie = (
+  token: string,
+  maxAge = SESSION_TTL_SECONDS,
+  secure = false,
+) =>
+  `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
+
+export const clearSessionCookie = (secure = false) =>
+  `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}`;

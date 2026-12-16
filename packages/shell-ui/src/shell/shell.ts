@@ -49,6 +49,7 @@ const initialState = (): IShellState => ({
   inviteOpen: false,
   newThreadOpen: false,
   loading: true,
+  signedOut: false,
   error: null,
 });
 

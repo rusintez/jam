@@ -20,7 +20,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: `${root}index.html`,
-        preview: `${root}preview/index.html`,
         ui: `${root}ui/index.html`,
       },
     },

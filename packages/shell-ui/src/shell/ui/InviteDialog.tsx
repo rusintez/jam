@@ -10,46 +10,79 @@ import {
 } from "@ui-sdk/react/dialog";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import { XIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, XIcon } from "lucide-react";
+import type { IInviteSubmitResult } from "./use-shell-actions";
 
 const useInviteState = (
-  onClose: () => void,
-  onSubmit: (email: string) => Promise<string | null>,
+  onSubmit: (email: string) => Promise<IInviteSubmitResult>,
 ) => {
   const [email, setEmail] = React.useState("");
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const [inviteUrl, setInviteUrl] = React.useState("");
   const submit = () => {
-    if (!email.trim() || busy) return Promise.resolve();
+    if (!email.trim() || busy) return;
     setBusy(true);
     setError("");
-    return onSubmit(email.trim()).then(nextError => {
+    void onSubmit(email.trim()).then(result => {
       setBusy(false);
-      if (nextError) setError(nextError);
-      else onClose();
+      if (result.error) setError(result.error);
+      else setInviteUrl(result.inviteUrl ?? "");
     });
   };
-  return { email, setEmail, error, busy, submit };
+  return { email, setEmail, error, busy, inviteUrl, submit };
 };
 
 type IInviteForm = ReturnType<typeof useInviteState>;
 
-function InviteHeader() {
+function InviteHeader({ success }: { success: boolean }) {
   return (
     <header className="shell-dialog-head">
       <div>
         <DialogTitle className="shell-dialog-title">
-          Invite teammate
+          {success ? "Invite ready" : "Invite teammate"}
         </DialogTitle>
         <DialogDescription className="shell-dialog-description">
-          They get access to this thread only. CoS, Library, and workspace
-          settings stay private to you.
+          {success
+            ? "Share this link with your teammate. They'll sign in with Google to join this thread."
+            : "They get access to this thread only. CoS, Library, and workspace settings stay private to you."}
         </DialogDescription>
       </div>
       <DialogClose aria-label="Close invite">
         <XIcon size={15} />
       </DialogClose>
     </header>
+  );
+}
+
+function InviteSuccess({ inviteUrl }: { inviteUrl: string }) {
+  const [copied, setCopied] = React.useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  return (
+    <>
+      <Field name="invite-link">
+        <FieldLabel>Invite link</FieldLabel>
+        <Input
+          value={inviteUrl}
+          readOnly
+          onFocus={event => event.currentTarget.select()}
+        />
+      </Field>
+      <div className="shell-modal-actions">
+        <Button onClick={() => void copy()}>
+          {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+          {copied ? "Copied" : "Copy link"}
+        </Button>
+        <DialogClose>Done</DialogClose>
+      </div>
+    </>
   );
 }
 
@@ -78,7 +111,7 @@ function InviteFields({ form }: { form: IInviteForm }) {
           disabled={form.busy || !form.email.trim()}
           onClick={form.submit}
         >
-          {form.busy ? "Sending…" : "Send invite"}
+          {form.busy ? "Creating…" : "Create invite"}
         </Button>
       </div>
     </>
@@ -92,9 +125,10 @@ export function InviteDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  onSubmit: (email: string) => Promise<string | null>;
+  onSubmit: (email: string) => Promise<IInviteSubmitResult>;
 }) {
-  const form = useInviteState(onClose, onSubmit);
+  const form = useInviteState(onSubmit);
+  const success = Boolean(form.inviteUrl);
   return (
     <Dialog
       open={open}
@@ -105,10 +139,14 @@ export function InviteDialog({
       <DialogBackdrop className="shell-dialog-backdrop" />
       <DialogContent
         className="shell-dialog"
-        initialFocus="[name='invite-email']"
+        initialFocus={success ? undefined : "[name='invite-email']"}
       >
-        <InviteHeader />
-        <InviteFields form={form} />
+        <InviteHeader success={success} />
+        {success ? (
+          <InviteSuccess inviteUrl={form.inviteUrl} />
+        ) : (
+          <InviteFields form={form} />
+        )}
       </DialogContent>
     </Dialog>
   );

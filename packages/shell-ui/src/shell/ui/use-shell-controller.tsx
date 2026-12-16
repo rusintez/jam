@@ -1,7 +1,6 @@
 import * as React from "react";
 import { usePrimitive } from "@ui-sdk/react/primitive";
 import { shell } from "../shell";
-import { createFixtureTransport } from "../transport/fixture";
 import type { IShellTransport } from "../transport/types";
 import {
   useBootstrapShell,
@@ -10,30 +9,27 @@ import {
   useWorkspaceEvents,
   useWorkspaceHome,
 } from "./use-shell-data";
+import { createHttpTransport } from "../transport/http";
 import {
-  useDemoMode,
   useShellCancelRun,
   useShellCreateSandbox,
   useShellCreateThread,
   useShellInvite,
   useShellLinkSandbox,
   useShellSend,
+  useShellSignOut,
 } from "./use-shell-actions";
 
-export const useShellController = (
-  provided?: IShellTransport,
-  demo = false,
-) => {
+export const useShellController = (provided?: IShellTransport) => {
   const handle = usePrimitive(shell, {});
   const api = handle.api;
   const viewState = handle.state;
   const transport = React.useMemo<IShellTransport>(
-    () => provided ?? createFixtureTransport(),
+    () => provided ?? createHttpTransport(),
     [provided],
   );
-  const { demoMode, setDemoMode } = useDemoMode(transport, demo);
   useShellUiEffects(viewState.sidebarWidth, viewState.contextWidth);
-  useBootstrapShell(transport, demo, demoMode, api);
+  useBootstrapShell(transport, api);
   useWorkspaceHome(
     transport,
     api,
@@ -48,15 +44,15 @@ export const useShellController = (
   const onCreateThread = useShellCreateThread(transport, api, handle);
   const onCreateSandbox = useShellCreateSandbox(transport, api, handle);
   const onLinkSandbox = useShellLinkSandbox(transport, api, handle);
+  const onSignOut = useShellSignOut(transport, api);
   return {
     handle,
     api,
     transport,
-    demoMode,
-    setDemoMode,
     onSend,
     onCancelRun,
     onInvite,
+    onSignOut,
     onCreateThread,
     onCreateSandbox,
     onLinkSandbox,

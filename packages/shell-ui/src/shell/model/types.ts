@@ -23,6 +23,7 @@ export type IShellState = {
   inviteOpen: boolean;
   newThreadOpen: boolean;
   loading: boolean;
+  signedOut: boolean;
   error: string | null;
 };
 

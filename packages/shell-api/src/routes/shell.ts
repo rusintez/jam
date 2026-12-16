@@ -6,9 +6,7 @@ import {
   zLinkSandboxInput,
   zSendMessageInput,
 } from "../contracts";
-import { createSessionForUser } from "../auth/middleware";
 import {
-  getUserByEmail,
   getMeResponse,
   getWorkspaceAccess,
   getWorkspaceHome,
@@ -16,7 +14,6 @@ import {
 import { getThreadAccess, getThreadSummary } from "../db/threads";
 import type { AppEnv, Env } from "../env";
 import { notifyWorkspace } from "../workspace/notify";
-import { sessionCookie } from "../auth/session";
 import {
   createSandboxRecord,
   deleteSandboxRecord,
@@ -26,6 +23,7 @@ import {
   updateSandboxStatus,
 } from "../sandboxes/store";
 import { ensureSandbox } from "../sandboxes/client";
+import { createSessionToken, hashToken } from "../auth/session";
 
 const shell = new Hono<AppEnv>();
 const now = () => Date.now();
@@ -47,24 +45,6 @@ const safeForwardHeaders = (
     headers.set(key, value);
   }
   return headers;
-};
-
-export const devSessionHandler = async (c: {
-  req: { json: () => Promise<unknown> };
-  env: Env;
-  json: (data: unknown, status?: number) => Response;
-  header: (name: string, value: string) => void;
-}) => {
-  if (c.env.ENVIRONMENT === "production") {
-    return c.json({ error: "Not found" }, 404);
-  }
-  const body = (await c.req.json().catch(() => ({}))) as { email?: string };
-  if (!body.email) return c.json({ error: "Email required" }, 400);
-  const user = await getUserByEmail(c.env.DB, body.email);
-  if (!user) return c.json({ error: "Unknown dev user" }, 404);
-  const token = await createSessionForUser(c.env.DB, user.id);
-  c.header("Set-Cookie", sessionCookie(token));
-  return c.json({ ok: true, user: { id: user.id, email: user.email } });
 };
 
 shell.get("/me", async c => {
@@ -314,24 +294,22 @@ shell.post("/threads/:threadId/sandboxes", async c => {
   return c.json({ ok: true });
 });
 
-shell.post("/threads/:threadId/members/invite", async c => {
-  const access = await getThreadAccess(
-    c.env.DB,
-    c.get("userId"),
-    c.req.param("threadId"),
-  );
-  if (!access) return c.json({ error: "Forbidden" }, 403);
-  if (access.role !== "principal" || access.thread.kind !== "thread") {
-    return c.json({ error: "Forbidden" }, 403);
-  }
-  if (access.thread.read_only)
-    return c.json({ error: "Thread is read-only" }, 403);
-  const parsed = zInviteInput.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) return c.json({ error: "Invalid invite" }, 400);
+const inviteOrigin = (env: Env) =>
+  (
+    env.AUTH_ORIGIN ??
+    env.SHELL_APP_ORIGIN?.split(",")[0]?.trim() ??
+    "http://localhost:5175"
+  ).replace(/\/+$/, "");
+
+const createInvite = async (
+  env: Env,
+  access: NonNullable<Awaited<ReturnType<typeof getThreadAccess>>>,
+  input: { email: string; invitingUserId: string },
+) => {
   const inviteId = newId("inv");
   const expiresAt = now() + 7 * 24 * 60 * 60 * 1000;
-  const tokenHash = crypto.randomUUID().replaceAll("-", "");
-  await c.env.DB.prepare(
+  const token = createSessionToken();
+  await env.DB.prepare(
     `INSERT INTO invites (id, account_id, workspace_id, thread_id, email, role, token_hash, invited_by, expires_at, accepted_at)
      VALUES (?, ?, ?, ?, ?, 'member', ?, ?, ?, NULL)`,
   )
@@ -340,20 +318,43 @@ shell.post("/threads/:threadId/members/invite", async c => {
       access.workspace.account_id,
       access.thread.workspace_id,
       access.thread.id,
-      parsed.data.email,
-      tokenHash,
-      c.get("userId"),
+      input.email,
+      await hashToken(token),
+      input.invitingUserId,
       expiresAt,
     )
     .run();
+  return {
+    id: inviteId,
+    threadId: access.thread.id,
+    email: input.email,
+    status: "pending" as const,
+    expiresAt,
+    acceptUrl: `${inviteOrigin(env)}/invite/${token}`,
+  };
+};
+
+shell.post("/threads/:threadId/members/invite", async c => {
+  const access = await getThreadAccess(
+    c.env.DB,
+    c.get("userId"),
+    c.req.param("threadId"),
+  );
+  if (
+    !access ||
+    access.role !== "principal" ||
+    access.thread.kind !== "thread" ||
+    access.thread.read_only
+  ) {
+    return c.json({ error: "Forbidden" }, 403);
+  }
+  const parsed = zInviteInput.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: "Invalid invite" }, 400);
   return c.json(
-    {
-      id: inviteId,
-      threadId: access.thread.id,
+    await createInvite(c.env, access, {
       email: parsed.data.email,
-      status: "pending" as const,
-      expiresAt,
-    },
+      invitingUserId: c.get("userId"),
+    }),
     201,
   );
 });

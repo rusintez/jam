@@ -1,0 +1,94 @@
+.shell-auth {
+  display: flex;
+  width: 100%;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: var(--ui-background);
+  color: var(--ui-foreground);
+  font-family: var(--ui-font-sans);
+  font-size: var(--ui-font-size);
+  line-height: var(--ui-line-height);
+}
+
+.shell-auth-panel {
+  display: flex;
+  width: 100%;
+  max-width: 400px;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-background);
+  box-shadow: var(--ui-shadow);
+}
+
+.shell-auth-head,
+.shell-invite-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.shell-auth-head h1,
+.shell-invite-summary h1 {
+  margin: 0;
+  font-size: calc(var(--ui-font-size) + 0.75rem);
+  font-weight: 600;
+}
+
+.shell-auth-head p,
+.shell-invite-summary p,
+.shell-auth-note {
+  margin: 0;
+  color: var(--ui-muted-foreground);
+  line-height: 1.5;
+}
+
+.shell-auth-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
+}
+
+.shell-auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+[data-slot="button"].shell-auth-button {
+  width: 100%;
+  justify-content: center;
+  gap: 8px;
+}
+
+.shell-auth-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-muted-foreground);
+}
+
+.shell-auth-error {
+  margin-top: -8px;
+}
+
+@media (max-width: 480px) {
+  .shell-auth {
+    align-items: flex-start;
+    padding-top: max(32px, env(safe-area-inset-top));
+  }
+
+  .shell-auth-panel {
+    padding: 20px;
+  }
+}

@@ -7,18 +7,18 @@ not import Jam API modules or share Jam D1/R2/DO bindings.
 
 ## 1. Stack
 
-| Layer          | Choice                                                                         |
-| -------------- | ------------------------------------------------------------------------------ |
-| Runtime        | Cloudflare Workers + Durable Objects (SQLite-backed)                           |
-| HTTP           | Hono + Zod contracts                                                           |
-| Auth           | Isolated shell sessions/users (cookies; Google OAuth/passkeys later; dev user) |
-| D1             | `uikit-shell` relational control plane                                         |
-| R2             | `uikit-shell-assets` workspace-prefixed assets                                 |
-| Agent runtime  | `agents` + `@earendil-works/pi-durable` + `@earendil-works/pi-ai`              |
-| Model provider | `deepseek` via pi-ai (same provider family as existing API); pluggable later   |
-| Web tools      | `agents/websearch/pi`, `agents/webfetch/pi` + `env.AI`                         |
-| Sandboxes      | Fly Sprites server-side API (`SPRITE_TOKEN`), later                            |
-| Tooling        | Wrangler, TypeScript strict, Vitest                                            |
+| Layer          | Choice                                                                          |
+| -------------- | ------------------------------------------------------------------------------- |
+| Runtime        | Cloudflare Workers + Durable Objects (SQLite-backed)                            |
+| HTTP           | Hono + Zod contracts                                                            |
+| Auth           | Isolated shell sessions/users (cookies; Google OAuth now; dev login local-only) |
+| D1             | `uikit-shell` relational control plane                                          |
+| R2             | `uikit-shell-assets` workspace-prefixed assets                                  |
+| Agent runtime  | `agents` + `@earendil-works/pi-durable` + `@earendil-works/pi-ai`               |
+| Model provider | `deepseek` via pi-ai (same provider family as existing API); pluggable later    |
+| Web tools      | `agents/websearch/pi`, `agents/webfetch/pi` + `env.AI`                          |
+| Sandboxes      | Fly Sprites server-side API (`SPRITE_TOKEN`), later                             |
+| Tooling        | Wrangler, TypeScript strict, Vitest                                             |
 
 Exact dependency families mirror existing API: `agents@0.35.1`,
 `@earendil-works/pi-durable@1.8.0`, `@earendil-works/pi-ai@1.8.0`,
@@ -607,6 +607,41 @@ Testing:
   into a non-read-only thread (principal only). `GET
   /api/shell/workspaces/:id/home` also returns `sandboxes` and non-sandbox
   `resources` for the Library view.
+
+### 6.6 Real auth, workspaces, invites, and deployment (2026-12-16)
+
+- **Google OAuth:** `GET /api/auth/google/start` sets a signed `shell_oauth_state`
+  cookie (HMAC via `SESSION_SECRET`) and redirects to Google; callback is
+  `GET /api/auth/callback/google` (production redirect URI
+  `https://breezy.zsx.app/api/auth/callback/google`). Verified Google profile
+  emails are linked via `oauth_accounts` and users are stored in `users`.
+- **Sessions:** `shell_session` cookie (HttpOnly, SameSite=Lax, Secure in
+  production) maps to a SHA-256-hashed row in `sessions`. `POST
+  /api/auth/logout` deletes it. `/api/shell/*` and invite acceptance require a
+  valid session; `GET /api/auth/providers` is public. `POST
+  /api/auth/dev-login` exists only when `ENVIRONMENT !== "production"` (local
+  dev/testing; accepts optional `{email,name}` for multi-user local tests).
+- **Provisioning:** first login creates a principal account, a personal
+  workspace (`"{name}'s workspace"`), a default sandbox resource/computer row,
+  and the principal-only CoS thread linked to that sandbox. Existing users
+  without an account are repaired on login. No demo/seed data ships in
+  production; the remote D1 starts empty.
+- **Invites:** principal-only invite creation stores a hashed token in
+  `invites` and returns `acceptUrl` (`{AUTH_ORIGIN}/invite/{token}`). Public
+  `GET /api/invites/:token` previews the invite; authenticated `POST
+  /api/invites/:token/accept` requires the signed-in email to match the invite
+  email, then adds the user to `account_members` (member) and `thread_members`
+  and marks the invite accepted. Members see only the shared workspace/thread
+  (`role: member`, no CoS/Library/invite/workspace actions).
+- **Deployment (`packages/shell-api/wrangler.jsonc`):** Worker
+  `uikit-shell-api`, custom domain `breezy.zsx.app`, assets directory
+  `../shell-ui/dist` with SPA fallback and `run_worker_first: ["/api/*"]`,
+  `ENVIRONMENT=production`, `AUTH_ORIGIN`/`SHELL_APP_ORIGIN` =
+  `https://breezy.zsx.app`, D1 `uikit-shell`
+  (`14fc5150-17fd-4fe1-9cb4-c9d406289399`), R2 `uikit-shell-assets`, DO
+  bindings unchanged. Secrets set: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+  (same client as Jam), `SESSION_SECRET`, `DEEPSEEK_API_KEY`, `SPRITES_TOKEN`.
+  Migrations `0001_init.sql` + `0002_oauth_accounts.sql` applied remotely.
 
 ## 10. Deferred backend work
 

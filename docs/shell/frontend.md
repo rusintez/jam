@@ -396,3 +396,17 @@ packages/shell-ui/
   `min-width: 0` across message/timeline containers.
 - Verified thread, sidebar drawer, context drawer, new-thread dialog, Library,
   and Inbox at 390px and 320px widths with no horizontal overflow.
+
+## Real auth and invites (2026-12-16)
+
+- All fixture transport/preview/demo-profile code was removed. `ShellApp` boots
+  against the real HTTP/WebSocket transport; a 401 from `/api/shell/me` puts it
+  into the signed-out state and renders `AuthScreen` (Google button in
+  production; dev-only local login button outside production). Sidebar profile
+  menu now has theme choices + Sign out; no mock account switcher.
+- Invite dialog creates a real invite and shows a copyable link (`acceptUrl`).
+  `/invite/:token` renders `InviteAccept`: public preview, Google (or local dev)
+  sign-in with `next=/invite/:token`, email-match check, accept action, and
+  `Open thread` deep link (`/?workspace=...&thread=...`).
+- Thread links support deep-link bootstrap via `?workspace=&thread=`; sign-out
+  clears shell state and returns to `AuthScreen`.

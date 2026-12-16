@@ -13,8 +13,6 @@ import {
   isWorkspacePrincipal,
   visibleNavItems,
 } from "../src/shell/engine/permissions";
-import { createFixtureTransport } from "../src/shell/transport/fixture";
-import { fixtureThreadIds } from "../src/shell/transport/fixture-data";
 
 const principalCaps: ICapabilities = {
   principal: true,
@@ -81,47 +79,5 @@ describe("workspace-scoped capabilities", () => {
       false,
     );
     assert.equal(capabilitiesForWorkspace(me, null).principal, false);
-  });
-});
-
-describe("fixture guest workspace", () => {
-  it("lists a member workspace with shared threads only", async () => {
-    const transport = createFixtureTransport();
-    const response = await transport.getMe();
-    const guest = response.workspaces.find(item => item.id === "ws-northwind");
-    assert.equal(guest?.role, "member");
-    const guestHome = await transport.listWorkspace("ws-northwind");
-    assert.equal(guestHome.role, "member");
-    assert.equal(guestHome.cosThreadId, null);
-    assert.deepEqual(
-      guestHome.threads.map(item => item.id).toSorted(),
-      [fixtureThreadIds.northwind, fixtureThreadIds.northwindBrief].toSorted(),
-    );
-    assert.ok(guestHome.inbox.every(row => row.workspaceId === "ws-northwind"));
-    const capabilities = capabilitiesForWorkspace(response, guestHome);
-    assert.equal(capabilities.cos, false);
-    assert.equal(capabilities.library, false);
-    assert.equal(capabilities.inviteToThread, false);
-  });
-
-  it("rejects principal-only actions in the member workspace", async () => {
-    const transport = createFixtureTransport({ autoRespond: false });
-    await assert.rejects(
-      () =>
-        transport.createThread({
-          workspaceId: "ws-northwind",
-          title: "Nope",
-        }),
-      /Forbidden/,
-    );
-    await assert.rejects(
-      () =>
-        transport.inviteToThread({
-          threadId: fixtureThreadIds.northwind,
-          email: "guest@acme.test",
-          role: "member",
-        }),
-      /Forbidden/,
-    );
   });
 });

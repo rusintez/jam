@@ -99,5 +99,6 @@ export const zInviteSummary = z.object({
   email: z.string().email(),
   status: zInviteStatus,
   expiresAt: zTimestamp,
+  acceptUrl: z.string().min(1).optional(),
 });
 export type IInviteSummary = z.infer<typeof zInviteSummary>;

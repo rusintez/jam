@@ -28,6 +28,7 @@ import {
   ChevronsUpDownIcon,
   InboxIcon,
   LibraryIcon,
+  LogOutIcon,
   MonitorIcon,
   MoonIcon,
   PlusIcon,
@@ -135,11 +136,6 @@ function SidebarNav({
   );
 }
 
-const DEMO_PROFILES = [
-  { mode: "principal", name: "Avery Quinn", role: "Principal account" },
-  { mode: "member", name: "Jordan Lee", role: "Teammate account" },
-] as const;
-
 const THEME_OPTIONS = [
   { value: "light", label: "Light", icon: <SunIcon size={14} /> },
   { value: "dark", label: "Dark", icon: <MoonIcon size={14} /> },
@@ -150,12 +146,10 @@ function ProfileBody({
   name,
   picture,
   role,
-  switchable,
 }: {
   name: string;
   picture?: string | null;
   role: string;
-  switchable: boolean;
 }) {
   return (
     <>
@@ -164,42 +158,12 @@ function ProfileBody({
         <strong>{name}</strong>
         <span>{role}</span>
       </div>
-      {switchable ? (
-        <ChevronsUpDownIcon
-          className="shell-profile-switch"
-          size={14}
-          aria-hidden="true"
-        />
-      ) : null}
+      <ChevronsUpDownIcon
+        className="shell-profile-switch"
+        size={14}
+        aria-hidden="true"
+      />
     </>
-  );
-}
-
-function ProfileMenuItem({
-  profile,
-  active,
-}: {
-  profile: (typeof DEMO_PROFILES)[number];
-  active: boolean;
-}) {
-  return (
-    <MenuItem
-      value={`profile:${profile.mode}`}
-      className="shell-profile-option"
-    >
-      <Avatar name={profile.name} small />
-      <span className="shell-profile-copy">
-        <strong>{profile.name}</strong>
-        <span>{profile.role}</span>
-      </span>
-      {active ? (
-        <CheckIcon
-          className="shell-profile-check"
-          size={14}
-          aria-hidden="true"
-        />
-      ) : null}
-    </MenuItem>
   );
 }
 
@@ -224,13 +188,7 @@ function AppearanceItems({ preference }: { preference: IThemePreference }) {
   );
 }
 
-function ProfileMenuContent({
-  demoMode,
-  preference,
-}: {
-  demoMode: "principal" | "member";
-  preference: IThemePreference;
-}) {
+function ProfileMenuContent({ preference }: { preference: IThemePreference }) {
   return (
     <MenuContent
       className="shell-profile-menu"
@@ -239,18 +197,14 @@ function ProfileMenuContent({
       sideOffset={8}
       collisionPadding={10}
     >
-      <MenuGroup>
-        <MenuGroupLabel>Profiles</MenuGroupLabel>
-        {DEMO_PROFILES.map(profile => (
-          <ProfileMenuItem
-            key={profile.mode}
-            profile={profile}
-            active={demoMode === profile.mode}
-          />
-        ))}
-      </MenuGroup>
-      <MenuSeparator className="shell-menu-separator" />
       <AppearanceItems preference={preference} />
+      <MenuSeparator className="shell-menu-separator" />
+      <MenuItem value="signout">
+        <MenuItemIcon>
+          <LogOutIcon size={14} />
+        </MenuItemIcon>
+        Sign out
+      </MenuItem>
     </MenuContent>
   );
 }
@@ -258,13 +212,11 @@ function ProfileMenuContent({
 function ProfileMenu({
   me,
   role,
-  demoMode,
-  onSelectDemo,
+  onSignOut,
 }: {
   me: NonNullable<ShellState["me"]>;
   role: string;
-  demoMode: "principal" | "member";
-  onSelectDemo: (mode: "principal" | "member") => void;
+  onSignOut: () => Promise<void>;
 }) {
   const { preference, setPreference } = useShellTheme();
   const onAction = (value: string) => {
@@ -272,22 +224,21 @@ function ProfileMenu({
       setPreference(parseThemePreference(value.slice("theme:".length)));
       return;
     }
-    onSelectDemo(value === "profile:member" ? "member" : "principal");
+    if (value === "signout") void onSignOut();
   };
   return (
     <Menu onAction={onAction}>
       <MenuTrigger
         className="shell-profile-trigger"
-        aria-label={`Profile: ${me.user.name}`}
+        aria-label={`Account: ${me.user.name}`}
       >
         <ProfileBody
           name={me.user.name}
           picture={me.user.picture}
           role={role}
-          switchable
         />
       </MenuTrigger>
-      <ProfileMenuContent demoMode={demoMode} preference={preference} />
+      <ProfileMenuContent preference={preference} />
     </Menu>
   );
 }
@@ -295,38 +246,18 @@ function ProfileMenu({
 function SidebarFooter({
   state,
   isPrincipal,
-  demo,
-  demoMode,
-  onSelectDemo,
+  onSignOut,
 }: {
   state: ShellState;
   isPrincipal: boolean;
-  demo: boolean;
-  demoMode: "principal" | "member";
-  onSelectDemo?: (mode: "principal" | "member") => void;
+  onSignOut: () => Promise<void>;
 }) {
   const me = state.me;
   if (!me) return null;
   const role = isPrincipal ? "Account principal" : "Workspace member";
   return (
     <div className="shell-sidebar-footer">
-      {demo && onSelectDemo ? (
-        <ProfileMenu
-          me={me}
-          role={role}
-          demoMode={demoMode}
-          onSelectDemo={onSelectDemo}
-        />
-      ) : (
-        <div className="shell-profile-trigger">
-          <ProfileBody
-            name={me.user.name}
-            picture={me.user.picture}
-            role={role}
-            switchable={false}
-          />
-        </div>
-      )}
+      <ProfileMenu me={me} role={role} onSignOut={onSignOut} />
     </div>
   );
 }
@@ -368,15 +299,11 @@ function ThreadList({ state, api }: { state: ShellState; api: ShellApi }) {
 export function Sidebar({
   state,
   api,
-  demo,
-  demoMode,
-  onSelectDemo,
+  onSignOut,
 }: {
   state: ShellState;
   api: ShellApi;
-  demo: boolean;
-  demoMode: "principal" | "member";
-  onSelectDemo?: (mode: "principal" | "member") => void;
+  onSignOut: () => Promise<void>;
 }) {
   const me = state.me;
   const home = state.home;
@@ -404,9 +331,7 @@ export function Sidebar({
       <SidebarFooter
         state={state}
         isPrincipal={isPrincipal}
-        demo={demo}
-        demoMode={demoMode}
-        onSelectDemo={onSelectDemo}
+        onSignOut={onSignOut}
       />
     </div>
   );

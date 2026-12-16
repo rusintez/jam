@@ -2,7 +2,9 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { authMiddleware } from "./auth/middleware";
 import type { AppEnv, Env } from "./env";
-import { devSessionHandler, shell } from "./routes/shell";
+import { oauthRoutes } from "./auth/oauth";
+import { invites } from "./routes/invites";
+import { shell } from "./routes/shell";
 
 const allowedOrigins = (env: Env) =>
   (env.SHELL_APP_ORIGIN ?? "http://localhost:5175")
@@ -22,7 +24,8 @@ const app = new Hono<AppEnv>()
     }),
   )
   .get("/api/health", c => c.json({ ok: true }))
-  .post("/api/shell/dev/session", c => devSessionHandler(c))
+  .route("/api/auth", oauthRoutes)
+  .route("/api/invites", invites)
   .use("/api/shell/*", authMiddleware)
   .route("/api/shell", shell)
   .notFound(c => c.json({ error: "Not found" }, 404))

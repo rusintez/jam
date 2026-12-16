@@ -18,6 +18,9 @@ export default defineConfig({
         "src/routes/**",
         "src/db/**",
         "src/auth/middleware.ts",
+        "src/auth/oauth.ts",
+        "src/auth/google.ts",
+        "src/accounts/**",
         "src/sandboxes/**",
       ],
       thresholds: {

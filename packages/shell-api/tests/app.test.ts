@@ -27,6 +27,23 @@ describe("shell api app", () => {
     assert.deepEqual(await response.json(), { error: "Not found" });
   });
 
+  it("reports auth providers", async () => {
+    const response = await app.request("/api/auth/providers", {}, {
+      SHELL_APP_ORIGIN: "http://localhost:5175",
+      ENVIRONMENT: "production",
+    } as never);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { google: false, dev: false });
+  });
+
+  it("rejects unauthenticated shell requests", async () => {
+    const response = await app.request("/api/shell/me", {}, {
+      SHELL_APP_ORIGIN: "http://localhost:5175",
+    } as never);
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error: "Unauthorized" });
+  });
+
   it("rejects disallowed origins", async () => {
     const response = await app.request(
       "/api/health",

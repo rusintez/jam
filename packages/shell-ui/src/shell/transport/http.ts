@@ -1,9 +1,13 @@
 import {
   zThreadEvent,
   zWorkspaceEvent,
+  type IAuthProviders,
+  type IInviteAcceptResult,
   type IInviteInput,
+  type IInvitePreview,
   type IInviteSummary,
   type IMeResponse,
+  type ISandboxSummary,
   type ISendMessageInput,
   type ISendMessageResult,
   type IThreadEvent,
@@ -12,20 +16,29 @@ import {
   type IWorkspaceEvent,
   type IWorkspaceHome,
 } from "@uikit/shell-api/contracts";
-import type { IFixtureMode } from "./fixture-data";
 import type { IShellTransport } from "./types";
 
 const jsonHeaders = { "content-type": "application/json" };
+
+type IShellHttpError = Error & { status?: number };
 
 const responseJson = async <T>(response: Response): Promise<T> => {
   const data = (await response.json().catch(() => null)) as
     | (T & { error?: string })
     | null;
-  if (!response.ok)
-    throw new Error(data?.error ?? `Request failed (${response.status})`);
+  if (!response.ok) {
+    const error = new Error(
+      data?.error ?? `Request failed (${response.status})`,
+    ) as IShellHttpError;
+    error.status = response.status;
+    throw error;
+  }
   if (data === null) throw new Error("Empty response");
   return data;
 };
+
+export const authStatusOf = (error: unknown) =>
+  error instanceof Error ? (error as IShellHttpError).status : undefined;
 
 const wsUrl = (path: string) =>
   `${globalThis.location.protocol === "https:" ? "wss:" : "ws:"}//${globalThis.location.host}${path}`;
@@ -71,17 +84,28 @@ const makeRequester = (baseUrl: string) => {
     api(path, init).then(responseJson<T>);
 };
 
+const createHttpAuth = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
+    getAuthProviders: () => requestJson<IAuthProviders>("/api/auth/providers"),
+    devSignIn: () =>
+      requestJson<void>("/api/auth/dev-login", { method: "POST" }),
+    signOut: async () => {
+      await requestJson("/api/auth/logout", { method: "POST" });
+    },
+    getInvitePreview: (token: string) =>
+      requestJson<IInvitePreview>(`/api/invites/${encodeURIComponent(token)}`),
+    acceptInvite: (token: string) =>
+      requestJson<IInviteAcceptResult>(
+        `/api/invites/${encodeURIComponent(token)}/accept`,
+        { method: "POST" },
+      ),
+  };
+};
+
 const createHttpSession = (baseUrl: string) => {
   const requestJson = makeRequester(baseUrl);
   return {
-    setMode: (mode: IFixtureMode) =>
-      requestJson<void>("/api/shell/dev/session", {
-        method: "POST",
-        headers: jsonHeaders,
-        body: JSON.stringify({
-          email: mode === "principal" ? "avery@acme.test" : "jordan@acme.test",
-        }),
-      }),
     getMe: () => requestJson<IMeResponse>("/api/shell/me"),
     listWorkspace: (workspaceId: string) =>
       requestJson<IWorkspaceHome>(
@@ -132,7 +156,7 @@ const createHttpSandboxMutations = (baseUrl: string) => {
   const requestJson = makeRequester(baseUrl);
   return {
     createSandbox: (workspaceId: string, name: string) =>
-      requestJson<import("@uikit/shell-api/contracts").ISandboxSummary>(
+      requestJson<ISandboxSummary>(
         `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/sandboxes`,
         {
           method: "POST",
@@ -187,16 +211,11 @@ const subscribeThread = (
   );
 };
 
-export const createHttpTransport = (
-  baseUrl = "",
-): IShellTransport & {
-  setMode: (mode: IFixtureMode) => Promise<void>;
-} => {
-  return {
-    ...createHttpSession(baseUrl),
-    ...createHttpMutations(baseUrl),
-    ...createHttpSandboxMutations(baseUrl),
-    subscribeWorkspace,
-    subscribeThread,
-  };
-};
+export const createHttpTransport = (baseUrl = ""): IShellTransport => ({
+  ...createHttpAuth(baseUrl),
+  ...createHttpSession(baseUrl),
+  ...createHttpMutations(baseUrl),
+  ...createHttpSandboxMutations(baseUrl),
+  subscribeWorkspace,
+  subscribeThread,
+});

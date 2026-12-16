@@ -7,7 +7,7 @@ import type {
   IThreadSummary,
   IWorkspaceHome,
 } from "@uikit/shell-api/contracts";
-import { createHttpTransport } from "../src/shell/transport/http";
+import { authStatusOf, createHttpTransport } from "../src/shell/transport/http";
 
 const wsInstances: FakeSocket[] = [];
 
@@ -104,29 +104,47 @@ const setupWeb = () => {
   vi.stubGlobal("WebSocket", FakeSocket);
 };
 
+const fixedResponses: Array<[string, unknown]> = [
+  ["/auth/providers", { google: true, dev: true }],
+  ["/auth/dev-login", { ok: true }],
+  ["/auth/logout", { ok: true }],
+  ["/me", me],
+  ["/home", home],
+  ["/snapshot", snapshot],
+  ["/threads", summary],
+  [
+    "/invites/tok",
+    {
+      status: "pending",
+      email: "b@c.co",
+      threadTitle: "Thread",
+      workspaceName: "Acme",
+      inviterName: "Ada",
+    },
+  ],
+  [
+    "/invites/tok/accept",
+    { threadId: "t1", workspaceId: "w1", threadTitle: "Thread" },
+  ],
+  [
+    "/members/invite",
+    {
+      id: "i1",
+      threadId: "t1",
+      email: "b@c.co",
+      status: "pending",
+      expiresAt: 1,
+      acceptUrl: "https://breezy.zsx.app/invite/tok",
+    },
+  ],
+];
+
 const installFetch = (calls: Array<{ url: string; init?: RequestInit }>) => {
-  const fixed: Array<[string, unknown]> = [
-    ["/dev/session", { ok: true }],
-    ["/me", me],
-    ["/home", home],
-    ["/snapshot", snapshot],
-    ["/threads", summary],
-    [
-      "/members/invite",
-      {
-        id: "i1",
-        threadId: "t1",
-        email: "b@c.co",
-        status: "pending",
-        expiresAt: 1,
-      },
-    ],
-  ];
   return vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, init });
-      const match = fixed.find(([suffix]) => url.endsWith(suffix));
+      const match = fixedResponses.find(([suffix]) => url.endsWith(suffix));
       if (match) return jsonResponse(match[1]);
       if (url.endsWith("/messages")) {
         return jsonResponse({ clientMutationId: "m", messageId: "m1", seq: 1 });
@@ -150,11 +168,12 @@ describe("http transport requests", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("calls endpoints with credentials and JSON bodies", async () => {
+  it("calls auth, shell, sandbox, and invite endpoints with credentials", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];
     installFetch(calls);
     const transport = createHttpTransport();
-    await transport.setMode("member");
+    await transport.getAuthProviders();
+    await transport.devSignIn?.();
     await transport.getMe();
     await transport.listWorkspace("w1");
     await transport.getThreadSnapshot("t1");
@@ -168,21 +187,25 @@ describe("http transport requests", () => {
       email: "b@c.co",
       role: "member",
     });
+    await transport.getInvitePreview("tok");
+    await transport.acceptInvite("tok");
     await transport.createSandbox?.("w1", "New sandbox");
     await transport.linkSandboxToThread?.("t1", "sb1");
     await transport.cancelRun?.("t1", "r1");
-    assert.equal(calls.length, 10);
+    await transport.signOut();
+    assert.equal(calls.length, 14);
     for (const call of calls) {
       assert.equal(call.init!.credentials, "include");
     }
-    const sessionBody = JSON.parse(String(calls[0]!.init!.body)) as {
-      email: string;
-    };
-    assert.equal(sessionBody.email, "jordan@acme.test");
-    assert.equal(calls[4]!.url, "/api/shell/threads/t1/messages");
-    assert.equal(calls[5]!.url, "/api/shell/threads");
-    assert.equal(calls[7]!.url, "/api/shell/workspaces/w1/sandboxes");
-    assert.equal(calls[8]!.url, "/api/shell/threads/t1/sandboxes");
+    assert.equal(calls[0]!.url, "/api/auth/providers");
+    assert.equal(calls[1]!.url, "/api/auth/dev-login");
+    assert.equal(calls[5]!.url, "/api/shell/threads/t1/messages");
+    assert.equal(calls[6]!.url, "/api/shell/threads");
+    assert.equal(calls[8]!.url, "/api/invites/tok");
+    assert.equal(calls[9]!.url, "/api/invites/tok/accept");
+    assert.equal(calls[10]!.url, "/api/shell/workspaces/w1/sandboxes");
+    assert.equal(calls[11]!.url, "/api/shell/threads/t1/sandboxes");
+    assert.equal(calls[13]!.url, "/api/auth/logout");
   });
 });
 
@@ -195,7 +218,10 @@ describe("http transport errors", () => {
       vi.fn(async () => jsonResponse({ error: "Forbidden" }, 403)),
     );
     const transport = createHttpTransport();
-    await assert.rejects(() => transport.getMe(), /Forbidden/);
+    const error = await transport.getMe().catch((caught: unknown) => caught);
+    assert.ok(error instanceof Error);
+    assert.match(error.message, /Forbidden/);
+    assert.equal(authStatusOf(error), 403);
   });
 });
 

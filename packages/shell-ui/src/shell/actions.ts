@@ -31,6 +31,26 @@ const hydrateShell = (set: IShellSet, input: IShellHydrateInput) => {
     sidebarOpen: false,
     contextOpen: false,
     loading: false,
+    signedOut: false,
+    error: null,
+  });
+};
+
+const markSignedOut = (set: IShellSet) => {
+  set({
+    me: null,
+    home: null,
+    snapshot: null,
+    activeWorkspaceId: null,
+    activeNav: "inbox",
+    activeThreadId: null,
+    composer: "",
+    inviteOpen: false,
+    newThreadOpen: false,
+    sidebarOpen: false,
+    contextOpen: false,
+    loading: false,
+    signedOut: true,
     error: null,
   });
 };
@@ -150,6 +170,7 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
     set({ snapshot, loading: false }),
   setLoading: (loading: boolean) => set({ loading }),
   setError: (error: string | null) => set({ error, loading: false }),
+  setSignedOut: () => markSignedOut(set),
   selectWorkspace: (workspaceId: string) =>
     selectShellWorkspace(get, set, workspaceId),
   selectNav: (nav: IShellNavItem) => selectShellNav(get, set, nav),

@@ -5,38 +5,33 @@ relevant frontend/backend doc first.
 
 ## Status
 
-- **Date:** 2026-12-15
-- **State:** the real implementation is now served at **`/`** (and `/ui/`) on
-  the Vite dev host (port 5175, proxying `/api` to `shell-api` on 8788); the
-  isolated fixture mock moved to **`/preview/`**: real dev session auth
-  - D1 tenancy, real workspace/thread/read-only/member enforcement, real
-    WorkspaceDO live invalidation and ThreadAgent event-log Durable Object,
-    real DeepSeek streaming runs via pi-ai, and a real HTTP/WebSocket transport
-    in `shell-ui`. Local seed users: Avery (principal Acme, member Northwind),
-    Jordan (member Acme), Maya (principal Northwind). Local `shell-api/.dev.vars`
-    holds the DeepSeek key (gitignored); seed D1 with `db:migrate:local` +
-    `db:seed:local`.
-- **Next step:** `web_search` and `web_fetch` are now installed on the
-  pi-durable registry via `agents/websearch/pi` and `agents/webfetch/pi`
-  (Workers AI binding), streamed/rendered as tool cards and available to every
-  thread. Sandbox + streaming slice is live in `/ui/`: workspace default
-  sandboxes are seeded as D1 resources/computers and provisioned with the
-  provider token; the new-thread dialog lets principals choose linked sandboxes
-  (default selected); the context sidebar shows linked sandboxes with default
-  role and status; ThreadAgent streams thinking and tool calls, renders
-  input/output cards, executes sandbox tools (`sandbox_exec`, `sandbox_read`,
-  `sandbox_write`, `sandbox_list`, `sandbox_delete`) through pi-durable
-  `PiHarness` + `Lifecycle` (durable runs/tool tasks, streaming live state mapped
-  into message parts) and persists transcript/runs per thread DO. Principals
-  can also spin up a new sandbox directly from the thread context sidebar
-  (provisioned immediately and linked to the current thread), link existing
-  workspace sandboxes from that sidebar, and manage the workspace's sandboxes
-  and resources in the real Library view (sandboxes + workspace resources;
-  members still have no Library access). Remaining gaps: invites UI, approvals,
-  richer resource linking.
-- **Local preview:** `pnpm --filter @uikit/shell-ui dev` serves the fixture
-  preview on loopback port 5175; share through Tailscale Serve HTTPS, not
-  localhost/LAN links.
+- **Date:** 2026-12-16
+- **State:** **deployed at https://breezy.zsx.app** (`/` and `/ui/`), Worker
+  `uikit-shell-api` with custom domain `breezy.zsx.app`, D1 `uikit-shell`, R2
+  `uikit-shell-assets`, and Workers static assets from `packages/shell-ui/dist`.
+  Google OAuth callback is `https://breezy.zsx.app/api/auth/callback/google`
+  (same Google client as Jam). First Google sign-in creates the user, personal
+  account + workspace, CoS thread, and default sandbox; invite links
+  (`/invite/:token`) are accepted after signing in with the invited email and
+  grant member access to that shared workspace/thread only. Local dev uses
+  `/api/auth/dev-login` (disabled in production) and has no mock data.
+- **Implemented:** OAuth/session auth middleware, real workspaces/members,
+  invite preview/accept, WorkspaceDO invalidation, ThreadAgent on pi-durable
+  `PiHarness`, DeepSeek runs with streaming thinking/tool cards, sandbox
+  create/link/exec/read/write/list/delete with workspace default sandbox
+  provisioning, web_search (native Workers AI + open-index fallback) and
+  web_fetch, real Library view (sandboxes + resources), new-thread sandbox
+  chooser, deep-link `/ ?workspace=&thread=`, sign out, real-sidebar profile
+  menu with theme + sign out. Fixture transport/preview/demo profiles removed.
+- **Next step:** approvals UI/backend policy, CoS orchestration tools, workspace
+  creation/rename, resource linking beyond sandboxes, billing/seat enforcement,
+  production passkeys/audit UI, and shell-ui cleanup/tests around invites.
+- **Local preview:** `pnpm --filter @uikit/shell-ui dev` serves the real app on
+  loopback port 5175 (proxying `/api` to `shell-api` on 8788). Local preview has
+  a dev-only sign-in button; production is Google-only.
+- **Production deploy:** from `packages/shell-api`:
+  `pnpm --filter @uikit/shell-ui build && pnpm exec wrangler deploy`.
+  Remote migrations: `pnpm exec wrangler d1 migrations apply uikit-shell --remote`.
 - **Checks:** lint, format, typecheck, tests, package coverage, shell-ui Vite
   build, and shell-api Wrangler dry-run build are green. Existing Jam packages
   are untouched.

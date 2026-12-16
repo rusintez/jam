@@ -2,16 +2,12 @@ import * as React from "react";
 import type { TypesOf } from "@ui-sdk/core";
 import { shell } from "../shell";
 import { resolveWorkspace } from "../engine/workspaces";
+import { authStatusOf } from "../transport/http";
 import type { IShellTransport } from "../transport/types";
-import type { IFixtureMode } from "../transport/fixture-data";
 import { SIDEBAR_WIDTH_STORAGE_KEY } from "../engine/sidebar";
 import { CONTEXT_WIDTH_STORAGE_KEY } from "../engine/context";
 
 type ShellApi = TypesOf<typeof shell>["api"];
-
-type FixtureCapableTransport = IShellTransport & {
-  setMode?: (mode: IFixtureMode) => void | Promise<void>;
-};
 
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong";
@@ -26,32 +22,56 @@ export const useDocumentTitle = () => {
   }, []);
 };
 
+const deepLinkParams = () => {
+  if (typeof globalThis.location === "undefined") {
+    return { workspaceId: null, threadId: null };
+  }
+  const params = new URLSearchParams(globalThis.location.search);
+  return {
+    workspaceId: params.get("workspace"),
+    threadId: params.get("thread"),
+  };
+};
+
+const loadShell = async (
+  transport: IShellTransport,
+  api: ShellApi,
+  isAlive: () => boolean,
+) => {
+  const me = await transport.getMe();
+  const deep = deepLinkParams();
+  const workspace = resolveWorkspace(me.workspaces, deep.workspaceId);
+  if (!workspace) throw new Error("No accessible workspace");
+  const home = await transport.listWorkspace(workspace.id);
+  if (!isAlive()) return;
+  api.hydrate({ me, home });
+  if (
+    deep.threadId &&
+    home.threads.some(thread => thread.id === deep.threadId)
+  ) {
+    api.openThread(deep.threadId);
+  }
+  if (deep.threadId || deep.workspaceId) {
+    globalThis.history?.replaceState({}, "", globalThis.location.pathname);
+  }
+};
+
 export const useBootstrapShell = (
   transport: IShellTransport,
-  demo: boolean,
-  demoMode: IFixtureMode,
   api: ShellApi,
 ) => {
   React.useEffect(() => {
     let alive = true;
-    const fixture = transport as FixtureCapableTransport;
     api.setLoading(true);
-    void (async () => {
-      try {
-        if (demo) await fixture.setMode?.(demoMode);
-        const me = await transport.getMe();
-        const workspace = resolveWorkspace(me.workspaces, null);
-        if (!workspace) throw new Error("No accessible workspace");
-        const home = await transport.listWorkspace(workspace.id);
-        if (alive) api.hydrate({ me, home });
-      } catch (error) {
-        if (alive) api.setError(errorText(error));
-      }
-    })();
+    void loadShell(transport, api, () => alive).catch(error => {
+      if (!alive) return;
+      if (authStatusOf(error) === 401) api.setSignedOut();
+      else api.setError(errorText(error));
+    });
     return () => {
       alive = false;
     };
-  }, [api, demo, demoMode, transport]);
+  }, [api, transport]);
 };
 
 export const useWorkspaceHome = (

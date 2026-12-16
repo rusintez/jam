@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
+import type { IInviteSubmitResult } from "./use-shell-actions";
 import { Button } from "@ui-sdk/react/button";
 import { shell } from "../shell";
 import { ShellContext, ShellMain, ShellSidebar } from "../parts";
@@ -32,12 +33,10 @@ type ShellApi = TypesOf<typeof shell>["api"];
 export type IShellLayoutProps = {
   state: ShellState;
   api: ShellApi;
-  demo: boolean;
-  demoMode: "principal" | "member";
-  onSelectDemo?: (mode: "principal" | "member") => void;
   onSend: () => void;
   onCancelRun?: (threadId: string, runId: string) => void;
-  onInvite: (email: string) => Promise<string | null>;
+  onInvite: (email: string) => Promise<IInviteSubmitResult>;
+  onSignOut: () => Promise<void>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
   onCreateSandbox: (
     name: string,
@@ -121,19 +120,20 @@ function ShellOverlays({
 }: {
   state: ShellState;
   api: ShellApi;
-  onInvite: (email: string) => Promise<string | null>;
+  onInvite: (email: string) => Promise<IInviteSubmitResult>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
 }) {
   return (
     <>
       <InviteDialog
+        key={`invite-${state.inviteOpen ? "open" : "closed"}`}
         open={state.inviteOpen}
         onClose={() => api.closeInvite()}
         onSubmit={onInvite}
       />
       {state.home ? (
         <NewThreadDialog
-          key={state.newThreadOpen ? "open" : "closed"}
+          key={`new-thread-${state.newThreadOpen ? "open" : "closed"}`}
           open={state.newThreadOpen}
           onClose={() => api.closeNewThread()}
           projects={state.home.projects}
@@ -156,15 +156,11 @@ function ShellOverlays({
 function LayoutSidebar({
   state,
   api,
-  demo,
-  demoMode,
-  onSelectDemo,
+  onSignOut,
 }: {
   state: ShellState;
   api: ShellApi;
-  demo: boolean;
-  demoMode: "principal" | "member";
-  onSelectDemo?: (mode: "principal" | "member") => void;
+  onSignOut: () => Promise<void>;
 }) {
   return (
     <ShellSidebar
@@ -175,13 +171,7 @@ function LayoutSidebar({
         } as React.CSSProperties
       }
     >
-      <Sidebar
-        state={state}
-        api={api}
-        demo={demo}
-        demoMode={demoMode}
-        onSelectDemo={onSelectDemo}
-      />
+      <Sidebar state={state} api={api} onSignOut={onSignOut} />
       <PanelResizer
         width={state.sidebarWidth}
         min={SIDEBAR_MIN_WIDTH}
@@ -254,13 +244,7 @@ export function ShellLayout(props: IShellLayoutProps) {
         aria-label="Close sidebar"
         onClick={() => api.toggleSidebar()}
       />
-      <LayoutSidebar
-        state={state}
-        api={api}
-        demo={props.demo}
-        demoMode={props.demoMode}
-        onSelectDemo={props.onSelectDemo}
-      />
+      <LayoutSidebar state={state} api={api} onSignOut={props.onSignOut} />
       <MainColumn
         state={state}
         api={api}

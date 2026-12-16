@@ -45,8 +45,8 @@ type ISendBody = {
 };
 
 const internalUser = (request: Request) => ({
-  id: request.headers.get("x-shell-user-id") ?? "u-avery",
-  name: request.headers.get("x-shell-user-name") ?? "Avery Quinn",
+  id: request.headers.get("x-shell-user-id") ?? "u-unknown",
+  name: request.headers.get("x-shell-user-name") ?? "Teammate",
   picture: request.headers.get("x-shell-user-picture") || null,
 });
 

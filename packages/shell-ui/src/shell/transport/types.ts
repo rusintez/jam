@@ -1,5 +1,8 @@
 import type {
+  IAuthProviders,
+  IInviteAcceptResult,
   IInviteInput,
+  IInvitePreview,
   IInviteSummary,
   IMeResponse,
   ISendMessageInput,
@@ -12,6 +15,9 @@ import type {
 } from "@uikit/shell-api/contracts";
 
 export type IShellTransport = {
+  getAuthProviders(): Promise<IAuthProviders>;
+  devSignIn?(): Promise<void>;
+  signOut(): Promise<void>;
   getMe(): Promise<IMeResponse>;
   listWorkspace(workspaceId: string): Promise<IWorkspaceHome>;
   getThreadSnapshot(threadId: string, after?: number): Promise<IThreadSnapshot>;
@@ -27,6 +33,8 @@ export type IShellTransport = {
     sandboxIds?: string[];
   }): Promise<IThreadSummary>;
   inviteToThread?(input: IInviteInput): Promise<IInviteSummary>;
+  getInvitePreview(token: string): Promise<IInvitePreview>;
+  acceptInvite(token: string): Promise<IInviteAcceptResult>;
   createSandbox?(
     workspaceId: string,
     name: string,

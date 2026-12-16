@@ -10,9 +10,10 @@ export type Env = {
   SHELL_APP_ORIGIN?: string;
   AUTH_ORIGIN?: string;
   SESSION_SECRET?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
   DEEPSEEK_API_KEY?: string;
   DEEPSEEK_MODEL?: string;
-  SHELL_DEV_USER_EMAIL?: string;
   SPRITE_TOKEN?: string;
   SPRITES_TOKEN?: string;
   SPRITE_API_URL?: string;

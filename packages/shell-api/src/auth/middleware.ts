@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from "hono";
-import { getUserByEmail, getUserById } from "../db/workspaces";
+import { getUserById } from "../db/workspaces";
 import type { IUserRow } from "../db/rows";
 import type { AppEnv } from "../env";
 import {
@@ -8,7 +8,6 @@ import {
   parseCookies,
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
-  sessionCookie,
 } from "./session";
 
 export const resolveSessionUser = async (
@@ -41,21 +40,9 @@ export const createSessionForUser = async (
   return token;
 };
 
-const devDefaultEmail = (env: AppEnv["Bindings"]) =>
-  env.SHELL_DEV_USER_EMAIL || "avery@acme.test";
-
 export const authMiddleware: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const isDev = c.env.ENVIRONMENT !== "production";
   const token = parseCookies(c.req.header("cookie"))[SESSION_COOKIE];
-  let user = token ? await resolveSessionUser(c.env.DB, token) : null;
-  if (!user && isDev) {
-    const devUser = await getUserByEmail(c.env.DB, devDefaultEmail(c.env));
-    if (devUser) {
-      const nextToken = await createSessionForUser(c.env.DB, devUser.id);
-      c.header("Set-Cookie", sessionCookie(nextToken));
-      user = devUser;
-    }
-  }
+  const user = token ? await resolveSessionUser(c.env.DB, token) : null;
   if (!user) return c.json({ error: "Unauthorized" }, 401);
   c.set("user", user);
   c.set("userId", user.id);
