@@ -253,6 +253,38 @@ describe("http transport push and file requests", () => {
   });
 });
 
+describe("http transport workspace runtime requests", () => {
+  it("calls workspace detail endpoints", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.getWorkspaceFiles?.("w1", "sb1");
+    await transport.getWorkspaceRuntime?.("w1", "sb1");
+    await transport.ensureWorkspaceDesktop?.("w1", "sb1", true);
+    await transport.createWorkspaceDesktopSession?.("w1", "sb1");
+    await transport.renameSandbox?.("w1", "sb1", "Renamed");
+    await transport.deleteSandbox?.("w1", "sb1");
+    assert.equal(calls.length, 6);
+    assert.equal(calls[0]!.url, "/api/shell/workspaces/w1/sandboxes/sb1/files");
+    assert.equal(
+      calls[1]!.url,
+      "/api/shell/workspaces/w1/sandboxes/sb1/runtime",
+    );
+    assert.equal(
+      calls[2]!.url,
+      "/api/shell/workspaces/w1/sandboxes/sb1/desktop",
+    );
+    assert.deepEqual(JSON.parse(String(calls[2]!.init!.body)), { retry: true });
+    assert.equal(
+      calls[3]!.url,
+      "/api/shell/workspaces/w1/sandboxes/sb1/desktop/session",
+    );
+    assert.equal(calls[4]!.url, "/api/shell/workspaces/w1/sandboxes/sb1");
+    assert.equal(calls[4]!.init!.method, "PATCH");
+    assert.equal(calls[5]!.init!.method, "DELETE");
+  });
+});
+
 describe("http transport MCP token requests", () => {
   it("calls MCP token endpoints", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];

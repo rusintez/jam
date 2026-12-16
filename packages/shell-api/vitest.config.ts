@@ -25,6 +25,7 @@ export default defineConfig({
         "src/mcp/**",
         "src/files/**",
         "src/push/**",
+        "src/workspaces/**",
       ],
       thresholds: {
         statements: 85,

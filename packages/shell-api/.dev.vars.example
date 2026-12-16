@@ -17,3 +17,7 @@ SPRITES_TOKEN=
 VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=mailto:admin@breezy.zsx.app
+# Desktop proxy origin (local points at the shell-api dev server; production at the desktop subdomain).
+DESKTOP_ORIGIN=http://localhost:8788
+# Production only: parent cookie domain for the desktop session cookie.
+# DESKTOP_COOKIE_DOMAIN=.breezy.zsx.app

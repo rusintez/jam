@@ -713,3 +713,17 @@ Testing:
   records against `harness.pending()` on snapshot/postMessage (marking
   interrupted runs completed/aborted/error and broadcasting run events), and
   the thread timeline renders only the latest active run card.
+
+## 13. Library workspaces + workspace detail + KasmVNC desktop (2026-12-16)
+
+- **Wording:** UI standardises runtime environments as **workspaces** (instead of sandbox/computer) across Library, thread context, dialogs, status/tool labels. Default runtime name is now `Workspace`; migration `0007_rename_default_workspace.sql` renames legacy `Workspace sandbox` rows.
+- **Provider fix:** Sprite names now strip trailing `-` after the 63-char cap (`sandboxName`/`spriteNameFor`), fixing 400 create failures for long workspace/sandbox IDs.
+- **Library landing:** single **Workspaces** group with count, workspace tile grid, plus tile + New workspace dialog, per-card `...` actions (Open, Open desktop, Rename, Delete); Resources + MCP groups retained.
+- **Detail APIs** under `/api/shell/workspaces/:workspaceId/sandboxes/:sandboxId` (principal-only, thread-style access guard):
+  - `GET /files` — recursive `/workspace` file listing (depth 6, up to 2,000 entries) via `find`.
+  - `GET /runtime` — live metrics (CPU %, vCPU cores, memory used/total, disk used/total), provider service states, and listening ports (`ss -ltnpH`) with hostname/port/path/url. KasmVNC is shown under the desktop proxy host.
+  - `PATCH /` rename; `DELETE /` delete (promotes another default; keeps ≥1 workspace; removes Sprite, D1 rows, desktop row; audit events).
+  - `POST /desktop` — ensure/poll desktop provisioning (body `{retry}` to retry failed setup).
+  - `POST /desktop/session` — returns desktop proxy URL and sets signed HttpOnly `shell_desktop` cookie (`Domain` only when configured for matching origin).
+- **KasmVNC bootstrap (`src/workspaces/desktop-assets.ts`):** on demand via Sprite service `shell-desktop-setup`: installs Chrome, KasmVNC 1.5.0, openbox/feh/ImageMagick/xterm/fonts/dbus/xdotool; writes `~/.vnc/kasmvnc.yaml`, `kasmvnc.sh`, `xstartup`, `dbus-svc.sh`, `chrome.sh`, `chrome-svc.sh`; sets per-workspace KasmVNC Basic credential (`sandbox_desktops`, migration `0006_sandbox_desktops.sql`), generates TLS cert/wallpaper, creates `dbus`, `kasmvnc` (HTTP port 8080), `computer-chrome` services; readiness via marker files + setup log tail. Worker deletes setup service once ready/failed.
+- **Desktop proxy:** custom domain route `desktop.breezy.zsx.app` (same Worker; `DESKTOP_ORIGIN`, `DESKTOP_COOKIE_DOMAIN=.breezy.zsx.app` production vars; local `DESKTOP_ORIGIN=http://localhost:8788`). `src/index.ts` dispatches desktop-origin requests to `handleDesktopRequest`, which verifies the signed `shell_desktop` session, resolves the workspace Sprite, injects KasmVNC Basic auth, sets Sprite URL auth to `public`, and proxies HTTP + WebSocket root paths (`/`, `/websockify`, `/app/*`, `/core/*`, `/assets/*`). Iframe embeds KasmVNC in workspace detail.

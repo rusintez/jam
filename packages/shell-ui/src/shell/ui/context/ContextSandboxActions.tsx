@@ -51,7 +51,7 @@ function SandboxAvailability({
   if (available.length === 0) {
     return (
       <p className="shell-context-copy">
-        Every workspace sandbox is linked to this thread.
+        Every workspace is linked to this thread.
       </p>
     );
   }
@@ -81,14 +81,14 @@ function CreateSandboxControl({
         onClick={() => setOpen(true)}
       >
         <PlusIcon size={13} aria-hidden="true" />
-        New sandbox
+        New workspace
       </Button>
       <NewSandboxDialog
         key={open ? "open" : "closed"}
         open={open}
         onClose={() => setOpen(false)}
         onSubmit={onCreate}
-        description="Spin up a new sandbox for this workspace and link it to this thread so Astra can use it."
+        description="Add a workspace and link it to this thread so Astra can use it."
       />
     </>
   );
@@ -117,7 +117,7 @@ export function ContextSandboxActions({
   return (
     <section className="shell-context-section shell-sandbox-section">
       <div className="shell-context-section-head">
-        <h3>Workspace sandboxes</h3>
+        <h3>Workspaces</h3>
         <span>{home.sandboxes.length}</span>
       </div>
       <SandboxAvailability

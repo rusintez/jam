@@ -436,3 +436,10 @@ packages/shell-ui/
 - The thinking/run stack was fixed by showing one active RunCard
   (`activeRuns(...).slice(-1)`) while backend run reconciliation clears stale
   runs after restarts/evictions.
+
+## Library workspaces + detail view (2026-12-16)
+
+- Library landing shows one **Workspaces** group with count, workspace tiles with `...` menu (Open, Open desktop, Rename, Delete), and a dashed **+ New workspace** tile; Resources + MCP sections remain.
+- Clicking a tile opens `WorkspaceDetail`: back to Library, `...` actions, utilization cards (CPU/memory/disk/status), `/workspace` file tree with refresh, embedded KasmVNC desktop panel (auto-provisions, polls, shows setup log/retry, opens iframe via signed desktop session), and Open ports & services table (service/process, hostname, port, path, status, external link).
+- UI naming standardised to **workspace(s)** across Library, thread context, new thread/workspace dialogs, status/tool labels; internal `sandbox*` APIs/types unchanged.
+- Desktop iframe uses oxlint file-level suppression for the sandbox warning because KasmVNC requires both `allow-scripts` and `allow-same-origin`.

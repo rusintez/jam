@@ -85,7 +85,7 @@ const provisionNewAccount = async (
   const now = Date.now();
   const accountId = newId("acc");
   const workspaceId = newId("ws");
-  const sandboxId = newId("sb");
+  const sandboxId = `sb-${crypto.randomUUID().slice(0, 8)}`;
   const ownerName = user.name.trim() || user.email.split("@")[0] || "Personal";
   await env.DB.batch([
     env.DB.prepare(
@@ -108,7 +108,7 @@ const provisionNewAccount = async (
     id: sandboxId,
     workspaceId,
     ownerUserId: user.id,
-    name: "Workspace sandbox",
+    name: "Workspace",
     isDefault: true,
   });
   await ensureCosThread(env, workspaceId, user.id, sandboxId);

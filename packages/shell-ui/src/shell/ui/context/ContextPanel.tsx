@@ -127,8 +127,8 @@ function LinkedResources({
         <div className="shell-context-empty">
           <p>No resources linked yet.</p>
           <span>
-            Sandboxes, connectors, files, and boards attached here become shared
-            context for this thread.
+            Workspaces, connectors, files, and boards attached here become
+            shared context for this thread.
           </span>
         </div>
       ) : (

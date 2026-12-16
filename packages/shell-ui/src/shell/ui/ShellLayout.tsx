@@ -78,6 +78,7 @@ function MainContent({
     return (
       <LibraryView
         state={state}
+        api={api}
         transport={transport}
         onCreateSandbox={onCreateSandbox}
       />

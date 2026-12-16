@@ -18,11 +18,19 @@ const EXEC_TIMEOUT_MS = 120_000;
 
 const tokenOf = (env: Env) => env.SPRITES_TOKEN ?? env.SPRITE_TOKEN;
 
-const sandboxName = (workspaceId: string, sandboxId: string) =>
-  `shell-${workspaceId}-${sandboxId}`
-    .toLowerCase()
-    .replace(/[^a-z0-9-]/g, "-")
-    .slice(0, 63);
+const cleanPart = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+
+const sandboxName = (workspaceId: string, sandboxId: string) => {
+  const ws = cleanPart(workspaceId);
+  const sb = cleanPart(sandboxId);
+  const full = `shell-${ws}-${sb}`;
+  if (full.length <= 57) return full.replace(/-+$/g, "");
+  const shortSb = sb.startsWith("sb-")
+    ? `sb-${sb.slice(3, 11)}`
+    : sb.slice(0, 8);
+  return `shell-${ws}-${shortSb}`.slice(0, 57).replace(/-+$/g, "");
+};
 
 const request = async (
   env: Env,
@@ -267,3 +275,147 @@ export const listSandboxFiles = async (
 export const sandboxClientName = sandboxName;
 export const sandboxRequestTokenConfigured = (env: Env) =>
   Boolean(tokenOf(env));
+
+export type { ISandboxInfo };
+
+export const getSandboxInfo = async (
+  env: Env,
+  workspaceId: string,
+  sandboxId: string,
+) => getInfo(env, sandboxName(workspaceId, sandboxId));
+
+export const setSandboxPublicUrl = async (
+  env: Env,
+  workspaceId: string,
+  sandboxId: string,
+) => {
+  const name = sandboxName(workspaceId, sandboxId);
+  const response = await request(
+    env,
+    `/v1/sprites/${encodeURIComponent(name)}`,
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ url_settings: { auth: "public" } }),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`Could not update workspace URL (${response.status})`);
+  }
+};
+
+export type ISpriteService = {
+  name: string;
+  cmd?: string;
+  args?: string[];
+  http_port?: number | null;
+  needs?: string[];
+  state?: { status?: string; pid?: number } | null;
+};
+
+export const listSpriteServices = async (
+  env: Env,
+  workspaceId: string,
+  sandboxId: string,
+): Promise<ISpriteService[]> => {
+  const name = sandboxName(workspaceId, sandboxId);
+  const response = await request(
+    env,
+    `/v1/sprites/${encodeURIComponent(name)}/services`,
+  );
+  if (!response.ok) {
+    if (response.status === 404) return [];
+    throw new Error(`Workspace services failed (${response.status})`);
+  }
+  const body = (await response.json()) as
+    | ISpriteService[]
+    | { services?: ISpriteService[] };
+  return Array.isArray(body) ? body : (body.services ?? []);
+};
+
+export const createSpriteService = async (
+  env: Env,
+  workspaceId: string,
+  sandboxId: string,
+  serviceName: string,
+  body: {
+    cmd: string;
+    args?: string[];
+    env?: Record<string, string>;
+    dir?: string;
+    http_port?: number;
+    needs?: string[];
+  },
+) => {
+  const name = sandboxName(workspaceId, sandboxId);
+  const response = await request(
+    env,
+    `/v1/sprites/${encodeURIComponent(name)}/services/${encodeURIComponent(serviceName)}`,
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    25_000,
+  );
+  if (!response.ok) {
+    throw new Error(`Could not start workspace service (${response.status})`);
+  }
+};
+
+export const deleteSpriteService = async (
+  env: Env,
+  workspaceId: string,
+  sandboxId: string,
+  serviceName: string,
+) => {
+  const name = sandboxName(workspaceId, sandboxId);
+  await request(
+    env,
+    `/v1/sprites/${encodeURIComponent(name)}/services/${encodeURIComponent(serviceName)}`,
+    { method: "DELETE" },
+    15_000,
+  ).catch(() => undefined);
+};
+
+export const deleteSprite = async (
+  env: Env,
+  workspaceId: string,
+  sandboxId: string,
+) => {
+  const name = sandboxName(workspaceId, sandboxId);
+  await request(
+    env,
+    `/v1/sprites/${encodeURIComponent(name)}`,
+    { method: "DELETE" },
+    20_000,
+  ).catch(() => undefined);
+};
+
+export const writeSpriteFile = async (
+  env: Env,
+  workspaceId: string,
+  sandboxId: string,
+  path: string,
+  content: string,
+  workingDir = "/home/sprite",
+) => {
+  const name = sandboxName(workspaceId, sandboxId);
+  const query = new URLSearchParams({
+    path,
+    workingDir,
+    mkdirParents: "true",
+  });
+  const response = await request(
+    env,
+    `/v1/sprites/${encodeURIComponent(name)}/fs/write?${query}`,
+    {
+      method: "PUT",
+      headers: { "content-type": "application/octet-stream" },
+      body: content,
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`Workspace file write failed (${response.status})`);
+  }
+};

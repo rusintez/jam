@@ -177,7 +177,7 @@ export function McpAccessSection({
       <p className="shell-library-empty">
         Connect an MCP client so agents like CoS can read and manage this
         workspace within your permissions: projects, threads, teammates,
-        invites, Library resources, and sandboxes.
+        invites, Library resources, and workspaces.
       </p>
       <div className="shell-library-actions">
         <Button

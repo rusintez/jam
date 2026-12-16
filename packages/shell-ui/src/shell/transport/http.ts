@@ -21,7 +21,11 @@ import {
   type IThreadSnapshot,
   type IThreadSummary,
   type IUploadFileResult,
+  type IWorkspaceDesktopSession,
+  type IWorkspaceDesktopState,
   type IWorkspaceEvent,
+  type IWorkspaceFiles,
+  type IWorkspaceRuntime,
   type IWorkspaceHome,
 } from "@uikit/shell-api/contracts";
 import type { IShellTransport } from "./types";
@@ -185,6 +189,55 @@ const createHttpSandboxMutations = (baseUrl: string) => {
   };
 };
 
+const sandboxPath = (workspaceId: string, sandboxId: string, suffix = "") =>
+  `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/sandboxes/${encodeURIComponent(sandboxId)}${suffix}`;
+
+const createHttpWorkspaceRuntime = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
+    getWorkspaceFiles: (workspaceId: string, sandboxId: string) =>
+      requestJson<IWorkspaceFiles>(
+        sandboxPath(workspaceId, sandboxId, "/files"),
+      ),
+    getWorkspaceRuntime: (workspaceId: string, sandboxId: string) =>
+      requestJson<IWorkspaceRuntime>(
+        sandboxPath(workspaceId, sandboxId, "/runtime"),
+      ),
+    ensureWorkspaceDesktop: (
+      workspaceId: string,
+      sandboxId: string,
+      retry = false,
+    ) =>
+      requestJson<IWorkspaceDesktopState>(
+        sandboxPath(workspaceId, sandboxId, "/desktop"),
+        {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({ retry }),
+        },
+      ),
+    createWorkspaceDesktopSession: (workspaceId: string, sandboxId: string) =>
+      requestJson<IWorkspaceDesktopSession>(
+        sandboxPath(workspaceId, sandboxId, "/desktop/session"),
+        { method: "POST" },
+      ),
+    renameSandbox: (workspaceId: string, sandboxId: string, name: string) =>
+      requestJson<import("@uikit/shell-api/contracts").ISandboxSummary>(
+        sandboxPath(workspaceId, sandboxId),
+        {
+          method: "PATCH",
+          headers: jsonHeaders,
+          body: JSON.stringify({ name }),
+        },
+      ),
+    deleteSandbox: async (workspaceId: string, sandboxId: string) => {
+      await requestJson(sandboxPath(workspaceId, sandboxId), {
+        method: "DELETE",
+      });
+    },
+  };
+};
+
 const createHttpFiles = (baseUrl: string) => {
   return {
     uploadFile: async (threadId: string, file: File, text?: string) => {
@@ -280,6 +333,7 @@ export const createHttpTransport = (baseUrl = ""): IShellTransport => ({
   ...createHttpMutations(baseUrl),
   ...createHttpSandboxMutations(baseUrl),
   ...createHttpFiles(baseUrl),
+  ...createHttpWorkspaceRuntime(baseUrl),
   ...createHttpPush(baseUrl),
   ...createHttpMcpTokens(baseUrl),
   subscribeWorkspace,

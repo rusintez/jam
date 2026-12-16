@@ -1,6 +1,23 @@
 import { app } from "./app";
+import { isDesktopOriginRequest } from "./workspaces/desktop-auth";
+import { handleDesktopRequest } from "./workspaces/desktop";
+import type { Env } from "./env";
 
-export default app;
+export default {
+  fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    const { pathname } = new URL(request.url);
+    if (isDesktopOriginRequest(request, env)) {
+      return handleDesktopRequest(request, env);
+    }
+    if (pathname === "/api" || pathname.startsWith("/api/")) {
+      return app.fetch(request, env, ctx);
+    }
+    if (env.ENVIRONMENT !== "production") {
+      return handleDesktopRequest(request, env);
+    }
+    return env.ASSETS.fetch(request);
+  },
+};
 export { app };
 export { CoSAgent } from "./cos/CoSAgent";
 export { ComputerDO } from "./computers/ComputerDO";

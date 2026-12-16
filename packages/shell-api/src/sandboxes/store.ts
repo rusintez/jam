@@ -93,11 +93,19 @@ export const listThreadSandboxRows = async (
   return rows.results.map(toRow);
 };
 
-const spriteNameFor = (workspaceId: string, sandboxId: string) =>
-  `shell-${workspaceId}-${sandboxId}`
-    .toLowerCase()
-    .replace(/[^a-z0-9-]/g, "-")
-    .slice(0, 63);
+const cleanPart = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+
+const spriteNameFor = (workspaceId: string, sandboxId: string) => {
+  const ws = cleanPart(workspaceId);
+  const sb = cleanPart(sandboxId);
+  const full = `shell-${ws}-${sb}`;
+  if (full.length <= 57) return full.replace(/-+$/g, "");
+  const shortSb = sb.startsWith("sb-")
+    ? `sb-${sb.slice(3, 11)}`
+    : sb.slice(0, 8);
+  return `shell-${ws}-${shortSb}`.slice(0, 57).replace(/-+$/g, "");
+};
 
 export const createSandboxRecord = async (
   db: D1Database,
@@ -155,7 +163,7 @@ export const ensureWorkspaceSandbox = async (
   return createSandboxRecord(db, {
     workspaceId,
     ownerUserId,
-    name: "Workspace sandbox",
+    name: "Workspace",
     isDefault: true,
   });
 };
@@ -197,4 +205,44 @@ export const deleteSandboxRecord = async (
     .run();
   await db.prepare("DELETE FROM resources WHERE id = ?").bind(sandboxId).run();
   await db.prepare("DELETE FROM computers WHERE id = ?").bind(sandboxId).run();
+};
+
+export const renameSandboxRecord = async (
+  db: D1Database,
+  sandboxId: string,
+  name: string,
+) => {
+  await db.batch([
+    db
+      .prepare("UPDATE resources SET name = ? WHERE id = ?")
+      .bind(name, sandboxId),
+    db
+      .prepare("UPDATE computers SET name = ? WHERE id = ?")
+      .bind(name, sandboxId),
+  ]);
+};
+
+export const promoteSandboxDefault = async (
+  db: D1Database,
+  sandboxId: string,
+) => {
+  await db
+    .prepare(
+      "UPDATE resources SET config_json = '{\"default\":true}' WHERE id = ?",
+    )
+    .bind(sandboxId)
+    .run();
+};
+
+export const deleteSandboxRows = async (db: D1Database, sandboxId: string) => {
+  await db.batch([
+    db
+      .prepare("DELETE FROM thread_resource_links WHERE resource_id = ?")
+      .bind(sandboxId),
+    db.prepare("DELETE FROM resources WHERE id = ?").bind(sandboxId),
+    db.prepare("DELETE FROM computers WHERE id = ?").bind(sandboxId),
+    db
+      .prepare("DELETE FROM sandbox_desktops WHERE sandbox_id = ?")
+      .bind(sandboxId),
+  ]);
 };

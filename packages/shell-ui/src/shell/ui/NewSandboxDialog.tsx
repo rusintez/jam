@@ -52,7 +52,7 @@ function SandboxDialogHeader({
           {description}
         </DialogDescription>
       </div>
-      <DialogClose aria-label="Close new sandbox">
+      <DialogClose aria-label="Close new workspace">
         <XIcon size={15} />
       </DialogClose>
     </header>
@@ -67,13 +67,13 @@ function SandboxFormBody({
   return (
     <>
       <Field name="new-sandbox-name" invalid={Boolean(form.error)}>
-        <FieldLabel>Sandbox name</FieldLabel>
+        <FieldLabel>Workspace name</FieldLabel>
         <Input
           name="new-sandbox-name"
           autoFocus
           value={form.name}
           onValueChange={value => form.setName(value)}
-          placeholder="Research sandbox"
+          placeholder="Research workspace"
         />
       </Field>
       {form.error ? (
@@ -89,7 +89,7 @@ function SandboxFormBody({
           onClick={form.submit}
         >
           <PlusIcon size={14} aria-hidden="true" />
-          {form.busy ? "Creating…" : "Create sandbox"}
+          {form.busy ? "Creating…" : "Create workspace"}
         </Button>
       </div>
     </>
@@ -100,8 +100,8 @@ export function NewSandboxDialog({
   open,
   onClose,
   onSubmit,
-  title = "New sandbox",
-  description = "Spin up a sandbox for this workspace. It starts idle and wakes when Astra uses it.",
+  title = "New workspace",
+  description = "Add a workspace for your team. It starts idle and wakes when Astra uses it.",
 }: IProps) {
   const form = useSandboxForm(onClose, onSubmit);
   return (

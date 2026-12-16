@@ -23,7 +23,7 @@ export const sandboxStatusLabel = (status?: string) => {
 
 export const sandboxRoleLabel = (
   link: Pick<IThreadResourceLink, "isDefault">,
-) => (link.isDefault ? "Default workspace sandbox" : "Workspace sandbox");
+) => (link.isDefault ? "Default workspace" : "Workspace");
 
 export const defaultSandboxIds = (sandboxes: readonly ISandboxSummary[]) => {
   const preferred =
@@ -40,11 +40,11 @@ export const toggleSandboxId = (
     : [...current, sandboxId];
 
 const TOOL_LABELS: Record<string, string> = {
-  sandbox_exec: "Run command in sandbox",
-  sandbox_read: "Read sandbox file",
-  sandbox_write: "Write sandbox file",
-  sandbox_list: "List sandbox files",
-  sandbox_delete: "Remove sandbox file",
+  sandbox_exec: "Run command in workspace",
+  sandbox_read: "Read workspace file",
+  sandbox_write: "Write workspace file",
+  sandbox_list: "List workspace files",
+  sandbox_delete: "Remove workspace file",
   web_search: "Search the web",
   web_fetch: "Fetch web page",
 };

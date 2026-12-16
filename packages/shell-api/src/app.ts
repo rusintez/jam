@@ -5,6 +5,7 @@ import type { AppEnv, Env } from "./env";
 import { oauthRoutes } from "./auth/oauth";
 import { files } from "./routes/files";
 import { push } from "./routes/push";
+import { sandboxes } from "./routes/sandboxes";
 import { invites } from "./routes/invites";
 import { mcpTokens } from "./routes/mcp-tokens";
 import { handleMcpRequest } from "./mcp/http";
@@ -41,9 +42,16 @@ const app = new Hono<AppEnv>()
   .route("/api/shell/mcp-tokens", mcpTokens)
   .route("/api/shell/push", push)
   .route("/api/shell", files)
+  .route("/api/shell", sandboxes)
   .route("/api/shell", shell)
   .notFound(c => c.json({ error: "Not found" }, 404))
-  .onError((_error, c) => c.json({ error: "Internal server error" }, 500));
+  .onError((error, c) => {
+    console.error(
+      "shell api error",
+      error instanceof Error ? error.stack : error,
+    );
+    return c.json({ error: "Internal server error" }, 500);
+  });
 
 export { app };
 export type AppType = typeof app;

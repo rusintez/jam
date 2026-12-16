@@ -1,5 +1,6 @@
 import type {
   IAuthProviders,
+  ISandboxSummary,
   IInviteAcceptResult,
   IInviteInput,
   IInvitePreview,
@@ -18,8 +19,12 @@ import type {
   IThreadSnapshot,
   IThreadSummary,
   IUploadFileResult,
+  IWorkspaceDesktopSession,
+  IWorkspaceDesktopState,
   IWorkspaceEvent,
+  IWorkspaceFiles,
   IWorkspaceHome,
+  IWorkspaceRuntime,
 } from "@uikit/shell-api/contracts";
 
 export type IShellTransport = {
@@ -55,6 +60,29 @@ export type IShellTransport = {
   subscribePush?(input: IPushSubscribeInput): Promise<IPushSubscribeResult>;
   unsubscribePush?(endpoint: string): Promise<void>;
   testPush?(): Promise<IPushTestResult>;
+  getWorkspaceFiles?(
+    workspaceId: string,
+    sandboxId: string,
+  ): Promise<IWorkspaceFiles>;
+  getWorkspaceRuntime?(
+    workspaceId: string,
+    sandboxId: string,
+  ): Promise<IWorkspaceRuntime>;
+  ensureWorkspaceDesktop?(
+    workspaceId: string,
+    sandboxId: string,
+    retry?: boolean,
+  ): Promise<IWorkspaceDesktopState>;
+  createWorkspaceDesktopSession?(
+    workspaceId: string,
+    sandboxId: string,
+  ): Promise<IWorkspaceDesktopSession>;
+  renameSandbox?(
+    workspaceId: string,
+    sandboxId: string,
+    name: string,
+  ): Promise<ISandboxSummary>;
+  deleteSandbox?(workspaceId: string, sandboxId: string): Promise<void>;
   createSandbox?(
     workspaceId: string,
     name: string,

@@ -1,0 +1,62 @@
+import { z } from "zod";
+
+export const zWorkspaceFileEntry = z.object({
+  path: z.string().min(1),
+  name: z.string().min(1),
+  kind: z.enum(["file", "directory"]),
+  size: z.number().int().nonnegative().optional(),
+});
+export type IWorkspaceFileEntry = z.infer<typeof zWorkspaceFileEntry>;
+
+export const zWorkspaceFiles = z.object({
+  entries: z.array(zWorkspaceFileEntry),
+  truncated: z.boolean(),
+});
+export type IWorkspaceFiles = z.infer<typeof zWorkspaceFiles>;
+
+export const zWorkspaceMetrics = z.object({
+  cpuPercent: z.number().min(0).max(100),
+  cpuCores: z.number().int().min(1),
+  memoryUsedBytes: z.number().nonnegative(),
+  memoryTotalBytes: z.number().nonnegative(),
+  diskUsedBytes: z.number().nonnegative(),
+  diskTotalBytes: z.number().nonnegative(),
+});
+export type IWorkspaceMetrics = z.infer<typeof zWorkspaceMetrics>;
+
+export const zWorkspaceService = z.object({
+  name: z.string().min(1),
+  process: z.string(),
+  status: z.string(),
+  hostname: z.string(),
+  port: z.number().int().nonnegative().nullable(),
+  path: z.string(),
+  url: z.string().nullable(),
+});
+export type IWorkspaceService = z.infer<typeof zWorkspaceService>;
+
+export const zWorkspaceRuntime = z.object({
+  sandboxId: z.string().min(1),
+  hostname: z.string().nullable(),
+  status: z.string(),
+  metrics: zWorkspaceMetrics,
+  services: z.array(zWorkspaceService),
+});
+export type IWorkspaceRuntime = z.infer<typeof zWorkspaceRuntime>;
+
+export const zWorkspaceDesktopState = z.object({
+  status: z.enum(["missing", "provisioning", "ready", "error"]),
+  logTail: z.string(),
+  error: z.string().nullable(),
+});
+export type IWorkspaceDesktopState = z.infer<typeof zWorkspaceDesktopState>;
+
+export const zWorkspaceDesktopSession = z.object({
+  url: z.string().url(),
+});
+export type IWorkspaceDesktopSession = z.infer<typeof zWorkspaceDesktopSession>;
+
+export const zRenameWorkspaceInput = z.object({
+  name: z.string().trim().min(1).max(80),
+});
+export type IRenameWorkspaceInput = z.infer<typeof zRenameWorkspaceInput>;

@@ -75,7 +75,7 @@ export const useShellCreateSandbox = (
     async (name: string, linkToThread: boolean) => {
       const workspaceId = handle.state.activeWorkspaceId;
       if (!workspaceId) return "No active workspace";
-      if (!transport.createSandbox) return "Sandboxes are unavailable";
+      if (!transport.createSandbox) return "Workspaces are unavailable";
       try {
         const sandbox = await transport.createSandbox(workspaceId, name);
         await afterSandboxCreated(
@@ -103,7 +103,7 @@ export const useShellLinkSandbox = (
     async (sandboxId: string) => {
       const threadId = handle.state.activeThreadId;
       if (!threadId) return "No active thread";
-      if (!transport.linkSandboxToThread) return "Sandboxes are unavailable";
+      if (!transport.linkSandboxToThread) return "Workspaces are unavailable";
       try {
         await transport.linkSandboxToThread(threadId, sandboxId);
         api.setSnapshot(await transport.getThreadSnapshot(threadId));

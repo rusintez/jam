@@ -86,7 +86,7 @@ function DialogHeader() {
       <div>
         <DialogTitle className="shell-dialog-title">New thread</DialogTitle>
         <DialogDescription className="shell-dialog-description">
-          Start a shared conversation and choose which sandboxes Astra can use
+          Start a shared conversation and choose which workspaces Astra can use
           in this thread.
         </DialogDescription>
       </div>
@@ -134,11 +134,9 @@ function SandboxPicker({
 }) {
   return (
     <Field name="new-thread-sandboxes">
-      <FieldLabel>Sandboxes available to Astra</FieldLabel>
+      <FieldLabel>Workspaces available to Astra</FieldLabel>
       {sandboxes.length === 0 ? (
-        <p className="shell-form-hint">
-          No sandbox is set up for this workspace yet.
-        </p>
+        <p className="shell-form-hint">No workspace is set up here yet.</p>
       ) : (
         <div className="shell-sandbox-picker">
           {sandboxes.map(sandbox => (
