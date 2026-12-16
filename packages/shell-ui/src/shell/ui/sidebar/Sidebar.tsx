@@ -12,6 +12,7 @@ import {
   MenuGroup,
   MenuGroupLabel,
   MenuItem,
+  MenuItemIcon,
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
@@ -27,9 +28,17 @@ import {
   ChevronsUpDownIcon,
   InboxIcon,
   LibraryIcon,
+  MonitorIcon,
+  MoonIcon,
   SparklesIcon,
+  SunIcon,
 } from "lucide-react";
 import { shell } from "../../shell";
+import {
+  parseThemePreference,
+  type IThemePreference,
+} from "../../engine/theme";
+import { useShellTheme } from "../theme";
 import {
   capabilitiesForWorkspace,
   visibleNavItems,
@@ -130,6 +139,12 @@ const DEMO_PROFILES = [
   { mode: "member", name: "Jordan Lee", role: "Teammate account" },
 ] as const;
 
+const THEME_OPTIONS = [
+  { value: "light", label: "Light", icon: <SunIcon size={14} /> },
+  { value: "dark", label: "Dark", icon: <MoonIcon size={14} /> },
+  { value: "system", label: "System", icon: <MonitorIcon size={14} /> },
+] as const;
+
 function ProfileBody({
   name,
   picture,
@@ -167,7 +182,10 @@ function ProfileMenuItem({
   active: boolean;
 }) {
   return (
-    <MenuItem value={profile.mode} className="shell-profile-option">
+    <MenuItem
+      value={`profile:${profile.mode}`}
+      className="shell-profile-option"
+    >
       <Avatar name={profile.name} small />
       <span className="shell-profile-copy">
         <strong>{profile.name}</strong>
@@ -184,10 +202,33 @@ function ProfileMenuItem({
   );
 }
 
+function AppearanceItems({ preference }: { preference: IThemePreference }) {
+  return (
+    <MenuGroup>
+      <MenuGroupLabel>Appearance</MenuGroupLabel>
+      {THEME_OPTIONS.map(option => (
+        <MenuItem key={option.value} value={`theme:${option.value}`}>
+          <MenuItemIcon>{option.icon}</MenuItemIcon>
+          {option.label}
+          {preference === option.value ? (
+            <CheckIcon
+              className="shell-profile-check"
+              size={14}
+              aria-hidden="true"
+            />
+          ) : null}
+        </MenuItem>
+      ))}
+    </MenuGroup>
+  );
+}
+
 function ProfileMenuContent({
   demoMode,
+  preference,
 }: {
   demoMode: "principal" | "member";
+  preference: IThemePreference;
 }) {
   return (
     <MenuContent
@@ -208,7 +249,7 @@ function ProfileMenuContent({
         ))}
       </MenuGroup>
       <MenuSeparator className="shell-menu-separator" />
-      <p className="shell-menu-note">Preview account</p>
+      <AppearanceItems preference={preference} />
     </MenuContent>
   );
 }
@@ -224,12 +265,16 @@ function ProfileMenu({
   demoMode: "principal" | "member";
   onSelectDemo: (mode: "principal" | "member") => void;
 }) {
+  const { preference, setPreference } = useShellTheme();
+  const onAction = (value: string) => {
+    if (value.startsWith("theme:")) {
+      setPreference(parseThemePreference(value.slice("theme:".length)));
+      return;
+    }
+    onSelectDemo(value === "profile:member" ? "member" : "principal");
+  };
   return (
-    <Menu
-      onAction={value =>
-        onSelectDemo(String(value) === "member" ? "member" : "principal")
-      }
-    >
+    <Menu onAction={onAction}>
       <MenuTrigger
         className="shell-profile-trigger"
         aria-label={`Profile: ${me.user.name}`}
@@ -241,7 +286,7 @@ function ProfileMenu({
           switchable
         />
       </MenuTrigger>
-      <ProfileMenuContent demoMode={demoMode} />
+      <ProfileMenuContent demoMode={demoMode} preference={preference} />
     </Menu>
   );
 }
