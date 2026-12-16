@@ -4,6 +4,8 @@
   width: var(--shell-context-width, 292px);
   flex: none;
   flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   border-left: 1px solid var(--ui-border);
   background: var(--ui-background);
 }

@@ -466,3 +466,12 @@ packages/shell-ui/
 ## CoS composer wording (2026-12-16)
 
 - CoS composer placeholder now reads “Ask your Chief of Staff to delegate, organize, or brief you…”.
+
+## Mobile PWA safe-area regression fix (2026-12-16)
+
+- iOS standalone PWA (`viewport-fit=cover` + black-translucent status bar) puts the layout viewport under the status bar/notch. Added safe-area insets so the topbar content and sidebar toggle sit below the status bar instead of being clipped/untappable:
+  - `.shell-topbar` height/padding include `env(safe-area-inset-top)` (desktop 52px + inset; mobile 50px + inset).
+  - `.shell-root` uses `height: 100vh` fallback + `100dvh` and horizontal safe-area padding; sidebar/context include top/bottom (and mobile left/right) safe-area insets.
+  - Composer already respected bottom inset.
+- Bumped PWA service-worker cache from `shell-pwa-v1` to `shell-pwa-v2` so installed PWAs drop stale cached HTML/assets on update.
+- Verified mobile 414×896 layout: topbar 50px at top with menu toggle clickable, sidebar opens (translateX 0) and backdrop shows.

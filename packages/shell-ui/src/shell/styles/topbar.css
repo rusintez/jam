@@ -7,11 +7,11 @@
 
 .shell-topbar {
   display: flex;
-  height: 52px;
+  height: calc(52px + env(safe-area-inset-top, 0px));
   flex: none;
   align-items: center;
   gap: 8px;
-  padding: 0 12px;
+  padding: env(safe-area-inset-top, 0px) 12px 0;
   border-bottom: 1px solid var(--ui-border);
   background: var(--ui-background);
 }

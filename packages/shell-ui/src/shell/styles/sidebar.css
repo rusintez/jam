@@ -5,6 +5,8 @@
   width: var(--shell-sidebar-width, 272px);
   flex: none;
   flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   border-right: 1px solid var(--ui-border);
   background: var(--ui-muted);
   transition: transform 180ms ease;
