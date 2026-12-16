@@ -366,3 +366,15 @@ packages/shell-ui/
   output), and markdown text. Thinking and tool cards persist in the final
   transcript message after the run completes; run cards show progress,
   cancellation, and status.
+
+### Sandbox spin-off and Library (2026-12-16)
+
+- `ContextSandboxActions` in the right context sidebar lists workspace
+  sandboxes not yet linked to the thread (`Link`), and a `New sandbox` action
+  opens the shared `NewSandboxDialog`; creating from thread context provisions
+  the sandbox and links it to the active thread, then refreshes home + snapshot.
+- `LibraryView` replaces the placeholder for principals: it lists workspace
+  sandboxes (`Default workspace sandbox` / `Workspace sandbox`, status labels)
+  and workspace resources (`home.resources`), with a `New sandbox` action.
+  Members still have no Library nav or access.
+- Shared UI copy uses **sandbox** only; provider terminology stays internal.

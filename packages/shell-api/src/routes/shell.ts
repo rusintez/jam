@@ -3,6 +3,7 @@ import {
   zCreateSandboxInput,
   zCreateThreadInput,
   zInviteInput,
+  zLinkSandboxInput,
   zSendMessageInput,
 } from "../contracts";
 import { createSessionForUser } from "../auth/middleware";
@@ -18,10 +19,13 @@ import { notifyWorkspace } from "../workspace/notify";
 import { sessionCookie } from "../auth/session";
 import {
   createSandboxRecord,
+  deleteSandboxRecord,
   linkSandboxToThread,
   listWorkspaceSandboxRows,
   toSandboxSummary,
+  updateSandboxStatus,
 } from "../sandboxes/store";
+import { ensureSandbox } from "../sandboxes/client";
 
 const shell = new Hono<AppEnv>();
 const now = () => Date.now();
@@ -264,7 +268,50 @@ shell.post("/workspaces/:workspaceId/sandboxes", async c => {
     name: parsed.data.name,
     isDefault: existing.length === 0,
   });
-  return c.json(toSandboxSummary(row), 201);
+  try {
+    const info = await ensureSandbox(c.env, workspace.workspace.id, row.id);
+    await updateSandboxStatus(c.env.DB, row.id, info.status || "cold");
+    return c.json(
+      toSandboxSummary({ ...row, status: info.status || "cold" }),
+      201,
+    );
+  } catch (error) {
+    console.error("sandbox provisioning failed", error);
+    await deleteSandboxRecord(c.env.DB, row.id).catch(() => undefined);
+    return c.json({ error: "Could not provision sandbox" }, 502);
+  }
+});
+
+shell.post("/threads/:threadId/sandboxes", async c => {
+  const access = await getThreadAccess(
+    c.env.DB,
+    c.get("userId"),
+    c.req.param("threadId"),
+  );
+  if (!access || access.role !== "principal") {
+    return c.json({ error: "Forbidden" }, 403);
+  }
+  if (access.thread.kind !== "thread" || access.thread.read_only) {
+    return c.json({ error: "Thread is read-only" }, 403);
+  }
+  const parsed = zLinkSandboxInput.safeParse(
+    await c.req.json().catch(() => null),
+  );
+  if (!parsed.success) return c.json({ error: "Invalid sandbox" }, 400);
+  const sandboxes = await listWorkspaceSandboxRows(
+    c.env.DB,
+    access.thread.workspace_id,
+  );
+  if (!sandboxes.some(row => row.id === parsed.data.sandboxId)) {
+    return c.json({ error: "Unknown sandbox" }, 400);
+  }
+  await linkSandboxToThread(
+    c.env.DB,
+    access.thread.id,
+    parsed.data.sandboxId,
+    c.get("userId"),
+  );
+  return c.json({ ok: true });
 });
 
 shell.post("/threads/:threadId/members/invite", async c => {

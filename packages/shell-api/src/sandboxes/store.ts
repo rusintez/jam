@@ -186,3 +186,15 @@ export const updateSandboxStatus = async (
     .bind(status, sandboxId)
     .run();
 };
+
+export const deleteSandboxRecord = async (
+  db: D1Database,
+  sandboxId: string,
+) => {
+  await db
+    .prepare("DELETE FROM thread_resource_links WHERE resource_id = ?")
+    .bind(sandboxId)
+    .run();
+  await db.prepare("DELETE FROM resources WHERE id = ?").bind(sandboxId).run();
+  await db.prepare("DELETE FROM computers WHERE id = ?").bind(sandboxId).run();
+};

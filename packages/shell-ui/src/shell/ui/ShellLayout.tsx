@@ -10,7 +10,7 @@ import {
   NewThreadDialog,
   type ICreateThreadFormInput,
 } from "./NewThreadDialog";
-import { LibraryPlaceholder } from "./LibraryPlaceholder";
+import { LibraryView } from "./LibraryView";
 import { Sidebar } from "./sidebar/Sidebar";
 import { PanelResizer } from "./panel-resizer";
 import {
@@ -39,6 +39,11 @@ export type IShellLayoutProps = {
   onCancelRun?: (threadId: string, runId: string) => void;
   onInvite: (email: string) => Promise<string | null>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
+  onCreateSandbox: (
+    name: string,
+    linkToThread: boolean,
+  ) => Promise<string | null>;
+  onLinkSandbox: (sandboxId: string) => Promise<string | null>;
 };
 
 function MainContent({
@@ -46,11 +51,16 @@ function MainContent({
   api,
   onSend,
   onCancelRun,
+  onCreateSandbox,
 }: {
   state: ShellState;
   api: ShellApi;
   onSend: () => void;
   onCancelRun?: (threadId: string, runId: string) => void;
+  onCreateSandbox: (
+    name: string,
+    linkToThread: boolean,
+  ) => Promise<string | null>;
 }) {
   if (state.loading && !state.home) {
     return (
@@ -61,7 +71,9 @@ function MainContent({
     );
   }
   if (state.activeNav === "inbox") return <InboxView state={state} api={api} />;
-  if (state.activeNav === "library") return <LibraryPlaceholder />;
+  if (state.activeNav === "library") {
+    return <LibraryView state={state} onCreateSandbox={onCreateSandbox} />;
+  }
   if (state.activeNav === "thread" || state.activeNav === "cos") {
     return (
       <ThreadView
@@ -80,7 +92,11 @@ function MainColumn({
   api,
   onSend,
   onCancelRun,
-}: Pick<IShellLayoutProps, "state" | "api" | "onSend" | "onCancelRun">) {
+  onCreateSandbox,
+}: Pick<
+  IShellLayoutProps,
+  "state" | "api" | "onSend" | "onCancelRun" | "onCreateSandbox"
+>) {
   return (
     <div className="shell-main-column">
       <Topbar state={state} api={api} />
@@ -90,6 +106,7 @@ function MainColumn({
           api={api}
           onSend={onSend}
           onCancelRun={onCancelRun}
+          onCreateSandbox={onCreateSandbox}
         />
       </ShellMain>
     </div>
@@ -179,7 +196,20 @@ function LayoutSidebar({
   );
 }
 
-function LayoutContext({ state, api }: { state: ShellState; api: ShellApi }) {
+function LayoutContext({
+  state,
+  api,
+  onCreateSandbox,
+  onLinkSandbox,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  onCreateSandbox: (
+    name: string,
+    linkToThread: boolean,
+  ) => Promise<string | null>;
+  onLinkSandbox: (sandboxId: string) => Promise<string | null>;
+}) {
   const showContext =
     (state.activeNav === "thread" || state.activeNav === "cos") &&
     Boolean(state.snapshot);
@@ -193,7 +223,12 @@ function LayoutContext({ state, api }: { state: ShellState; api: ShellApi }) {
         } as React.CSSProperties
       }
     >
-      <ContextPanel state={state} api={api} />
+      <ContextPanel
+        state={state}
+        api={api}
+        onCreateSandbox={onCreateSandbox}
+        onLinkSandbox={onLinkSandbox}
+      />
       <PanelResizer
         width={state.contextWidth}
         min={CONTEXT_MIN_WIDTH}
@@ -231,8 +266,14 @@ export function ShellLayout(props: IShellLayoutProps) {
         api={api}
         onSend={props.onSend}
         onCancelRun={props.onCancelRun}
+        onCreateSandbox={props.onCreateSandbox}
       />
-      <LayoutContext state={state} api={api} />
+      <LayoutContext
+        state={state}
+        api={api}
+        onCreateSandbox={props.onCreateSandbox}
+        onLinkSandbox={props.onLinkSandbox}
+      />
       <ShellOverlays
         state={state}
         api={api}

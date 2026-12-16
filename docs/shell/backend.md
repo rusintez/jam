@@ -589,6 +589,13 @@ Testing:
   parts rendered by the UI.
 - Local secret: `SPRITES_TOKEN` (provider API token) lives in gitignored
   `packages/shell-api/.dev.vars`; `.dev.vars.example` documents it.
+- `POST /api/shell/workspaces/:workspaceId/sandboxes` (principal only) creates
+  the D1 resource/computer rows and immediately provisions the provider sandbox
+  (rolls back rows on provisioning failure). `POST
+  /api/shell/threads/:threadId/sandboxes` links an existing workspace sandbox
+  into a non-read-only thread (principal only). `GET
+  /api/shell/workspaces/:id/home` also returns `sandboxes` and non-sandbox
+  `resources` for the Library view.
 
 ## 10. Deferred backend work
 

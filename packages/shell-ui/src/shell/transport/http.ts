@@ -128,6 +128,31 @@ const createHttpMutations = (baseUrl: string) => {
   };
 };
 
+const createHttpSandboxMutations = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
+    createSandbox: (workspaceId: string, name: string) =>
+      requestJson<import("@uikit/shell-api/contracts").ISandboxSummary>(
+        `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/sandboxes`,
+        {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({ name }),
+        },
+      ),
+    linkSandboxToThread: async (threadId: string, sandboxId: string) => {
+      await requestJson(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/sandboxes`,
+        {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({ sandboxId }),
+        },
+      );
+    },
+  };
+};
+
 const subscribeWorkspace = (
   workspaceId: string,
   onEvent: (event: IWorkspaceEvent) => void,
@@ -170,6 +195,7 @@ export const createHttpTransport = (
   return {
     ...createHttpSession(baseUrl),
     ...createHttpMutations(baseUrl),
+    ...createHttpSandboxMutations(baseUrl),
     subscribeWorkspace,
     subscribeThread,
   };

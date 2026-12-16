@@ -27,6 +27,11 @@ export type IShellTransport = {
     sandboxIds?: string[];
   }): Promise<IThreadSummary>;
   inviteToThread?(input: IInviteInput): Promise<IInviteSummary>;
+  createSandbox?(
+    workspaceId: string,
+    name: string,
+  ): Promise<import("@uikit/shell-api/contracts").ISandboxSummary>;
+  linkSandboxToThread?(threadId: string, sandboxId: string): Promise<void>;
   cancelRun?(threadId: string, runId: string): Promise<void>;
   resolveApproval?(
     threadId: string,

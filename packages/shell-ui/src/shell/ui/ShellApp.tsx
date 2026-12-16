@@ -36,6 +36,8 @@ export function ShellApp({
             onCancelRun={controller.onCancelRun}
             onInvite={controller.onInvite}
             onCreateThread={controller.onCreateThread}
+            onCreateSandbox={controller.onCreateSandbox}
+            onLinkSandbox={controller.onLinkSandbox}
           />
         </ThemeProvider>
       ),

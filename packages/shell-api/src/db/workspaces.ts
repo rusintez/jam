@@ -1,6 +1,7 @@
 import type {
   IMeResponse,
   IProject,
+  IResource,
   IWorkspaceHome,
   IWorkspaceSummary,
 } from "../contracts";
@@ -124,6 +125,35 @@ export const getWorkspaceAccess = async (
   return { workspace, role: "member", isPrincipal: false };
 };
 
+const listWorkspaceResources = async (
+  db: D1Database,
+  workspaceId: string,
+): Promise<IResource[]> => {
+  const rows = await db
+    .prepare(
+      `SELECT id, workspace_id, kind, name, owner_user_id, created_at
+       FROM resources WHERE workspace_id = ? AND kind != 'sandbox'
+       ORDER BY created_at ASC`,
+    )
+    .bind(workspaceId)
+    .all<{
+      id: string;
+      workspace_id: string;
+      kind: string;
+      name: string;
+      owner_user_id: string;
+      created_at: number;
+    }>();
+  return rows.results.map(row => ({
+    id: row.id,
+    workspaceId: row.workspace_id,
+    kind: row.kind as IResource["kind"],
+    name: row.name,
+    ownerUserId: row.owner_user_id,
+    createdAt: row.created_at,
+  }));
+};
+
 export const getWorkspaceHome = async (
   db: D1Database,
   userId: string,
@@ -160,5 +190,6 @@ export const getWorkspaceHome = async (
     threads,
     inbox,
     sandboxes: await listWorkspaceSandboxes(db, workspaceId),
+    resources: await listWorkspaceResources(db, workspaceId),
   };
 };

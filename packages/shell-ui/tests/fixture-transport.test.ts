@@ -132,8 +132,10 @@ describe("fixture transport guards", () => {
       /Forbidden/,
     );
   });
+});
 
-  it("supports principal create and invite flows", async () => {
+describe("fixture transport principal mutations", () => {
+  it("creates threads and links chosen sandboxes", async () => {
     const transport = createFixtureTransport({ autoRespond: false });
     const created = await transport.createThread({
       workspaceId: "ws-general",
@@ -143,6 +145,25 @@ describe("fixture transport guards", () => {
     assert.equal(created.title, "New thread");
     const home = await transport.listWorkspace("ws-general");
     assert.ok(home.threads.some(thread => thread.id === created.id));
+    const sandbox = await transport.createSandbox?.(
+      "ws-general",
+      "Launch sandbox",
+    );
+    assert.equal(sandbox?.name, "Launch sandbox");
+    await transport.linkSandboxToThread?.(fixtureThreadIds.launch, sandbox!.id);
+    const snapshot = await transport.getThreadSnapshot(fixtureThreadIds.launch);
+    assert.ok(
+      snapshot.resourceLinks.some(link => link.resourceId === sandbox!.id),
+    );
+    await assert.rejects(
+      () =>
+        transport.linkSandboxToThread?.(fixtureThreadIds.whatsapp, sandbox!.id),
+      /read-only/,
+    );
+  });
+
+  it("invites to threads and rejects read-only invites", async () => {
+    const transport = createFixtureTransport({ autoRespond: false });
     const invite = await transport.inviteToThread({
       threadId: fixtureThreadIds.launch,
       email: "new@acme.test",
@@ -158,9 +179,19 @@ describe("fixture transport guards", () => {
         }),
       /read-only/,
     );
+  });
+});
+
+describe("fixture transport member mutations", () => {
+  it("rejects member thread and sandbox creation", async () => {
+    const transport = createFixtureTransport({ autoRespond: false });
     transport.setMode("member");
     await assert.rejects(
       () => transport.createThread({ workspaceId: "ws-general", title: "No" }),
+      /Forbidden/,
+    );
+    await assert.rejects(
+      () => transport.createSandbox?.("ws-general", "Member sandbox"),
       /Forbidden/,
     );
   });

@@ -30,6 +30,7 @@ import { shell } from "../../shell";
 import { capabilitiesForWorkspace } from "../../engine/permissions";
 import { sandboxRoleLabel, sandboxStatusLabel } from "../../engine/sandboxes";
 import { canLinkResourceUiStub } from "./context-capabilities";
+import { ContextSandboxActions } from "./ContextSandboxActions";
 import { useContextPanelToggle } from "../use-shell-actions";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -176,12 +177,88 @@ function PresenceSection({ state }: { state: ShellState }) {
   );
 }
 
+function ContextNotes({
+  readOnly,
+  principal,
+}: {
+  readOnly: boolean;
+  principal: boolean;
+}) {
+  return (
+    <>
+      {readOnly ? (
+        <div className="shell-context-note">
+          This read-only thread can be linked as reference context from other
+          threads later.
+        </div>
+      ) : null}
+      {!principal ? (
+        <div className="shell-context-note">
+          Member access — resources here are shared by the workspace principal.
+          Linking is unavailable.
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function ContextBody({
+  state,
+  canLink,
+  capabilities,
+  onCreateSandbox,
+  onLinkSandbox,
+}: {
+  state: ShellState;
+  canLink: boolean;
+  capabilities: ReturnType<typeof capabilitiesForWorkspace>;
+  onCreateSandbox: (
+    name: string,
+    linkToThread: boolean,
+  ) => Promise<string | null>;
+  onLinkSandbox: (sandboxId: string) => Promise<string | null>;
+}) {
+  const snapshot = state.snapshot;
+  if (!snapshot) return null;
+  return (
+    <ScrollAreaViewport className="shell-context-viewport">
+      <ScrollAreaContent className="shell-context-content">
+        <LinkedResources links={snapshot.resourceLinks} canLink={canLink} />
+        {state.home ? (
+          <ContextSandboxActions
+            home={state.home}
+            linkedResourceIds={snapshot.resourceLinks.map(
+              link => link.resourceId,
+            )}
+            canManage={capabilities.principal}
+            onCreate={onCreateSandbox}
+            onLink={onLinkSandbox}
+          />
+        ) : null}
+        <Separator className="shell-context-separator" />
+        <PresenceSection state={state} />
+        <ContextNotes
+          readOnly={snapshot.thread.readOnly}
+          principal={capabilities.principal}
+        />
+      </ScrollAreaContent>
+    </ScrollAreaViewport>
+  );
+}
+
 export function ContextPanel({
   state,
   api,
+  onCreateSandbox,
+  onLinkSandbox,
 }: {
   state: ShellState;
   api: ShellApi;
+  onCreateSandbox: (
+    name: string,
+    linkToThread: boolean,
+  ) => Promise<string | null>;
+  onLinkSandbox: (sandboxId: string) => Promise<string | null>;
 }) {
   const snapshot = state.snapshot;
   const me = state.me;
@@ -193,25 +270,13 @@ export function ContextPanel({
     <div className="shell-context-inner">
       <ContextHeader onClose={toggleContext} />
       <ScrollArea className="shell-context-scroll">
-        <ScrollAreaViewport className="shell-context-viewport">
-          <ScrollAreaContent className="shell-context-content">
-            <LinkedResources links={snapshot.resourceLinks} canLink={canLink} />
-            <Separator className="shell-context-separator" />
-            <PresenceSection state={state} />
-            {snapshot.thread.readOnly ? (
-              <div className="shell-context-note">
-                This read-only thread can be linked as reference context from
-                other threads later.
-              </div>
-            ) : null}
-            {!capabilities.principal ? (
-              <div className="shell-context-note">
-                Member access — resources here are shared by the workspace
-                principal. Linking is unavailable.
-              </div>
-            ) : null}
-          </ScrollAreaContent>
-        </ScrollAreaViewport>
+        <ContextBody
+          state={state}
+          canLink={canLink}
+          capabilities={capabilities}
+          onCreateSandbox={onCreateSandbox}
+          onLinkSandbox={onLinkSandbox}
+        />
         <ScrollAreaScrollbar orientation="vertical" className="shell-scrollbar">
           <ScrollAreaThumb className="shell-scrollbar-thumb" />
         </ScrollAreaScrollbar>

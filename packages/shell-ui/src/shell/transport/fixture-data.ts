@@ -81,6 +81,36 @@ const withInbox = (threads: readonly IThreadSummary[]) =>
     .map(thread => inboxRow(thread))
     .toSorted((a, b) => b.lastMessageAt - a.lastMessageAt);
 
+const generalResources = [
+  {
+    id: "res-jam-launch",
+    workspaceId: "ws-general",
+    kind: "jam_board" as const,
+    name: "Launch jam board",
+    ownerUserId: "u-principal",
+    createdAt: 1_765_000_000_000,
+  },
+  {
+    id: "res-gmail",
+    workspaceId: "ws-general",
+    kind: "connector" as const,
+    name: "Gmail · founder@acme.test",
+    ownerUserId: "u-principal",
+    createdAt: 1_765_000_001_000,
+  },
+];
+
+const northwindResources = [
+  {
+    id: "res-northwind-brief",
+    workspaceId: "ws-northwind",
+    kind: "file" as const,
+    name: "Rebrand brief.pdf",
+    ownerUserId: "u-maya",
+    createdAt: 1_765_000_002_000,
+  },
+];
+
 const generalSandboxes = [
   {
     id: "sb-general",
@@ -130,6 +160,7 @@ const memberWorkspace = (): IWorkspaceHome => {
     threads: withThreads(threads),
     inbox: withInbox(threads),
     sandboxes: structuredClone(generalSandboxes),
+    resources: structuredClone(generalResources),
   };
 };
 
@@ -141,6 +172,7 @@ const principalGeneral = (): IWorkspaceHome => ({
   threads: withThreads(generalThreads),
   inbox: withInbox(generalThreads),
   sandboxes: structuredClone(generalSandboxes),
+  resources: structuredClone(generalResources),
 });
 
 const principalPersonal = (): IWorkspaceHome => ({
@@ -176,6 +208,7 @@ const northwindWorkspace = (): IWorkspaceHome => ({
       status: "ready",
     },
   ],
+  resources: structuredClone(northwindResources),
 });
 
 const fixtureUser = (isPrincipal: boolean): IMeResponse["user"] =>

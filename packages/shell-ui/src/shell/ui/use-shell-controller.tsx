@@ -13,8 +13,10 @@ import {
 import {
   useDemoMode,
   useShellCancelRun,
+  useShellCreateSandbox,
   useShellCreateThread,
   useShellInvite,
+  useShellLinkSandbox,
   useShellSend,
 } from "./use-shell-actions";
 
@@ -44,6 +46,8 @@ export const useShellController = (
   const onCancelRun = useShellCancelRun(transport, api);
   const onInvite = useShellInvite(transport, handle);
   const onCreateThread = useShellCreateThread(transport, api, handle);
+  const onCreateSandbox = useShellCreateSandbox(transport, api, handle);
+  const onLinkSandbox = useShellLinkSandbox(transport, api, handle);
   return {
     handle,
     api,
@@ -54,5 +58,7 @@ export const useShellController = (
     onCancelRun,
     onInvite,
     onCreateThread,
+    onCreateSandbox,
+    onLinkSandbox,
   };
 };

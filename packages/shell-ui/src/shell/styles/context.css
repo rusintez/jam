@@ -145,3 +145,39 @@
   color: var(--ui-muted-foreground);
   font-size: calc(var(--ui-font-size) - 0.125rem);
 }
+
+.shell-available-sandboxes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.shell-available-sandbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
+}
+
+.shell-available-sandbox .shell-resource-copy {
+  flex: 1;
+}
+
+.shell-sandbox-link-button {
+  flex: none;
+}
+
+.shell-new-sandbox-button {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.shell-context-copy {
+  margin: 0 0 8px;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+}

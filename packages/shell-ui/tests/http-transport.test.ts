@@ -104,31 +104,43 @@ const setupWeb = () => {
   vi.stubGlobal("WebSocket", FakeSocket);
 };
 
-const installFetch = (calls: Array<{ url: string; init?: RequestInit }>) =>
-  vi.stubGlobal(
+const installFetch = (calls: Array<{ url: string; init?: RequestInit }>) => {
+  const fixed: Array<[string, unknown]> = [
+    ["/dev/session", { ok: true }],
+    ["/me", me],
+    ["/home", home],
+    ["/snapshot", snapshot],
+    ["/threads", summary],
+    [
+      "/members/invite",
+      {
+        id: "i1",
+        threadId: "t1",
+        email: "b@c.co",
+        status: "pending",
+        expiresAt: 1,
+      },
+    ],
+  ];
+  return vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, init });
-      if (url.endsWith("/dev/session")) return jsonResponse({ ok: true });
-      if (url.endsWith("/me")) return jsonResponse(me);
-      if (url.endsWith("/home")) return jsonResponse(home);
-      if (url.endsWith("/snapshot")) return jsonResponse(snapshot);
+      const match = fixed.find(([suffix]) => url.endsWith(suffix));
+      if (match) return jsonResponse(match[1]);
       if (url.endsWith("/messages")) {
         return jsonResponse({ clientMutationId: "m", messageId: "m1", seq: 1 });
       }
-      if (url.endsWith("/threads")) return jsonResponse(summary);
-      if (url.endsWith("/members/invite")) {
-        return jsonResponse({
-          id: "i1",
-          threadId: "t1",
-          email: "b@c.co",
-          status: "pending",
-          expiresAt: 1,
-        });
+      if (url.endsWith("/sandboxes")) {
+        const body = url.includes("/workspaces/")
+          ? { id: "sb1", name: "New sandbox", isDefault: false, status: "cold" }
+          : { ok: true };
+        return jsonResponse(body);
       }
       return jsonResponse({ ok: true });
     }),
   );
+};
 
 describe("http transport requests", () => {
   beforeEach(() => {
@@ -156,8 +168,10 @@ describe("http transport requests", () => {
       email: "b@c.co",
       role: "member",
     });
+    await transport.createSandbox?.("w1", "New sandbox");
+    await transport.linkSandboxToThread?.("t1", "sb1");
     await transport.cancelRun?.("t1", "r1");
-    assert.equal(calls.length, 8);
+    assert.equal(calls.length, 10);
     for (const call of calls) {
       assert.equal(call.init!.credentials, "include");
     }
@@ -167,6 +181,8 @@ describe("http transport requests", () => {
     assert.equal(sessionBody.email, "jordan@acme.test");
     assert.equal(calls[4]!.url, "/api/shell/threads/t1/messages");
     assert.equal(calls[5]!.url, "/api/shell/threads");
+    assert.equal(calls[7]!.url, "/api/shell/workspaces/w1/sandboxes");
+    assert.equal(calls[8]!.url, "/api/shell/threads/t1/sandboxes");
   });
 });
 

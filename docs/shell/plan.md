@@ -24,9 +24,14 @@ relevant frontend/backend doc first.
   input/output cards, executes sandbox tools (`sandbox_exec`, `sandbox_read`,
   `sandbox_write`, `sandbox_list`, `sandbox_delete`) through pi-durable
   `PiHarness` + `Lifecycle` (durable runs/tool tasks, streaming live state mapped
-  into message parts) and persists transcript/runs per thread DO. Remaining
-  gaps: invites UI, approvals, Library, then swap actual UI over the fixture
-  preview root only after sign-off.
+  into message parts) and persists transcript/runs per thread DO. Principals
+  can also spin up a new sandbox directly from the thread context sidebar
+  (provisioned immediately and linked to the current thread), link existing
+  workspace sandboxes from that sidebar, and manage the workspace's sandboxes
+  and resources in the real Library view (sandboxes + workspace resources;
+  members still have no Library access). Remaining gaps: invites UI, approvals,
+  richer resource linking, then swap actual UI over the fixture preview root
+  only after sign-off.
 - **Local preview:** `pnpm --filter @uikit/shell-ui dev` serves the fixture
   preview on loopback port 5175; share through Tailscale Serve HTTPS, not
   localhost/LAN links.

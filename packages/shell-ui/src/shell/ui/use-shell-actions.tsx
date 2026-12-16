@@ -48,6 +48,73 @@ export const useShellSend = (
       });
   }, [api, handle, transport]);
 
+const afterSandboxCreated = async (
+  transport: IShellTransport,
+  api: ShellApi,
+  workspaceId: string,
+  threadId: string | null,
+  sandboxId: string,
+  linkToThread: boolean,
+) => {
+  const targetThread = linkToThread ? threadId : null;
+  if (targetThread && transport.linkSandboxToThread) {
+    await transport.linkSandboxToThread(targetThread, sandboxId);
+  }
+  api.setHome(await transport.listWorkspace(workspaceId));
+  if (targetThread) {
+    api.setSnapshot(await transport.getThreadSnapshot(targetThread));
+  }
+};
+
+export const useShellCreateSandbox = (
+  transport: IShellTransport,
+  api: ShellApi,
+  handle: ShellHandle,
+) =>
+  React.useCallback(
+    async (name: string, linkToThread: boolean) => {
+      const workspaceId = handle.state.activeWorkspaceId;
+      if (!workspaceId) return "No active workspace";
+      if (!transport.createSandbox) return "Sandboxes are unavailable";
+      try {
+        const sandbox = await transport.createSandbox(workspaceId, name);
+        await afterSandboxCreated(
+          transport,
+          api,
+          workspaceId,
+          handle.state.activeThreadId,
+          sandbox.id,
+          linkToThread,
+        );
+        return null;
+      } catch (error) {
+        return errorText(error);
+      }
+    },
+    [api, handle, transport],
+  );
+
+export const useShellLinkSandbox = (
+  transport: IShellTransport,
+  api: ShellApi,
+  handle: ShellHandle,
+) =>
+  React.useCallback(
+    async (sandboxId: string) => {
+      const threadId = handle.state.activeThreadId;
+      if (!threadId) return "No active thread";
+      if (!transport.linkSandboxToThread) return "Sandboxes are unavailable";
+      try {
+        await transport.linkSandboxToThread(threadId, sandboxId);
+        api.setSnapshot(await transport.getThreadSnapshot(threadId));
+        return null;
+      } catch (error) {
+        return errorText(error);
+      }
+    },
+    [api, handle, transport],
+  );
+
 export const useShellCancelRun = (transport: IShellTransport, api: ShellApi) =>
   React.useCallback(
     (threadId: string, runId: string) => {

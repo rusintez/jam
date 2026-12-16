@@ -196,6 +196,49 @@ class FixtureTransport implements IShellTransport {
     };
   }
 
+  async createSandbox(workspaceId: string, name: string) {
+    if (!this.isPrincipalInWorkspace(workspaceId)) throw new Error("Forbidden");
+    const home = this.data.workspaces[workspaceId];
+    if (!home) throw new Error("Workspace not found");
+    if (
+      home.sandboxes.some(
+        item => item.name.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      throw new Error("A sandbox with that name already exists");
+    }
+    const sandbox = {
+      id: `sb-${++this.counter}`,
+      name,
+      isDefault: home.sandboxes.length === 0,
+      status: "ready",
+    };
+    home.sandboxes = [...home.sandboxes, sandbox];
+    return sandbox;
+  }
+
+  async linkSandboxToThread(threadId: string, sandboxId: string) {
+    const thread = this.requireThread(threadId);
+    if (!this.isPrincipalInWorkspace(thread.summary.workspaceId)) {
+      throw new Error("Forbidden");
+    }
+    if (thread.summary.readOnly) throw new Error("Thread is read-only");
+    const home = this.data.workspaces[thread.summary.workspaceId];
+    const sandbox = home?.sandboxes.find(item => item.id === sandboxId);
+    if (!sandbox) throw new Error("Unknown sandbox");
+    if (thread.links.some(link => link.resourceId === sandboxId)) return;
+    thread.links.push({
+      threadId,
+      resourceId: sandbox.id,
+      kind: "sandbox",
+      name: sandbox.name,
+      access: { inspect: true, use: true, write: true },
+      addedBy: this.data.me.user.id,
+      isDefault: sandbox.isDefault,
+      status: sandbox.status,
+    });
+  }
+
   async inviteToThread(input: IInviteInput): Promise<IInviteSummary> {
     const thread = this.requireThread(input.threadId);
     if (!this.isPrincipalInWorkspace(thread.summary.workspaceId)) {

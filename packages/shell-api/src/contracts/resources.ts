@@ -64,3 +64,8 @@ export const zCreateSandboxInput = z.object({
   name: z.string().min(1).max(80),
 });
 export type ICreateSandboxInput = z.infer<typeof zCreateSandboxInput>;
+
+export const zLinkSandboxInput = z.object({
+  sandboxId: z.string().min(1),
+});
+export type ILinkSandboxInput = z.infer<typeof zLinkSandboxInput>;
