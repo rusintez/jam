@@ -264,7 +264,8 @@ describe("http transport workspace runtime requests", () => {
     await transport.createWorkspaceDesktopSession?.("w1", "sb1");
     await transport.renameSandbox?.("w1", "sb1", "Renamed");
     await transport.deleteSandbox?.("w1", "sb1");
-    assert.equal(calls.length, 6);
+    await transport.getWorkspaceTeam?.("w1");
+    assert.equal(calls.length, 7);
     assert.equal(calls[0]!.url, "/api/shell/workspaces/w1/sandboxes/sb1/files");
     assert.equal(
       calls[1]!.url,
@@ -282,6 +283,7 @@ describe("http transport workspace runtime requests", () => {
     assert.equal(calls[4]!.url, "/api/shell/workspaces/w1/sandboxes/sb1");
     assert.equal(calls[4]!.init!.method, "PATCH");
     assert.equal(calls[5]!.init!.method, "DELETE");
+    assert.equal(calls[6]!.url, "/api/shell/workspaces/w1/team");
   });
 });
 

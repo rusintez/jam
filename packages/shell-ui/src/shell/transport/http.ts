@@ -26,6 +26,7 @@ import {
   type IWorkspaceEvent,
   type IWorkspaceFiles,
   type IWorkspaceRuntime,
+  type IWorkspaceTeam,
   type IWorkspaceHome,
 } from "@uikit/shell-api/contracts";
 import type { IShellTransport } from "./types";
@@ -235,6 +236,10 @@ const createHttpWorkspaceRuntime = (baseUrl: string) => {
         method: "DELETE",
       });
     },
+    getWorkspaceTeam: (workspaceId: string) =>
+      requestJson<IWorkspaceTeam>(
+        `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/team`,
+      ),
   };
 };
 

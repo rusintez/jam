@@ -60,3 +60,26 @@ export const zRenameWorkspaceInput = z.object({
   name: z.string().trim().min(1).max(80),
 });
 export type IRenameWorkspaceInput = z.infer<typeof zRenameWorkspaceInput>;
+
+export const zTeamMember = z.object({
+  userId: z.string().min(1),
+  name: z.string(),
+  email: z.string().min(1),
+  role: z.string().min(1),
+});
+export type ITeamMember = z.infer<typeof zTeamMember>;
+
+export const zTeamInvite = z.object({
+  id: z.string().min(1),
+  email: z.string().min(1),
+  threadId: z.string().min(1),
+  threadTitle: z.string(),
+  expiresAt: z.number().int().nonnegative(),
+});
+export type ITeamInvite = z.infer<typeof zTeamInvite>;
+
+export const zWorkspaceTeam = z.object({
+  members: z.array(zTeamMember),
+  invites: z.array(zTeamInvite),
+});
+export type IWorkspaceTeam = z.infer<typeof zWorkspaceTeam>;

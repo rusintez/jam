@@ -722,6 +722,7 @@ Testing:
 - **Detail APIs** under `/api/shell/workspaces/:workspaceId/sandboxes/:sandboxId` (principal-only, thread-style access guard):
   - `GET /files` — recursive `/workspace` file listing (depth 6, up to 2,000 entries) via `find`.
   - `GET /runtime` — live metrics (CPU %, vCPU cores, memory used/total, disk used/total), provider service states, and listening ports (`ss -ltnpH`) with hostname/port/path/url. KasmVNC is shown under the desktop proxy host.
+  - `GET /api/shell/workspaces/:workspaceId/team` — principal-only members + pending invites for Library Teammates category.
   - `PATCH /` rename; `DELETE /` delete (promotes another default; keeps ≥1 workspace; removes Sprite, D1 rows, desktop row; audit events).
   - `POST /desktop` — ensure/poll desktop provisioning (body `{retry}` to retry failed setup).
   - `POST /desktop/session` — returns desktop proxy URL and sets signed HttpOnly `shell_desktop` cookie (`Domain` only when configured for matching origin).

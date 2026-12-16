@@ -439,7 +439,7 @@ packages/shell-ui/
 
 ## Library workspaces + detail view (2026-12-16)
 
-- Library landing shows one **Workspaces** group with count, workspace tiles with `...` menu (Open, Open desktop, Rename, Delete), and a dashed **+ New workspace** tile; Resources + MCP sections remain.
+- Library landing is now a **category tile grid** ("All resources"): Workspaces, Teammates, Schedules (Soon), Skills, Connectors, Files, Sites, Designs, Boards, Mailboxes, Vaults & secrets, Other — each with a live count. Clicking a tile opens that category view with a back link; Workspaces category reuses the workspace tile grid + `...` menus + dashed **+ New workspace** tile; Teammates category shows real workspace team members + pending invites via `GET /api/shell/workspaces/:id/team`; resource categories filter `home.resources` by kind; Schedules shows a coming-soon empty state. MCP Agent access remains below the grid on the Library root.
 - Clicking a tile opens `WorkspaceDetail`: back to Library, `...` actions, and compact tabs **Desktop / Files / Stats**. Desktop embeds KasmVNC (auto-provisions, polls, log/retry, signed session iframe); Files shows the `/workspace` tree with an icon-only refresh button; Stats holds utilization cards (CPU/memory/disk/status) plus Open ports & services table (service/process, hostname, port, path, status, external link).
 - UI naming standardised to **workspace(s)** across Library, thread context, new thread/workspace dialogs, status/tool labels; internal `sandbox*` APIs/types unchanged.
 - Desktop iframe uses oxlint file-level suppression for the sandbox warning because KasmVNC requires both `allow-scripts` and `allow-same-origin`.

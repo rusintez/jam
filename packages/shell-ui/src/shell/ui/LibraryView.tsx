@@ -1,23 +1,22 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Button } from "@ui-sdk/react/button";
-import type { IResource, IWorkspaceHome } from "@uikit/shell-api/contracts";
-import {
-  FileTextIcon,
-  GlobeIcon,
-  KeyRoundIcon,
-  LayoutDashboardIcon,
-  MailIcon,
-  PaletteIcon,
-  PlugIcon,
-  PlusIcon,
-  SparklesIcon,
-  type LucideIcon,
-} from "lucide-react";
+import type {
+  IWorkspaceHome,
+  IWorkspaceTeam,
+} from "@uikit/shell-api/contracts";
 import { shell } from "../shell";
 import type { IShellTransport } from "../transport/types";
+import {
+  categoryCount,
+  LIBRARY_CATEGORIES,
+  LibraryCategoryGrid,
+  LibraryCategoryHeader,
+  type LibraryCategoryKey,
+} from "./LibraryCategories";
+import { LibraryResourceCategoryView } from "./LibraryResourceCategoryView";
 import { McpAccessSection } from "./McpAccessSection";
 import { NewSandboxDialog } from "./NewSandboxDialog";
+import { TeammatesCategoryView } from "./TeammatesCategoryView";
 import { WorkspaceCard, NewWorkspaceCard } from "./WorkspaceCard";
 import { WorkspaceDetail } from "./WorkspaceDetail";
 import {
@@ -28,76 +27,73 @@ import {
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
 
-const RESOURCE_ICONS: Record<string, LucideIcon> = {
-  jam_board: LayoutDashboardIcon,
-  connector: PlugIcon,
-  file: FileTextIcon,
-  site: GlobeIcon,
-  design: PaletteIcon,
-  mailbox: MailIcon,
-  vault: KeyRoundIcon,
-  secret: KeyRoundIcon,
-  skill: SparklesIcon,
-  other: FileTextIcon,
-};
-
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong";
 
-function LibraryHeader({ onNew }: { onNew: () => void }) {
+const useWorkspaceTeam = (
+  transport: IShellTransport,
+  workspaceId: string | undefined,
+) => {
+  const [team, setTeam] = React.useState<IWorkspaceTeam | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  React.useEffect(() => {
+    if (!workspaceId) return;
+    let alive = true;
+    transport
+      .getWorkspaceTeam?.(workspaceId)
+      .then(next => {
+        if (!alive) return;
+        setTeam(next);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setTeam({ members: [], invites: [] });
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [transport, workspaceId]);
+  return { team, loading };
+};
+
+function LibraryHeader() {
   return (
     <header className="shell-page-header">
       <div>
         <p className="shell-eyebrow">Principal only</p>
         <h1>Library</h1>
-        <span>Manage workspaces and the resources agents can use.</span>
-      </div>
-      <div className="shell-library-actions">
-        <Button data-variant="solid" onClick={onNew}>
-          <PlusIcon size={14} aria-hidden="true" />
-          New workspace
-        </Button>
+        <span>All the resources your team and agents can use.</span>
       </div>
     </header>
   );
 }
 
-function ResourceCard({ resource }: { resource: IResource }) {
-  const Icon = RESOURCE_ICONS[resource.kind] ?? FileTextIcon;
+function LibraryLanding({
+  home,
+  team,
+  transport,
+  onOpen,
+}: {
+  home: IWorkspaceHome;
+  team: IWorkspaceTeam | null;
+  transport: IShellTransport;
+  onOpen: (key: LibraryCategoryKey) => void;
+}) {
   return (
-    <article className="shell-library-card">
-      <span className="shell-library-glyph" aria-hidden="true">
-        <Icon size={16} />
-      </span>
-      <strong>{resource.name}</strong>
-      <span>{resource.kind.replaceAll("_", " ")}</span>
-    </article>
+    <>
+      <LibraryCategoryGrid context={{ home, team }} onOpen={onOpen} />
+      <McpAccessSection transport={transport} />
+      <p className="shell-library-note">
+        Members never get Library access; workspaces and resources become
+        visible to them only when shared into a thread.
+      </p>
+    </>
   );
 }
 
-function ResourcesSection({ resources }: { resources: readonly IResource[] }) {
-  return (
-    <section className="shell-library-section">
-      <div className="shell-library-section-head">
-        <h2>Resources</h2>
-        <span>{resources.length}</span>
-      </div>
-      {resources.length === 0 ? (
-        <p className="shell-library-empty">
-          Connectors, boards, files, and other resources will appear here.
-        </p>
-      ) : (
-        <div className="shell-library-grid">
-          {resources.map(resource => (
-            <ResourceCard key={resource.id} resource={resource} />
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function WorkspacesSection({
+function WorkspacesGrid({
   home,
   actions,
 }: {
@@ -111,47 +107,19 @@ function WorkspacesSection({
   };
 }) {
   return (
-    <section className="shell-library-section">
-      <div className="shell-library-section-head">
-        <h2>Workspaces</h2>
-        <span>{home.sandboxes.length}</span>
-      </div>
-      <div className="shell-library-grid">
-        {home.sandboxes.map(sandbox => (
-          <WorkspaceCard
-            key={sandbox.id}
-            sandbox={sandbox}
-            onOpen={() => actions.onOpen(sandbox.id)}
-            onDesktop={() => actions.onDesktop(sandbox.id)}
-            onRename={() => actions.onRename(sandbox.id)}
-            onDelete={() => actions.onDelete(sandbox.id)}
-          />
-        ))}
-        <NewWorkspaceCard onNew={actions.onNew} />
-      </div>
-    </section>
-  );
-}
-
-function LibraryLanding({
-  home,
-  transport,
-  actions,
-}: {
-  home: IWorkspaceHome;
-  transport: IShellTransport;
-  actions: React.ComponentProps<typeof WorkspacesSection>["actions"];
-}) {
-  return (
-    <>
-      <WorkspacesSection home={home} actions={actions} />
-      <ResourcesSection resources={home.resources ?? []} />
-      <McpAccessSection transport={transport} />
-      <p className="shell-library-note">
-        Members never get Library access; workspaces and resources become
-        visible to them only when shared into a thread.
-      </p>
-    </>
+    <div className="shell-library-grid">
+      {home.sandboxes.map(sandbox => (
+        <WorkspaceCard
+          key={sandbox.id}
+          sandbox={sandbox}
+          onOpen={() => actions.onOpen(sandbox.id)}
+          onDesktop={() => actions.onDesktop(sandbox.id)}
+          onRename={() => actions.onRename(sandbox.id)}
+          onDelete={() => actions.onDelete(sandbox.id)}
+        />
+      ))}
+      <NewWorkspaceCard onNew={actions.onNew} />
+    </div>
   );
 }
 
@@ -188,12 +156,17 @@ const useLibraryActions = (
 
 const useLibrarySelection = () => {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [category, setCategory] = React.useState<LibraryCategoryKey | null>(
+    null,
+  );
   const [newOpen, setNewOpen] = React.useState(false);
   const [renameId, setRenameId] = React.useState<string | null>(null);
   const [deleteId, setDeleteId] = React.useState<string | null>(null);
   return {
     selectedId,
     setSelectedId,
+    category,
+    setCategory,
     newOpen,
     setNewOpen,
     renameId,
@@ -251,43 +224,184 @@ function LibraryDialogs({
   );
 }
 
-function LibraryBody({
+function CategoryContent({
+  category,
   home,
+  team,
+  teamLoading,
+  actions,
+}: {
+  category: LibraryCategoryKey;
+  home: IWorkspaceHome;
+  team: IWorkspaceTeam | null;
+  teamLoading: boolean;
+  actions: {
+    onOpen: (id: string) => void;
+    onDesktop: (id: string) => void;
+    onRename: (id: string) => void;
+    onDelete: (id: string) => void;
+    onNew: () => void;
+    onBack: () => void;
+  };
+}) {
+  if (category === "workspaces") {
+    return <WorkspacesGrid home={home} actions={actions} />;
+  }
+  if (category === "teammates") {
+    return <TeammatesCategoryView team={team} loading={teamLoading} />;
+  }
+  if (category === "schedules") {
+    return (
+      <p className="shell-library-empty">
+        Schedules are coming soon. For now, ask CoS in a thread to run something
+        on demand.
+      </p>
+    );
+  }
+  const descriptor = LIBRARY_CATEGORIES.find(item => item.key === category);
+  if (!descriptor) return null;
+  return <LibraryResourceCategoryView category={descriptor} home={home} />;
+}
+
+function LibraryCategoryPage({
+  category,
+  home,
+  team,
+  teamLoading,
+  actions,
+}: {
+  category: LibraryCategoryKey;
+  home: IWorkspaceHome;
+  team: IWorkspaceTeam | null;
+  teamLoading: boolean;
+  actions: React.ComponentProps<typeof CategoryContent>["actions"];
+}) {
+  const descriptor =
+    LIBRARY_CATEGORIES.find(item => item.key === category) ??
+    LIBRARY_CATEGORIES[0]!;
+  const context = { home, team };
+  return (
+    <>
+      <LibraryCategoryHeader
+        title={descriptor.label}
+        count={categoryCount(descriptor, context)}
+        onBack={() => actions.onBack()}
+      />
+      <CategoryContent
+        category={category}
+        home={home}
+        team={team}
+        teamLoading={teamLoading}
+        actions={actions}
+      />
+    </>
+  );
+}
+
+function LibraryLandingPage({
+  home,
+  team,
+  transport,
+  onOpen,
+}: {
+  home: IWorkspaceHome;
+  team: IWorkspaceTeam | null;
+  transport: IShellTransport;
+  onOpen: (key: LibraryCategoryKey) => void;
+}) {
+  return (
+    <>
+      <LibraryHeader />
+      <LibraryLanding
+        home={home}
+        team={team}
+        transport={transport}
+        onOpen={onOpen}
+      />
+    </>
+  );
+}
+
+function LibrarySelectedWorkspace({
+  home,
+  selectedId,
   transport,
   selection,
 }: {
   home: IWorkspaceHome;
+  selectedId: string;
   transport: IShellTransport;
   selection: ReturnType<typeof useLibrarySelection>;
 }) {
-  const selected = home.sandboxes.find(s => s.id === selection.selectedId);
-  if (selected) {
+  const selected = home.sandboxes.find(s => s.id === selectedId);
+  if (!selected) return null;
+  return (
+    <WorkspaceDetail
+      workspaceId={home.workspace.id}
+      sandbox={selected}
+      transport={transport}
+      onBack={() => selection.setSelectedId(null)}
+      onRename={() => selection.setRenameId(selected.id)}
+      onDelete={() => selection.setDeleteId(selected.id)}
+    />
+  );
+}
+
+const categoryActionsFor = (
+  selection: ReturnType<typeof useLibrarySelection>,
+) => ({
+  onOpen: selection.setSelectedId,
+  onDesktop: selection.setSelectedId,
+  onRename: selection.setRenameId,
+  onDelete: selection.setDeleteId,
+  onNew: () => selection.setNewOpen(true),
+  onBack: () => selection.setCategory(null),
+});
+
+function LibraryBody({
+  home,
+  team,
+  teamLoading,
+  transport,
+  selection,
+}: {
+  home: IWorkspaceHome;
+  team: IWorkspaceTeam | null;
+  teamLoading: boolean;
+  transport: IShellTransport;
+  selection: ReturnType<typeof useLibrarySelection>;
+}) {
+  if (
+    selection.selectedId &&
+    home.sandboxes.some(s => s.id === selection.selectedId)
+  ) {
     return (
-      <WorkspaceDetail
-        workspaceId={home.workspace.id}
-        sandbox={selected}
+      <LibrarySelectedWorkspace
+        home={home}
+        selectedId={selection.selectedId}
         transport={transport}
-        onBack={() => selection.setSelectedId(null)}
-        onRename={() => selection.setRenameId(selected.id)}
-        onDelete={() => selection.setDeleteId(selected.id)}
+        selection={selection}
+      />
+    );
+  }
+  if (!selection.category) {
+    return (
+      <LibraryLandingPage
+        home={home}
+        team={team}
+        transport={transport}
+        onOpen={selection.setCategory}
       />
     );
   }
   return (
-    <>
-      <LibraryHeader onNew={() => selection.setNewOpen(true)} />
-      <LibraryLanding
-        home={home}
-        transport={transport}
-        actions={{
-          onOpen: selection.setSelectedId,
-          onDesktop: selection.setSelectedId,
-          onRename: selection.setRenameId,
-          onDelete: selection.setDeleteId,
-          onNew: () => selection.setNewOpen(true),
-        }}
-      />
-    </>
+    <LibraryCategoryPage
+      category={selection.category}
+      home={home}
+      team={team}
+      teamLoading={teamLoading}
+      actions={categoryActionsFor(selection)}
+    />
   );
 }
 
@@ -308,6 +422,10 @@ export function LibraryView({
   const home = state.home;
   const selection = useLibrarySelection();
   const actions = useLibraryActions(home, api, transport);
+  const { team, loading: teamLoading } = useWorkspaceTeam(
+    transport,
+    home?.workspace.id,
+  );
   if (!home) {
     return (
       <div className="shell-library-view">
@@ -317,7 +435,13 @@ export function LibraryView({
   }
   return (
     <div className="shell-library-view">
-      <LibraryBody home={home} transport={transport} selection={selection} />
+      <LibraryBody
+        home={home}
+        team={team}
+        teamLoading={teamLoading}
+        transport={transport}
+        selection={selection}
+      />
       <LibraryDialogs
         selection={selection}
         home={home}
