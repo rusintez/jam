@@ -384,3 +384,15 @@ packages/shell-ui/
 - `web_search` renders as `Search the web` and `web_fetch` as `Fetch web page`
   in tool cards; streamed input/output follows the same message-part flow as
   sandbox tools.
+
+### Markdown and tool-card layout hardening (2026-12-16)
+
+- `MarkdownText` now parses inline bold, code, and safe http(s) markdown links
+  (including inside bold) without duplicate URLs; bullets use a positioned
+  marker with an inline body instead of flex columns, so wrapped markdown stays
+  normal prose.
+- Tool cards wrap input/output text with `overflow-wrap: anywhere`, bounded
+  scrollable output (`max-height` 220px desktop / 180px under 820px), and
+  `min-width: 0` across message/timeline containers.
+- Verified thread, sidebar drawer, context drawer, new-thread dialog, Library,
+  and Inbox at 390px and 320px widths with no horizontal overflow.

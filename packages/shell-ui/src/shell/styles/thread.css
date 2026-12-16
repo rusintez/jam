@@ -71,6 +71,8 @@
 
 .shell-timeline-inner {
   display: flex;
+  width: 100%;
+  min-width: 0;
   max-width: 760px;
   flex-direction: column;
   gap: 16px;
@@ -102,6 +104,7 @@
 .shell-message-body {
   min-width: 0;
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .shell-message-meta {
@@ -120,6 +123,7 @@
 
 .shell-message-parts {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 8px;
 }
@@ -149,9 +153,27 @@
 
 .shell-markdown {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 6px;
   line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.shell-markdown a {
+  color: var(--ui-foreground);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-word;
+}
+
+.shell-markdown code {
+  padding: 1px 4px;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius) - 2px);
+  background: var(--ui-muted);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
 }
 
 .shell-markdown h2,
@@ -166,12 +188,20 @@
 }
 
 .shell-md-bullet {
-  display: flex;
-  gap: 6px;
+  position: relative;
+  margin: 0;
+  padding-left: 1.25em;
 }
 
-.shell-md-bullet > span {
+.shell-md-bullet > span:first-child {
+  position: absolute;
+  top: 0;
+  left: 0;
   color: var(--ui-muted-foreground);
+}
+
+.shell-md-bullet-body {
+  min-width: 0;
 }
 
 [data-slot="collapsible-trigger"][data-open] .shell-thought-chevron {
@@ -185,6 +215,8 @@
 .shell-thought p {
   margin: 0;
   line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .shell-progress {

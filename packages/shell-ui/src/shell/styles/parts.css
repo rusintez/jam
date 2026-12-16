@@ -1,4 +1,5 @@
 .shell-tool-card {
+  min-width: 0;
   overflow: hidden;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius);
@@ -8,10 +9,15 @@
 
 .shell-tool-head {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--ui-border);
+}
+
+.shell-tool-head .shell-pill {
+  flex: none;
 }
 
 .shell-tool-head code {
@@ -39,14 +45,28 @@
 
 .shell-tool-code {
   display: flex;
+  max-height: 220px;
+  align-items: flex-start;
   gap: 8px;
   margin: 0;
   padding: 6px 8px;
-  overflow-x: auto;
+  overflow: auto;
   border-top: 1px solid var(--ui-border);
   color: var(--ui-muted-foreground);
   font-size: calc(var(--ui-font-size) - 0.125rem);
+  line-height: 1.45;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overscroll-behavior: contain;
+}
+
+.shell-tool-value {
+  min-width: 0;
+  flex: 1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .shell-tool-code:first-of-type {
@@ -54,6 +74,7 @@
 }
 
 .shell-tool-key {
+  flex: none;
   color: var(--ui-muted-foreground);
   font-weight: 600;
 }

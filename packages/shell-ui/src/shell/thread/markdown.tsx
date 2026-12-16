@@ -1,25 +1,58 @@
 import * as React from "react";
 
-const inline = (text: string, keyPrefix: string): React.ReactNode[] => {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean);
-  return parts.map((part, index) => {
-    const key = `${keyPrefix}-${index}`;
-    if (part.startsWith("**") && part.endsWith("**")) {
-      return <strong key={key}>{part.slice(2, -2)}</strong>;
-    }
-    if (part.startsWith("`") && part.endsWith("`")) {
-      return <code key={key}>{part.slice(1, -1)}</code>;
-    }
-    return <React.Fragment key={key}>{part}</React.Fragment>;
-  });
+const TOKEN_PATTERN =
+  /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
+
+const safeHref = (raw: string) => {
+  try {
+    const url = new URL(raw);
+    return url.protocol === "http:" || url.protocol === "https:"
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
 };
+
+const linkNode = (part: string, key: string): React.ReactNode | null => {
+  const link = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(part);
+  if (!link) return null;
+  const href = safeHref(link[2] ?? "");
+  if (!href) return null;
+  return (
+    <a key={key} href={href} target="_blank" rel="noreferrer">
+      {inline(link[1] ?? href, `${key}-a`)}
+    </a>
+  );
+};
+
+const tokenNode = (part: string, key: string): React.ReactNode => {
+  if (part.startsWith("**") && part.endsWith("**")) {
+    return <strong key={key}>{inline(part.slice(2, -2), `${key}-b`)}</strong>;
+  }
+  if (part.startsWith("`") && part.endsWith("`")) {
+    return <code key={key}>{part.slice(1, -1)}</code>;
+  }
+  return (
+    linkNode(part, key) ?? <React.Fragment key={key}>{part}</React.Fragment>
+  );
+};
+
+const inline = (text: string, keyPrefix: string): React.ReactNode[] =>
+  text
+    .split(TOKEN_PATTERN)
+    .filter(Boolean)
+    .map((part, index) => tokenNode(part, `${keyPrefix}-${index}`));
 
 const bulletNode = (line: string, index: number): React.ReactNode => {
   const match = /^\s*[-*]\s+(.+)$/.exec(line);
   if (!match) return null;
   return (
     <p className="shell-md-bullet" key={index}>
-      <span aria-hidden="true">•</span> {inline(match[1] ?? "", `b-${index}`)}
+      <span aria-hidden="true">•</span>
+      <span className="shell-md-bullet-body">
+        {inline(match[1] ?? "", `b-${index}`)}
+      </span>
     </p>
   );
 };
@@ -29,8 +62,10 @@ const orderedNode = (line: string, index: number): React.ReactNode => {
   if (!match) return null;
   return (
     <p className="shell-md-bullet" key={index}>
-      <span aria-hidden="true">{match[1]}.</span>{" "}
-      {inline(match[2] ?? "", `o-${index}`)}
+      <span aria-hidden="true">{match[1]}.</span>
+      <span className="shell-md-bullet-body">
+        {inline(match[2] ?? "", `o-${index}`)}
+      </span>
     </p>
   );
 };

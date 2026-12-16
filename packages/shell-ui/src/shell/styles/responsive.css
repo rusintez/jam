@@ -87,6 +87,18 @@
     padding: 16px 12px 8px;
   }
 
+  .shell-message {
+    gap: 8px;
+  }
+
+  .shell-message-parts {
+    padding: 9px 10px;
+  }
+
+  .shell-tool-code {
+    max-height: 180px;
+  }
+
   .shell-composer,
   .shell-readonly-banner {
     width: calc(100% - 20px);

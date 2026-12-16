@@ -83,13 +83,13 @@ const ToolPart = ({ part }: IPartProps<"tool">) => (
     {part.input ? (
       <pre className="shell-tool-code">
         <span className="shell-tool-key">in</span>
-        {part.input}
+        <span className="shell-tool-value">{part.input}</span>
       </pre>
     ) : null}
     {part.output ? (
       <pre className="shell-tool-code">
         <span className="shell-tool-key">out</span>
-        {part.output}
+        <span className="shell-tool-value">{part.output}</span>
       </pre>
     ) : null}
   </div>
