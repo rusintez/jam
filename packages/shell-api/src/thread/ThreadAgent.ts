@@ -578,7 +578,11 @@ export class ThreadAgent extends DurableObject<Env> {
     return true;
   }
 
-  private async setStyleGuideTool(input: { name?: string; content: string }) {
+  private async setStyleGuideTool(input: {
+    name?: string;
+    content: string;
+    projectId?: string;
+  }) {
     if (!this.activePrincipal) {
       throw new Error(
         "Only the workspace principal can update the style guide",
@@ -586,14 +590,24 @@ export class ThreadAgent extends DurableObject<Env> {
     }
     const thread = await getThreadById(this.env.DB, this.threadId);
     if (!thread) throw new Error("Thread not found");
-    if (!thread.project_id) {
+    let projectId = thread.project_id;
+    if (input.projectId) {
+      const project = await this.env.DB.prepare(
+        "SELECT id FROM projects WHERE id = ? AND workspace_id = ?",
+      )
+        .bind(input.projectId, thread.workspace_id)
+        .first<{ id: string }>();
+      if (!project) throw new Error("Project not found in this workspace");
+      projectId = project.id;
+    }
+    if (!projectId) {
       throw new Error(
-        "This thread is not in a project; move it to a project first",
+        "This thread is not in a project; move it to a project first or pass projectId",
       );
     }
     const guide = await setProjectStyleGuide(this.env, {
       workspaceId: thread.workspace_id,
-      projectId: thread.project_id,
+      projectId,
       content: input.content,
       name: input.name,
       updatedBy: this.activeActor.id,
@@ -603,7 +617,7 @@ export class ThreadAgent extends DurableObject<Env> {
       { id: this.activeActor.id, name: this.activeActor.name },
       {
         workspaceId: thread.workspace_id,
-        projectId: thread.project_id,
+        projectId,
         kind: "project.style_guide_updated",
         name: guide.name,
       },
