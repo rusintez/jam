@@ -37,6 +37,7 @@ relevant frontend/backend doc first.
   with offline shell caching; Web Push subscriptions + VAPID delivery for agent
   replies, profile-menu notification controls and test push. Stale/queued run
   reconciliation + single active RunCard fix the stacked-thinking bug.
+- **Wishlist spec (2026-12-16):** see [studio-drive-spec.md](studio-drive-spec.md) for the preserved high-fidelity spec covering Studio backport + comments, Drive tab, Studio 2.0 (sites/viewport comments/style guides/skills/stretch), right-side preview browser, local preview hosting, and plan mode, with sequencing/open questions.
 - **Next step:** interactive Approve/Deny approvals for risky CoS/MCP
   mutations (currently audit-logged + principal-scoped), workspace creation
   from UI, resource detail/edit UI, email delivery for invites, billing/seat

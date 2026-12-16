@@ -19,12 +19,13 @@
 This directory is the source of truth for the Shell product. Read it in this
 order:
 
-| Doc                                | Covers                                                                                                                                   |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| [architecture.md](architecture.md) | Product model, decisions, package boundaries, access model, shared diagrams, research conclusions                                        |
-| [frontend.md](frontend.md)         | `shell-ui`: ui-sdk primitive/slots, UI surfaces, state, transport client, components, mobile/PWA, testing                                |
-| [backend.md](backend.md)           | `shell-api`: Cloudflare Worker, D1 schema/authz, WorkspaceDO, ThreadAgent/pi-durable, CoSAgent, ComputerDO/Fly Sprites, APIs/WS protocol |
-| [plan.md](plan.md)                 | Phased implementation plan, acceptance criteria, guardrails, decision log, compaction handoff checklist                                  |
+| Doc                                          | Covers                                                                                                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [architecture.md](architecture.md)           | Product model, decisions, package boundaries, access model, shared diagrams, research conclusions                                        |
+| [frontend.md](frontend.md)                   | `shell-ui`: ui-sdk primitive/slots, UI surfaces, state, transport client, components, mobile/PWA, testing                                |
+| [backend.md](backend.md)                     | `shell-api`: Cloudflare Worker, D1 schema/authz, WorkspaceDO, ThreadAgent/pi-durable, CoSAgent, ComputerDO/Fly Sprites, APIs/WS protocol |
+| [plan.md](plan.md)                           | Phased implementation plan, acceptance criteria, guardrails, decision log, compaction handoff checklist                                  |
+| [studio-drive-spec.md](studio-drive-spec.md) | Wishlist spec: Studio backport + comments, Drive, Studio 2.0, preview panel/local hosting, plan mode                                     |
 
 Update these docs whenever a decision or milestone changes; do not rely on chat
 history for architecture context.
