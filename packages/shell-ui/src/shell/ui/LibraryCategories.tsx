@@ -2,6 +2,7 @@ import * as React from "react";
 import type {
   IResourceKind,
   IWorkspaceHome,
+  IWorkspaceSchedule,
   IWorkspaceTeam,
 } from "@uikit/shell-api/contracts";
 import {
@@ -40,12 +41,12 @@ export type ILibraryCategory = {
   description: string;
   icon: LucideIcon;
   kinds?: IResourceKind[];
-  soon?: boolean;
 };
 
 export type ILibraryContext = {
   home: IWorkspaceHome;
   team: IWorkspaceTeam | null;
+  schedules: IWorkspaceSchedule[] | null;
 };
 
 export const LIBRARY_CATEGORIES: ILibraryCategory[] = [
@@ -64,9 +65,8 @@ export const LIBRARY_CATEGORIES: ILibraryCategory[] = [
   {
     key: "schedules",
     label: "Schedules",
-    description: "Recurring agent runs",
+    description: "Reminders and recurring prompts",
     icon: CalendarClockIcon,
-    soon: true,
   },
   {
     key: "skills",
@@ -141,16 +141,25 @@ export const resourceChildren = (
     .filter(resource => kinds.includes(resource.kind))
     .map(resource => resource);
 
+const specialCounts = (context: ILibraryContext) => ({
+  workspaces: context.home.sandboxes.length,
+  teammates: context.team?.members.length ?? 0,
+  schedules: context.schedules?.length ?? 0,
+});
+
 export const categoryCount = (
   category: ILibraryCategory,
   context: ILibraryContext,
 ) => {
-  if (category.key === "workspaces") return context.home.sandboxes.length;
-  if (category.key === "teammates") return context.team?.members.length ?? 0;
-  if (category.key === "schedules") return 0;
-  return resourceChildren(context.home, category.kinds ?? []).length;
+  if (category.kinds) {
+    return resourceChildren(context.home, category.kinds).length;
+  }
+  return (
+    specialCounts(context)[
+      category.key as keyof ReturnType<typeof specialCounts>
+    ] ?? 0
+  );
 };
-
 function CategoryTile({
   category,
   context,
@@ -169,7 +178,7 @@ function CategoryTile({
       <span className="shell-category-head">
         <strong>{category.label}</strong>
         <span className="shell-category-count">
-          {category.soon ? "Soon" : categoryCount(category, context)}
+          {categoryCount(category, context)}
         </span>
       </span>
       <span className="shell-category-desc">{category.description}</span>

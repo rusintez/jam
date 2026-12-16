@@ -4,6 +4,7 @@ export * from "./mcp";
 export * from "./push";
 export * from "./messages";
 export * from "./resources";
+export * from "./schedules";
 export * from "./tenancy";
 export * from "./threads";
 export * from "./transport";

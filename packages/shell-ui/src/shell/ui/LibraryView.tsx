@@ -2,6 +2,7 @@ import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type {
   IWorkspaceHome,
+  IWorkspaceSchedule,
   IWorkspaceTeam,
 } from "@uikit/shell-api/contracts";
 import { shell } from "../shell";
@@ -16,6 +17,7 @@ import {
 import { LibraryResourceCategoryView } from "./LibraryResourceCategoryView";
 import { McpAccessSection } from "./McpAccessSection";
 import { NewSandboxDialog } from "./NewSandboxDialog";
+import { SchedulesCategoryView } from "./SchedulesCategoryView";
 import { TeammatesCategoryView } from "./TeammatesCategoryView";
 import { WorkspaceCard, NewWorkspaceCard } from "./WorkspaceCard";
 import { WorkspaceDetail } from "./WorkspaceDetail";
@@ -58,6 +60,34 @@ const useWorkspaceTeam = (
   return { team, loading };
 };
 
+const useWorkspaceSchedules = (
+  transport: IShellTransport,
+  workspaceId: string | undefined,
+) => {
+  const [schedules, setSchedules] = React.useState<IWorkspaceSchedule[] | null>(
+    null,
+  );
+  const refresh = React.useCallback(() => {
+    if (!workspaceId) return;
+    transport
+      .listWorkspaceSchedules?.(workspaceId)
+      .then(next => setSchedules(next.schedules))
+      .catch(() => setSchedules([]));
+  }, [transport, workspaceId]);
+  React.useEffect(() => {
+    refresh();
+  }, [refresh]);
+  return { schedules, loading: schedules === null, refresh };
+};
+
+function LibraryLoading() {
+  return (
+    <div className="shell-library-view">
+      <p className="shell-library-empty">Loading library…</p>
+    </div>
+  );
+}
+
 function LibraryHeader() {
   return (
     <header className="shell-page-header">
@@ -73,17 +103,22 @@ function LibraryHeader() {
 function LibraryLanding({
   home,
   team,
+  schedules,
   transport,
   onOpen,
 }: {
   home: IWorkspaceHome;
   team: IWorkspaceTeam | null;
+  schedules: IWorkspaceSchedule[] | null;
   transport: IShellTransport;
   onOpen: (key: LibraryCategoryKey) => void;
 }) {
   return (
     <>
-      <LibraryCategoryGrid context={{ home, team }} onOpen={onOpen} />
+      <LibraryCategoryGrid
+        context={{ home, team, schedules }}
+        onOpen={onOpen}
+      />
       <McpAccessSection transport={transport} />
       <p className="shell-library-note">
         Members never get Library access; workspaces and resources become
@@ -229,12 +264,18 @@ function CategoryContent({
   home,
   team,
   teamLoading,
+  schedules,
+  schedulesLoading,
+  onCancelSchedule,
   actions,
 }: {
   category: LibraryCategoryKey;
   home: IWorkspaceHome;
   team: IWorkspaceTeam | null;
   teamLoading: boolean;
+  schedules: IWorkspaceSchedule[] | null;
+  schedulesLoading: boolean;
+  onCancelSchedule: (schedule: IWorkspaceSchedule) => Promise<void>;
   actions: {
     onOpen: (id: string) => void;
     onDesktop: (id: string) => void;
@@ -252,10 +293,11 @@ function CategoryContent({
   }
   if (category === "schedules") {
     return (
-      <p className="shell-library-empty">
-        Schedules are coming soon. For now, ask CoS in a thread to run something
-        on demand.
-      </p>
+      <SchedulesCategoryView
+        schedules={schedules}
+        loading={schedulesLoading}
+        onCancel={onCancelSchedule}
+      />
     );
   }
   const descriptor = LIBRARY_CATEGORIES.find(item => item.key === category);
@@ -268,18 +310,24 @@ function LibraryCategoryPage({
   home,
   team,
   teamLoading,
+  schedules,
+  schedulesLoading,
+  onCancelSchedule,
   actions,
 }: {
   category: LibraryCategoryKey;
   home: IWorkspaceHome;
   team: IWorkspaceTeam | null;
   teamLoading: boolean;
+  schedules: IWorkspaceSchedule[] | null;
+  schedulesLoading: boolean;
+  onCancelSchedule: (schedule: IWorkspaceSchedule) => Promise<void>;
   actions: React.ComponentProps<typeof CategoryContent>["actions"];
 }) {
   const descriptor =
     LIBRARY_CATEGORIES.find(item => item.key === category) ??
     LIBRARY_CATEGORIES[0]!;
-  const context = { home, team };
+  const context = { home, team, schedules };
   return (
     <>
       <LibraryCategoryHeader
@@ -292,6 +340,9 @@ function LibraryCategoryPage({
         home={home}
         team={team}
         teamLoading={teamLoading}
+        schedules={schedules}
+        schedulesLoading={schedulesLoading}
+        onCancelSchedule={onCancelSchedule}
         actions={actions}
       />
     </>
@@ -301,11 +352,13 @@ function LibraryCategoryPage({
 function LibraryLandingPage({
   home,
   team,
+  schedules,
   transport,
   onOpen,
 }: {
   home: IWorkspaceHome;
   team: IWorkspaceTeam | null;
+  schedules: IWorkspaceSchedule[] | null;
   transport: IShellTransport;
   onOpen: (key: LibraryCategoryKey) => void;
 }) {
@@ -315,12 +368,50 @@ function LibraryLandingPage({
       <LibraryLanding
         home={home}
         team={team}
+        schedules={schedules}
         transport={transport}
         onOpen={onOpen}
       />
     </>
   );
 }
+
+const useLibraryFeed = (
+  transport: IShellTransport,
+  workspaceId: string | undefined,
+) => {
+  const { team, loading: teamLoading } = useWorkspaceTeam(
+    transport,
+    workspaceId,
+  );
+  const {
+    schedules,
+    loading: schedulesLoading,
+    refresh: refreshSchedules,
+  } = useWorkspaceSchedules(transport, workspaceId);
+  const cancelSchedule = React.useCallback(
+    async (schedule: IWorkspaceSchedule) => {
+      if (!workspaceId || !transport.cancelWorkspaceSchedule) {
+        throw new Error("Cancelling schedules is unavailable");
+      }
+      await transport.cancelWorkspaceSchedule(
+        workspaceId,
+        schedule.id,
+        schedule.threadId,
+      );
+      refreshSchedules();
+    },
+    [refreshSchedules, transport, workspaceId],
+  );
+  return {
+    team,
+    teamLoading,
+    schedules,
+    schedulesLoading,
+    refreshSchedules,
+    cancelSchedule,
+  };
+};
 
 function LibrarySelectedWorkspace({
   home,
@@ -358,16 +449,70 @@ const categoryActionsFor = (
   onBack: () => selection.setCategory(null),
 });
 
-function LibraryBody({
+function LibraryContent({
   home,
   team,
   teamLoading,
+  schedules,
+  schedulesLoading,
+  onCancelSchedule,
+  onOpenCategory,
   transport,
   selection,
 }: {
   home: IWorkspaceHome;
   team: IWorkspaceTeam | null;
   teamLoading: boolean;
+  schedules: IWorkspaceSchedule[] | null;
+  schedulesLoading: boolean;
+  onCancelSchedule: (schedule: IWorkspaceSchedule) => Promise<void>;
+  onOpenCategory: (key: LibraryCategoryKey) => void;
+  transport: IShellTransport;
+  selection: ReturnType<typeof useLibrarySelection>;
+}) {
+  if (!selection.category) {
+    return (
+      <LibraryLandingPage
+        home={home}
+        team={team}
+        schedules={schedules}
+        transport={transport}
+        onOpen={onOpenCategory}
+      />
+    );
+  }
+  return (
+    <LibraryCategoryPage
+      category={selection.category}
+      home={home}
+      team={team}
+      teamLoading={teamLoading}
+      schedules={schedules}
+      schedulesLoading={schedulesLoading}
+      onCancelSchedule={onCancelSchedule}
+      actions={categoryActionsFor(selection)}
+    />
+  );
+}
+
+function LibraryBody({
+  home,
+  team,
+  teamLoading,
+  schedules,
+  schedulesLoading,
+  onCancelSchedule,
+  onOpenCategory,
+  transport,
+  selection,
+}: {
+  home: IWorkspaceHome;
+  team: IWorkspaceTeam | null;
+  teamLoading: boolean;
+  schedules: IWorkspaceSchedule[] | null;
+  schedulesLoading: boolean;
+  onCancelSchedule: (schedule: IWorkspaceSchedule) => Promise<void>;
+  onOpenCategory: (key: LibraryCategoryKey) => void;
   transport: IShellTransport;
   selection: ReturnType<typeof useLibrarySelection>;
 }) {
@@ -384,23 +529,17 @@ function LibraryBody({
       />
     );
   }
-  if (!selection.category) {
-    return (
-      <LibraryLandingPage
-        home={home}
-        team={team}
-        transport={transport}
-        onOpen={selection.setCategory}
-      />
-    );
-  }
   return (
-    <LibraryCategoryPage
-      category={selection.category}
+    <LibraryContent
       home={home}
       team={team}
       teamLoading={teamLoading}
-      actions={categoryActionsFor(selection)}
+      schedules={schedules}
+      schedulesLoading={schedulesLoading}
+      onCancelSchedule={onCancelSchedule}
+      onOpenCategory={onOpenCategory}
+      transport={transport}
+      selection={selection}
     />
   );
 }
@@ -422,23 +561,22 @@ export function LibraryView({
   const home = state.home;
   const selection = useLibrarySelection();
   const actions = useLibraryActions(home, api, transport);
-  const { team, loading: teamLoading } = useWorkspaceTeam(
-    transport,
-    home?.workspace.id,
-  );
-  if (!home) {
-    return (
-      <div className="shell-library-view">
-        <p className="shell-library-empty">Loading library…</p>
-      </div>
-    );
-  }
+  const feed = useLibraryFeed(transport, home?.workspace.id);
+  const openCategory = (key: LibraryCategoryKey) => {
+    selection.setCategory(key);
+    if (key === "schedules") feed.refreshSchedules();
+  };
+  if (!home) return <LibraryLoading />;
   return (
     <div className="shell-library-view">
       <LibraryBody
         home={home}
-        team={team}
-        teamLoading={teamLoading}
+        team={feed.team}
+        teamLoading={feed.teamLoading}
+        schedules={feed.schedules}
+        schedulesLoading={feed.schedulesLoading}
+        onCancelSchedule={feed.cancelSchedule}
+        onOpenCategory={openCategory}
         transport={transport}
         selection={selection}
       />

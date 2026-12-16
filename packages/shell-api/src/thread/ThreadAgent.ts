@@ -1,17 +1,25 @@
 import { DurableObject } from "cloudflare:workers";
 import { z } from "zod";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
-import { Lifecycle } from "agents/lifecycle";
-import { PiHarness } from "agents/harness/pi";
+import {
+  Lifecycle,
+  type LifecycleJob,
+  type LifecycleJobContext,
+} from "agents/lifecycle";
+import { PiHarness, type PiSubmitOptions } from "agents/harness/pi";
 import { webSearchTool } from "agents/websearch/pi";
 import { webFetchTool } from "agents/webfetch/pi";
 import { createShellWebSearchSource } from "../web/search";
 import type {
+  ISchedule,
+  IScheduleInput,
+  IScheduledJobPayload,
   IThreadEvent,
   IThreadMessage,
   IThreadSnapshot,
   IWorkspaceEvent,
 } from "../contracts";
+import { zScheduleInput } from "../contracts";
 import {
   getResourceLinks,
   getThreadById,
@@ -33,6 +41,18 @@ import {
 import { seedDraft } from "./seed";
 import { readSandboxAttachment } from "../files/store";
 import { notifyThreadReply } from "../push/store";
+import {
+  firstOccurrence,
+  isValidTimezone,
+  nextOccurrenceAfter,
+} from "../schedules/recurrence";
+import {
+  jobsToSchedules,
+  parseScheduledPayload,
+  SCHEDULE_JOB_FN,
+  scheduleFromJob,
+} from "../schedules/jobs";
+import { createScheduleToolRegistrations } from "../schedules/tools";
 import {
   appendEvent,
   appendMessage,
@@ -130,9 +150,20 @@ export class ThreadAgent extends DurableObject<Env> {
       name: "shell-sandbox",
       sections: [
         { key: "preamble", render: () => sandboxSystemPrompt(), tag: false },
+        {
+          key: "clock",
+          render: () =>
+            `Current UTC time: ${new Date().toISOString()}. Use this for relative reminders and dates; ask the user for their timezone when unclear.`,
+          tag: false,
+        },
       ],
       tools: [
         ...createSandboxToolRegistrations(this.env, this.threadId),
+        ...createScheduleToolRegistrations({
+          create: input => this.createSchedule(input),
+          list: () => this.listSchedules(),
+          cancel: id => this.cancelSchedule(id),
+        }),
         this.attachFileTool(),
         webSearchTool({
           source: createShellWebSearchSource(this.env.AI),
@@ -243,6 +274,174 @@ export class ThreadAgent extends DurableObject<Env> {
         }
       },
     };
+  }
+
+  listSchedules(): ISchedule[] {
+    try {
+      return jobsToSchedules(this.lifecycle.jobs.list());
+    } catch {
+      return [];
+    }
+  }
+
+  private async createSchedule(
+    input: IScheduleInput,
+    createdBy = this.activeActor.id,
+  ): Promise<ISchedule> {
+    if (!isValidTimezone(input.timezone)) {
+      throw new Error(`Unknown timezone "${input.timezone}"`);
+    }
+    const now = Date.now();
+    const nextRunAt = firstOccurrence(input.recurrence, input.timezone, now);
+    if (nextRunAt === null) {
+      throw new Error(
+        input.recurrence.type === "once"
+          ? "Schedule time must be in the future"
+          : "Could not compute the next run time",
+      );
+    }
+    const payload: IScheduledJobPayload = {
+      kind: "shell.schedule",
+      title: input.title?.trim() || "Scheduled reminder",
+      prompt: input.prompt.trim(),
+      timezone: input.timezone,
+      recurrence: input.recurrence,
+      createdBy,
+    };
+    const job = await this.lifecycle.jobs.push({
+      id: `sch-${crypto.randomUUID()}`,
+      fn: SCHEDULE_JOB_FN,
+      time: nextRunAt,
+      payload,
+      retry: { maxAttempts: 3, baseDelayMs: 1000, maxDelayMs: 10_000 },
+    });
+    return scheduleFromJob(job)!;
+  }
+
+  private async cancelSchedule(id: string) {
+    const job = this.lifecycle.jobs.get(id);
+    if (!job || job.fn !== SCHEDULE_JOB_FN) return false;
+    return this.lifecycle.jobs.cancel(id);
+  }
+
+  async onJob(context: LifecycleJobContext) {
+    const job = context.job;
+    if (job.fn !== SCHEDULE_JOB_FN) return;
+    const payload = parseScheduledPayload(job.payload);
+    if (!payload) return;
+    await this.deliverScheduledPrompt(job, payload);
+    if (payload.recurrence.type === "once") return;
+    const nextRunAt = nextOccurrenceAfter(
+      payload.recurrence,
+      payload.timezone,
+      Date.now(),
+    );
+    return nextRunAt ? { rescheduleAt: nextRunAt } : undefined;
+  }
+
+  private async deliverScheduledPrompt(
+    job: LifecycleJob,
+    payload: IScheduledJobPayload,
+  ) {
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread || thread.read_only) return;
+    await this.ensureSeeded(thread);
+    await this.reconcileRuns();
+    const occurrenceKey = `${job.id}:${job.time}`;
+    const message = await this.appendScheduledMessage(
+      thread,
+      payload,
+      occurrenceKey,
+    );
+    const promptText = `A scheduled instruction from the user is due now. Carry it out in this thread and reply to the user normally; do not narrate that this is a system or scheduled prompt.\nTitle: ${payload.title}\nInstruction: ${payload.prompt}`;
+    const entry = {
+      kind: "shell.schedule",
+      data: {
+        scheduleId: job.id,
+        title: payload.title,
+        scheduledFor: job.time,
+      },
+    };
+    if (await this.harness.session().busy()) {
+      await this.harness.submit(promptText, {
+        operationId: occurrenceKey,
+        whenBusy: "steer",
+        entry,
+        onAbort: "keep",
+      });
+      return;
+    }
+    this.activeActor = { id: payload.createdBy, name: payload.title };
+    this.startRun(thread, occurrenceKey, message, promptText, {
+      runId: `run-${job.id}-${job.time}`,
+      submitOptions: { entry, onAbort: "keep" },
+    });
+  }
+
+  private async appendScheduledMessage(
+    thread: IThreadRow,
+    payload: IScheduledJobPayload,
+    occurrenceKey: string,
+  ) {
+    const existing = findMessageByMutation(this.sql, occurrenceKey);
+    if (existing) return existing;
+    const draft: Omit<IThreadMessage, "seq"> = {
+      id: `m-${crypto.randomUUID()}`,
+      threadId: this.threadId,
+      authorKind: "system",
+      authorId: null,
+      authorName: payload.title,
+      parts: [{ type: "text", text: payload.prompt }],
+      runId: null,
+      clientMutationId: occurrenceKey,
+      createdAt: Date.now(),
+    };
+    const created = appendMessage(this.sql, draft);
+    this.broadcast(created.event);
+    await this.notifySummary(thread, created.message);
+    return created.message;
+  }
+
+  private async handleScheduleRequest(request: Request, url: URL) {
+    if (url.pathname === "/schedules" && request.method === "GET") {
+      return Response.json({ schedules: this.listSchedules() });
+    }
+    if (url.pathname === "/schedules" && request.method === "POST") {
+      return this.createScheduleRoute(request);
+    }
+    if (url.pathname.startsWith("/schedules/") && request.method === "DELETE") {
+      return this.cancelScheduleRoute(request, url.pathname);
+    }
+    return null;
+  }
+
+  private async createScheduleRoute(request: Request) {
+    const parsed = zScheduleInput.safeParse(
+      await request.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return Response.json({ error: "Invalid schedule" }, { status: 400 });
+    }
+    const user = internalUser(request);
+    this.activeActor = { id: user.id, name: user.name };
+    try {
+      const schedule = await this.createSchedule(parsed.data, user.id);
+      return Response.json(schedule, { status: 201 });
+    } catch (error) {
+      return Response.json(
+        { error: error instanceof Error ? error.message : "Invalid schedule" },
+        { status: 400 },
+      );
+    }
+  }
+
+  private async cancelScheduleRoute(request: Request, pathname: string) {
+    const id = decodeURIComponent(pathname.slice("/schedules/".length));
+    if (!id) return Response.json({ error: "Not found" }, { status: 404 });
+    const cancelled = await this.cancelSchedule(id);
+    if (!cancelled)
+      return Response.json({ error: "Not found" }, { status: 404 });
+    return Response.json({ ok: true });
   }
 
   private get sql() {
@@ -417,8 +616,12 @@ export class ThreadAgent extends DurableObject<Env> {
     requestId: string,
     message: IThreadMessage,
     userText: string,
+    options?: {
+      runId?: string;
+      submitOptions?: Pick<PiSubmitOptions, "entry" | "onAbort">;
+    },
   ) {
-    const runId = crypto.randomUUID();
+    const runId = options?.runId ?? crypto.randomUUID();
     const task = runPiTurn({
       env: this.env,
       sql: this.sql,
@@ -430,6 +633,7 @@ export class ThreadAgent extends DurableObject<Env> {
       userText,
       broadcast: event => this.broadcast(event),
       commitSummary: msg => this.notifySummary(thread, msg),
+      submitOptions: options?.submitOptions,
     }).catch(error => {
       console.error(error instanceof Error ? error.stack : error);
     });
@@ -529,6 +733,8 @@ export class ThreadAgent extends DurableObject<Env> {
     if (upgrade?.toLowerCase() === "websocket")
       return this.handleWebSocket(request);
     const url = new URL(request.url);
+    const scheduleResponse = await this.handleScheduleRequest(request, url);
+    if (scheduleResponse) return scheduleResponse;
     if (url.pathname.endsWith("/snapshot"))
       return this.snapshot(threadId, request);
     if (request.method === "POST")

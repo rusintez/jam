@@ -443,3 +443,9 @@ packages/shell-ui/
 - Clicking a tile opens `WorkspaceDetail`: back to Library, `...` actions, and compact tabs **Desktop / Files / Stats**. Desktop embeds KasmVNC (auto-provisions, polls, log/retry, signed session iframe); Files shows the `/workspace` tree with an icon-only refresh button; Stats holds utilization cards (CPU/memory/disk/status) plus Open ports & services table (service/process, hostname, port, path, status, external link).
 - UI naming standardised to **workspace(s)** across Library, thread context, new thread/workspace dialogs, status/tool labels; internal `sandbox*` APIs/types unchanged.
 - Desktop iframe uses oxlint file-level suppression for the sandbox warning because KasmVNC requires both `allow-scripts` and `allow-same-origin`.
+
+## Schedules UI (2026-12-16)
+
+- Library **Schedules** category tile is live (no longer “Soon”); count comes from workspace schedule fan-out (`GET /workspaces/:id/schedules`).
+- Schedules category view lists each schedule with title, prompt preview, target thread (or Chief of Staff), recurrence label, IANA timezone, next run local time, and a Cancel button that refreshes the list.
+- Creation is conversational via the agent `schedule_create` tool in a thread/CoS; empty state explains this. Library root schedule tile count refreshes when opening the Schedules category and after cancelling a schedule.

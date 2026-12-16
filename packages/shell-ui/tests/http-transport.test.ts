@@ -287,6 +287,23 @@ describe("http transport workspace runtime requests", () => {
   });
 });
 
+describe("http transport schedule requests", () => {
+  it("lists and cancels workspace schedules", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.listWorkspaceSchedules?.("w1");
+    await transport.cancelWorkspaceSchedule?.("w1", "sch1", "t1");
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0]!.url, "/api/shell/workspaces/w1/schedules");
+    assert.equal(
+      calls[1]!.url,
+      "/api/shell/workspaces/w1/schedules/sch1?threadId=t1",
+    );
+    assert.equal(calls[1]!.init!.method, "DELETE");
+  });
+});
+
 describe("http transport MCP token requests", () => {
   it("calls MCP token endpoints", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];

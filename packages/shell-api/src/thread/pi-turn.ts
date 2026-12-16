@@ -11,6 +11,7 @@ import type { IThreadEvent, IThreadMessage, IThreadRun } from "../contracts";
 import type { IThreadRow } from "../db/rows";
 import type { Env } from "../env";
 import { loadPiMessages } from "./context";
+import type { PiSubmitOptions } from "agents/harness/pi";
 import { MAX_TURNS_PER_RUN } from "./limits";
 import { activeToolName, partsFrom } from "./pi-parts";
 import {
@@ -31,6 +32,7 @@ export type IPiTurnHost = {
   userText: string;
   broadcast: (event: IThreadEvent) => void;
   commitSummary: (message: IThreadMessage) => Promise<void>;
+  submitOptions?: Pick<PiSubmitOptions, "entry" | "onAbort">;
 };
 
 const seedRoot = async (host: IPiTurnHost, harness: PiHarness) => {
@@ -226,6 +228,7 @@ const executeSession = async (
     await harness.submit(host.userText, {
       operationId: host.runId,
       whenBusy: "followUp",
+      ...host.submitOptions,
     });
     const result = await session.wait(host.runId);
     await watch.stop();

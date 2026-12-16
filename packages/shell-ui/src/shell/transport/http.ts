@@ -25,6 +25,7 @@ import {
   type IWorkspaceDesktopState,
   type IWorkspaceEvent,
   type IWorkspaceFiles,
+  type IWorkspaceSchedules,
   type IWorkspaceRuntime,
   type IWorkspaceTeam,
   type IWorkspaceHome,
@@ -193,9 +194,29 @@ const createHttpSandboxMutations = (baseUrl: string) => {
 const sandboxPath = (workspaceId: string, sandboxId: string, suffix = "") =>
   `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/sandboxes/${encodeURIComponent(sandboxId)}${suffix}`;
 
+type Requester = ReturnType<typeof makeRequester>;
+
+const createHttpSchedules = (requestJson: Requester) => ({
+  listWorkspaceSchedules: (workspaceId: string) =>
+    requestJson<IWorkspaceSchedules>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/schedules`,
+    ),
+  cancelWorkspaceSchedule: async (
+    workspaceId: string,
+    scheduleId: string,
+    threadId: string,
+  ) => {
+    await requestJson(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/schedules/${encodeURIComponent(scheduleId)}?threadId=${encodeURIComponent(threadId)}`,
+      { method: "DELETE" },
+    );
+  },
+});
+
 const createHttpWorkspaceRuntime = (baseUrl: string) => {
   const requestJson = makeRequester(baseUrl);
   return {
+    ...createHttpSchedules(requestJson),
     getWorkspaceFiles: (workspaceId: string, sandboxId: string) =>
       requestJson<IWorkspaceFiles>(
         sandboxPath(workspaceId, sandboxId, "/files"),

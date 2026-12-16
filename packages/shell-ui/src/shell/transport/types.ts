@@ -25,6 +25,7 @@ import type {
   IWorkspaceFiles,
   IWorkspaceHome,
   IWorkspaceRuntime,
+  IWorkspaceSchedules,
   IWorkspaceTeam,
 } from "@uikit/shell-api/contracts";
 
@@ -85,6 +86,12 @@ export type IShellTransport = {
   ): Promise<ISandboxSummary>;
   deleteSandbox?(workspaceId: string, sandboxId: string): Promise<void>;
   getWorkspaceTeam?(workspaceId: string): Promise<IWorkspaceTeam>;
+  listWorkspaceSchedules?(workspaceId: string): Promise<IWorkspaceSchedules>;
+  cancelWorkspaceSchedule?(
+    workspaceId: string,
+    scheduleId: string,
+    threadId: string,
+  ): Promise<void>;
   createSandbox?(
     workspaceId: string,
     name: string,
