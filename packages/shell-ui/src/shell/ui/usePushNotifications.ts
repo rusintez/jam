@@ -6,6 +6,18 @@ type IPushState = {
   configured: boolean;
   permission: NotificationPermission | "unsupported";
   subscribed: boolean;
+  needsIosInstall: boolean;
+};
+
+const needsIosInstall = () => {
+  if (typeof navigator === "undefined" || typeof window === "undefined") {
+    return false;
+  }
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return ios && !standalone;
 };
 
 const initialSupported = () =>
@@ -75,6 +87,7 @@ const loadInitialState = async (
       permission: context.permission,
       subscribed:
         Boolean(context.subscription) && context.permission === "granted",
+      needsIosInstall: false,
     };
   } catch {
     return {
@@ -82,6 +95,7 @@ const loadInitialState = async (
       configured: false,
       permission: Notification.permission,
       subscribed: false,
+      needsIosInstall: false,
     };
   }
 };
@@ -148,6 +162,7 @@ const enableAction = async (
     configured: true,
     permission: "granted",
     subscribed: true,
+    needsIosInstall: false,
   }));
 };
 
@@ -174,6 +189,7 @@ export const usePushNotifications = (
     configured: false,
     permission: "default",
     subscribed: false,
+    needsIosInstall: needsIosInstall(),
   });
   const [busy, setBusy] = React.useState(false);
   usePushInit(transport, setState);

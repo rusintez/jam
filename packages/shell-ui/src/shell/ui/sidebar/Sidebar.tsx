@@ -198,7 +198,13 @@ type IPushControls = ReturnType<typeof usePushNotifications>;
 function NotificationItems({ push }: { push: IPushControls }) {
   let body: React.ReactNode;
   if (!push.supported) {
-    body = <MenuItem value="notifications:noop">Not supported here</MenuItem>;
+    body = (
+      <MenuItem value="notifications:noop">
+        {push.needsIosInstall
+          ? "Add to Home Screen to enable"
+          : "Not supported here"}
+      </MenuItem>
+    );
   } else if (push.permission === "denied") {
     body = <MenuItem value="notifications:noop">Blocked in browser</MenuItem>;
   } else if (!push.configured) {
