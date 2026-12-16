@@ -30,7 +30,7 @@ export type IShellLayoutProps = {
   api: ShellApi;
   demo: boolean;
   demoMode: "principal" | "member";
-  onToggleDemo?: () => void;
+  onSelectDemo?: (mode: "principal" | "member") => void;
   onSend: () => void;
   onCancelRun?: (threadId: string, runId: string) => void;
   onInvite: (email: string) => Promise<string | null>;
@@ -73,30 +73,12 @@ function MainContent({
 function MainColumn({
   state,
   api,
-  demo,
-  demoMode,
-  onToggleDemo,
   onSend,
   onCancelRun,
-}: Pick<
-  IShellLayoutProps,
-  | "state"
-  | "api"
-  | "demo"
-  | "demoMode"
-  | "onToggleDemo"
-  | "onSend"
-  | "onCancelRun"
->) {
+}: Pick<IShellLayoutProps, "state" | "api" | "onSend" | "onCancelRun">) {
   return (
     <div className="shell-main-column">
-      <Topbar
-        state={state}
-        api={api}
-        demo={demo}
-        demoMode={demoMode}
-        onToggleDemo={onToggleDemo}
-      />
+      <Topbar state={state} api={api} />
       <ShellMain className="shell-main">
         <MainContent
           state={state}
@@ -137,7 +119,19 @@ function ShellOverlays({
   );
 }
 
-function LayoutSidebar({ state, api }: { state: ShellState; api: ShellApi }) {
+function LayoutSidebar({
+  state,
+  api,
+  demo,
+  demoMode,
+  onSelectDemo,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  demo: boolean;
+  demoMode: "principal" | "member";
+  onSelectDemo?: (mode: "principal" | "member") => void;
+}) {
   return (
     <ShellSidebar
       className="shell-sidebar"
@@ -147,7 +141,13 @@ function LayoutSidebar({ state, api }: { state: ShellState; api: ShellApi }) {
         } as React.CSSProperties
       }
     >
-      <Sidebar state={state} api={api} />
+      <Sidebar
+        state={state}
+        api={api}
+        demo={demo}
+        demoMode={demoMode}
+        onSelectDemo={onSelectDemo}
+      />
       <PanelResizer
         width={state.sidebarWidth}
         min={SIDEBAR_MIN_WIDTH}
@@ -202,13 +202,16 @@ export function ShellLayout(props: IShellLayoutProps) {
         aria-label="Close sidebar"
         onClick={() => api.toggleSidebar()}
       />
-      <LayoutSidebar state={state} api={api} />
-      <MainColumn
+      <LayoutSidebar
         state={state}
         api={api}
         demo={props.demo}
         demoMode={props.demoMode}
-        onToggleDemo={props.onToggleDemo}
+        onSelectDemo={props.onSelectDemo}
+      />
+      <MainColumn
+        state={state}
+        api={api}
         onSend={props.onSend}
         onCancelRun={props.onCancelRun}
       />

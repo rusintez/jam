@@ -1,6 +1,5 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Button } from "@ui-sdk/react/button";
 import {
   Menu,
   MenuContent,
@@ -60,45 +59,6 @@ function ThemeMenu() {
   );
 }
 
-function DemoToggle({
-  mode,
-  onToggle,
-}: {
-  mode: "principal" | "member";
-  onToggle: () => void;
-}) {
-  return (
-    <Button
-      className="shell-demo-toggle"
-      onClick={onToggle}
-      title="Switch fixture preview account"
-    >
-      <span>Preview</span>
-      <strong>{mode === "principal" ? "Avery" : "Jordan"}</strong>
-      <span className="shell-demo-swap">⇄</span>
-    </Button>
-  );
-}
-
-function TopbarActions({
-  demo,
-  demoMode,
-  onToggleDemo,
-}: {
-  demo: boolean;
-  demoMode: "principal" | "member";
-  onToggleDemo?: () => void;
-}) {
-  return (
-    <div className="shell-topbar-actions">
-      {demo && onToggleDemo ? (
-        <DemoToggle mode={demoMode} onToggle={onToggleDemo} />
-      ) : null}
-      <ThemeMenu />
-    </div>
-  );
-}
-
 const useSidebarToggle = (api: ShellApi) =>
   React.useCallback(() => {
     const compact =
@@ -108,19 +68,7 @@ const useSidebarToggle = (api: ShellApi) =>
     else api.toggleSidebarCollapsed();
   }, [api]);
 
-export function Topbar({
-  state,
-  api,
-  demo,
-  demoMode,
-  onToggleDemo,
-}: {
-  state: ShellState;
-  api: ShellApi;
-  demo: boolean;
-  demoMode: "principal" | "member";
-  onToggleDemo?: () => void;
-}) {
+export function Topbar({ state, api }: { state: ShellState; api: ShellApi }) {
   const workspaceName = state.home?.workspace.name ?? "Shell";
   const toggleSidebar = useSidebarToggle(api);
   return (
@@ -149,11 +97,9 @@ export function Topbar({
           <span className="shell-topbar-readonly">Read-only</span>
         ) : null}
       </div>
-      <TopbarActions
-        demo={demo}
-        demoMode={demoMode}
-        onToggleDemo={onToggleDemo}
-      />
+      <div className="shell-topbar-actions">
+        <ThemeMenu />
+      </div>
     </header>
   );
 }

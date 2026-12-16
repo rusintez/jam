@@ -75,10 +75,6 @@
     padding: 0 10px;
   }
 
-  .shell-demo-toggle > span:first-child {
-    display: none;
-  }
-
   .shell-main-column {
     width: 100%;
   }

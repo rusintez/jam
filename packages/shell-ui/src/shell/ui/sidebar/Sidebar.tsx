@@ -7,13 +7,28 @@ import {
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
 import {
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@ui-sdk/react/menu";
+import {
   ScrollArea,
   ScrollAreaContent,
   ScrollAreaScrollbar,
   ScrollAreaThumb,
   ScrollAreaViewport,
 } from "@ui-sdk/react/scroll-area";
-import { InboxIcon, LibraryIcon, SparklesIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronsUpDownIcon,
+  InboxIcon,
+  LibraryIcon,
+  SparklesIcon,
+} from "lucide-react";
 import { shell } from "../../shell";
 import {
   capabilitiesForWorkspace,
@@ -110,27 +125,194 @@ function SidebarNav({
   );
 }
 
+const DEMO_PROFILES = [
+  { mode: "principal", name: "Avery Quinn", role: "Principal account" },
+  { mode: "member", name: "Jordan Lee", role: "Teammate account" },
+] as const;
+
+function ProfileBody({
+  name,
+  picture,
+  role,
+  switchable,
+}: {
+  name: string;
+  picture?: string | null;
+  role: string;
+  switchable: boolean;
+}) {
+  return (
+    <>
+      <Avatar name={name} picture={picture} small />
+      <div className="shell-sidebar-user">
+        <strong>{name}</strong>
+        <span>{role}</span>
+      </div>
+      {switchable ? (
+        <ChevronsUpDownIcon
+          className="shell-profile-switch"
+          size={14}
+          aria-hidden="true"
+        />
+      ) : null}
+    </>
+  );
+}
+
+function ProfileMenuItem({
+  profile,
+  active,
+}: {
+  profile: (typeof DEMO_PROFILES)[number];
+  active: boolean;
+}) {
+  return (
+    <MenuItem value={profile.mode} className="shell-profile-option">
+      <Avatar name={profile.name} small />
+      <span className="shell-profile-copy">
+        <strong>{profile.name}</strong>
+        <span>{profile.role}</span>
+      </span>
+      {active ? (
+        <CheckIcon
+          className="shell-profile-check"
+          size={14}
+          aria-hidden="true"
+        />
+      ) : null}
+    </MenuItem>
+  );
+}
+
+function ProfileMenuContent({
+  demoMode,
+}: {
+  demoMode: "principal" | "member";
+}) {
+  return (
+    <MenuContent
+      className="shell-profile-menu"
+      side="top"
+      align="start"
+      sideOffset={8}
+      collisionPadding={10}
+    >
+      <MenuGroup>
+        <MenuGroupLabel>Profiles</MenuGroupLabel>
+        {DEMO_PROFILES.map(profile => (
+          <ProfileMenuItem
+            key={profile.mode}
+            profile={profile}
+            active={demoMode === profile.mode}
+          />
+        ))}
+      </MenuGroup>
+      <MenuSeparator className="shell-menu-separator" />
+      <p className="shell-menu-note">Preview account</p>
+    </MenuContent>
+  );
+}
+
+function ProfileMenu({
+  me,
+  role,
+  demoMode,
+  onSelectDemo,
+}: {
+  me: NonNullable<ShellState["me"]>;
+  role: string;
+  demoMode: "principal" | "member";
+  onSelectDemo: (mode: "principal" | "member") => void;
+}) {
+  return (
+    <Menu
+      onAction={value =>
+        onSelectDemo(String(value) === "member" ? "member" : "principal")
+      }
+    >
+      <MenuTrigger
+        className="shell-profile-trigger"
+        aria-label={`Profile: ${me.user.name}`}
+      >
+        <ProfileBody
+          name={me.user.name}
+          picture={me.user.picture}
+          role={role}
+          switchable
+        />
+      </MenuTrigger>
+      <ProfileMenuContent demoMode={demoMode} />
+    </Menu>
+  );
+}
+
 function SidebarFooter({
   state,
   isPrincipal,
+  demo,
+  demoMode,
+  onSelectDemo,
 }: {
   state: ShellState;
   isPrincipal: boolean;
+  demo: boolean;
+  demoMode: "principal" | "member";
+  onSelectDemo?: (mode: "principal" | "member") => void;
 }) {
   const me = state.me;
   if (!me) return null;
+  const role = isPrincipal ? "Account principal" : "Workspace member";
   return (
     <div className="shell-sidebar-footer">
-      <Avatar name={me.user.name} picture={me.user.picture} small />
-      <div className="shell-sidebar-user">
-        <strong>{me.user.name}</strong>
-        <span>{isPrincipal ? "Account principal" : "Workspace member"}</span>
-      </div>
+      {demo && onSelectDemo ? (
+        <ProfileMenu
+          me={me}
+          role={role}
+          demoMode={demoMode}
+          onSelectDemo={onSelectDemo}
+        />
+      ) : (
+        <div className="shell-profile-trigger">
+          <ProfileBody
+            name={me.user.name}
+            picture={me.user.picture}
+            role={role}
+            switchable={false}
+          />
+        </div>
+      )}
     </div>
   );
 }
 
-export function Sidebar({ state, api }: { state: ShellState; api: ShellApi }) {
+function ThreadList({ state, api }: { state: ShellState; api: ShellApi }) {
+  return (
+    <ScrollArea className="shell-sidebar-scroll">
+      <ScrollAreaViewport className="shell-sidebar-scroll-viewport">
+        <ScrollAreaContent className="shell-sidebar-scroll-content">
+          <ProjectList state={state} api={api} />
+        </ScrollAreaContent>
+      </ScrollAreaViewport>
+      <ScrollAreaScrollbar orientation="vertical" className="shell-scrollbar">
+        <ScrollAreaThumb className="shell-scrollbar-thumb" />
+      </ScrollAreaScrollbar>
+    </ScrollArea>
+  );
+}
+
+export function Sidebar({
+  state,
+  api,
+  demo,
+  demoMode,
+  onSelectDemo,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  demo: boolean;
+  demoMode: "principal" | "member";
+  onSelectDemo?: (mode: "principal" | "member") => void;
+}) {
   const me = state.me;
   const home = state.home;
   if (!me || !home) return null;
@@ -152,17 +334,14 @@ export function Sidebar({ state, api }: { state: ShellState; api: ShellApi }) {
         </p>
       ) : null}
       <SidebarNav state={state} api={api} inboxCount={home.inbox.length} />
-      <ScrollArea className="shell-sidebar-scroll">
-        <ScrollAreaViewport className="shell-sidebar-scroll-viewport">
-          <ScrollAreaContent className="shell-sidebar-scroll-content">
-            <ProjectList state={state} api={api} />
-          </ScrollAreaContent>
-        </ScrollAreaViewport>
-        <ScrollAreaScrollbar orientation="vertical" className="shell-scrollbar">
-          <ScrollAreaThumb className="shell-scrollbar-thumb" />
-        </ScrollAreaScrollbar>
-      </ScrollArea>
-      <SidebarFooter state={state} isPrincipal={isPrincipal} />
+      <ThreadList state={state} api={api} />
+      <SidebarFooter
+        state={state}
+        isPrincipal={isPrincipal}
+        demo={demo}
+        demoMode={demoMode}
+        onSelectDemo={onSelectDemo}
+      />
     </div>
   );
 }

@@ -234,8 +234,61 @@
 .shell-sidebar-footer {
   display: flex;
   align-items: center;
+  padding: 0;
+}
+
+.shell-profile-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
   gap: 8px;
-  padding: 4px 8px 2px;
+  padding: 6px 8px;
+  border-radius: var(--ui-radius);
+}
+
+[data-slot="menu-trigger"].shell-profile-trigger {
+  height: auto;
+  justify-content: flex-start;
+  border-color: transparent;
+  background: transparent;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+
+[data-slot="menu-trigger"].shell-profile-trigger:hover,
+[data-slot="menu-trigger"].shell-profile-trigger[data-open] {
+  background: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+}
+
+.shell-profile-switch {
+  margin-left: auto;
+  color: var(--ui-muted-foreground);
+}
+
+.shell-profile-menu {
+  min-width: 240px;
+}
+
+.shell-profile-option {
+  padding-block: 6px;
+}
+
+.shell-profile-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.shell-profile-copy span {
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+}
+
+.shell-profile-check {
+  margin-left: auto;
 }
 
 .shell-sidebar-user {

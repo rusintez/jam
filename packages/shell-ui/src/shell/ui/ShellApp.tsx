@@ -38,7 +38,7 @@ export function ShellApp({
     () => provided ?? createFixtureTransport(),
     [provided],
   );
-  const { demoMode, onToggleDemo } = useDemoMode(transport, demo);
+  const { demoMode, setDemoMode } = useDemoMode(transport, demo);
   useShellUiEffects(viewState.sidebarWidth, viewState.contextWidth);
   useBootstrapShell(transport, demo, demoMode, api);
   useWorkspaceHome(
@@ -66,7 +66,7 @@ export function ShellApp({
             api={api}
             demo={demo}
             demoMode={demoMode}
-            onToggleDemo={onToggleDemo}
+            onSelectDemo={setDemoMode}
             onSend={onSend}
             onCancelRun={onCancelRun}
             onInvite={onInvite}

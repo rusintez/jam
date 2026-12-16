@@ -85,13 +85,16 @@ export const useDemoMode = (transport: IShellTransport, demo: boolean) => {
     "principal",
   );
   const canToggle = demo && "setMode" in transport;
-  const toggleDemo = React.useCallback(() => {
-    if (!canToggle) return;
-    setDemoMode(current => (current === "principal" ? "member" : "principal"));
-  }, [canToggle]);
+  const selectDemoMode = React.useCallback(
+    (mode: "principal" | "member") => {
+      if (!canToggle) return;
+      setDemoMode(mode);
+    },
+    [canToggle],
+  );
   return {
     demoMode,
-    onToggleDemo: canToggle ? toggleDemo : undefined,
+    setDemoMode: canToggle ? selectDemoMode : undefined,
   };
 };
 
