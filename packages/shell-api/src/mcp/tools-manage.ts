@@ -27,6 +27,12 @@ import {
   updateThread,
 } from "./service/manage-threads";
 import {
+  deleteWorkspaceSite,
+  exposeWorkspaceSite,
+  listWorkspaceSites,
+  updateWorkspaceSite,
+} from "./service/manage-sites";
+import {
   defineTool,
   resolveWorkspaceId,
   workspaceInput,
@@ -316,6 +322,82 @@ export const shellManageTools: IShellToolDefinition[] = [
         ctx.actor,
         resolveWorkspaceId(ctx, args.workspaceId),
         args.name,
+      ),
+  }),
+  defineTool({
+    name: "list_workspace_sites",
+    title: "List sites",
+    description:
+      "List exposed public sites in a workspace (slug, URL, port, source thread).",
+    replay: "safe",
+    inputSchema: workspaceInput,
+    execute: (ctx, args) =>
+      listWorkspaceSites(
+        ctx.env,
+        ctx.actor,
+        resolveWorkspaceId(ctx, args.workspaceId),
+      ),
+  }),
+  defineTool({
+    name: "expose_workspace_site",
+    title: "Expose a sandbox port as a site",
+    description:
+      "Expose an already-listening HTTP/WebSocket port from a sandbox at https://<slug>.breezy.zsx.app (principal only). Provide threadId or sandboxId plus port; optional slug/title.",
+    replay: "unsafe",
+    inputSchema: workspaceInput.extend({
+      threadId: z.string().min(1).optional(),
+      sandboxId: z.string().min(1).optional(),
+      port: z.number().int().min(1024).max(65535),
+      slug: z.string().trim().min(1).max(63).optional(),
+      title: z.string().trim().min(1).max(160).optional(),
+    }),
+    execute: (ctx, args) =>
+      exposeWorkspaceSite(
+        ctx.env,
+        ctx.actor,
+        resolveWorkspaceId(ctx, args.workspaceId),
+        {
+          threadId: args.threadId,
+          sandboxId: args.sandboxId,
+          port: args.port,
+          slug: args.slug,
+          title: args.title,
+        },
+      ),
+  }),
+  defineTool({
+    name: "update_site",
+    title: "Update site",
+    description:
+      "Rename a site title or change its subdomain slug (principal only).",
+    replay: "unsafe",
+    inputSchema: workspaceInput.extend({
+      siteId: z.string().min(1),
+      title: z.string().trim().min(1).max(160).optional(),
+      slug: z.string().trim().min(1).max(63).optional(),
+    }),
+    execute: (ctx, args) =>
+      updateWorkspaceSite(
+        ctx.env,
+        ctx.actor,
+        resolveWorkspaceId(ctx, args.workspaceId),
+        args.siteId,
+        { title: args.title, slug: args.slug },
+      ),
+  }),
+  defineTool({
+    name: "delete_site",
+    title: "Delete site",
+    description:
+      "Remove a site exposure; the server process in the sandbox keeps running (principal only).",
+    replay: "unsafe",
+    inputSchema: workspaceInput.extend({ siteId: z.string().min(1) }),
+    execute: (ctx, args) =>
+      deleteWorkspaceSite(
+        ctx.env,
+        ctx.actor,
+        resolveWorkspaceId(ctx, args.workspaceId),
+        args.siteId,
       ),
   }),
 ];

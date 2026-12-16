@@ -810,3 +810,8 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 - **Agent tools + skill:** `expose_port` (`{port, slug?, title?, sandbox?}`; validates port listening via `ss`, checks slug, installs portal, inserts row, returns URL), `list_sites`, `remove_site`. `sandboxSystemPrompt` updated; bundled `expose-sites` skill via `sitesSkillSource()` (piSkills) explains bind 0.0.0.0, verify with curl, run persistent Sprite service for long-lived apps, multi-port subdomains, Vite allowedHosts, and not exposing secrets. Principal only for create/remove.
 - **API:** `GET /api/shell/workspaces/:workspaceId/sites` (principal all; member thread-scoped), `GET /api/shell/threads/:threadId/sites`, `POST /api/shell/workspaces/:workspaceId/sites`, `GET/PATCH/DELETE /api/shell/sites/:siteId`.
 - **UI:** Library → Sites now lists live sites (URL/host, port, thread, copy/open/remove) via `SitesCategoryView`; tile count fed from workspace sites. Threads still show artifact previews in Studio; live servers use Sites.
+
+### Sites follow-up (2026-12-16)
+
+- **MCP + CoS tools:** `list_workspace_sites`, `expose_workspace_site`, `update_site`, `delete_site` in `shellManageTools` (`src/mcp/service/manage-sites.ts`) so MCP clients and CoS can list/clean up/manage site exposures; CoS prompt updated.
+- **Library Sites UI polish:** edit dialog (title + slug + host preview) and in-app remove confirmation dialog (ui-sdk Dialog) instead of browser confirm; copy/open links preserved.

@@ -292,3 +292,12 @@
 .shell-site-action:hover {
   color: var(--ui-foreground);
 }
+
+.shell-field-hint {
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.25rem);
+}
+
+.shell-site-dialog {
+  max-width: 460px;
+}

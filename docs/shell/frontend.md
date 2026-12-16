@@ -492,3 +492,5 @@ packages/shell-ui/
 
 - Library → Sites fetches `GET workspaces/:id/sites` via transport; cards show title, clickable host URL, port, source thread, Copy URL, Remove (principal). Empty state points to asking Astra to start a server and call `expose_port`.
 - Sites expose live HTTP/WS ports at `https://<slug>.breezy.zsx.app/`; local dev uses Worker path fallback `http://localhost:8788/__site/<slug>/`.
+
+- Library → Sites cards now include **Edit** (title/slug dialog with host preview) and in-app **Remove site** confirmation dialog, alongside Copy URL / external open.

@@ -5,9 +5,11 @@ import {
   CopyIcon,
   ExternalLinkIcon,
   GlobeIcon,
+  PencilIcon,
   Trash2Icon,
 } from "lucide-react";
 import type { IShellTransport } from "../transport/types";
+import { DeleteSiteDialog, EditSiteDialog } from "./SiteDialogs";
 
 const hostOf = (site: ISite) => {
   try {
@@ -22,12 +24,14 @@ function SiteActions({
   copied,
   title,
   onCopy,
+  onEdit,
   onRemove,
 }: {
   busy: boolean;
   copied: boolean;
   title: string;
   onCopy: () => void;
+  onEdit: () => void;
   onRemove: () => void;
 }) {
   return (
@@ -40,6 +44,15 @@ function SiteActions({
       >
         {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
         {copied ? "Copied" : "Copy URL"}
+      </button>
+      <button
+        type="button"
+        className="shell-site-action"
+        onClick={onEdit}
+        aria-label={`Edit ${title}`}
+      >
+        <PencilIcon size={13} />
+        Edit
       </button>
       <button
         type="button"
@@ -60,12 +73,14 @@ function SiteCard({
   busy,
   copied,
   onCopy,
+  onEdit,
   onRemove,
 }: {
   site: ISite;
   busy: boolean;
   copied: boolean;
   onCopy: () => void;
+  onEdit: () => void;
   onRemove: () => void;
 }) {
   return (
@@ -92,14 +107,14 @@ function SiteCard({
         copied={copied}
         title={site.title}
         onCopy={onCopy}
+        onEdit={onEdit}
         onRemove={onRemove}
       />
     </article>
   );
 }
 
-const useSiteActions = (transport: IShellTransport, onRefresh: () => void) => {
-  const [busyId, setBusyId] = React.useState<string | null>(null);
+const useSiteActions = () => {
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
   const copy = (site: ISite) => {
     void navigator.clipboard?.writeText(site.url).then(() => {
@@ -107,24 +122,51 @@ const useSiteActions = (transport: IShellTransport, onRefresh: () => void) => {
       setTimeout(() => setCopiedId(null), 1500);
     });
   };
-  const remove = (site: ISite) => {
-    if (!transport.deleteSite || busyId) return;
-    if (
-      typeof window !== "undefined" &&
-      !window.confirm(
-        `Remove site ${hostOf(site)}? The server in the sandbox keeps running.`,
-      )
-    ) {
-      return;
-    }
-    setBusyId(site.id);
-    void transport
-      .deleteSite(site.id)
-      .then(() => onRefresh())
-      .finally(() => setBusyId(null));
-  };
-  return { busyId, copiedId, copy, remove };
+  return { copiedId, copy };
 };
+
+function SiteDialogsHost({
+  editing,
+  removing,
+  transport,
+  onEditing,
+  onRemoving,
+  onRefresh,
+}: {
+  editing: ISite | null;
+  removing: ISite | null;
+  transport: IShellTransport;
+  onEditing: (site: ISite | null) => void;
+  onRemoving: (site: ISite | null) => void;
+  onRefresh: () => void;
+}) {
+  return (
+    <>
+      {editing ? (
+        <EditSiteDialog
+          site={editing}
+          transport={transport}
+          onClose={() => onEditing(null)}
+          onSaved={() => {
+            onEditing(null);
+            onRefresh();
+          }}
+        />
+      ) : null}
+      {removing ? (
+        <DeleteSiteDialog
+          site={removing}
+          transport={transport}
+          onClose={() => onRemoving(null)}
+          onDeleted={() => {
+            onRemoving(null);
+            onRefresh();
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
 
 export function SitesCategoryView({
   sites,
@@ -137,7 +179,9 @@ export function SitesCategoryView({
   transport: IShellTransport;
   onRefresh: () => void;
 }) {
-  const actions = useSiteActions(transport, onRefresh);
+  const actions = useSiteActions();
+  const [editing, setEditing] = React.useState<ISite | null>(null);
+  const [removing, setRemoving] = React.useState<ISite | null>(null);
   if (loading || sites === null) {
     return <p className="shell-library-empty">Loading sites…</p>;
   }
@@ -155,12 +199,21 @@ export function SitesCategoryView({
         <SiteCard
           key={site.id}
           site={site}
-          busy={actions.busyId === site.id}
+          busy={removing?.id === site.id}
           copied={actions.copiedId === site.id}
           onCopy={() => actions.copy(site)}
-          onRemove={() => actions.remove(site)}
+          onEdit={() => setEditing(site)}
+          onRemove={() => setRemoving(site)}
         />
       ))}
+      <SiteDialogsHost
+        editing={editing}
+        removing={removing}
+        transport={transport}
+        onEditing={setEditing}
+        onRemoving={setRemoving}
+        onRefresh={onRefresh}
+      />
     </div>
   );
 }
