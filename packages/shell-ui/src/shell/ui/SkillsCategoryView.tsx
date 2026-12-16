@@ -15,6 +15,7 @@ function SkillCard({ skill, onOpen }: { skill: ISkill; onOpen: () => void }) {
           <SparklesIcon size={16} />
         </span>
         <strong>{skill.name}</strong>
+        {skill.builtIn ? <span className="shell-pill">Built-in</span> : null}
       </span>
       <span className="shell-skill-card-description">{skill.description}</span>
       <span className="shell-skill-card-instructions">
@@ -105,14 +106,16 @@ function SkillEditor({
 }) {
   if (!editing) return null;
   const isNew = editing === "new";
+  const readOnly = !isNew && editing.builtIn;
   return (
     <SkillDialog
       key={isNew ? "new" : editing.id}
       skill={isNew ? undefined : editing}
+      readOnly={readOnly}
       onClose={onClose}
       onSave={input => operations.save(input, isNew ? undefined : editing)}
       onDelete={
-        isNew
+        isNew || readOnly
           ? undefined
           : async () => {
               const result = await operations.remove(editing);

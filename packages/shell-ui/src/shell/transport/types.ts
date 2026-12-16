@@ -109,6 +109,8 @@ export type IShellTransport = {
     input: ISkillInput,
   ): Promise<ISkill>;
   deleteWorkspaceSkill?(workspaceId: string, skillId: string): Promise<void>;
+  linkThreadResource?(threadId: string, resourceId: string): Promise<void>;
+  unlinkThreadResource?(threadId: string, resourceId: string): Promise<void>;
   createSandbox?(
     workspaceId: string,
     name: string,

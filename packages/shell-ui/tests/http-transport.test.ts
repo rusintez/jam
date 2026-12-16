@@ -341,6 +341,24 @@ describe("http transport skill requests", () => {
   });
 });
 
+describe("http transport resource link requests", () => {
+  it("links and unlinks thread resources", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.linkThreadResource?.("t1", "r1");
+    await transport.unlinkThreadResource?.("t1", "r1");
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0]!.url, "/api/shell/threads/t1/resources");
+    assert.equal(calls[0]!.init!.method, "POST");
+    assert.deepEqual(JSON.parse(String(calls[0]!.init!.body)), {
+      resourceId: "r1",
+    });
+    assert.equal(calls[1]!.url, "/api/shell/threads/t1/resources/r1");
+    assert.equal(calls[1]!.init!.method, "DELETE");
+  });
+});
+
 describe("http transport MCP token requests", () => {
   it("calls MCP token endpoints", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];

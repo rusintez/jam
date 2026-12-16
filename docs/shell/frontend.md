@@ -456,3 +456,9 @@ packages/shell-ui/
 
 - Library **Skills** category now has live count from `/workspaces/:id/skills`, a grid of skill cards (name, description, instructions preview), and a dashed **+ New skill** tile.
 - Skill dialog creates/edits `name`, `description`, `instructions` (ui-sdk Input/Textarea); existing skills show Delete with inline confirm; saves/deletes refresh the list and Library tile count.
+
+## Skills built-ins + linking UI (2026-12-16)
+
+- Skills category now shows custom workspace skills plus 27 AI Hero built-ins with a `Built-in` pill; built-ins open a read-only dialog (disabled fields, `Built-in · AI Hero · MIT`, Close only). Custom skills remain editable/deletable.
+- Thread context **Linked resources** section now supports linking/unlinking: principal gets an enabled **Link resource** button opening a dialog of unlinked workspace resources (custom skills etc.); linked rows get an icon-only unlink button; after link/unlink the snapshot refreshes. Built-ins are available to every thread automatically and don't need linking.
+- Creating/editing/deleting a skill also refreshes the workspace home so newly created custom skills appear in the Link resource dialog immediately.

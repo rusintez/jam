@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { zSkillInput, type ISkill, type ISkillInput } from "../contracts";
 import { getWorkspaceAccess } from "../db/workspaces";
+import { isBuiltinAiheroName, toBuiltinLibrarySkills } from "../skills/aihero";
 import type { AppEnv, Env } from "../env";
 import { writeAudit } from "../mcp/service/core";
 
@@ -40,6 +41,7 @@ const toSkill = (row: ISkillRow): ISkill => {
     instructions:
       typeof config.instructions === "string" ? config.instructions : "",
     createdAt: row.created_at,
+    builtIn: false,
   };
 };
 
@@ -97,7 +99,9 @@ skills.get("/workspaces/:workspaceId/skills", async c => {
   const access = await requirePrincipal(c, workspaceId);
   if (!access) return c.json({ error: "Forbidden" }, 403);
   const rows = await listSkillRows(c.env, workspaceId);
-  return c.json({ skills: rows.map(toSkill) });
+  return c.json({
+    skills: [...rows.map(toSkill), ...toBuiltinLibrarySkills(workspaceId)],
+  });
 });
 
 const createSkill = async (
@@ -132,6 +136,7 @@ const createSkill = async (
     description: input.description,
     instructions: input.instructions,
     createdAt,
+    builtIn: false,
   };
 };
 
@@ -141,6 +146,12 @@ skills.post("/workspaces/:workspaceId/skills", async c => {
   if (!access) return c.json({ error: "Forbidden" }, 403);
   const parsed = zSkillInput.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "Invalid skill" }, 400);
+  if (isBuiltinAiheroName(parsed.data.name)) {
+    return c.json(
+      { error: "A built-in skill with that name already exists" },
+      409,
+    );
+  }
   if (await duplicateName(c.env, workspaceId, parsed.data.name)) {
     return c.json({ error: "A skill with that name already exists" }, 409);
   }
@@ -182,6 +193,12 @@ skills.patch("/workspaces/:workspaceId/skills/:skillId", async c => {
   const skillId = c.req.param("skillId");
   const existing = await findSkill(c.env, workspaceId, skillId);
   if (!existing) return c.json({ error: "Skill not found" }, 404);
+  if (isBuiltinAiheroName(parsed.data.name)) {
+    return c.json(
+      { error: "A built-in skill with that name already exists" },
+      409,
+    );
+  }
   if (await duplicateName(c.env, workspaceId, parsed.data.name, skillId)) {
     return c.json({ error: "A skill with that name already exists" }, 409);
   }

@@ -262,6 +262,25 @@ const createHttpSkills = (requestJson: Requester) => ({
   },
 });
 
+const createHttpResourceLinks = (requestJson: Requester) => ({
+  linkThreadResource: async (threadId: string, resourceId: string) => {
+    await requestJson(
+      `/api/shell/threads/${encodeURIComponent(threadId)}/resources`,
+      {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify({ resourceId }),
+      },
+    );
+  },
+  unlinkThreadResource: async (threadId: string, resourceId: string) => {
+    await requestJson(
+      `/api/shell/threads/${encodeURIComponent(threadId)}/resources/${encodeURIComponent(resourceId)}`,
+      { method: "DELETE" },
+    );
+  },
+});
+
 const createHttpTeam = (requestJson: Requester) => ({
   getWorkspaceTeam: (workspaceId: string) =>
     requestJson<IWorkspaceTeam>(
@@ -274,6 +293,7 @@ const createHttpWorkspaceRuntime = (baseUrl: string) => {
   return {
     ...createHttpSchedules(requestJson),
     ...createHttpSkills(requestJson),
+    ...createHttpResourceLinks(requestJson),
     ...createHttpTeam(requestJson),
     getWorkspaceFiles: (workspaceId: string, sandboxId: string) =>
       requestJson<IWorkspaceFiles>(

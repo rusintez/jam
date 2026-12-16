@@ -6,7 +6,11 @@ import {
   type LifecycleJob,
   type LifecycleJobContext,
 } from "agents/lifecycle";
-import { PiHarness, type PiSubmitOptions } from "agents/harness/pi";
+import {
+  PiHarness,
+  skills as piSkills,
+  type PiSubmitOptions,
+} from "agents/harness/pi";
 import { webSearchTool } from "agents/websearch/pi";
 import { webFetchTool } from "agents/webfetch/pi";
 import { createShellWebSearchSource } from "../web/search";
@@ -53,6 +57,8 @@ import {
   scheduleFromJob,
 } from "../schedules/jobs";
 import { createScheduleToolRegistrations } from "../schedules/tools";
+import { aiheroSkillSource } from "../skills/aihero";
+import { loadThreadSkills, renderThreadSkillsPrompt } from "./skills";
 import {
   appendEvent,
   appendMessage,
@@ -157,6 +163,14 @@ export class ThreadAgent extends DurableObject<Env> {
             `Current UTC time: ${new Date().toISOString()}. Use this for relative reminders and dates; ask the user for their timezone when unclear.`,
           tag: false,
         },
+        {
+          key: "thread-skills",
+          render: async () =>
+            renderThreadSkillsPrompt(
+              await loadThreadSkills(this.env, this.threadId),
+            ),
+          tag: false,
+        },
       ],
       tools: [
         ...createSandboxToolRegistrations(this.env, this.threadId),
@@ -174,6 +188,7 @@ export class ThreadAgent extends DurableObject<Env> {
         webFetchTool({ binding: this.env.AI }),
       ],
     });
+    this.registry.install(await piSkills([aiheroSkillSource()]));
     await this.installCosTools();
   }
 

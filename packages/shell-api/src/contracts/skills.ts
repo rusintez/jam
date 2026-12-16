@@ -14,6 +14,9 @@ export const zSkill = z.object({
   description: z.string(),
   instructions: z.string(),
   createdAt: z.number().int().nonnegative(),
+  builtIn: z.boolean(),
+  source: z.string().optional(),
+  resourceCount: z.number().int().nonnegative().optional(),
 });
 export type ISkill = z.infer<typeof zSkill>;
 

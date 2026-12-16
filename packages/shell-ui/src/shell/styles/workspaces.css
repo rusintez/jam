@@ -915,3 +915,76 @@
   align-items: center;
   gap: 8px;
 }
+
+.shell-context-resource-unlink {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius);
+  background: transparent;
+  color: var(--ui-muted-foreground);
+  cursor: pointer;
+}
+
+.shell-context-resource-unlink:hover {
+  border-color: var(--ui-border);
+  background: var(--ui-background);
+  color: var(--ui-foreground);
+}
+
+.shell-link-dialog {
+  max-width: 520px;
+}
+
+.shell-link-resource-list {
+  display: flex;
+  max-height: 320px;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+}
+
+.shell-link-resource-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
+}
+
+.shell-link-resource-row > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shell-link-resource-row strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-link-resource-row span {
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.1875rem);
+}
+
+.shell-skill-readonly-note {
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+}
+
+.shell-skill-dialog textarea:disabled,
+.shell-skill-dialog input:disabled {
+  opacity: 0.85;
+  cursor: default;
+}

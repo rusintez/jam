@@ -5,6 +5,7 @@ import type { AppEnv, Env } from "./env";
 import { oauthRoutes } from "./auth/oauth";
 import { files } from "./routes/files";
 import { push } from "./routes/push";
+import { resources } from "./routes/resources";
 import { sandboxes } from "./routes/sandboxes";
 import { schedules } from "./routes/schedules";
 import { skills } from "./routes/skills";
@@ -48,6 +49,7 @@ const app = new Hono<AppEnv>()
   .route("/api/shell", sandboxes)
   .route("/api/shell", schedules)
   .route("/api/shell", skills)
+  .route("/api/shell", resources)
   .route("/api/shell", team)
   .route("/api/shell", shell)
   .notFound(c => c.json({ error: "Not found" }, 404))

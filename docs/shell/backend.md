@@ -752,3 +752,12 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
   - `DELETE /api/shell/workspaces/:workspaceId/skills/:skillId` (also deletes `thread_resource_links`)
   - duplicate skill names (case-insensitive) return 409; mutations audit as `resource.created/updated/deleted` with `kind: "skill"`.
 - Skills are stored as Library resources and will be linkable/usable by agents in a follow-up (agent skill injection/linking); Library tile count uses the skills API.
+
+## 16. AI Hero built-in skills + skill linking/consumption (2026-12-16)
+
+- **AI Hero skills bundled:** 27 published skills from [AI Hero](https://www.aihero.dev/skills) / [mattpocock/skills](https://github.com/mattpocock/skills) (MIT, Copyright (c) 2026 Matt Pocock), commit `0cf239c83ccd814b53e8d526dd7bef0e9a49aca3`, scope `skills/engineering` (20) + `skills/productivity` (7). Stored in `src/skills/aihero/aihero-skills.json` (+ LICENSE/README/source.json); excludes `agents/openai.yaml` client metadata. Frontmatter descriptions/body and 24 bundled resource files parsed via `agents/skills` `parseSkill`.
+- **Library:** `GET /workspaces/:id/skills` merges custom `resources(kind='skill')` rows with 27 virtual built-in entries (`id: builtin:aihero:<name>`, `builtIn: true`, `source: "AI Hero"`, `resourceCount`). Built-ins are read-only (not editable/deletable); custom names cannot collide with built-in names.
+- **Agent consumption:**
+  - `ThreadAgent.installTools()` installs the `agents/skills` pi extension via `skills([aiheroSkillSource()])` using `manifest` — exposes `activate_skill` and `read_skill_resource` tools plus the `skills` system prompt catalog to every thread (including CoS). All 27 are model-invocable (source `disable-model-invocation` is not carried into the manifest) so users can type `/skill` or ask Astra to activate one.
+  - Custom workspace skills shared into a thread (`thread_resource_links` + `resources.kind='skill'`) are injected by a dynamic `thread-skills` prompt section rendered per generation via `loadThreadSkills` + `renderThreadSkillsPrompt` (only those with `access.use !== false`), so edits/links take effect without restarting the DO.
+- **Skill linking API (principal-only):** `POST /api/shell/threads/:threadId/resources` (`{resourceId, access?}`) and `DELETE /api/shell/threads/:threadId/resources/:resourceId` call existing `linkResourceToThread`/`unlinkResourceFromThread` (audited `thread.resource_linked/unlinked`).

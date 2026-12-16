@@ -510,6 +510,48 @@ function LibraryBody({
   return <LibraryContent data={data} actions={actions} />;
 }
 
+function LibraryReady({
+  home,
+  api,
+  transport,
+  selection,
+  feed,
+}: {
+  home: IWorkspaceHome;
+  api: ShellApi;
+  transport: IShellTransport;
+  selection: ReturnType<typeof useLibrarySelection>;
+  feed: ReturnType<typeof useLibraryFeed>;
+}) {
+  const refreshSkills = () => {
+    feed.refreshSkills();
+    void transport
+      .listWorkspace(home.workspace.id)
+      .then(next => api.setHome(next))
+      .catch(() => undefined);
+  };
+  const openCategory = (key: LibraryCategoryKey) => {
+    selection.setCategory(key);
+    if (key === "schedules") feed.refreshSchedules();
+    if (key === "skills") refreshSkills();
+  };
+  const data: ILibraryData = {
+    home,
+    team: feed.team,
+    teamLoading: feed.teamLoading,
+    schedules: feed.schedules,
+    schedulesLoading: feed.schedulesLoading,
+    skills: feed.skills,
+    skillsLoading: feed.skillsLoading,
+    onCancelSchedule: feed.cancelSchedule,
+    onRefreshSkills: refreshSkills,
+    onOpenCategory: openCategory,
+    transport,
+    selection,
+  };
+  return <LibraryBody data={data} actions={categoryActionsFor(selection)} />;
+}
+
 export function LibraryView({
   state,
   api,
@@ -528,29 +570,16 @@ export function LibraryView({
   const selection = useLibrarySelection();
   const actions = useLibraryActions(home, api, transport);
   const feed = useLibraryFeed(transport, home?.workspace.id);
-  const openCategory = (key: LibraryCategoryKey) => {
-    selection.setCategory(key);
-    if (key === "schedules") feed.refreshSchedules();
-    if (key === "skills") feed.refreshSkills();
-  };
   if (!home) return <LibraryLoading />;
-  const data: ILibraryData = {
-    home,
-    team: feed.team,
-    teamLoading: feed.teamLoading,
-    schedules: feed.schedules,
-    schedulesLoading: feed.schedulesLoading,
-    skills: feed.skills,
-    skillsLoading: feed.skillsLoading,
-    onCancelSchedule: feed.cancelSchedule,
-    onRefreshSkills: feed.refreshSkills,
-    onOpenCategory: openCategory,
-    transport,
-    selection,
-  };
   return (
     <div className="shell-library-view">
-      <LibraryBody data={data} actions={categoryActionsFor(selection)} />
+      <LibraryReady
+        home={home}
+        api={api}
+        transport={transport}
+        selection={selection}
+        feed={feed}
+      />
       <LibraryDialogs
         selection={selection}
         home={home}

@@ -9,48 +9,18 @@ import {
   ScrollAreaViewport,
 } from "@ui-sdk/react/scroll-area";
 import { Separator } from "@ui-sdk/react/separator";
-import type { IThreadResourceLink } from "@uikit/shell-api/contracts";
-import {
-  BoxIcon,
-  FileTextIcon,
-  GlobeIcon,
-  KeyRoundIcon,
-  LayoutDashboardIcon,
-  MailIcon,
-  MonitorIcon,
-  PaletteIcon,
-  PlugIcon,
-  PlusIcon,
-  SparklesIcon,
-  TerminalIcon,
-  XIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { XIcon } from "lucide-react";
 import { shell } from "../../shell";
 import { capabilitiesForWorkspace } from "../../engine/permissions";
-import { sandboxRoleLabel, sandboxStatusLabel } from "../../engine/sandboxes";
 import { canLinkResourceUiStub } from "./context-capabilities";
 import { ContextSandboxActions } from "./ContextSandboxActions";
+import { ContextLinkedResources } from "./ContextLinkedResources";
 import { ContextSchedules } from "./ContextSchedules";
 import type { IShellTransport } from "../../transport/types";
 import { useContextPanelToggle } from "../use-shell-actions";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
-
-const RESOURCE_ICONS: Record<string, LucideIcon> = {
-  jam_board: LayoutDashboardIcon,
-  connector: PlugIcon,
-  computer: MonitorIcon,
-  sandbox: TerminalIcon,
-  file: FileTextIcon,
-  site: GlobeIcon,
-  design: PaletteIcon,
-  mailbox: MailIcon,
-  vault: KeyRoundIcon,
-  secret: KeyRoundIcon,
-  skill: SparklesIcon,
-};
 
 function ContextHeader({ onClose }: { onClose: () => void }) {
   return (
@@ -67,90 +37,6 @@ function ContextHeader({ onClose }: { onClose: () => void }) {
         <XIcon size={15} />
       </Button>
     </div>
-  );
-}
-
-function SandboxItem({ link }: { link: IThreadResourceLink }) {
-  return (
-    <article className="shell-resource-item" data-kind="sandbox">
-      <span className="shell-resource-glyph" aria-hidden="true">
-        <TerminalIcon size={15} />
-      </span>
-      <div className="shell-resource-copy">
-        <strong>{link.name}</strong>
-        <span>{sandboxRoleLabel(link)}</span>
-        <div className="shell-resource-access">
-          <span className="shell-pill" data-status={link.status}>
-            {sandboxStatusLabel(link.status)}
-          </span>
-          {link.access.use ? <span>Use</span> : null}
-          {link.access.write ? <span>Write</span> : null}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function ResourceItem({ link }: { link: IThreadResourceLink }) {
-  if (link.kind === "sandbox") return <SandboxItem link={link} />;
-  const Icon = RESOURCE_ICONS[link.kind] ?? BoxIcon;
-  return (
-    <article className="shell-resource-item">
-      <span className="shell-resource-glyph" aria-hidden="true">
-        <Icon size={15} />
-      </span>
-      <div className="shell-resource-copy">
-        <strong>{link.name}</strong>
-        <span>{link.kind.replace("_", " ")}</span>
-        <div className="shell-resource-access">
-          {link.access.inspect ? <span>Inspect</span> : null}
-          {link.access.use ? <span>Use</span> : null}
-          {link.access.write ? <span>Write</span> : null}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function LinkedResources({
-  links,
-  canLink,
-}: {
-  links: readonly IThreadResourceLink[];
-  canLink: boolean;
-}) {
-  return (
-    <section className="shell-context-section">
-      <div className="shell-context-section-head">
-        <h3>Linked resources</h3>
-        <span>{links.length}</span>
-      </div>
-      {links.length === 0 ? (
-        <div className="shell-context-empty">
-          <p>No resources linked yet.</p>
-          <span>
-            Workspaces, connectors, files, and boards attached here become
-            shared context for this thread.
-          </span>
-        </div>
-      ) : (
-        <div className="shell-resource-list">
-          {links.map(link => (
-            <ResourceItem key={link.resourceId} link={link} />
-          ))}
-        </div>
-      )}
-      {canLink ? (
-        <Button
-          className="shell-link-resource-button"
-          disabled
-          title="Resource linking arrives with the Library milestone"
-        >
-          <PlusIcon size={13} aria-hidden="true" />
-          Link resource
-        </Button>
-      ) : null}
-    </section>
   );
 }
 
@@ -248,6 +134,7 @@ function ContextMiddle({
 
 function ContextBody({
   state,
+  api,
   transport,
   canLink,
   capabilities,
@@ -255,6 +142,7 @@ function ContextBody({
   onLinkSandbox,
 }: {
   state: ShellState;
+  api: ShellApi;
   transport: IShellTransport;
   canLink: boolean;
   capabilities: ReturnType<typeof capabilitiesForWorkspace>;
@@ -269,7 +157,12 @@ function ContextBody({
   return (
     <ScrollAreaViewport className="shell-context-viewport">
       <ScrollAreaContent className="shell-context-content">
-        <LinkedResources links={snapshot.resourceLinks} canLink={canLink} />
+        <ContextLinkedResources
+          state={state}
+          api={api}
+          transport={transport}
+          canLink={canLink}
+        />
         <ContextMiddle
           state={state}
           transport={transport}
@@ -316,6 +209,7 @@ export function ContextPanel({
       <ScrollArea className="shell-context-scroll">
         <ContextBody
           state={state}
+          api={api}
           transport={transport}
           canLink={canLink}
           capabilities={capabilities}
