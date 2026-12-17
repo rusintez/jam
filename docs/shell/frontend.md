@@ -555,3 +555,7 @@ packages/shell-ui/
 
 - Worker now returns hard 404 for missing static asset paths (`/assets/*`, icons, fonts, `/sw.js`, `/manifest.webmanifest`) instead of falling through SPA `index.html` fallback with `200 text/html`.
 - Service worker bumped to `shell-pwa-v4`; asset cache no longer stores `text/html` responses under `/assets/*` and ignores previously poisoned cache entries. `_headers` adds immutable caching for `/assets/*` and no-cache for HTML `/`, `/index.html`, `/ui/`, `/sw.js`.
+
+## Markdown preview header fix (2026-12-17)
+
+- Markdown popup/attachment preview header now shows the file name (e.g. `demo-doc.md`) prominently with a file icon and "Markdown preview" subtitle, a download icon, and an explicit close icon button (`aria-label="Close markdown preview"`). Header is non-shrinking with a bottom border and the body scrolls independently.

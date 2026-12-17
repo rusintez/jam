@@ -351,6 +351,35 @@ html.dark {
   flex-direction: column;
 }
 
+.shell-markdown-head {
+  flex: none;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.shell-markdown-head-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.shell-markdown-head-title > svg {
+  flex: none;
+  color: var(--ui-muted-foreground);
+}
+
+.shell-markdown-head-title > div {
+  min-width: 0;
+}
+
+.shell-markdown-head .shell-dialog-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .shell-markdown-dialog-actions {
   display: flex;
   flex: none;
@@ -358,10 +387,19 @@ html.dark {
   gap: 6px;
 }
 
+.shell-markdown-close {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
 .shell-markdown-dialog-body {
   min-height: 0;
   flex: 1;
-  padding: 2px;
+  padding: 10px 2px 2px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }

@@ -3,12 +3,11 @@ import { Button } from "@ui-sdk/react/button";
 import {
   Dialog,
   DialogBackdrop,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { DownloadIcon, Maximize2Icon, XIcon } from "lucide-react";
+import { DownloadIcon, FileTextIcon, Maximize2Icon, XIcon } from "lucide-react";
 import { MarkdownBlocks } from "./markdown-blocks";
 
 const safeFileName = (value: string) => {
@@ -46,6 +45,47 @@ export function MarkdownText({ markdown }: { markdown: string }) {
   );
 }
 
+function MarkdownDialogHeader({
+  name,
+  markdown,
+  onClose,
+}: {
+  name: string;
+  markdown: string;
+  onClose: () => void;
+}) {
+  return (
+    <header className="shell-dialog-head shell-markdown-head">
+      <div className="shell-markdown-head-title">
+        <FileTextIcon size={16} aria-hidden="true" />
+        <div>
+          <DialogTitle className="shell-dialog-title">{name}</DialogTitle>
+          <DialogDescription className="shell-dialog-description">
+            Markdown preview
+          </DialogDescription>
+        </div>
+      </div>
+      <div className="shell-markdown-dialog-actions">
+        <Button
+          aria-label="Download markdown"
+          title="Download .md"
+          onClick={() => downloadMarkdown(markdown, name)}
+        >
+          <DownloadIcon size={14} />
+        </Button>
+        <Button
+          className="shell-markdown-close"
+          aria-label="Close markdown preview"
+          title="Close"
+          onClick={onClose}
+        >
+          <XIcon size={16} />
+        </Button>
+      </div>
+    </header>
+  );
+}
+
 export function MarkdownDialog({
   open,
   markdown,
@@ -67,26 +107,11 @@ export function MarkdownDialog({
     >
       <DialogBackdrop className="shell-dialog-backdrop" />
       <DialogContent className="shell-dialog shell-markdown-dialog">
-        <header className="shell-dialog-head">
-          <div>
-            <DialogTitle className="shell-dialog-title">Markdown</DialogTitle>
-            <DialogDescription className="shell-dialog-description">
-              {name}
-            </DialogDescription>
-          </div>
-          <div className="shell-markdown-dialog-actions">
-            <Button
-              aria-label="Download markdown"
-              title="Download .md"
-              onClick={() => downloadMarkdown(markdown, name)}
-            >
-              <DownloadIcon size={14} />
-            </Button>
-            <DialogClose aria-label="Close markdown" onClick={onClose}>
-              <XIcon size={15} />
-            </DialogClose>
-          </div>
-        </header>
+        <MarkdownDialogHeader
+          name={name}
+          markdown={markdown}
+          onClose={onClose}
+        />
         <div className="shell-markdown-dialog-body">
           <MarkdownText markdown={markdown} />
         </div>
