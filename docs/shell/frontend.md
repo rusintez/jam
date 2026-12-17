@@ -550,3 +550,8 @@ packages/shell-ui/
 
 - Removed redundant nested border/padding/background from file, artifact, and resource cards inside message bubbles; they now sit flat on the message surface with only the icon/copy/actions.
 - Converted secondary icon+label buttons to icon-only with tooltips/aria-labels: markdown Open/Download toolbar, markdown dialog Download, code block Copy, file attachment View/Download, artifact Open. Download actions keep full accessible labels.
+
+## Fix stale/broken CSS asset fallback + SW v4 (2026-12-17)
+
+- Worker now returns hard 404 for missing static asset paths (`/assets/*`, icons, fonts, `/sw.js`, `/manifest.webmanifest`) instead of falling through SPA `index.html` fallback with `200 text/html`.
+- Service worker bumped to `shell-pwa-v4`; asset cache no longer stores `text/html` responses under `/assets/*` and ignores previously poisoned cache entries. `_headers` adds immutable caching for `/assets/*` and no-cache for HTML `/`, `/index.html`, `/ui/`, `/sw.js`.

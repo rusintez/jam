@@ -1,4 +1,4 @@
-const CACHE = "shell-pwa-v3";
+const CACHE = "shell-pwa-v4";
 const CORE = [
   "/",
   "/ui/",
@@ -29,8 +29,18 @@ self.addEventListener("activate", event => {
   );
 });
 
+const isAssetPath = url => url.pathname.startsWith("/assets/");
+
+const cacheableAsset = (url, response) => {
+  if (!response || !response.ok) return false;
+  if (!isAssetPath(url)) return true;
+  const type = response.headers.get("content-type") || "";
+  return !type.includes("text/html");
+};
+
 const cachePut = (request, response) => {
-  if (!response || !response.ok) return;
+  const url = new URL(request.url);
+  if (!cacheableAsset(url, response)) return;
   const copy = response.clone();
   caches.open(CACHE).then(cache => cache.put(request, copy)).catch(() => undefined);
 };
@@ -63,7 +73,7 @@ self.addEventListener("fetch", event => {
   }
   event.respondWith(
     caches.match(request).then(cached => {
-      if (cached) return cached;
+      if (cached && cacheableAsset(url, cached)) return cached;
       return fetch(request)
         .then(response => {
           if (

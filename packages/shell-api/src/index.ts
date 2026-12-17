@@ -15,7 +15,30 @@ const handleLocalPreview = (request: Request, env: Env) => {
   );
 };
 
-const handleAppRequest = (
+const STATIC_EXT =
+  /\.(?:js|mjs|css|map|json|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|webmanifest|txt|xml)$/i;
+
+const isStaticAssetPath = (pathname: string) =>
+  pathname === "/sw.js" ||
+  pathname === "/manifest.webmanifest" ||
+  pathname.startsWith("/assets/") ||
+  pathname.startsWith("/icons/") ||
+  STATIC_EXT.test(pathname);
+
+const fetchAssets = async (request: Request, env: Env) => {
+  const response = await env.ASSETS.fetch(request);
+  const pathname = new URL(request.url).pathname;
+  const contentType = response.headers.get("content-type") ?? "";
+  if (isStaticAssetPath(pathname) && contentType.includes("text/html")) {
+    return new Response("Not found", {
+      status: 404,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  }
+  return response;
+};
+
+const handleAppRequest = async (
   request: Request,
   env: Env,
   ctx: ExecutionContext,
@@ -27,7 +50,7 @@ const handleAppRequest = (
   if (env.ENVIRONMENT !== "production") {
     return handleDesktopRequest(request, env);
   }
-  return env.ASSETS.fetch(request);
+  return fetchAssets(request, env);
 };
 
 const dispatch = async (request: Request, env: Env, ctx: ExecutionContext) => {

@@ -56,6 +56,7 @@ relevant frontend/backend doc first.
 - **Activity trail grouping + mobile tables + concision (done 2026-12-17):** consecutive thoughts/tool calls collapse into one summary row (last label + step count); expanding reveals individually expandable steps; tables scroll horizontally with nowrap natural widths on mobile; concise-response system prompt instructions for Astra/CoS. Verified local summary/step expansion and table scroll styling.
 - **Mobile keyboard/composer fix (done 2026-12-17):** visualViewport-driven `--shell-vh` root sizing, keyboard-open safe-area margin override, uniform 36px composer controls and centered attachment icon, mobile hint hidden.
 - **Flat cards + icon-only buttons (done 2026-12-17):** removed nested card borders/padding/bg on file/artifact/resource parts; converted utility buttons (markdown open/download/copy, attachment view/download, artifact open) to icon-only with aria-label/title.
+- **CSS asset fallback hardening (done 2026-12-17):** static asset misses return 404 (no SPA HTML poisoning), SW cache v4 ignores non-asset content types, `_headers` immutable assets/no-cache HTML; fixes broken unstyled Safari/PWA sessions caused by stale cached HTML served as CSS.
 - **Next step:** Studio 2.0 polish (artifact rename/delete actions in Drive UI, MCP artifact/comment tools, push notifications for comments, comment sync over WS, DESIGN.md design-system presets, plan mode/approvals).
 - **Next step:** interactive Approve/Deny approvals for risky CoS/MCP
   mutations (currently audit-logged + principal-scoped), workspace creation
