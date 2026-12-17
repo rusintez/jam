@@ -11,6 +11,7 @@ import {
 } from "./messages";
 import { zInboxRow, zProject, zThreadSummary } from "./threads";
 import { zThreadResourceLink } from "./resources";
+import { zArtifactComment } from "./artifacts";
 
 export const zPresenceUser = z.object({
   userId: z.string().min(1),
@@ -104,6 +105,16 @@ export const zThreadEvent = z.discriminatedUnion("type", [
     type: z.literal("run.artifact"),
     runId: z.string().min(1),
     part: zArtifactPart,
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("artifact.comment.created"),
+    comment: zArtifactComment,
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("artifact.comment.updated"),
+    comment: zArtifactComment,
   }),
   z.object({
     ...eventBase,

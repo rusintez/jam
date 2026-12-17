@@ -1,4 +1,4 @@
-const CACHE = "shell-pwa-v4";
+const CACHE = "shell-pwa-v5";
 const CORE = [
   "/",
   "/ui/",

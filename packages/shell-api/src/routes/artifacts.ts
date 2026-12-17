@@ -7,13 +7,13 @@ import {
 import { getThreadAccess } from "../db/threads";
 import { getWorkspaceAccess } from "../db/workspaces";
 import type { AppEnv } from "../env";
+import { announceArtifactComment } from "../artifacts/comments";
 import { writeAudit } from "../mcp/service/core";
 import {
   createArtifactComment,
-  deleteArtifactRow,
+  deleteArtifactCascade,
   getArtifactById,
   getArtifactDetail,
-  listArtifactVersionRows,
   listArtifacts,
   renameArtifactRow,
   updateArtifactComment,
@@ -126,6 +126,14 @@ artifacts.post("/artifacts/:artifactId/comments", async c => {
     artifactId: row.id,
     commentId: comment.id,
   });
+  await announceArtifactComment(c.env, {
+    type: "artifact.comment.created",
+    workspaceId: row.workspace_id,
+    threadId: row.thread_id,
+    artifactId: row.id,
+    artifactTitle: row.title,
+    comment,
+  });
   return c.json(comment, { status: 201 });
 });
 
@@ -153,6 +161,14 @@ artifacts.patch("/artifacts/:artifactId/comments/:commentId", async c => {
     "artifact.comment_updated",
     { artifactId: found.row.id, commentId: c.req.param("commentId") },
   );
+  await announceArtifactComment(c.env, {
+    type: "artifact.comment.updated",
+    workspaceId: found.row.workspace_id,
+    threadId: found.row.thread_id,
+    artifactId: found.row.id,
+    artifactTitle: found.row.title,
+    comment: result.comment,
+  });
   return c.json(result.comment);
 });
 
@@ -184,14 +200,7 @@ artifacts.delete("/artifacts/:artifactId", async c => {
   if (access.role !== "principal" && row.created_by !== c.get("userId")) {
     return c.json({ error: "Forbidden" }, 403);
   }
-  const versions = await listArtifactVersionRows(c.env, row.id);
-  for (const version of versions) {
-    const listed = await c.env.BUCKET.list({ prefix: `${version.r2_prefix}/` });
-    if (listed.objects.length > 0) {
-      await c.env.BUCKET.delete(listed.objects.map(object => object.key));
-    }
-  }
-  await deleteArtifactRow(c.env, row.id);
+  await deleteArtifactCascade(c.env, row.id);
   await audit(c, row.workspace_id, row.thread_id, "artifact.deleted", {
     artifactId: row.id,
     title: row.title,

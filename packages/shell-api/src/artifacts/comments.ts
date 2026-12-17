@@ -1,5 +1,44 @@
+import type { IArtifactComment } from "../contracts";
 import type { Env } from "../env";
+import { notifyArtifactComment } from "../push/store";
 import { listArtifactComments } from "./store";
+
+export const announceArtifactComment = async (
+  env: Env,
+  input: {
+    type: "artifact.comment.created" | "artifact.comment.updated";
+    workspaceId: string;
+    threadId: string;
+    artifactId: string;
+    artifactTitle: string;
+    comment: IArtifactComment;
+  },
+) => {
+  try {
+    const stub = env.THREAD.get(
+      env.THREAD.idFromName(`thread:${input.threadId}`),
+    );
+    await stub.fetch("https://thread.internal/events", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-shell-thread-id": input.threadId,
+      },
+      body: JSON.stringify({ type: input.type, comment: input.comment }),
+    });
+  } catch (error) {
+    console.error("thread comment broadcast failed", error);
+  }
+  if (input.type === "artifact.comment.created") {
+    await notifyArtifactComment(env, {
+      workspaceId: input.workspaceId,
+      threadId: input.threadId,
+      artifactId: input.artifactId,
+      artifactTitle: input.artifactTitle,
+      comment: input.comment,
+    }).catch(error => console.error("comment push failed", error));
+  }
+};
 
 export const loadThreadOpenComments = async (env: Env, threadId: string) => {
   const artifacts = await env.DB.prepare(

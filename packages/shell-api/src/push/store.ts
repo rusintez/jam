@@ -1,4 +1,8 @@
-import type { IPushConfig, IPushSubscribeInput } from "../contracts";
+import type {
+  IArtifactComment,
+  IPushConfig,
+  IPushSubscribeInput,
+} from "../contracts";
 import type { IThreadMessage } from "../contracts";
 import type { IThreadRow } from "../db/rows";
 import { messageText, summaryLine } from "../db/rows";
@@ -205,5 +209,37 @@ export const notifyThreadReply = async (
     tag: `thread:${thread.id}`,
     threadId: thread.id,
     workspaceId: thread.workspace_id,
+  });
+};
+
+export const notifyArtifactComment = async (
+  env: Env,
+  input: {
+    workspaceId: string;
+    threadId: string;
+    artifactId: string;
+    artifactTitle: string;
+    comment: IArtifactComment;
+  },
+) => {
+  if (!getPushConfig(env).enabled) return;
+  const recipients = (await threadRecipients(env, input.threadId)).filter(
+    userId => userId !== input.comment.authorUserId,
+  );
+  const subscriptions = await listSubscriptionsForUsers(env, recipients);
+  if (subscriptions.length === 0) return;
+  const body = summaryLine(
+    `${input.comment.authorName}: ${input.comment.body}`,
+    160,
+  );
+  await deliverPush(env, subscriptions, {
+    title: `New comment on “${input.artifactTitle}”`,
+    body,
+    url: `/w/${encodeURIComponent(input.workspaceId)}/threads/${encodeURIComponent(input.threadId)}?studio=1&artifact=${encodeURIComponent(input.artifactId)}`,
+    tag: `artifact-comment:${input.comment.id}`,
+    threadId: input.threadId,
+    workspaceId: input.workspaceId,
+    artifactId: input.artifactId,
+    commentId: input.comment.id,
   });
 };

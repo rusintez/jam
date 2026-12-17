@@ -2,15 +2,12 @@ import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { Input } from "@ui-sdk/react/input";
 import type { IArtifactSummary } from "@uikit/shell-api/contracts";
-import {
-  ExternalLinkIcon,
-  FileTextIcon,
-  FolderOpenIcon,
-  MessageSquareIcon,
-  SearchIcon,
-} from "lucide-react";
+import { SearchIcon } from "lucide-react";
 import { shell } from "../shell";
+import { filterDriveArtifacts } from "../engine/drive";
 import type { IShellTransport } from "../transport/types";
+import { ArtifactCard } from "./drive/ArtifactCard";
+import { DriveDialogs } from "./drive/DriveDialogs";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -50,59 +47,6 @@ const useDriveArtifacts = (
   }, [load]);
   return { artifacts, error, load };
 };
-
-const kindLabelOf = (kind: IArtifactSummary["kind"]) =>
-  kind === "site" ? "Site" : kind.replace(/^./, c => c.toUpperCase());
-
-function ArtifactCard({
-  artifact,
-  onOpen,
-}: {
-  artifact: IArtifactSummary;
-  onOpen: () => void;
-}) {
-  return (
-    <article className="shell-drive-card">
-      <button type="button" className="shell-drive-card-main" onClick={onOpen}>
-        <span className="shell-drive-thumb" aria-hidden="true">
-          {artifact.kind === "site" ? (
-            <FolderOpenIcon size={22} />
-          ) : (
-            <FileTextIcon size={22} />
-          )}
-        </span>
-        <span className="shell-drive-kind">{kindLabelOf(artifact.kind)}</span>
-        <strong>{artifact.title}</strong>
-        <span className="shell-drive-meta">
-          {artifact.threadTitle} · {artifact.creatorName}
-        </span>
-        <span className="shell-drive-stats">
-          <span>
-            <MessageSquareIcon size={11} aria-hidden="true" />
-            {artifact.openCommentCount > 0
-              ? `${artifact.openCommentCount} open`
-              : artifact.commentCount > 0
-                ? `${artifact.commentCount} ${artifact.commentCount === 1 ? "comment" : "comments"}`
-                : "No comments"}
-          </span>
-          <span>{artifact.versionCount} versions</span>
-        </span>
-      </button>
-      {artifact.previewUrl ? (
-        <a
-          className="shell-drive-open"
-          href={artifact.previewUrl}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`Open preview for ${artifact.title}`}
-          title="Open preview"
-        >
-          <ExternalLinkIcon size={13} aria-hidden="true" />
-        </a>
-      ) : null}
-    </article>
-  );
-}
 
 function DriveControls({
   query,
@@ -181,13 +125,19 @@ function DriveContent({
   artifacts,
   filtered,
   error,
+  canManage,
   onOpen,
+  onRename,
+  onDelete,
   onRefresh,
 }: {
   artifacts: IArtifactSummary[] | null;
   filtered: IArtifactSummary[];
   error: string;
+  canManage: (artifact: IArtifactSummary) => boolean;
   onOpen: (artifact: IArtifactSummary) => void;
+  onRename: (artifact: IArtifactSummary) => void;
+  onDelete: (artifact: IArtifactSummary) => void;
   onRefresh: () => void;
 }) {
   if (error) {
@@ -209,12 +159,69 @@ function DriveContent({
         <ArtifactCard
           key={artifact.id}
           artifact={artifact}
+          canManage={canManage(artifact)}
           onOpen={() => onOpen(artifact)}
+          onRename={() => onRename(artifact)}
+          onDelete={() => onDelete(artifact)}
         />
       ))}
     </div>
   );
 }
+
+function DriveHeader({
+  query,
+  kind,
+  onQuery,
+  onKind,
+}: {
+  query: string;
+  kind: string;
+  onQuery: (value: string) => void;
+  onKind: (value: string) => void;
+}) {
+  return (
+    <header className="shell-page-header shell-drive-header">
+      <div>
+        <p className="shell-eyebrow">Artifacts</p>
+        <h1>Drive</h1>
+        <span>
+          Everything agents have built across the threads you can see.
+        </span>
+      </div>
+      <DriveControls
+        query={query}
+        kind={kind}
+        onQuery={onQuery}
+        onKind={onKind}
+      />
+    </header>
+  );
+}
+
+const useDriveViewState = (
+  transport: IShellTransport,
+  workspaceId: string | undefined,
+) => {
+  const [query, setQuery] = React.useState("");
+  const [kind, setKind] = React.useState("all");
+  const [renaming, setRenaming] = React.useState<IArtifactSummary | null>(null);
+  const [deleting, setDeleting] = React.useState<IArtifactSummary | null>(null);
+  const { artifacts, error, load } = useDriveArtifacts(transport, workspaceId);
+  return {
+    query,
+    setQuery,
+    kind,
+    setKind,
+    renaming,
+    setRenaming,
+    deleting,
+    setDeleting,
+    artifacts,
+    error,
+    load,
+  };
+};
 
 export function DriveView({
   state,
@@ -225,43 +232,42 @@ export function DriveView({
   api: ShellApi;
   transport: IShellTransport;
 }) {
-  const [query, setQuery] = React.useState("");
-  const [kind, setKind] = React.useState("all");
-  const { artifacts, error, load } = useDriveArtifacts(
-    transport,
-    state.home?.workspace.id,
-  );
-  const needle = query.trim().toLowerCase();
-  const filtered = (artifacts ?? []).filter(item => {
-    if (kind !== "all" && item.kind !== kind) return false;
-    if (!needle) return true;
-    return `${item.title} ${item.threadTitle} ${item.creatorName}`
-      .toLowerCase()
-      .includes(needle);
+  const view = useDriveViewState(transport, state.home?.workspace.id);
+  const principal = state.home?.role === "principal";
+  const meId = state.me?.user.id ?? "";
+  const filtered = filterDriveArtifacts(view.artifacts ?? [], {
+    kind: view.kind,
+    query: view.query,
   });
   return (
     <div className="shell-drive-view">
-      <header className="shell-page-header shell-drive-header">
-        <div>
-          <p className="shell-eyebrow">Artifacts</p>
-          <h1>Drive</h1>
-          <span>
-            Everything agents have built across the threads you can see.
-          </span>
-        </div>
-        <DriveControls
-          query={query}
-          kind={kind}
-          onQuery={setQuery}
-          onKind={setKind}
-        />
-      </header>
+      <DriveHeader
+        query={view.query}
+        kind={view.kind}
+        onQuery={view.setQuery}
+        onKind={view.setKind}
+      />
       <DriveContent
-        artifacts={artifacts}
+        artifacts={view.artifacts}
         filtered={filtered}
-        error={error}
+        error={view.error}
+        canManage={artifact => principal || artifact.createdBy === meId}
         onOpen={artifact => api.openArtifact(artifact.threadId, artifact.id)}
-        onRefresh={load}
+        onRename={view.setRenaming}
+        onDelete={view.setDeleting}
+        onRefresh={view.load}
+      />
+      <DriveDialogs
+        renaming={view.renaming}
+        deleting={view.deleting}
+        transport={transport}
+        onCloseRename={() => view.setRenaming(null)}
+        onCloseDelete={() => view.setDeleting(null)}
+        onChanged={() => {
+          view.setRenaming(null);
+          view.setDeleting(null);
+          view.load();
+        }}
       />
     </div>
   );

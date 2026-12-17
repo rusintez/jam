@@ -378,5 +378,30 @@ export const findArtifactByThreadTitle = async (
       updated_at: number;
     }>();
 
+export const getArtifactCommentById = async (
+  env: Env,
+  commentId: string,
+): Promise<IArtifactComment | null> => {
+  const row = await env.DB.prepare(
+    `SELECT c.*, u.name AS author_name
+     FROM artifact_comments c LEFT JOIN users u ON u.id = c.author_user_id
+     WHERE c.id = ?`,
+  )
+    .bind(commentId)
+    .first<ICommentRow>();
+  return row ? toComment(row) : null;
+};
+
+export const deleteArtifactCascade = async (env: Env, artifactId: string) => {
+  const versions = await listArtifactVersionRows(env, artifactId);
+  for (const version of versions) {
+    const listed = await env.BUCKET.list({ prefix: `${version.r2_prefix}/` });
+    if (listed.objects.length > 0) {
+      await env.BUCKET.delete(listed.objects.map(object => object.key));
+    }
+  }
+  await deleteArtifactRow(env, artifactId);
+};
+
 export type { IArtifactJoinedRow, IVersionRow, ICommentRow };
 export { toSummary, previewForCurrent };

@@ -224,8 +224,9 @@ export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
   const snapshot = state.snapshot;
   const threadId = snapshot?.thread.id ?? "";
   const messageCount = snapshot?.messages.length ?? 0;
+  const refreshKey = messageCount + state.commentsRevision;
   const [styleOpen, setStyleOpen] = React.useState(false);
-  const artifactsState = useThreadArtifacts(transport, threadId, messageCount);
+  const artifactsState = useThreadArtifacts(transport, threadId, refreshKey);
   const selectedId = pickSelectedId(
     artifactsState.artifacts,
     state.studioArtifactId,
@@ -252,7 +253,7 @@ export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
         transport={transport}
         artifacts={artifactsState.artifacts}
         selectedId={selectedId}
-        refreshKey={messageCount}
+        refreshKey={refreshKey}
         onRefresh={artifactsState.refresh}
       />
       <StyleGuideModal

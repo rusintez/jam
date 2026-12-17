@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { zResourceKind } from "../contracts";
+import { zArtifactAnchor, zResourceKind } from "../contracts";
+import {
+  createArtifactCommentTool,
+  deleteArtifactTool,
+  renameArtifactTool,
+  updateArtifactCommentTool,
+} from "./service/artifacts";
 import {
   createProject,
   deleteProject,
@@ -412,6 +418,70 @@ export const shellManageTools: IShellToolDefinition[] = [
         ctx.actor,
         resolveWorkspaceId(ctx, args.workspaceId),
         args.siteId,
+      ),
+  }),
+  defineTool({
+    name: "rename_artifact",
+    title: "Rename artifact",
+    description: "Rename a Studio artifact (principal or artifact creator).",
+    replay: "unsafe",
+    inputSchema: z.object({
+      artifactId: z.string().min(1),
+      title: z.string().trim().min(1).max(160),
+    }),
+    execute: (ctx, args) =>
+      renameArtifactTool(ctx.env, ctx.actor, args.artifactId, args.title),
+  }),
+  defineTool({
+    name: "delete_artifact",
+    title: "Delete artifact",
+    description:
+      "Delete a Studio artifact, its versions, stored files, and comments (principal or artifact creator).",
+    replay: "unsafe",
+    inputSchema: z.object({ artifactId: z.string().min(1) }),
+    execute: (ctx, args) =>
+      deleteArtifactTool(ctx.env, ctx.actor, args.artifactId),
+  }),
+  defineTool({
+    name: "create_artifact_comment",
+    title: "Comment on artifact",
+    description:
+      "Add a comment (optionally anchored to a viewport position or selector, or replying to a parent comment) on a Studio artifact.",
+    replay: "unsafe",
+    inputSchema: z.object({
+      artifactId: z.string().min(1),
+      body: z.string().trim().min(1).max(4000),
+      parentId: z.string().min(1).optional(),
+      versionId: z.string().min(1).optional(),
+      anchor: zArtifactAnchor.optional(),
+    }),
+    execute: (ctx, args) =>
+      createArtifactCommentTool(ctx.env, ctx.actor, {
+        artifactId: args.artifactId,
+        body: args.body,
+        parentId: args.parentId,
+        versionId: args.versionId,
+        anchor: args.anchor,
+      }),
+  }),
+  defineTool({
+    name: "update_artifact_comment",
+    title: "Update artifact comment status",
+    description:
+      "Resolve or reopen an artifact comment (principal or comment author).",
+    replay: "unsafe",
+    inputSchema: z.object({
+      artifactId: z.string().min(1),
+      commentId: z.string().min(1),
+      status: z.enum(["open", "resolved"]),
+    }),
+    execute: (ctx, args) =>
+      updateArtifactCommentTool(
+        ctx.env,
+        ctx.actor,
+        args.artifactId,
+        args.commentId,
+        { status: args.status },
       ),
   }),
 ];

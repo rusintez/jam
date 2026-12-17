@@ -55,8 +55,12 @@ const buildProxyHeaders = (
     else headers.delete("cookie");
   }
   headers.delete("x-shell-portal-secret");
+  headers.delete("x-shell-external-host");
+  headers.delete("x-shell-external-proto");
   headers.set("x-shell-target-port", String(port));
   headers.set("x-shell-portal-secret", secret);
+  headers.set("x-shell-external-host", externalHost);
+  headers.set("x-shell-external-proto", incomingUrl.protocol.replace(":", ""));
   headers.set("x-forwarded-host", externalHost);
   headers.set("x-forwarded-proto", incomingUrl.protocol.replace(":", ""));
   return headers;

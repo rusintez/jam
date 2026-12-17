@@ -146,10 +146,15 @@
   gap: 4px;
 }
 
-.shell-drive-open {
+.shell-drive-card-actions {
   position: absolute;
   top: 8px;
   right: 8px;
+  display: flex;
+  gap: 4px;
+}
+
+.shell-drive-action {
   display: inline-flex;
   width: 26px;
   height: 26px;
@@ -159,9 +164,10 @@
   border-radius: var(--ui-radius);
   background: var(--ui-background);
   color: var(--ui-muted-foreground);
+  cursor: pointer;
 }
 
-.shell-drive-open:hover {
+.shell-drive-action:hover {
   color: var(--ui-foreground);
 }
 
@@ -602,6 +608,38 @@
 
 .shell-style-guide-dialog {
   max-width: 720px;
+}
+
+.shell-preset-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shell-preset-picker-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.shell-preset-search {
+  margin: 0;
+}
+
+.shell-preset-select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-background);
+  color: var(--ui-foreground);
+  font-size: var(--ui-font-size);
+}
+
+@media (max-width: 640px) {
+  .shell-preset-picker-controls {
+    grid-template-columns: 1fr;
+  }
 }
 
 .shell-style-guide-dialog .shell-style-guide-content {

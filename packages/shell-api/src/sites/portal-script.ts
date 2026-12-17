@@ -1,7 +1,10 @@
 export const SITE_PORTAL_PORT = 18080;
 export const SITE_PORTAL_SERVICE = "shell-sites";
+export const SITE_PORTAL_VERSION = 2;
+export const SITE_PORTAL_VERSION_LINE = `# shell-portal-version: ${SITE_PORTAL_VERSION}`;
 
-export const sitePortalScript = String.raw`import asyncio
+export const sitePortalScript = String.raw`${SITE_PORTAL_VERSION_LINE}
+import asyncio
 import json
 import os
 
@@ -53,12 +56,29 @@ def sanitize_cookie(value):
     return "; ".join(kept)
 
 def rewrite_headers(headers, upgrade):
-    forwarded_host = header_value(headers, "x-forwarded-host") or header_value(headers, "host") or ""
+    forwarded_host = (
+        header_value(headers, "x-shell-external-host")
+        or header_value(headers, "x-forwarded-host")
+        or header_value(headers, "host")
+        or ""
+    )
+    forwarded_proto = (
+        header_value(headers, "x-shell-external-proto")
+        or header_value(headers, "x-forwarded-proto")
+        or "http"
+    )
     out = []
     has_host = False
     for key, value in headers:
         lower = key.lower()
-        if lower in ("x-shell-target-port", "x-shell-portal-secret"):
+        if lower in (
+            "x-shell-target-port",
+            "x-shell-portal-secret",
+            "x-shell-external-host",
+            "x-shell-external-proto",
+            "x-forwarded-host",
+            "x-forwarded-proto",
+        ):
             continue
         if lower == "cookie":
             cleaned = sanitize_cookie(value)
@@ -74,6 +94,10 @@ def rewrite_headers(headers, upgrade):
         out.append((key, value))
     if not has_host and forwarded_host:
         out.insert(0, ("Host", forwarded_host))
+    if forwarded_host:
+        out.append(("X-Forwarded-Host", forwarded_host))
+    if forwarded_proto:
+        out.append(("X-Forwarded-Proto", forwarded_proto))
     if not upgrade:
         out.append(("Connection", "close"))
     return out

@@ -395,6 +395,24 @@ export const updateSpriteService = async (
   }
 };
 
+export const stopSpriteService = async (
+  env: Env,
+  workspaceId: string,
+  sandboxId: string,
+  serviceName: string,
+) => {
+  const name = sandboxName(workspaceId, sandboxId);
+  const response = await request(
+    env,
+    `/v1/sprites/${encodeURIComponent(name)}/services/${encodeURIComponent(serviceName)}/stop`,
+    { method: "POST" },
+    15_000,
+  ).catch(() => null);
+  if (response && !response.ok && response.status !== 404) {
+    throw new Error(`Could not stop workspace service (${response.status})`);
+  }
+};
+
 export const deleteSpriteService = async (
   env: Env,
   workspaceId: string,
@@ -402,12 +420,15 @@ export const deleteSpriteService = async (
   serviceName: string,
 ) => {
   const name = sandboxName(workspaceId, sandboxId);
-  await request(
+  const response = await request(
     env,
     `/v1/sprites/${encodeURIComponent(name)}/services/${encodeURIComponent(serviceName)}`,
     { method: "DELETE" },
     15_000,
-  ).catch(() => undefined);
+  ).catch(() => null);
+  if (response && !response.ok && response.status !== 404) {
+    throw new Error(`Could not delete workspace service (${response.status})`);
+  }
 };
 
 export const deleteSprite = async (

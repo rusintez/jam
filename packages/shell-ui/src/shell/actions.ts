@@ -193,6 +193,17 @@ const applyShellThreadEvent = (
           thread: next.thread,
         })
       : home;
+  if (
+    event.type === "artifact.comment.created" ||
+    event.type === "artifact.comment.updated"
+  ) {
+    set({
+      snapshot: next,
+      home: nextHome,
+      commentsRevision: get().commentsRevision + 1,
+    });
+    return;
+  }
   set({ snapshot: next, home: nextHome });
 };
 

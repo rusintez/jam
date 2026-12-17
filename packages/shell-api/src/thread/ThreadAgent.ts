@@ -23,7 +23,7 @@ import type {
   IThreadSnapshot,
   IWorkspaceEvent,
 } from "../contracts";
-import { zScheduleInput } from "../contracts";
+import { zArtifactComment, zScheduleInput } from "../contracts";
 import {
   getResourceLinks,
   getThreadById,
@@ -63,6 +63,7 @@ import {
   renderArtifactCommentsPrompt,
 } from "../artifacts/comments";
 import { publishArtifactFromSandbox } from "../artifacts/publish";
+import { getArtifactCommentById } from "../artifacts/store";
 import { createArtifactToolRegistrations } from "../artifacts/tools";
 import {
   getStyleGuideForThread,
@@ -621,6 +622,13 @@ export class ThreadAgent extends DurableObject<Env> {
     )
       .bind(Date.now(), commentId)
       .run();
+    const comment = await getArtifactCommentById(this.env, commentId);
+    if (comment && comment.threadId === this.threadId) {
+      const event = appendEvent(this.sql, "artifact.comment.updated", {
+        comment,
+      });
+      this.broadcast(event);
+    }
     return true;
   }
 
@@ -1003,7 +1011,25 @@ export class ThreadAgent extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  private async appendInternalEvent(request: Request) {
+    const parsed = z
+      .object({
+        type: z.enum(["artifact.comment.created", "artifact.comment.updated"]),
+        comment: zArtifactComment,
+      })
+      .safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return Response.json({ error: "Invalid event" }, { status: 400 });
+    }
+    const event = appendEvent(this.sql, parsed.data.type, {
+      comment: parsed.data.comment,
+    });
+    this.broadcast(event);
+    return Response.json(event);
+  }
+
   private handlePost(threadId: string, request: Request, pathname: string) {
+    if (pathname.endsWith("/events")) return this.appendInternalEvent(request);
     if (pathname.endsWith("/messages"))
       return this.postMessage(threadId, request);
     if (pathname.endsWith("/cancel")) return this.cancelRoute(request);

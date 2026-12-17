@@ -1,5 +1,4 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
 import {
   Dialog,
   DialogBackdrop,
@@ -8,54 +7,24 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
-import { Textarea } from "@ui-sdk/react/textarea";
 import type { IProjectStyleGuide } from "@uikit/shell-api/contracts";
 import { XIcon } from "lucide-react";
 import type { IShellTransport } from "../../transport/types";
+import {
+  StyleGuideActions,
+  StyleGuideFields,
+  type IStyleGuideActions,
+  type IStyleGuideData,
+} from "./StyleGuideForm";
 
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Could not load style guide";
-
-const PLACEHOLDER = `# Design System
-> Project-specific DESIGN.md style guide.
-
-## 1. Visual Theme & Atmosphere
-- Visual style:
-- Color stance:
-
-## 2. Color
-- Primary:
-- Secondary:
-- Surface:
-- Text:
-
-## 3. Typography
-- Families:
-- Scale:
-
-## 4. Spacing & Grid
-- Spacing scale:
-
-## 5. Components
-- Buttons:
-- Cards:
-
-## 6. Motion & Interaction
-- Transitions:
-
-## 7. Voice & Brand
-- Tone:
-
-## 8. Anti-patterns
-- Avoid:`;
 
 const useStyleGuideData = (
   transport: IShellTransport,
   workspaceId: string,
   projectId: string,
-) => {
+): IStyleGuideData => {
   const [guide, setGuide] = React.useState<IProjectStyleGuide | null>(null);
   const [loaded, setLoaded] = React.useState(false);
   const [name, setName] = React.useState("DESIGN.md");
@@ -100,8 +69,8 @@ const useStyleGuideActions = (
   transport: IShellTransport,
   workspaceId: string,
   projectId: string,
-  data: ReturnType<typeof useStyleGuideData>,
-) => {
+  data: IStyleGuideData,
+): IStyleGuideActions => {
   const [busy, setBusy] = React.useState(false);
   const save = () => {
     if (!transport.setProjectStyleGuide || !data.content.trim() || busy) return;
@@ -139,79 +108,6 @@ const useStyleGuideActions = (
   };
   return { busy, save, clear };
 };
-
-function StyleGuideFields({
-  data,
-  canEdit,
-}: {
-  data: ReturnType<typeof useStyleGuideData>;
-  canEdit: boolean;
-}) {
-  return (
-    <>
-      <Field name="style-guide-name">
-        <FieldLabel>Name</FieldLabel>
-        <Input
-          name="style-guide-name"
-          disabled={!canEdit}
-          value={data.name}
-          onValueChange={data.setName}
-        />
-      </Field>
-      <Field name="style-guide-content">
-        <FieldLabel>DESIGN.md</FieldLabel>
-        <Textarea
-          name="style-guide-content"
-          className="shell-style-guide-content"
-          disabled={!canEdit}
-          rows={16}
-          value={data.content}
-          onValueChange={data.setContent}
-          placeholder={PLACEHOLDER}
-        />
-      </Field>
-      {data.error ? (
-        <p className="shell-form-error" role="alert">
-          {data.error}
-        </p>
-      ) : null}
-    </>
-  );
-}
-
-function StyleGuideActions({
-  data,
-  actions,
-  canEdit,
-}: {
-  data: ReturnType<typeof useStyleGuideData>;
-  actions: ReturnType<typeof useStyleGuideActions>;
-  canEdit: boolean;
-}) {
-  return (
-    <div className="shell-modal-actions shell-style-guide-actions">
-      {canEdit && data.guide ? (
-        <Button disabled={actions.busy} onClick={actions.clear}>
-          Clear
-        </Button>
-      ) : (
-        <span />
-      )}
-      <div className="shell-skill-actions-right">
-        <DialogClose>{canEdit ? "Cancel" : "Close"}</DialogClose>
-        {canEdit ? (
-          <Button
-            data-variant="solid"
-            disabled={actions.busy || !data.content.trim()}
-            onClick={actions.save}
-          >
-            {actions.busy ? "Saving…" : "Save DESIGN.md"}
-          </Button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
 
 function StyleGuideHeader({
   projectName,

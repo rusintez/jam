@@ -12,6 +12,10 @@ import {
   workspaceOverview,
 } from "./service/read";
 import {
+  getArtifactTool,
+  listWorkspaceArtifactsTool,
+} from "./service/artifacts";
+import {
   defineTool,
   resolveWorkspaceId,
   workspaceInput,
@@ -163,5 +167,38 @@ export const shellReadTools: IShellToolDefinition[] = [
         resolveWorkspaceId(ctx, args.workspaceId),
         args.limit,
       ),
+  }),
+  defineTool({
+    name: "list_artifacts",
+    title: "List artifacts",
+    description:
+      "List published Studio artifacts (sites, designs, docs) in a workspace, optionally filtered by threadId, projectId, or kind. Includes comment and version counts.",
+    replay: "safe",
+    inputSchema: workspaceInput.extend({
+      threadId: z.string().optional(),
+      projectId: z.string().optional(),
+      kind: z.string().optional(),
+    }),
+    execute: (ctx, args) =>
+      listWorkspaceArtifactsTool(
+        ctx.env,
+        ctx.actor,
+        resolveWorkspaceId(ctx, args.workspaceId),
+        {
+          threadId: args.threadId,
+          projectId: args.projectId,
+          kind: args.kind,
+        },
+      ),
+  }),
+  defineTool({
+    name: "get_artifact",
+    title: "Get artifact",
+    description:
+      "Get an artifact's details, versions, preview URL, and comments (including open/resolved status).",
+    replay: "safe",
+    inputSchema: z.object({ artifactId: z.string().min(1) }),
+    execute: (ctx, args) =>
+      getArtifactTool(ctx.env, ctx.actor, args.artifactId),
   }),
 ];

@@ -559,3 +559,14 @@ packages/shell-ui/
 ## Markdown preview header fix (2026-12-17)
 
 - Markdown popup/attachment preview header now shows the file name (e.g. `demo-doc.md`) prominently with a file icon and "Markdown preview" subtitle, a download icon, and an explicit close icon button (`aria-label="Close markdown preview"`). Header is non-shrinking with a bottom border and the body scrolls independently.
+
+## Studio 2.0 polish (2026-12-17)
+
+- **DESIGN.md presets:** `public/design-system-presets.json` bundles 138 DESIGN.md presets from `vustudio/opendesign` (Apache-2.0; product systems from VoltAgent/awesome-design-md MIT, skills from bergside/awesome-design-skills, kami from tw93/kami MIT; attribution embedded in JSON). Style guide dialog has a searchable, category-grouped preset picker that prefills the DESIGN.md editor; pure filter/group logic lives in `engine/style-guide-presets.ts`.
+- **Drive actions:** artifact cards show icon-only Rename/Delete actions for principals or the creator; in-app dialogs use the existing `PATCH/DELETE /api/shell/artifacts/:id` routes and refresh the grid. Pure filtering lives in `engine/drive.ts`.
+- **Realtime comments:** thread WS now carries `artifact.comment.created` and `artifact.comment.updated` events (persisted in `thread_events`, replayed on reconnect). Comment creation/resolve routes, MCP tools, and the agent `resolve_artifact_comment` tool announce events; creating a comment also sends Web Push to thread recipients except the author with a `?studio=1&artifact=<id>` deep link. `commentsRevision` in shell state triggers Studio detail + artifact-list refetch on events.
+- **MCP artifact/comment tools:** `list_artifacts`, `get_artifact`, `rename_artifact`, `delete_artifact`, `create_artifact_comment`, `update_artifact_comment` (39 tools total).
+
+## Mobile PWA status bar (2026-12-17)
+
+- `apple-mobile-web-app-status-bar-style` is `black` (not `black-translucent`), keeping the standalone iOS topbar below the clock/notch/status bar; existing safe-area env insets still apply for browsers/landscape. Service worker cache bumped to `shell-pwa-v5`.

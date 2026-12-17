@@ -1,0 +1,57 @@
+import { describe, it } from "vitest";
+import assert from "node:assert/strict";
+import type { IArtifactSummary } from "@uikit/shell-api/contracts";
+import { filterDriveArtifacts } from "../src/shell/engine/drive";
+
+const artifact = (
+  title: string,
+  kind: IArtifactSummary["kind"],
+  threadTitle = "Thread",
+  creatorName = "Astra",
+): IArtifactSummary => ({
+  id: title.toLowerCase(),
+  workspaceId: "ws-1",
+  projectId: null,
+  threadId: "t-1",
+  threadTitle,
+  projectName: null,
+  kind,
+  title,
+  currentVersionId: null,
+  previewUrl: null,
+  createdBy: "u-1",
+  creatorName,
+  createdAt: 1,
+  updatedAt: 1,
+  commentCount: 0,
+  openCommentCount: 0,
+  versionCount: 1,
+});
+
+const items = [
+  artifact("Landing Page", "site", "Marketing", "Astra"),
+  artifact("Brand Board", "design", "Identity", "Bob"),
+];
+
+describe("filterDriveArtifacts", () => {
+  it("filters by kind and query", () => {
+    assert.deepEqual(
+      filterDriveArtifacts(items, { kind: "design", query: "" }).map(
+        item => item.title,
+      ),
+      ["Brand Board"],
+    );
+    assert.deepEqual(
+      filterDriveArtifacts(items, { kind: "all", query: "bob" }).map(
+        item => item.title,
+      ),
+      ["Brand Board"],
+    );
+    assert.deepEqual(
+      filterDriveArtifacts(items, { kind: "all", query: "marketing" }).map(
+        item => item.title,
+      ),
+      ["Landing Page"],
+    );
+  });
+});
