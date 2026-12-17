@@ -4,12 +4,14 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
+import { Button } from "@ui-sdk/react/button";
 import type { IMessagePart } from "@uikit/shell-api/contracts";
 import {
   BoxIcon,
   CalendarClockIcon,
   ChevronDownIcon,
   DownloadIcon,
+  EyeIcon,
   FileTextIcon,
   GlobeIcon,
   ImageIcon,
@@ -22,7 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { friendlyThought, friendlyToolLabel } from "../engine/friendly";
-import { MarkdownText } from "./markdown";
+import { MarkdownDialog, MarkdownDocument } from "./markdown";
 import { WidgetView } from "./Widgets";
 import { detectWeatherWidget } from "./widget-detect";
 
@@ -44,7 +46,7 @@ const TextPart = ({ part }: IPartProps<"text">) => (
 );
 
 const MarkdownPart = ({ part }: IPartProps<"markdown">) => (
-  <MarkdownText markdown={part.markdown} />
+  <MarkdownDocument markdown={part.markdown} />
 );
 
 const ThoughtPart = ({ part }: IPartProps<"thought">) => {
@@ -214,11 +216,17 @@ const formatBytes = (bytes: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-const FilePart = ({ part }: IPartProps<"file">) => {
-  const url = `/api/shell/files/${encodeURIComponent(part.id)}`;
+const fileUrlOf = (id: string) => `/api/shell/files/${encodeURIComponent(id)}`;
+
+const isMarkdownFile = (part: Extract<IMessagePart, { type: "file" }>) =>
+  /\.(md|markdown)$/i.test(part.name) ||
+  part.mime.toLowerCase().includes("markdown");
+
+const FileSummary = ({ part }: IPartProps<"file">) => {
   const image = part.mime.startsWith("image/") && part.size <= 5 * 1024 * 1024;
+  const url = fileUrlOf(part.id);
   return (
-    <div className="shell-file-card">
+    <>
       {image ? (
         <img
           className="shell-file-preview"
@@ -239,14 +247,94 @@ const FilePart = ({ part }: IPartProps<"file">) => {
         <strong>{part.name}</strong>
         <span>{formatBytes(part.size)}</span>
       </div>
-      <a className="shell-file-download" href={url} download={part.name}>
-        <DownloadIcon size={14} aria-hidden="true" />
-        Download
-      </a>
-    </div>
+    </>
   );
 };
 
+const DownloadFileLink = ({ part }: IPartProps<"file">) => (
+  <a
+    className="shell-file-download"
+    href={fileUrlOf(part.id)}
+    download={part.name}
+  >
+    <DownloadIcon size={14} aria-hidden="true" />
+    Download
+  </a>
+);
+
+const RegularFilePart = ({ part }: IPartProps<"file">) => (
+  <div className="shell-file-card">
+    <FileSummary part={part} />
+    <DownloadFileLink part={part} />
+  </div>
+);
+
+const useMarkdownFilePreview = (fileId: string) => {
+  const [markdown, setMarkdown] = React.useState<string | null>(null);
+  const [error, setError] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const open = () => {
+    if (loading) return;
+    setLoading(true);
+    setError("");
+    void fetch(`${fileUrlOf(fileId)}?inline=1`)
+      .then(async response => {
+        if (!response.ok) throw new Error("Could not load markdown");
+        return response.text();
+      })
+      .then(text => setMarkdown(text))
+      .catch(nextError => {
+        setError(
+          nextError instanceof Error
+            ? nextError.message
+            : "Could not load markdown",
+        );
+      })
+      .finally(() => setLoading(false));
+  };
+  return { markdown, setMarkdown, error, loading, open };
+};
+
+const MarkdownFilePart = ({ part }: IPartProps<"file">) => {
+  const preview = useMarkdownFilePreview(part.id);
+  return (
+    <>
+      <div className="shell-file-card">
+        <FileSummary part={part} />
+        {preview.error ? (
+          <span className="shell-form-error" role="alert">
+            {preview.error}
+          </span>
+        ) : null}
+        <div className="shell-file-actions">
+          <Button
+            className="shell-file-download"
+            disabled={preview.loading}
+            onClick={preview.open}
+          >
+            <EyeIcon size={14} aria-hidden="true" />
+            {preview.loading ? "Loading…" : "View"}
+          </Button>
+          <DownloadFileLink part={part} />
+        </div>
+      </div>
+      {preview.markdown !== null ? (
+        <MarkdownDialog
+          open
+          markdown={preview.markdown}
+          fileName={part.name}
+          onClose={() => preview.setMarkdown(null)}
+        />
+      ) : null}
+    </>
+  );
+};
+const FilePart = ({ part }: IPartProps<"file">) =>
+  isMarkdownFile(part) ? (
+    <MarkdownFilePart part={part} />
+  ) : (
+    <RegularFilePart part={part} />
+  );
 const ResourceCardPart = ({ part }: IPartProps<"resource_card">) => (
   <div className="shell-resource-card">
     <span className="shell-resource-icon" aria-hidden="true">

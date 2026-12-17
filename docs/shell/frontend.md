@@ -524,3 +524,12 @@ packages/shell-ui/
 - `engine/routes.ts` has pure path builders/parsers (`workspaceThreadPath`, `parseShellRoute`, etc.); `actions.applyRoute` syncs URL route → shell state (`activeNav`, `activeThreadId`, `studioOpen`, `studioArtifactId`). UI navigation actions are wrapped in `ShellRoutes.createRoutedApi` so sidebar/workspace/thread/artifact/Studio navigation updates the URL; Studio open/artifact selection uses `?studio=1` / `?artifact=<id>`.
 - Native push notification URLs now point directly to `/w/<workspaceId>/threads/<threadId>`; service worker `notificationclick` resolves absolute URLs, focuses an existing Shell window or opens a new one, and stores workspace/thread metadata; SW cache bumped to `shell-pwa-v3`.
 - Auth/bootstrap no longer parses/strips query deep links manually; AuthScreen OAuth `next` retains the canonical route path.
+
+## Rich Markdown rendering: popup, download, tables, Mermaid, syntax highlighting (2026-12-17)
+
+- Rewrote the thread markdown renderer (`thread/markdown/parse.ts`, `markdown-blocks.tsx`, `markdown.tsx`):
+  - Block parser supports fenced code blocks, GFM tables with alignment, headings h1-h4, ordered/bullet/task lists, blockquotes, horizontal rules, and paragraph joining.
+  - Fenced code blocks use `highlight.js` core with registered languages and aliases; custom theme-aware token colors in `styles/markdown.css`, language label, and copy button.
+  - ` ```mermaid ` fences render diagrams via dynamic-imported `mermaid` (strict security, theme-aware dark/default, loading/error fallback with source).
+  - Tables render in horizontally scrollable wrappers with responsive cells.
+- Every agent markdown response renders with a small toolbar: **Open** in a large popup (`MarkdownDialog` with scrollable body, download .md, close) and **Download** as `.md` (filename derived from first heading, blob download). Markdown file attachments also get a **View** button that fetches the file and opens the same popup, alongside Download.
