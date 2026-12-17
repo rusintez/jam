@@ -533,3 +533,15 @@ packages/shell-ui/
   - ` ```mermaid ` fences render diagrams via dynamic-imported `mermaid` (strict security, theme-aware dark/default, loading/error fallback with source).
   - Tables render in horizontally scrollable wrappers with responsive cells.
 - Every agent markdown response renders with a small toolbar: **Open** in a large popup (`MarkdownDialog` with scrollable body, download .md, close) and **Download** as `.md` (filename derived from first heading, blob download). Markdown file attachments also get a **View** button that fetches the file and opens the same popup, alongside Download.
+
+## Grouped activity trail, mobile tables, concise prompt (2026-12-17)
+
+- **Grouped activity summary:** consecutive thought/tool parts (2+) now render as a single collapsed `ActivityGroup` row using the same activity UI, showing the last step's icon/friendly label + step count + status. Expanding the summary reveals the list of step rows (each collapsed); clicking a step expands its thought text or tool input/output. Single activity parts stay as one row. Implemented in `thread/ActivityParts.tsx`; `MessageParts` groups parts via `groupRenderItems`.
+- **Mobile tables:** `.shell-md-table` now uses `width: max-content; min-width: 100%` with `white-space: nowrap` cells inside the existing horizontal scroll wrapper (`-webkit-overflow-scrolling: touch`), so wide tables scroll horizontally instead of squeezing/wrapping unreadably in chat columns.
+- **Concision prompt:** updated `sandboxSystemPrompt` (Astra + CoS) and CoS prompt to default to shortest complete answers, tight bullets, no filler/recaps/tool-log dumps unless asked.
+
+## Mobile keyboard viewport + composer alignment (2026-12-17)
+
+- `useShellViewport` tracks `visualViewport.height` into `--shell-vh` on `<html>` and `.shell-root` uses `height: var(--shell-vh, 100dvh)`, so the layout shrinks with the iOS keyboard; `html, body` use `overflow: hidden` + `overscroll-behavior: none`.
+- Marks `data-keyboard="open"` when an input/textarea is focused on coarse pointers or visual viewport shrinks; mobile composer margin drops from safe-area bottom to 6px while keyboard is open.
+- Composer alignment: attach/send buttons and textarea are uniform 36px height with centered icons; mobile hint hidden; attachment button aligns exactly with input.

@@ -130,6 +130,55 @@ export const useThreadSnapshot = (
   }, [api, threadId, transport]);
 };
 
+const isTypingElement = () => {
+  const active = document.activeElement;
+  return (
+    active instanceof HTMLElement &&
+    (active.tagName === "TEXTAREA" || active.tagName === "INPUT")
+  );
+};
+
+const keyboardVisible = () => {
+  const viewport = globalThis.visualViewport;
+  if (!viewport) return false;
+  return globalThis.innerHeight - viewport.height > 100;
+};
+
+const syncViewportHeight = (root: HTMLElement) => {
+  const viewport = globalThis.visualViewport;
+  const height = viewport?.height ?? globalThis.innerHeight;
+  root.style.setProperty("--shell-vh", `${Math.round(height)}px`);
+};
+
+export const useShellViewport = () => {
+  React.useEffect(() => {
+    const root = document.documentElement;
+    const update = () => {
+      syncViewportHeight(root);
+      const coarse =
+        globalThis.matchMedia?.("(pointer: coarse)")?.matches ?? false;
+      const open = isTypingElement() && (coarse || keyboardVisible());
+      root.dataset.keyboard = open ? "open" : "";
+    };
+    update();
+    globalThis.addEventListener("resize", update);
+    globalThis.addEventListener("orientationchange", update);
+    globalThis.visualViewport?.addEventListener("resize", update);
+    globalThis.visualViewport?.addEventListener("scroll", update);
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", update);
+    return () => {
+      globalThis.removeEventListener("resize", update);
+      globalThis.removeEventListener("orientationchange", update);
+      globalThis.visualViewport?.removeEventListener("resize", update);
+      globalThis.visualViewport?.removeEventListener("scroll", update);
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", update);
+      root.style.removeProperty("--shell-vh");
+      delete root.dataset.keyboard;
+    };
+  }, []);
+};
 export const useShellUiEffects = (
   sidebarWidth: number,
   contextWidth: number,

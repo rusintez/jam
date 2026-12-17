@@ -369,3 +369,33 @@
 .shell-file-download:hover {
   background: var(--ui-muted);
 }
+
+.shell-activity-count {
+  flex: none;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.25rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.shell-activity-group {
+  background: var(--ui-muted);
+}
+
+.shell-activity-group > [data-slot="collapsible-trigger"] {
+  background: transparent;
+}
+
+.shell-activity-group-panel {
+  border-top: 1px solid var(--ui-border);
+}
+
+.shell-activity-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px;
+}
+
+.shell-activity-steps > .shell-activity {
+  background: var(--ui-background);
+}

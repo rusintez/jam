@@ -108,7 +108,16 @@
   .shell-composer,
   .shell-readonly-banner {
     width: calc(100% - 20px);
-    margin-bottom: max(10px, env(safe-area-inset-bottom));
+    margin-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .shell-composer-hint {
+    display: none;
+  }
+
+  .shell-root[data-keyboard="open"] .shell-composer,
+  .shell-root[data-keyboard="open"] .shell-readonly-banner {
+    margin-bottom: 6px;
   }
 
   .shell-inbox-view,

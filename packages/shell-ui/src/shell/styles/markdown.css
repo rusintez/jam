@@ -146,16 +146,20 @@ html.dark {
 }
 
 .shell-md-table-wrap {
+  width: 100%;
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius);
   background: var(--ui-background);
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
 }
 
 .shell-md-table {
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   border-collapse: collapse;
   font-size: calc(var(--ui-font-size) - 0.125rem);
 }
@@ -166,7 +170,7 @@ html.dark {
   border-bottom: 1px solid var(--ui-border);
   vertical-align: top;
   text-align: left;
-  white-space: normal;
+  white-space: nowrap;
 }
 
 .shell-md-table th {
@@ -386,6 +390,11 @@ button.shell-file-download:disabled {
 }
 
 @media (max-width: 640px) {
+  .shell-md-table-wrap {
+    margin-right: -2px;
+    margin-left: -2px;
+  }
+
   .shell-markdown-dialog {
     width: 100vw;
     max-width: 100vw;

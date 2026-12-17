@@ -8,8 +8,24 @@
   margin: 8px auto 16px;
 }
 
+.shell-composer > button,
+.shell-composer > [data-slot="button"] {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.shell-composer-input,
+.shell-composer-input textarea {
+  min-height: 36px;
+}
+
 .shell-composer-input {
-  min-height: 32px;
   max-height: 180px;
   flex: 1;
   resize: none;

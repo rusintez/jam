@@ -1,29 +1,21 @@
 import * as React from "react";
-import {
-  Collapsible,
-  CollapsiblePanel,
-  CollapsibleTrigger,
-} from "@ui-sdk/react/collapsible";
 import { Button } from "@ui-sdk/react/button";
 import type { IMessagePart } from "@uikit/shell-api/contracts";
 import {
   BoxIcon,
-  CalendarClockIcon,
-  ChevronDownIcon,
   DownloadIcon,
   EyeIcon,
   FileTextIcon,
-  GlobeIcon,
   ImageIcon,
   LayoutDashboardIcon,
-  PaperclipIcon,
-  SearchIcon,
-  SparklesIcon,
-  TerminalIcon,
-  WrenchIcon,
-  type LucideIcon,
 } from "lucide-react";
-import { friendlyThought, friendlyToolLabel } from "../engine/friendly";
+import {
+  ActivityGroup,
+  isActivityPart,
+  ThoughtPart,
+  ToolPart,
+  type IActivityPart,
+} from "./ActivityParts";
 import { MarkdownDialog, MarkdownDocument } from "./markdown";
 import { WidgetView } from "./Widgets";
 import { detectWeatherWidget } from "./widget-detect";
@@ -49,35 +41,6 @@ const MarkdownPart = ({ part }: IPartProps<"markdown">) => (
   <MarkdownDocument markdown={part.markdown} />
 );
 
-const ThoughtPart = ({ part }: IPartProps<"thought">) => {
-  const label = friendlyThought(part.text, part.status);
-  return (
-    <Collapsible
-      className="shell-activity shell-thought"
-      data-status={part.status}
-    >
-      <CollapsibleTrigger>
-        <span className="shell-activity-icon" aria-hidden="true">
-          <SparklesIcon size={14} />
-        </span>
-        <span className="shell-activity-label">
-          <span>{label.title}</span>
-          {label.detail ? (
-            <span className="shell-activity-snippet">· {label.detail}</span>
-          ) : null}
-        </span>
-        <ChevronDownIcon
-          className="shell-activity-chevron"
-          size={14}
-          aria-hidden="true"
-        />
-      </CollapsibleTrigger>
-      <CollapsiblePanel className="shell-activity-panel">
-        <p>{part.text}</p>
-      </CollapsiblePanel>
-    </Collapsible>
-  );
-};
 const ProgressPart = ({ part }: IPartProps<"progress">) => (
   <div className="shell-progress">
     <div className="shell-progress-label">
@@ -93,80 +56,6 @@ const ProgressPart = ({ part }: IPartProps<"progress">) => (
   </div>
 );
 
-const TOOL_ICONS: Record<string, LucideIcon> = {
-  sandbox_exec: TerminalIcon,
-  sandbox_read: FileTextIcon,
-  sandbox_write: FileTextIcon,
-  sandbox_list: FileTextIcon,
-  sandbox_delete: FileTextIcon,
-  web_search: SearchIcon,
-  web_fetch: GlobeIcon,
-  publish_artifact: GlobeIcon,
-  expose_port: GlobeIcon,
-  list_sites: GlobeIcon,
-  remove_site: GlobeIcon,
-  schedule_create: CalendarClockIcon,
-  schedule_list: CalendarClockIcon,
-  schedule_cancel: CalendarClockIcon,
-  attach_file: PaperclipIcon,
-  set_style_guide: FileTextIcon,
-};
-
-const toolStatusText = (
-  status: Extract<IMessagePart, { type: "tool" }>["status"],
-) => {
-  if (status === "running") return "Working…";
-  if (status === "error") return "Couldn’t finish";
-  return "";
-};
-
-const ToolPart = ({ part }: IPartProps<"tool">) => {
-  const Icon = TOOL_ICONS[part.name] ?? WrenchIcon;
-  const statusText = toolStatusText(part.status);
-  return (
-    <Collapsible
-      className="shell-activity shell-tool"
-      data-status={part.status}
-    >
-      <CollapsibleTrigger>
-        <span className="shell-activity-icon" aria-hidden="true">
-          <Icon size={14} />
-        </span>
-        <span className="shell-activity-label">
-          {friendlyToolLabel(part.name, part.input, part.status)}
-        </span>
-        {statusText ? (
-          <span className="shell-activity-status">
-            <span className="shell-activity-dot" aria-hidden="true" />
-            {statusText}
-          </span>
-        ) : null}
-        <ChevronDownIcon
-          className="shell-activity-chevron"
-          size={14}
-          aria-hidden="true"
-        />
-      </CollapsibleTrigger>
-      <CollapsiblePanel className="shell-tool-details">
-        {part.input ? (
-          <pre className="shell-tool-code">
-            <span className="shell-tool-key">in</span>
-            <span className="shell-tool-value">{part.input}</span>
-          </pre>
-        ) : null}
-        {part.output ? (
-          <pre className="shell-tool-code">
-            <span className="shell-tool-key">out</span>
-            <span className="shell-tool-value">{part.output}</span>
-          </pre>
-        ) : null}
-        {!part.input && !part.output ? (
-          <p className="shell-tool-empty">No extra details.</p>
-        ) : null}
-      </CollapsiblePanel>
-    </Collapsible>
-  );
-};
 const ApprovalPart = ({ part }: IPartProps<"approval_request">) => (
   <div className="shell-approval-card">
     <div className="shell-approval-head">
@@ -387,6 +276,46 @@ const weatherFallback = (parts: readonly IMessagePart[]) => {
   return widget ? { widget, index } : null;
 };
 
+type IRenderItem =
+  | { kind: "part"; part: IMessagePart; index: number }
+  | { kind: "activity"; parts: IActivityPart[]; index: number };
+
+const collectActivity = (parts: readonly IMessagePart[], start: number) => {
+  const group: IActivityPart[] = [];
+  let cursor = start;
+  while (cursor < parts.length) {
+    const next = parts[cursor];
+    if (!next || !isActivityPart(next)) break;
+    group.push(next);
+    cursor += 1;
+  }
+  return { group, cursor };
+};
+
+const groupRenderItems = (parts: readonly IMessagePart[]): IRenderItem[] => {
+  const items: IRenderItem[] = [];
+  let index = 0;
+  while (index < parts.length) {
+    const part = parts[index];
+    if (!part) {
+      index += 1;
+      continue;
+    }
+    if (isActivityPart(part)) {
+      const { group, cursor } = collectActivity(parts, index);
+      if (group.length > 1) {
+        items.push({ kind: "activity", parts: group, index });
+      } else {
+        items.push({ kind: "part", part, index });
+      }
+      index = cursor;
+      continue;
+    }
+    items.push({ kind: "part", part, index });
+    index += 1;
+  }
+  return items;
+};
 export function MessageParts({
   parts,
   className = "",
@@ -395,14 +324,19 @@ export function MessageParts({
   className?: string;
 }) {
   const fallback = weatherFallback(parts);
+  const items = groupRenderItems(parts);
   return (
     <div className={`shell-message-parts ${className}`.trim()}>
-      {parts.map((part, index) => (
-        <React.Fragment key={`${part.type}-${index}`}>
-          {fallback?.index === index ? (
+      {items.map(item => (
+        <React.Fragment key={`${item.kind}-${item.index}`}>
+          {fallback?.index === item.index ? (
             <WidgetView widget={fallback.widget} />
           ) : null}
-          <PartView part={part} />
+          {item.kind === "activity" ? (
+            <ActivityGroup parts={item.parts} />
+          ) : (
+            <PartView part={item.part} />
+          )}
         </React.Fragment>
       ))}
     </div>

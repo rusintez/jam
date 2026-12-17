@@ -6,6 +6,7 @@ import type { IShellTransport } from "../transport/types";
 import {
   useBootstrapShell,
   useShellUiEffects,
+  useShellViewport,
   useThreadSnapshot,
   useWorkspaceEvents,
   useWorkspaceHome,
@@ -31,6 +32,7 @@ export const useShellController = (provided?: IShellTransport) => {
     [provided],
   );
   useShellUiEffects(viewState.sidebarWidth, viewState.contextWidth);
+  useShellViewport();
   useBootstrapShell(transport, api);
   useWorkspaceHome(
     transport,
