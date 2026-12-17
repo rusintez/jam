@@ -1,6 +1,7 @@
 import {
   zThreadEvent,
   zWorkspaceEvent,
+  type IAuditList,
   type IAuthProviders,
   type IInviteAcceptResult,
   type IInviteInput,
@@ -406,10 +407,34 @@ const createHttpResourceLinks = (requestJson: Requester) => ({
   },
 });
 
+const auditQueryString = (
+  query?: Record<string, string | number | undefined>,
+) => {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  const suffix = params.toString();
+  return suffix ? `?${suffix}` : "";
+};
+
 const createHttpTeam = (requestJson: Requester) => ({
   getWorkspaceTeam: (workspaceId: string) =>
     requestJson<IWorkspaceTeam>(
       `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/team`,
+    ),
+  listWorkspaceAudit: (
+    workspaceId: string,
+    query?: {
+      limit?: number;
+      before?: string;
+      kind?: string;
+      actor?: string;
+      threadId?: string;
+    },
+  ) =>
+    requestJson<IAuditList>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/audit${auditQueryString(query)}`,
     ),
 });
 

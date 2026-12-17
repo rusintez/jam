@@ -12,6 +12,7 @@ import {
   CalendarClockIcon,
   FileTextIcon,
   GlobeIcon,
+  HistoryIcon,
   KeyRoundIcon,
   LayoutDashboardIcon,
   MailIcon,
@@ -26,6 +27,7 @@ import {
 export type LibraryCategoryKey =
   | "workspaces"
   | "teammates"
+  | "activity"
   | "schedules"
   | "skills"
   | "connectors"
@@ -65,6 +67,12 @@ export const LIBRARY_CATEGORIES: ILibraryCategory[] = [
     label: "Teammates",
     description: "People with access here",
     icon: UsersIcon,
+  },
+  {
+    key: "activity",
+    label: "Activity",
+    description: "Who changed what and when",
+    icon: HistoryIcon,
   },
   {
     key: "schedules",
@@ -159,7 +167,8 @@ const specialCounts = (context: ILibraryContext) => ({
 export const categoryCount = (
   category: ILibraryCategory,
   context: ILibraryContext,
-) => {
+): number | null => {
+  if (category.key === "activity") return null;
   const special = specialCounts(context);
   const key = category.key as keyof typeof special;
   if (key in special) return special[key] ?? 0;
@@ -178,6 +187,7 @@ function CategoryTile({
   onOpen: () => void;
 }) {
   const Icon = category.icon;
+  const count = categoryCount(category, context);
   return (
     <button type="button" className="shell-category-tile" onClick={onOpen}>
       <span className="shell-category-icon" aria-hidden="true">
@@ -185,9 +195,9 @@ function CategoryTile({
       </span>
       <span className="shell-category-head">
         <strong>{category.label}</strong>
-        <span className="shell-category-count">
-          {categoryCount(category, context)}
-        </span>
+        {count === null ? null : (
+          <span className="shell-category-count">{count}</span>
+        )}
       </span>
       <span className="shell-category-desc">{category.description}</span>
     </button>

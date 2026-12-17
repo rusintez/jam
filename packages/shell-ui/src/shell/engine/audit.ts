@@ -1,0 +1,59 @@
+export type IAuditCategory = {
+  value: string;
+  label: string;
+};
+
+export const AUDIT_CATEGORIES: IAuditCategory[] = [
+  { value: "", label: "All activity" },
+  { value: "artifact.", label: "Artifacts" },
+  { value: "site.", label: "Sites" },
+  { value: "thread.", label: "Threads" },
+  { value: "project.", label: "Projects" },
+  { value: "resource.", label: "Resources" },
+  { value: "workspace.", label: "Workspaces" },
+  { value: "sandbox.", label: "Sandboxes" },
+  { value: "file.", label: "Files" },
+  { value: "invite.", label: "Invites" },
+  { value: "account.", label: "Account" },
+];
+
+export const AUDIT_KIND_LABELS: Record<string, string> = {
+  "account.member_removed": "Removed member from account",
+  "artifact.comment_created": "Added artifact comment",
+  "artifact.comment_updated": "Updated artifact comment",
+  "artifact.deleted": "Deleted artifact",
+  "artifact.published": "Published artifact",
+  "artifact.renamed": "Renamed artifact",
+  "file.uploaded": "Uploaded file",
+  "invite.created": "Created invite",
+  "invite.revoked": "Revoked invite",
+  "project.created": "Created project",
+  "project.deleted": "Deleted project",
+  "project.renamed": "Renamed project",
+  "project.style_guide_cleared": "Cleared style guide",
+  "project.style_guide_updated": "Updated style guide",
+  "resource.created": "Created resource",
+  "resource.deleted": "Deleted resource",
+  "resource.updated": "Updated resource",
+  "sandbox.created": "Created workspace environment",
+  "site.created": "Published site",
+  "site.deleted": "Deleted site",
+  "site.updated": "Updated site",
+  "thread.created": "Created thread",
+  "thread.deleted": "Deleted thread",
+  "thread.member_added": "Added thread member",
+  "thread.member_removed": "Removed thread member",
+  "thread.message_sent": "Sent thread message",
+  "thread.resource_linked": "Linked resource to thread",
+  "thread.resource_unlinked": "Unlinked resource from thread",
+  "thread.updated": "Updated thread",
+  "workspace.deleted": "Deleted workspace",
+  "workspace.renamed": "Renamed workspace",
+};
+
+export const auditLabel = (kind: string) => {
+  const known = AUDIT_KIND_LABELS[kind];
+  if (known) return known;
+  const words = kind.replace(/[._]/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Activity";
+};

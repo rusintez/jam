@@ -23,6 +23,7 @@ import { SchedulesCategoryView } from "./SchedulesCategoryView";
 import { SitesCategoryView } from "./SitesCategoryView";
 import { SkillsCategoryView } from "./SkillsCategoryView";
 import { TeammatesCategoryView } from "./TeammatesCategoryView";
+import { ActivityCategoryView } from "./audit/ActivityCategoryView";
 import { WorkspaceCard, NewWorkspaceCard } from "./WorkspaceCard";
 import { WorkspaceDetail } from "./WorkspaceDetail";
 import {
@@ -317,6 +318,7 @@ type ILibraryData = {
   onCancelSchedule: (schedule: IWorkspaceSchedule) => Promise<void>;
   onRefreshSkills: () => void;
   onOpenCategory: (key: LibraryCategoryKey) => void;
+  onOpenThread: (threadId: string) => void;
   transport: IShellTransport;
   selection: ReturnType<typeof useLibrarySelection>;
 };
@@ -329,6 +331,29 @@ type ICategoryActions = {
   onNew: () => void;
   onBack: () => void;
 };
+
+function ActivityContent({ data }: { data: ILibraryData }) {
+  return (
+    <ActivityCategoryView
+      transport={data.transport}
+      workspaceId={data.home.workspace.id}
+      team={data.team}
+      onOpenThread={data.onOpenThread}
+    />
+  );
+}
+
+function SkillsContent({ data }: { data: ILibraryData }) {
+  return (
+    <SkillsCategoryView
+      transport={data.transport}
+      workspaceId={data.home.workspace.id}
+      skills={data.skills}
+      loading={data.skillsLoading}
+      onRefresh={data.onRefreshSkills}
+    />
+  );
+}
 
 function CategoryContent({
   category,
@@ -347,6 +372,7 @@ function CategoryContent({
       <TeammatesCategoryView team={data.team} loading={data.teamLoading} />
     );
   }
+  if (category === "activity") return <ActivityContent data={data} />;
   if (category === "schedules") {
     return (
       <SchedulesCategoryView
@@ -356,17 +382,7 @@ function CategoryContent({
       />
     );
   }
-  if (category === "skills") {
-    return (
-      <SkillsCategoryView
-        transport={data.transport}
-        workspaceId={data.home.workspace.id}
-        skills={data.skills}
-        loading={data.skillsLoading}
-        onRefresh={data.onRefreshSkills}
-      />
-    );
-  }
+  if (category === "skills") return <SkillsContent data={data} />;
   if (category === "sites") {
     return (
       <SitesCategoryView
@@ -415,7 +431,7 @@ function LibraryCategoryPage({
     <>
       <LibraryCategoryHeader
         title={descriptor.label}
-        count={categoryCount(descriptor, context)}
+        count={categoryCount(descriptor, context) ?? undefined}
         onBack={() => actions.onBack()}
       />
       <CategoryContent category={category} data={data} actions={actions} />
@@ -598,6 +614,7 @@ function LibraryReady({
     onCancelSchedule: feed.cancelSchedule,
     onRefreshSkills: refreshSkills,
     onOpenCategory: openCategory,
+    onOpenThread: api.openThread,
     transport,
     selection,
   };

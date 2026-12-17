@@ -1,4 +1,5 @@
 import type {
+  IAuditList,
   IAuthProviders,
   IArtifactComment,
   IArtifactCommentInput,
@@ -106,6 +107,16 @@ export type IShellTransport = {
   ): Promise<ISandboxSummary>;
   deleteSandbox?(workspaceId: string, sandboxId: string): Promise<void>;
   getWorkspaceTeam?(workspaceId: string): Promise<IWorkspaceTeam>;
+  listWorkspaceAudit?(
+    workspaceId: string,
+    query?: {
+      limit?: number;
+      before?: string;
+      kind?: string;
+      actor?: string;
+      threadId?: string;
+    },
+  ): Promise<IAuditList>;
   listWorkspaceSchedules?(workspaceId: string): Promise<IWorkspaceSchedules>;
   cancelWorkspaceSchedule?(
     workspaceId: string,

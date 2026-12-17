@@ -570,3 +570,9 @@ packages/shell-ui/
 ## Mobile PWA status bar (2026-12-17)
 
 - `apple-mobile-web-app-status-bar-style` is `black` (not `black-translucent`), keeping the standalone iOS topbar below the clock/notch/status bar; existing safe-area env insets still apply for browsers/landscape. Service worker cache bumped to `shell-pwa-v5`.
+
+## Audit viewer (2026-12-17)
+
+- Library → **Activity** (principal-only) lists workspace audit events with category-kind and actor filters, expandable JSON payloads, human-readable labels (`engine/audit.ts`), cursor-based "Load more", and thread deep links.
+- Backend: `GET /api/shell/workspaces/:id/audit?limit=&before=&kind=&threadId=&actor=` backed by shared `audit/service.ts` (`listWorkspaceAudit`), also used by MCP `list_audit_events`. Response includes resolved actor name/email and thread title; sensitive payload keys (`secret`, `token`, `password`, etc.) are recursively redacted server-side.
+- Retention: all audit rows kept for now; scheduled pruning is deferred.

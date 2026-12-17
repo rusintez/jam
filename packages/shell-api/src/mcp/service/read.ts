@@ -9,6 +9,7 @@ import type {
   IWorkspaceSummary,
 } from "../../contracts";
 import { capabilitiesFor, messageText } from "../../db/rows";
+import { listWorkspaceAudit } from "../../audit/service";
 import { getWorkspaceHome, listUserWorkspaces } from "../../db/workspaces";
 import type { Env } from "../../env";
 import { requireThread, requireWorkspace, type IMcpActor } from "./core";
@@ -335,39 +336,8 @@ export const listAuditEvents = async (
   workspaceId: string,
   limit = 30,
 ) => {
-  const access = await requireWorkspace(env, actor, workspaceId);
-  if (access.role !== "principal") {
-    throw new Error("Only the workspace principal can read audit events");
-  }
-  const rows = await env.DB.prepare(
-    `SELECT id, thread_id, actor_user_id, kind, data_json, created_at
-     FROM audit_events WHERE workspace_id = ? ORDER BY created_at DESC LIMIT ?`,
-  )
-    .bind(workspaceId, Math.min(Math.max(limit, 1), 100))
-    .all<{
-      id: string;
-      thread_id: string | null;
-      actor_user_id: string | null;
-      kind: string;
-      data_json: string;
-      created_at: number;
-    }>();
-  return rows.results.map(row => {
-    let data: unknown = {};
-    try {
-      data = JSON.parse(row.data_json);
-    } catch {
-      data = {};
-    }
-    return {
-      id: row.id,
-      threadId: row.thread_id,
-      actorUserId: row.actor_user_id,
-      kind: row.kind,
-      data,
-      createdAt: row.created_at,
-    };
-  });
+  const result = await listWorkspaceAudit(env, actor, workspaceId, { limit });
+  return result.events;
 };
 
 export const readResource = async (env: Env, actor: IMcpActor, uri: string) => {
