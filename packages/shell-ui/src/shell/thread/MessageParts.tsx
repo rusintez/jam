@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { friendlyThought, friendlyToolLabel } from "../engine/friendly";
 import { MarkdownText } from "./markdown";
+import { WidgetView } from "./Widgets";
+import { detectWeatherWidget } from "./widget-detect";
 
 const statusLabel: Record<string, string> = {
   running: "Running",
@@ -257,6 +259,10 @@ const ResourceCardPart = ({ part }: IPartProps<"resource_card">) => (
   </div>
 );
 
+const WidgetPart = ({ part }: IPartProps<"widget">) => (
+  <WidgetView widget={part.widget} />
+);
+
 const PART_VIEWS: {
   [K in IMessagePart["type"]]: React.ComponentType<IPartProps<K>>;
 } = {
@@ -270,6 +276,7 @@ const PART_VIEWS: {
   resource_card: ResourceCardPart,
   jam_board_embed: JamEmbedPart,
   file: FilePart,
+  widget: WidgetPart,
 };
 
 function PartView({ part }: { part: IMessagePart }) {
@@ -279,6 +286,19 @@ function PartView({ part }: { part: IMessagePart }) {
   return <View part={part} />;
 }
 
+const weatherFallback = (parts: readonly IMessagePart[]) => {
+  if (parts.some(part => part.type === "widget")) return null;
+  const index = parts.findIndex(
+    part =>
+      part.type === "markdown" && Boolean(detectWeatherWidget(part.markdown)),
+  );
+  if (index === -1) return null;
+  const part = parts[index];
+  if (!part || part.type !== "markdown") return null;
+  const widget = detectWeatherWidget(part.markdown);
+  return widget ? { widget, index } : null;
+};
+
 export function MessageParts({
   parts,
   className = "",
@@ -286,10 +306,16 @@ export function MessageParts({
   parts: readonly IMessagePart[];
   className?: string;
 }) {
+  const fallback = weatherFallback(parts);
   return (
     <div className={`shell-message-parts ${className}`.trim()}>
       {parts.map((part, index) => (
-        <PartView part={part} key={`${part.type}-${index}`} />
+        <React.Fragment key={`${part.type}-${index}`}>
+          {fallback?.index === index ? (
+            <WidgetView widget={fallback.widget} />
+          ) : null}
+          <PartView part={part} />
+        </React.Fragment>
       ))}
     </div>
   );

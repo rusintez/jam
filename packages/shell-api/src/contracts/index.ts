@@ -8,6 +8,7 @@ export * from "./resources";
 export * from "./schedules";
 export * from "./style-guides";
 export * from "./sites";
+export * from "./widgets";
 export * from "./skills";
 export * from "./tenancy";
 export * from "./threads";

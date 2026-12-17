@@ -125,12 +125,40 @@ type IPartLike = {
   text?: string;
   markdown?: string;
   name?: string;
+  widget?: {
+    kind?: string;
+    location?: string;
+    temperature?: number;
+    unit?: string;
+    title?: string;
+    members?: { name?: string }[];
+    sites?: { title?: string }[];
+  };
+};
+
+const widgetText = (widget: NonNullable<IPartLike["widget"]>) => {
+  if (widget.kind === "weather") {
+    return `[Weather: ${widget.location ?? ""} ${widget.temperature ?? ""}°${widget.unit ?? ""}]`;
+  }
+  if (widget.kind === "team") {
+    const names = (widget.members ?? [])
+      .map(member => member.name)
+      .filter(Boolean)
+      .join(", ");
+    return `[Team: ${names}]`;
+  }
+  const titles = (widget.sites ?? [])
+    .map(site => site.title)
+    .filter(Boolean)
+    .join(", ");
+  return `[Sites: ${titles}]`;
 };
 
 const PART_TEXT: Record<string, (value: IPartLike) => string> = {
   text: value => value.text ?? "",
   markdown: value => value.markdown ?? "",
   file: value => `[File: ${value.name ?? "attachment"}]`,
+  widget: value => (value.widget ? widgetText(value.widget) : ""),
 };
 
 const partText = (part: unknown) => {

@@ -500,3 +500,12 @@ packages/shell-ui/
 - Thought blocks and tool calls now render as compact single-line collapsible rows (`shell-activity`) and are **collapsed by default**, including thoughts while streaming. Click a row to expand the full thought or tool input/output.
 - Friendly labels are derived locally in `src/shell/engine/friendly.ts` (`friendlyToolLabel`, `friendlyThought`, `friendlyRunStatus`): gerund labels while running, past-tense when done (e.g. "Running `/npm test/`" → "Ran `/npm test/`", "Reading “index.html”", "Published a live site on port 3000"), plus friendly fallbacks for unknown tools. Thought rows show a one-line snippet; active RunCard header shows the current friendly step (e.g. "Reading “a.md”").
 - Libs: `friendly.ts` pure engine module with tests; MessageParts uses ui-sdk Collapsible; CSS moved from `.shell-tool-card` to `.shell-activity` token-based styles.
+
+## Contextual response widgets (2026-12-17)
+
+- New `thread/Widgets.tsx`: visual-first response cards:
+  - **Weather:** condition-specific gradient card, large condition icon + temperature, location, condition label, high/low chips, optional summary.
+  - **Team:** member cards with avatar + status shape (circle online, square away, diamond busy, hollow offline) and legend, roles/subtitle.
+  - **Sites:** live site rows with status dot, title, host, external link.
+- New `thread/widget-detect.ts`: fallback weather detection from plain assistant markdown (weather keyword + condition + temperature + location) renders a weather widget even for responses without an explicit widget part; explicit widgets suppress fallback.
+- `MessageParts` renders `widget` parts (and inserts detected weather widget beside the markdown response); styles in `styles/widgets.css` with responsive/mobile rules.

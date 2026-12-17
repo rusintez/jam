@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zFilePart } from "./files";
+import { zWidget } from "./widgets";
 import { zTimestamp } from "./tenancy";
 
 export const zTextPart = z.object({
@@ -72,6 +73,12 @@ export const zJamBoardEmbedPart = z.object({
   title: z.string().optional(),
 });
 
+export const zWidgetPart = z.object({
+  type: z.literal("widget"),
+  widget: zWidget,
+});
+export type IWidgetPart = z.infer<typeof zWidgetPart>;
+
 export const zMessagePart = z.discriminatedUnion("type", [
   zTextPart,
   zMarkdownPart,
@@ -83,6 +90,7 @@ export const zMessagePart = z.discriminatedUnion("type", [
   zResourceCardPart,
   zJamBoardEmbedPart,
   zFilePart,
+  zWidgetPart,
 ]);
 export type IMessagePart = z.infer<typeof zMessagePart>;
 

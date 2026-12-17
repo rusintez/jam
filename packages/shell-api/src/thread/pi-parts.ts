@@ -4,6 +4,7 @@ import type {
 } from "@earendil-works/pi-ai";
 import type { EntryRecord, LiveState } from "@earendil-works/pi-durable";
 import type { IMessagePart } from "../contracts";
+import { parseWidgetArgs } from "../contracts";
 
 type IToolIndex = Map<string, number>;
 
@@ -46,6 +47,30 @@ const ensureToolPart = (
   return parts.length - 1;
 };
 
+const appendToolCall = (
+  parts: IMessagePart[],
+  index: IToolIndex,
+  block: Extract<
+    Extract<AssistantMessage["content"][number], { type: "toolCall" }>,
+    { type: "toolCall" }
+  >,
+) => {
+  if (block.name === "show_widget") {
+    const widget = parseWidgetArgs(block.arguments);
+    if (widget) {
+      parts.push({ type: "widget", widget });
+      return;
+    }
+  }
+  ensureToolPart(
+    parts,
+    index,
+    block.id,
+    block.name,
+    JSON.stringify(block.arguments ?? {}, null, 2),
+  );
+};
+
 const applyAssistant = (
   parts: IMessagePart[],
   index: IToolIndex,
@@ -57,18 +82,9 @@ const applyAssistant = (
       appendThought(parts, block.thinking, streaming ? "streaming" : "done");
     }
     if (block.type === "text") appendText(parts, block.text);
-    if (block.type === "toolCall") {
-      ensureToolPart(
-        parts,
-        index,
-        block.id,
-        block.name,
-        JSON.stringify(block.arguments ?? {}, null, 2),
-      );
-    }
+    if (block.type === "toolCall") appendToolCall(parts, index, block);
   }
 };
-
 const applyToolResult = (
   parts: IMessagePart[],
   index: IToolIndex,
@@ -76,7 +92,8 @@ const applyToolResult = (
 ) => {
   const position = index.get(message.toolCallId);
   if (position === undefined) return;
-  const existing = parts[position] as Extract<IMessagePart, { type: "tool" }>;
+  const existing = parts[position];
+  if (!existing || existing.type !== "tool") return;
   parts[position] = {
     ...existing,
     status: message.isError ? "error" : "done",

@@ -815,3 +815,10 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 
 - **MCP + CoS tools:** `list_workspace_sites`, `expose_workspace_site`, `update_site`, `delete_site` in `shellManageTools` (`src/mcp/service/manage-sites.ts`) so MCP clients and CoS can list/clean up/manage site exposures; CoS prompt updated.
 - **Library Sites UI polish:** edit dialog (title + slug + host preview) and in-app remove confirmation dialog (ui-sdk Dialog) instead of browser confirm; copy/open links preserved.
+
+## 21. Contextual visual response widgets (2026-12-17)
+
+- **Contracts (`contracts/widgets.ts`):** `widget` message part with discriminated union `weather` / `team` / `sites`; flat `zShowWidgetArgs` + `parseWidgetArgs` validation helper. Added to `zMessagePart`.
+- **Agent tool `show_widget`:** registered in ThreadAgent shell tools; schema covers weather (location, temperature, unit C/F, condition, high/low/summary), team (title/subtitle, members name/role/status/picture), sites (title/subtitle, sites title/url/status). Tool returns a short confirmation; `pi-parts` converts valid `show_widget` tool calls into persisted `widget` message parts (no noisy tool row) and ignores their tool result.
+- **Prompting:** `sandboxSystemPrompt` instructs Astra/CoS to call `show_widget` for weather/team/sites answers in addition to brief text. New `workspace-team` dynamic prompt section lists workspace members/roles for the principal so team answers/cards use real people.
+- **Thread summary text:** `messageText` summarizes widget parts for inbox/summary lines (`[Weather: …]`, `[Team: names]`, `[Sites: titles]`).

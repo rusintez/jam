@@ -76,6 +76,7 @@ import { listThreadSandboxRows } from "../sandboxes/store";
 import { createSite, removeSite } from "../sites/service";
 import { findSiteForThread, listSites } from "../sites/store";
 import { sitesSkillSource } from "../skills/sites";
+import { createWidgetToolRegistration } from "../widgets/tools";
 import { loadThreadSkills, renderThreadSkillsPrompt } from "./skills";
 import {
   appendEvent,
@@ -201,7 +202,39 @@ export class ThreadAgent extends DurableObject<Env> {
           ),
         tag: false,
       },
+      {
+        key: "workspace-team",
+        render: async () => this.renderTeamPrompt(),
+        tag: false,
+      },
     ];
+  }
+
+  private async renderTeamPrompt() {
+    if (!this.activePrincipal) return undefined;
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread) return undefined;
+    const rows = await this.env.DB.prepare(
+      `SELECT u.id, u.name, u.picture, m.role
+       FROM account_members m
+       JOIN users u ON u.id = m.user_id
+       JOIN workspaces w ON w.account_id = m.account_id
+       WHERE w.id = ?
+       ORDER BY m.role ASC, u.name ASC`,
+    )
+      .bind(thread.workspace_id)
+      .all<{
+        id: string;
+        name: string;
+        picture: string | null;
+        role: string;
+      }>();
+    if (rows.results.length === 0) return undefined;
+    const lines = rows.results.map(
+      row =>
+        `- ${row.name} (${row.role === "principal" ? "Principal" : "Member"}, userId ${row.id})`,
+    );
+    return `## Workspace team\nYou can answer questions about the workspace team and render a visual team card with show_widget (kind=team). Do not invent online presence; use status offline unless the user tells you otherwise.\n${lines.join("\n")}`;
   }
 
   private shellTools() {
@@ -219,6 +252,7 @@ export class ThreadAgent extends DurableObject<Env> {
       createStyleGuideToolRegistration({
         set: input => this.setStyleGuideTool(input),
       }),
+      createWidgetToolRegistration(),
       ...createSiteToolRegistrations({
         expose: input => this.exposeSiteTool(input),
         list: () => this.listSitesTool(),
