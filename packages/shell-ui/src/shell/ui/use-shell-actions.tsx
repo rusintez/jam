@@ -4,6 +4,7 @@ import type { ISendMessageInput } from "@uikit/shell-api/contracts";
 import type { ICreateThreadFormInput } from "./NewThreadDialog";
 import { shell } from "../shell";
 import { createOptimisticMessage } from "../engine/messages";
+import { workspaceThreadPath } from "../engine/routes";
 import type { IShellTransport } from "../transport/types";
 import type { IShellState } from "../model/types";
 
@@ -129,6 +130,7 @@ export const useShellCreateThread = (
   transport: IShellTransport,
   api: ShellApi,
   handle: ShellHandle,
+  navigate?: (path: string) => void,
 ) =>
   React.useCallback(
     async (input: ICreateThreadFormInput) => {
@@ -145,13 +147,14 @@ export const useShellCreateThread = (
         const home = await transport.listWorkspace(workspaceId);
         api.setHome(home);
         api.closeNewThread();
-        api.openThread(thread.id);
+        if (navigate) navigate(workspaceThreadPath(workspaceId, thread.id));
+        else api.openThread(thread.id);
         return null;
       } catch (error) {
         return errorText(error);
       }
     },
-    [api, handle, transport],
+    [api, handle, navigate, transport],
   );
 
 export type IInviteSubmitResult = { error?: string; inviteUrl?: string };

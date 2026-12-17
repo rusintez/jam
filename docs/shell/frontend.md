@@ -514,3 +514,13 @@ packages/shell-ui/
 
 - **Invite people dialog:** "People in this workspace" picker lists existing workspace members not already in the thread (avatar, name, email, role) with instant **Add**; immediate snapshot refresh updates the thread collaborator count. Email invite link section kept for people outside the workspace.
 - **Workspace events:** home reducer now applies `project.created/updated/deleted` (adds/renames/removes project groups, moves deleted project's threads to Unfiled) and ignores `workspace.refresh`; `useWorkspaceEvents` refetches home on `workspace.refresh`. CoS-created projects/threads and sandbox/library changes update the sidebar without a page reload.
+
+## Declarative React Router routes + notification deep links (2026-12-17)
+
+- Added `react-router-dom` to `@uikit/shell-ui`; `ShellApp` is wrapped in `BrowserRouter` with declarative `<Routes>` in `ShellApp.tsx`:
+  - `/invite/:token` → InviteAccept
+  - `/w/:workspaceId` (shell layout) with child routes `inbox`, `cos`, `library`, `drive`, `threads/:threadId`; index redirects to `inbox`; unknown paths fall back to workspace inbox.
+  - `/` and other top-level paths redirect to `/w/<default-workspace>/inbox`; legacy notification links `/?workspace=...&thread=...` redirect to the canonical `/w/:workspaceId/threads/:threadId` URL.
+- `engine/routes.ts` has pure path builders/parsers (`workspaceThreadPath`, `parseShellRoute`, etc.); `actions.applyRoute` syncs URL route → shell state (`activeNav`, `activeThreadId`, `studioOpen`, `studioArtifactId`). UI navigation actions are wrapped in `ShellRoutes.createRoutedApi` so sidebar/workspace/thread/artifact/Studio navigation updates the URL; Studio open/artifact selection uses `?studio=1` / `?artifact=<id>`.
+- Native push notification URLs now point directly to `/w/<workspaceId>/threads/<threadId>`; service worker `notificationclick` resolves absolute URLs, focuses an existing Shell window or opens a new one, and stores workspace/thread metadata; SW cache bumped to `shell-pwa-v3`.
+- Auth/bootstrap no longer parses/strips query deep links manually; AuthScreen OAuth `next` retains the canonical route path.

@@ -22,40 +22,18 @@ export const useDocumentTitle = () => {
   }, []);
 };
 
-const deepLinkParams = () => {
-  if (typeof globalThis.location === "undefined") {
-    return { workspaceId: null, threadId: null };
-  }
-  const params = new URLSearchParams(globalThis.location.search);
-  return {
-    workspaceId: params.get("workspace"),
-    threadId: params.get("thread"),
-  };
-};
-
 const loadShell = async (
   transport: IShellTransport,
   api: ShellApi,
   isAlive: () => boolean,
 ) => {
   const me = await transport.getMe();
-  const deep = deepLinkParams();
-  const workspace = resolveWorkspace(me.workspaces, deep.workspaceId);
+  const workspace = resolveWorkspace(me.workspaces, null);
   if (!workspace) throw new Error("No accessible workspace");
   const home = await transport.listWorkspace(workspace.id);
   if (!isAlive()) return;
   api.hydrate({ me, home });
-  if (
-    deep.threadId &&
-    home.threads.some(thread => thread.id === deep.threadId)
-  ) {
-    api.openThread(deep.threadId);
-  }
-  if (deep.threadId || deep.workspaceId) {
-    globalThis.history?.replaceState({}, "", globalThis.location.pathname);
-  }
 };
-
 export const useBootstrapShell = (
   transport: IShellTransport,
   api: ShellApi,

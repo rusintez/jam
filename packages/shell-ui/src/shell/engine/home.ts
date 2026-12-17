@@ -10,12 +10,23 @@ export const inlineSummary = (summary: IThreadSummary): string => {
   return `${summary.title}`;
 };
 
-export const updateThreadInHome = (
+export type IHomeViewer = {
+  userId: string;
+  isPrincipal: boolean;
+};
+
+const canViewThread = (
+  thread: IThreadSummary,
+  viewer: IHomeViewer | undefined,
+) => {
+  if (!viewer || viewer.isPrincipal) return true;
+  return thread.collaborators.some(item => item.userId === viewer.userId);
+};
+
+const mergeThreadIntoHome = (
   home: IWorkspaceHome,
   thread: IThreadSummary,
 ): IWorkspaceHome => {
-  if (thread.workspaceId !== home.workspace.id) return home;
-  if (thread.kind === "cos") return home;
   const exists = home.threads.some(item => item.id === thread.id);
   const threads = exists
     ? home.threads.map(item => (item.id === thread.id ? thread : item))
@@ -33,6 +44,28 @@ export const updateThreadInHome = (
         })
       : home.inbox;
   return { ...home, threads, inbox };
+};
+
+const removeThreadFromHome = (
+  home: IWorkspaceHome,
+  threadId: string,
+): IWorkspaceHome => ({
+  ...home,
+  threads: home.threads.filter(item => item.id !== threadId),
+  inbox: home.inbox.filter(row => row.threadId !== threadId),
+});
+
+export const updateThreadInHome = (
+  home: IWorkspaceHome,
+  thread: IThreadSummary,
+  viewer?: IHomeViewer,
+): IWorkspaceHome => {
+  if (thread.workspaceId !== home.workspace.id) return home;
+  if (thread.kind === "cos") return home;
+  if (!canViewThread(thread, viewer)) {
+    return removeThreadFromHome(home, thread.id);
+  }
+  return mergeThreadIntoHome(home, thread);
 };
 
 const applyProjectCreated = (
@@ -70,13 +103,14 @@ const applyProjectDeleted = (home: IWorkspaceHome, projectId: string) => ({
 export const applyWorkspaceEventToHome = (
   home: IWorkspaceHome,
   event: IWorkspaceEvent,
+  viewer?: IHomeViewer,
 ): IWorkspaceHome => {
   if (event.type === "inbox.updated") {
     if (event.row.workspaceId !== home.workspace.id) return home;
     return { ...home, inbox: upsertInboxRow(home.inbox, event.row) };
   }
   if (event.type === "thread.updated") {
-    return updateThreadInHome(home, event.thread);
+    return updateThreadInHome(home, event.thread, viewer);
   }
   if (event.type === "thread.deleted") {
     return {

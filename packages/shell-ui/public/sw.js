@@ -1,4 +1,4 @@
-const CACHE = "shell-pwa-v2";
+const CACHE = "shell-pwa-v3";
 const CORE = [
   "/",
   "/ui/",
@@ -80,28 +80,52 @@ self.addEventListener("fetch", event => {
   );
 });
 
-self.addEventListener("push", event => {
-  let data = {};
+const readPushPayload = event => {
   try {
-    data = event.data ? event.data.json() : {};
+    return event.data ? event.data.json() : {};
   } catch {
-    data = {};
+    return {};
   }
-  const title = data.title || "Shell";
-  const options = {
-    body: data.body || "New activity in Shell",
-    tag: data.tag || "shell",
-    renotify: true,
-    icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
-    data: { url: data.url || "/" },
+};
+
+const pushNotificationFor = data => {
+  const url =
+    typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/";
+  return {
+    title: data.title || "Shell",
+    options: {
+      body: data.body || "New activity in Shell",
+      tag: data.tag || "shell",
+      renotify: true,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      data: {
+        url,
+        workspaceId: data.workspaceId || null,
+        threadId: data.threadId || null,
+      },
+    },
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+};
+
+self.addEventListener("push", event => {
+  const notification = pushNotificationFor(readPushPayload(event));
+  event.waitUntil(
+    self.registration.showNotification(
+      notification.title,
+      notification.options,
+    ),
+  );
 });
 
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const target = event.notification.data?.url || "/";
+  const data = event.notification.data || {};
+  const fallback =
+    data.workspaceId && data.threadId
+      ? `/w/${encodeURIComponent(data.workspaceId)}/threads/${encodeURIComponent(data.threadId)}`
+      : "/";
+  const target = new URL(data.url || fallback, self.location.origin).href;
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({

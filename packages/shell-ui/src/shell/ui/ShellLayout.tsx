@@ -2,18 +2,16 @@ import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type { IInviteSubmitResult } from "./use-shell-actions";
 import { Button } from "@ui-sdk/react/button";
+import { Outlet } from "react-router-dom";
 import { shell } from "../shell";
 import type { IShellTransport } from "../transport/types";
 import { ShellContext, ShellMain, ShellSidebar } from "../parts";
 import { ContextPanel } from "./context/ContextPanel";
-import { InboxView } from "./InboxView";
 import { InviteDialog } from "./InviteDialog";
 import {
   NewThreadDialog,
   type ICreateThreadFormInput,
 } from "./NewThreadDialog";
-import { DriveView } from "./DriveView";
-import { LibraryView } from "./LibraryView";
 import { StudioPanel } from "./studio/StudioPanel";
 import { Sidebar } from "./sidebar/Sidebar";
 import { PanelResizer } from "./panel-resizer";
@@ -27,7 +25,6 @@ import {
   SIDEBAR_MIN_WIDTH,
   clampSidebarWidth,
 } from "../engine/sidebar";
-import { ThreadView } from "./thread/ThreadView";
 import { Topbar } from "./Topbar";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -37,8 +34,6 @@ export type IShellLayoutProps = {
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
-  onSend: () => void;
-  onCancelRun?: (threadId: string, runId: string) => void;
   onInvite: (email: string) => Promise<IInviteSubmitResult>;
   onSignOut: () => Promise<void>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
@@ -58,76 +53,12 @@ function MainLoading() {
   );
 }
 
-function MainContent({
-  state,
-  api,
-  transport,
-  onSend,
-  onCancelRun,
-  onCreateSandbox,
-}: {
-  state: ShellState;
-  api: ShellApi;
-  transport: IShellTransport;
-  onSend: () => void;
-  onCancelRun?: (threadId: string, runId: string) => void;
-  onCreateSandbox: (
-    name: string,
-    linkToThread: boolean,
-  ) => Promise<string | null>;
-}) {
-  if (state.loading && !state.home) return <MainLoading />;
-  if (state.activeNav === "inbox") return <InboxView state={state} api={api} />;
-  if (state.activeNav === "drive") {
-    return <DriveView state={state} api={api} transport={transport} />;
-  }
-  if (state.activeNav === "library") {
-    return (
-      <LibraryView
-        state={state}
-        api={api}
-        transport={transport}
-        onCreateSandbox={onCreateSandbox}
-      />
-    );
-  }
-  if (state.activeNav === "thread" || state.activeNav === "cos") {
-    return (
-      <ThreadView
-        state={state}
-        api={api}
-        transport={transport}
-        onSend={onSend}
-        onCancelRun={onCancelRun}
-      />
-    );
-  }
-  return null;
-}
-
-function MainColumn({
-  state,
-  api,
-  transport,
-  onSend,
-  onCancelRun,
-  onCreateSandbox,
-}: Pick<
-  IShellLayoutProps,
-  "state" | "api" | "transport" | "onSend" | "onCancelRun" | "onCreateSandbox"
->) {
+function MainColumn({ state, api }: { state: ShellState; api: ShellApi }) {
   return (
     <div className="shell-main-column">
       <Topbar state={state} api={api} />
       <ShellMain className="shell-main">
-        <MainContent
-          state={state}
-          api={api}
-          transport={transport}
-          onSend={onSend}
-          onCancelRun={onCancelRun}
-          onCreateSandbox={onCreateSandbox}
-        />
+        {state.loading && !state.home ? <MainLoading /> : <Outlet />}
       </ShellMain>
     </div>
   );
@@ -379,14 +310,7 @@ export function ShellLayout(props: IShellLayoutProps) {
         transport={props.transport}
         onSignOut={props.onSignOut}
       />
-      <MainColumn
-        state={state}
-        api={api}
-        transport={props.transport}
-        onSend={props.onSend}
-        onCancelRun={props.onCancelRun}
-        onCreateSandbox={props.onCreateSandbox}
-      />
+      <MainColumn state={state} api={api} />
       <LayoutContext
         state={state}
         api={api}

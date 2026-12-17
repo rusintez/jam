@@ -81,3 +81,44 @@ describe("project workspace deleted events", () => {
     );
   });
 });
+
+describe("member sidebar thread visibility", () => {
+  it("adds shared threads live and hides threads for non-members", () => {
+    const base = {
+      workspaceId: "w1",
+      projectId: "p1",
+      kind: "thread" as const,
+      title: "Shared",
+      readOnly: false,
+      createdBy: "u1",
+      lastMessageAt: null,
+      lastSummary: null,
+      lastAuthorName: null,
+      createdAt: 1,
+    };
+    const member = { userId: "u2", isPrincipal: false };
+    const shared = {
+      ...base,
+      id: "t1",
+      collaborators: [{ userId: "u2", name: "Bob" }],
+    };
+    const hidden = {
+      ...base,
+      id: "t2",
+      title: "Private",
+      collaborators: [{ userId: "u1", name: "Alice" }],
+    };
+    const withShared = applyWorkspaceEventToHome(
+      home(),
+      { type: "thread.updated", thread: shared },
+      member,
+    );
+    assert.equal(withShared.threads.length, 1);
+    const withHidden = applyWorkspaceEventToHome(
+      withShared,
+      { type: "thread.updated", thread: hidden },
+      member,
+    );
+    assert.equal(withHidden.threads.length, 1);
+  });
+});

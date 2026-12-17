@@ -173,10 +173,15 @@ export const notifyThreadAccess = async (
   if (!getPushConfig(env).enabled) return;
   const subscriptions = await listUserPushSubscriptions(env, input.userId);
   if (subscriptions.results.length === 0) return;
+  const workspace = await env.DB.prepare(
+    "SELECT name FROM workspaces WHERE id = ?",
+  )
+    .bind(input.thread.workspace_id)
+    .first<{ name: string }>();
   await deliverPush(env, subscriptions.results, {
     title: `Added to “${input.thread.title}”`,
-    body: `${input.actorName} gave you access to this thread in Shell.`,
-    url: `/?workspace=${encodeURIComponent(input.thread.workspace_id)}&thread=${encodeURIComponent(input.thread.id)}`,
+    body: `${input.actorName} gave you access to this thread in ${workspace?.name ?? "Shell"}.`,
+    url: `/w/${encodeURIComponent(input.thread.workspace_id)}/threads/${encodeURIComponent(input.thread.id)}`,
     tag: `thread-access:${input.thread.id}`,
     threadId: input.thread.id,
     workspaceId: input.thread.workspace_id,
@@ -196,7 +201,7 @@ export const notifyThreadReply = async (
   await deliverPush(env, subscriptions, {
     title: thread.title,
     body,
-    url: `/?workspace=${encodeURIComponent(thread.workspace_id)}&thread=${encodeURIComponent(thread.id)}`,
+    url: `/w/${encodeURIComponent(thread.workspace_id)}/threads/${encodeURIComponent(thread.id)}`,
     tag: `thread:${thread.id}`,
     threadId: thread.id,
     workspaceId: thread.workspace_id,

@@ -12,6 +12,7 @@ import {
 import type { IShellNavItem } from "./engine/permissions";
 import { clampSidebarWidth } from "./engine/sidebar";
 import { clampContextWidth } from "./engine/context";
+import type { IShellRoute } from "./engine/routes";
 import type { IShellHydrateInput, IShellState } from "./model/types";
 
 export type IShellGet = () => IShellState;
@@ -139,6 +140,38 @@ const openShellArtifact = (
   });
 };
 
+const applyShellRoute = (
+  get: IShellGet,
+  set: IShellSet,
+  route: IShellRoute,
+) => {
+  const current = get();
+  if (!current.me) return;
+  const patch: Partial<IShellState> = {};
+  if (current.activeWorkspaceId !== route.workspaceId) {
+    patch.activeWorkspaceId = route.workspaceId;
+  }
+  if (current.activeNav !== route.view) {
+    patch.activeNav = route.view;
+    patch.sidebarOpen = false;
+  }
+  if (current.activeThreadId !== route.threadId) {
+    patch.activeThreadId = route.threadId;
+    patch.snapshot = null;
+    patch.composer = "";
+    patch.contextOpen = false;
+    patch.inviteOpen = false;
+    patch.newThreadOpen = false;
+  }
+  if (current.studioOpen !== route.studioOpen) {
+    patch.studioOpen = route.studioOpen;
+  }
+  if (current.studioArtifactId !== route.studioArtifactId) {
+    patch.studioArtifactId = route.studioArtifactId;
+  }
+  if (Object.keys(patch).length > 0) set(patch);
+};
+
 const toggleStudio = (get: IShellGet, set: IShellSet) => {
   set({ studioOpen: !get().studioOpen });
 };
@@ -170,7 +203,10 @@ const applyShellWorkspaceEvent = (
 ) => {
   const home = get().home;
   if (!home) return;
-  const next = applyWorkspaceEventToHome(home, event);
+  const next = applyWorkspaceEventToHome(home, event, {
+    userId: get().me?.user.id ?? "",
+    isPrincipal: home.role === "principal",
+  });
   if (next !== home) set({ home: next });
 };
 
@@ -206,6 +242,7 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   setLoading: (loading: boolean) => set({ loading }),
   setError: (error: string | null) => set({ error, loading: false }),
   setSignedOut: () => markSignedOut(set),
+  applyRoute: (route: IShellRoute) => applyShellRoute(get, set, route),
   selectWorkspace: (workspaceId: string) =>
     selectShellWorkspace(get, set, workspaceId),
   selectNav: (nav: IShellNavItem) => selectShellNav(get, set, nav),

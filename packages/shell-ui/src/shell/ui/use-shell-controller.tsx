@@ -1,5 +1,6 @@
 import * as React from "react";
 import { usePrimitive } from "@ui-sdk/react/primitive";
+import { useNavigate } from "react-router-dom";
 import { shell } from "../shell";
 import type { IShellTransport } from "../transport/types";
 import {
@@ -23,6 +24,7 @@ import {
 export const useShellController = (provided?: IShellTransport) => {
   const handle = usePrimitive(shell, {});
   const api = handle.api;
+  const navigate = useNavigate();
   const viewState = handle.state;
   const transport = React.useMemo<IShellTransport>(
     () => provided ?? createHttpTransport(),
@@ -41,7 +43,9 @@ export const useShellController = (provided?: IShellTransport) => {
   const onSend = useShellSend(transport, api, handle);
   const onCancelRun = useShellCancelRun(transport, api);
   const onInvite = useShellInvite(transport, handle);
-  const onCreateThread = useShellCreateThread(transport, api, handle);
+  const onCreateThread = useShellCreateThread(transport, api, handle, path =>
+    navigate(path),
+  );
   const onCreateSandbox = useShellCreateSandbox(transport, api, handle);
   const onLinkSandbox = useShellLinkSandbox(transport, api, handle);
   const onSignOut = useShellSignOut(transport, api);

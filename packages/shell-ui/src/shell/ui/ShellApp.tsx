@@ -1,10 +1,22 @@
 import * as React from "react";
 import { usePart } from "@ui-sdk/react/primitive";
-import type { IShellTransport } from "../transport/types";
-import { AuthScreen } from "./AuthScreen";
-import { ShellLayout } from "./ShellLayout";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "./theme";
 import { useShellController } from "./use-shell-controller";
+import {
+  CosRoute,
+  DriveRoute,
+  InboxRoute,
+  InviteRoute,
+  LibraryRoute,
+  RootGate,
+  ShellControllerContext,
+  ShellGate,
+  ShellStateProvider,
+  ThreadRoute,
+  WorkspaceFallback,
+} from "./ShellRoutes";
+import type { IShellTransport } from "../transport/types";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "../styles/shell.css";
@@ -13,8 +25,8 @@ export type IShellAppProps = {
   transport?: IShellTransport;
 };
 
-export function ShellApp({ transport: provided }: IShellAppProps = {}) {
-  const controller = useShellController(provided);
+function ShellAppRoutes({ transport }: { transport?: IShellTransport }) {
+  const controller = useShellController(transport);
   return usePart(
     controller.handle,
     "root",
@@ -22,26 +34,35 @@ export function ShellApp({ transport: provided }: IShellAppProps = {}) {
     {
       className: "shell-root",
       children: current => (
-        <ThemeProvider>
-          {current.signedOut ? (
-            <AuthScreen transport={controller.transport} />
-          ) : (
-            <ShellLayout
-              state={current}
-              api={controller.api}
-              transport={controller.transport}
-              onSend={controller.onSend}
-              onCancelRun={controller.onCancelRun}
-              onInvite={controller.onInvite}
-              onSignOut={controller.onSignOut}
-              onCreateThread={controller.onCreateThread}
-              onCreateSandbox={controller.onCreateSandbox}
-              onLinkSandbox={controller.onLinkSandbox}
-            />
-          )}
-        </ThemeProvider>
+        <ShellControllerContext.Provider value={controller}>
+          <ShellStateProvider value={current}>
+            <ThemeProvider>
+              <Routes>
+                <Route path="/invite/:token" element={<InviteRoute />} />
+                <Route path="/w/:workspaceId" element={<ShellGate />}>
+                  <Route index element={<Navigate to="inbox" replace />} />
+                  <Route path="inbox" element={<InboxRoute />} />
+                  <Route path="cos" element={<CosRoute />} />
+                  <Route path="library" element={<LibraryRoute />} />
+                  <Route path="drive" element={<DriveRoute />} />
+                  <Route path="threads/:threadId" element={<ThreadRoute />} />
+                  <Route path="*" element={<WorkspaceFallback />} />
+                </Route>
+                <Route path="*" element={<RootGate />} />
+              </Routes>
+            </ThemeProvider>
+          </ShellStateProvider>
+        </ShellControllerContext.Provider>
       ),
     },
     "div",
+  );
+}
+
+export function ShellApp({ transport: provided }: IShellAppProps = {}) {
+  return (
+    <BrowserRouter>
+      <ShellAppRoutes transport={provided} />
+    </BrowserRouter>
   );
 }
