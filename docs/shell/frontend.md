@@ -545,3 +545,8 @@ packages/shell-ui/
 - `useShellViewport` tracks `visualViewport.height` into `--shell-vh` on `<html>` and `.shell-root` uses `height: var(--shell-vh, 100dvh)`, so the layout shrinks with the iOS keyboard; `html, body` use `overflow: hidden` + `overscroll-behavior: none`.
 - Marks `data-keyboard="open"` when an input/textarea is focused on coarse pointers or visual viewport shrinks; mobile composer margin drops from safe-area bottom to 6px while keyboard is open.
 - Composer alignment: attach/send buttons and textarea are uniform 36px height with centered icons; mobile hint hidden; attachment button aligns exactly with input.
+
+## Flat asset cards + icon-only action buttons (2026-12-17)
+
+- Removed redundant nested border/padding/background from file, artifact, and resource cards inside message bubbles; they now sit flat on the message surface with only the icon/copy/actions.
+- Converted secondary icon+label buttons to icon-only with tooltips/aria-labels: markdown Open/Download toolbar, markdown dialog Download, code block Copy, file attachment View/Download, artifact Open. Download actions keep full accessible labels.

@@ -171,18 +171,38 @@
 .shell-artifact-card,
 .shell-resource-card {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-background);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .shell-artifact-icon,
 .shell-resource-icon {
   display: inline-flex;
   flex: none;
+}
+
+.shell-artifact-open {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius);
+  color: var(--ui-muted-foreground);
+  text-decoration: none;
+}
+
+.shell-artifact-open:hover {
+  border-color: var(--ui-border);
+  background: var(--ui-muted);
+  color: var(--ui-foreground);
 }
 
 .shell-artifact-copy,
@@ -303,12 +323,13 @@
 
 .shell-file-card {
   display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .shell-file-preview {
@@ -354,20 +375,23 @@
 
 .shell-file-download {
   display: inline-flex;
+  width: 32px;
+  height: 32px;
   flex: none;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1px solid var(--ui-border);
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
   border-radius: var(--ui-radius);
-  background: var(--ui-background);
-  color: var(--ui-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  background: transparent;
+  color: var(--ui-muted-foreground);
   text-decoration: none;
 }
 
 .shell-file-download:hover {
+  border-color: var(--ui-border);
   background: var(--ui-muted);
+  color: var(--ui-foreground);
 }
 
 .shell-activity-count {

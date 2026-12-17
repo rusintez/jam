@@ -5,6 +5,7 @@ import {
   BoxIcon,
   DownloadIcon,
   EyeIcon,
+  ExternalLinkIcon,
   FileTextIcon,
   ImageIcon,
   LayoutDashboardIcon,
@@ -78,8 +79,15 @@ const ArtifactPart = ({ part }: IPartProps<"artifact">) => (
       <span>{part.kind.replace("_", " ")}</span>
     </span>
     {part.url ? (
-      <a href={part.url} target="_blank" rel="noreferrer">
-        Open
+      <a
+        className="shell-artifact-open"
+        href={part.url}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`Open ${part.title}`}
+        title="Open"
+      >
+        <ExternalLinkIcon size={14} aria-hidden="true" />
       </a>
     ) : (
       <span className="shell-pill">Artifact</span>
@@ -145,9 +153,10 @@ const DownloadFileLink = ({ part }: IPartProps<"file">) => (
     className="shell-file-download"
     href={fileUrlOf(part.id)}
     download={part.name}
+    aria-label={`Download ${part.name}`}
+    title="Download"
   >
     <DownloadIcon size={14} aria-hidden="true" />
-    Download
   </a>
 );
 
@@ -200,9 +209,10 @@ const MarkdownFilePart = ({ part }: IPartProps<"file">) => {
             className="shell-file-download"
             disabled={preview.loading}
             onClick={preview.open}
+            aria-label={`View ${part.name}`}
+            title={preview.loading ? "Loading…" : "View"}
           >
             <EyeIcon size={14} aria-hidden="true" />
-            {preview.loading ? "Loading…" : "View"}
           </Button>
           <DownloadFileLink part={part} />
         </div>

@@ -202,11 +202,10 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
         <Button
           className="shell-md-copy"
           aria-label="Copy code"
-          title="Copy code"
+          title={copied ? "Copied" : "Copy code"}
           onClick={() => void copy()}
         >
           {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
-          {copied ? "Copied" : "Copy"}
         </Button>
       </div>
       <pre>

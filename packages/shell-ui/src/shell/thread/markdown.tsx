@@ -75,9 +75,12 @@ export function MarkdownDialog({
             </DialogDescription>
           </div>
           <div className="shell-markdown-dialog-actions">
-            <Button onClick={() => downloadMarkdown(markdown, name)}>
+            <Button
+              aria-label="Download markdown"
+              title="Download .md"
+              onClick={() => downloadMarkdown(markdown, name)}
+            >
               <DownloadIcon size={14} />
-              Download .md
             </Button>
             <DialogClose aria-label="Close markdown" onClick={onClose}>
               <XIcon size={15} />
@@ -104,7 +107,6 @@ export function MarkdownDocument({ markdown }: { markdown: string }) {
           onClick={() => setOpen(true)}
         >
           <Maximize2Icon size={13} aria-hidden="true" />
-          Open
         </Button>
         <Button
           className="shell-markdown-action"
@@ -113,7 +115,6 @@ export function MarkdownDocument({ markdown }: { markdown: string }) {
           onClick={() => downloadMarkdown(markdown)}
         >
           <DownloadIcon size={13} aria-hidden="true" />
-          Download
         </Button>
       </div>
       <MarkdownText markdown={markdown} />
