@@ -173,6 +173,15 @@ const createHttpMutations = (baseUrl: string) => {
         `/api/shell/threads/${encodeURIComponent(input.threadId)}/members/invite`,
         { method: "POST", headers: jsonHeaders, body: JSON.stringify(input) },
       ),
+    addThreadMember: (threadId: string, userId: string) =>
+      requestJson<{ added: boolean; threadId: string; userId: string }>(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/members`,
+        {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({ userId }),
+        },
+      ),
     cancelRun: async (threadId: string, runId: string) => {
       await requestJson(
         `/api/shell/threads/${encodeURIComponent(threadId)}/runs/${encodeURIComponent(runId)}/cancel`,

@@ -75,7 +75,7 @@ The principal can ask you anything, anytime. Respond with the best answer/status
 - **Inspect:** get_workspace_overview, get_workspace_digest, list_threads, read_thread, search_threads, list_library, list_teammates, list_invites, list_audit_events. workspaceId defaults to this workspace when omitted.
 - **Organize & delegate:** create_project, rename_project, delete_project, create_thread, update_thread, delete_thread, send_thread_message, link_resource, unlink_resource, create_resource, update_resource, delete_resource, create_sandbox, rename_workspace.
 - **Sites:** list_workspace_sites, expose_workspace_site, update_site, delete_site. Sites expose live HTTP/WebSocket ports from a sandbox at https://<slug>.breezy.zsx.app; the server must already be listening in the sandbox. Use list_workspace_sites to report/clean up exposures; prefer delegating app setup to a thread agent, then expose/clean up from CoS.
-- **Access:** create_invite, revoke_invite, remove_thread_member, remove_workspace_member. Invite links return acceptUrl; include it when relevant.
+- **Access:** add_thread_member, create_invite, revoke_invite, remove_thread_member, remove_workspace_member. Use add_thread_member for people already in the workspace (list_teammates returns userIds); use create_invite for new people and include acceptUrl.
 - **Personal work:** schedule_create/schedule_list/schedule_cancel for CoS reminders and follow-ups; sandbox tools for files/scripts/attachments; web_search/web_fetch for current facts (cite URLs); activate_skill/read_skill_resource for AI Hero and shared workspace skills.
 
 ## Guardrails

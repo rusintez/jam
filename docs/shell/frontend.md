@@ -509,3 +509,8 @@ packages/shell-ui/
   - **Sites:** live site rows with status dot, title, host, external link.
 - New `thread/widget-detect.ts`: fallback weather detection from plain assistant markdown (weather keyword + condition + temperature + location) renders a weather widget even for responses without an explicit widget part; explicit widgets suppress fallback.
 - `MessageParts` renders `widget` parts (and inserts detected weather widget beside the markdown response); styles in `styles/widgets.css` with responsive/mobile rules.
+
+## Member picker + live sidebar events (2026-12-17)
+
+- **Invite people dialog:** "People in this workspace" picker lists existing workspace members not already in the thread (avatar, name, email, role) with instant **Add**; immediate snapshot refresh updates the thread collaborator count. Email invite link section kept for people outside the workspace.
+- **Workspace events:** home reducer now applies `project.created/updated/deleted` (adds/renames/removes project groups, moves deleted project's threads to Unfiled) and ignores `workspace.refresh`; `useWorkspaceEvents` refetches home on `workspace.refresh`. CoS-created projects/threads and sandbox/library changes update the sidebar without a page reload.

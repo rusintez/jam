@@ -64,6 +64,10 @@ export type IShellTransport = {
     sandboxIds?: string[];
   }): Promise<IThreadSummary>;
   inviteToThread?(input: IInviteInput): Promise<IInviteSummary>;
+  addThreadMember?(
+    threadId: string,
+    userId: string,
+  ): Promise<{ added: boolean; threadId: string; userId: string }>;
   getInvitePreview(token: string): Promise<IInvitePreview>;
   acceptInvite(token: string): Promise<IInviteAcceptResult>;
   uploadFile?(

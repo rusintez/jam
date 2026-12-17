@@ -133,47 +133,124 @@ function MainColumn({
   );
 }
 
+const memberIdsOf = (thread: ShellState["snapshot"]): string[] =>
+  thread ? thread.thread.collaborators.map(item => item.userId) : [];
+
+const inviteContext = (state: ShellState) => {
+  const thread = state.snapshot?.thread;
+  return {
+    threadId: thread?.id ?? "",
+    workspaceId: state.home?.workspace.id ?? "",
+    currentUserId: state.me?.user.id ?? "",
+    existingMemberIds: memberIdsOf(state.snapshot),
+  };
+};
+
+function InviteOverlay({
+  state,
+  api,
+  transport,
+  onInvite,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  transport: IShellTransport;
+  onInvite: (email: string) => Promise<IInviteSubmitResult>;
+}) {
+  const context = inviteContext(state);
+  const refreshThread = () => {
+    if (!context.threadId || !transport.getThreadSnapshot) return;
+    void transport
+      .getThreadSnapshot(context.threadId)
+      .then(snapshot => api.setSnapshot(snapshot))
+      .catch(() => undefined);
+  };
+  return (
+    <InviteDialog
+      key={`invite-${state.inviteOpen ? "open" : "closed"}`}
+      open={state.inviteOpen}
+      onClose={() => api.closeInvite()}
+      onSubmit={onInvite}
+      transport={transport}
+      workspaceId={context.workspaceId}
+      threadId={context.threadId}
+      existingMemberIds={context.existingMemberIds}
+      currentUserId={context.currentUserId}
+      onMemberAdded={refreshThread}
+    />
+  );
+}
+function ErrorToast({
+  error,
+  onDismiss,
+}: {
+  error: string;
+  onDismiss: () => void;
+}) {
+  return (
+    <div className="shell-error-toast" role="alert">
+      <span>{error}</span>
+      <Button aria-label="Dismiss error" onClick={onDismiss}>
+        ×
+      </Button>
+    </div>
+  );
+}
+
+function NewThreadOverlay({
+  state,
+  api,
+  onCreateThread,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
+}) {
+  if (!state.home) return null;
+  return (
+    <NewThreadDialog
+      key={`new-thread-${state.newThreadOpen ? "open" : "closed"}`}
+      open={state.newThreadOpen}
+      onClose={() => api.closeNewThread()}
+      projects={state.home.projects}
+      sandboxes={state.home.sandboxes}
+      onSubmit={onCreateThread}
+    />
+  );
+}
+
 function ShellOverlays({
   state,
   api,
+  transport,
   onInvite,
   onCreateThread,
 }: {
   state: ShellState;
   api: ShellApi;
+  transport: IShellTransport;
   onInvite: (email: string) => Promise<IInviteSubmitResult>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
 }) {
   return (
     <>
-      <InviteDialog
-        key={`invite-${state.inviteOpen ? "open" : "closed"}`}
-        open={state.inviteOpen}
-        onClose={() => api.closeInvite()}
-        onSubmit={onInvite}
+      <InviteOverlay
+        state={state}
+        api={api}
+        transport={transport}
+        onInvite={onInvite}
       />
-      {state.home ? (
-        <NewThreadDialog
-          key={`new-thread-${state.newThreadOpen ? "open" : "closed"}`}
-          open={state.newThreadOpen}
-          onClose={() => api.closeNewThread()}
-          projects={state.home.projects}
-          sandboxes={state.home.sandboxes}
-          onSubmit={onCreateThread}
-        />
-      ) : null}
+      <NewThreadOverlay
+        state={state}
+        api={api}
+        onCreateThread={onCreateThread}
+      />
       {state.error ? (
-        <div className="shell-error-toast" role="alert">
-          <span>{state.error}</span>
-          <Button aria-label="Dismiss error" onClick={() => api.setError(null)}>
-            ×
-          </Button>
-        </div>
+        <ErrorToast error={state.error} onDismiss={() => api.setError(null)} />
       ) : null}
     </>
   );
 }
-
 function LayoutSidebar({
   state,
   api,
@@ -321,6 +398,7 @@ export function ShellLayout(props: IShellLayoutProps) {
       <ShellOverlays
         state={state}
         api={api}
+        transport={props.transport}
         onInvite={onInvite}
         onCreateThread={props.onCreateThread}
       />

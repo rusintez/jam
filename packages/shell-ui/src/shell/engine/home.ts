@@ -35,6 +35,38 @@ export const updateThreadInHome = (
   return { ...home, threads, inbox };
 };
 
+const applyProjectCreated = (
+  home: IWorkspaceHome,
+  project: Extract<IWorkspaceEvent, { type: "project.created" }>["project"],
+) => {
+  if (project.workspaceId !== home.workspace.id) return home;
+  return home.projects.some(item => item.id === project.id)
+    ? home
+    : { ...home, projects: [...home.projects, project] };
+};
+
+const applyProjectUpdated = (
+  home: IWorkspaceHome,
+  project: Extract<IWorkspaceEvent, { type: "project.updated" }>["project"],
+) => {
+  if (project.workspaceId !== home.workspace.id) return home;
+  const exists = home.projects.some(item => item.id === project.id);
+  return {
+    ...home,
+    projects: exists
+      ? home.projects.map(item => (item.id === project.id ? project : item))
+      : [...home.projects, project],
+  };
+};
+
+const applyProjectDeleted = (home: IWorkspaceHome, projectId: string) => ({
+  ...home,
+  projects: home.projects.filter(project => project.id !== projectId),
+  threads: home.threads.map(thread =>
+    thread.projectId === projectId ? { ...thread, projectId: null } : thread,
+  ),
+});
+
 export const applyWorkspaceEventToHome = (
   home: IWorkspaceHome,
   event: IWorkspaceEvent,
@@ -52,6 +84,15 @@ export const applyWorkspaceEventToHome = (
       threads: home.threads.filter(thread => thread.id !== event.threadId),
       inbox: home.inbox.filter(row => row.threadId !== event.threadId),
     };
+  }
+  if (event.type === "project.created") {
+    return applyProjectCreated(home, event.project);
+  }
+  if (event.type === "project.updated") {
+    return applyProjectUpdated(home, event.project);
+  }
+  if (event.type === "project.deleted") {
+    return applyProjectDeleted(home, event.projectId);
   }
   return home;
 };

@@ -107,6 +107,13 @@ export const useWorkspaceEvents = (
   React.useEffect(() => {
     if (!workspaceId) return;
     return transport.subscribeWorkspace(workspaceId, event => {
+      if (event.type === "workspace.refresh") {
+        void transport
+          .listWorkspace(workspaceId)
+          .then(home => api.setHome(home))
+          .catch(() => undefined);
+        return;
+      }
       api.applyWorkspaceEvent(event);
     });
   }, [api, transport, workspaceId]);

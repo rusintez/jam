@@ -162,6 +162,27 @@ export const sendTestPush = async (env: Env, userId: string) => {
   });
 };
 
+export const notifyThreadAccess = async (
+  env: Env,
+  input: {
+    thread: IThreadRow;
+    userId: string;
+    actorName: string;
+  },
+) => {
+  if (!getPushConfig(env).enabled) return;
+  const subscriptions = await listUserPushSubscriptions(env, input.userId);
+  if (subscriptions.results.length === 0) return;
+  await deliverPush(env, subscriptions.results, {
+    title: `Added to “${input.thread.title}”`,
+    body: `${input.actorName} gave you access to this thread in Shell.`,
+    url: `/?workspace=${encodeURIComponent(input.thread.workspace_id)}&thread=${encodeURIComponent(input.thread.id)}`,
+    tag: `thread-access:${input.thread.id}`,
+    threadId: input.thread.id,
+    workspaceId: input.thread.workspace_id,
+  });
+};
+
 export const notifyThreadReply = async (
   env: Env,
   thread: IThreadRow,

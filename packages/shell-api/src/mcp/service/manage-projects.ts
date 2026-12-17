@@ -1,4 +1,6 @@
 import type { Env } from "../../env";
+import { notifyWorkspace } from "../../workspace/notify";
+import { getThreadSummary } from "../../db/threads";
 import {
   ensurePrincipal,
   requireWorkspace,
@@ -31,7 +33,9 @@ export const createProject = async (
     kind: "project.created",
     data: { projectId: id, name: clean },
   });
-  return { id, workspaceId, name: clean, createdAt };
+  const project = { id, workspaceId, name: clean, createdAt };
+  await notifyWorkspace(env, workspaceId, { type: "project.created", project });
+  return project;
 };
 
 export const renameProject = async (
@@ -57,7 +61,19 @@ export const renameProject = async (
     kind: "project.renamed",
     data: { projectId: projectIdValue, name: clean },
   });
-  return { id: projectIdValue, workspaceId, name: clean };
+  const existing = await env.DB.prepare(
+    "SELECT created_at FROM projects WHERE id = ? AND workspace_id = ?",
+  )
+    .bind(projectIdValue, workspaceId)
+    .first<{ created_at: number }>();
+  const project = {
+    id: projectIdValue,
+    workspaceId,
+    name: clean,
+    createdAt: existing?.created_at ?? Date.now(),
+  };
+  await notifyWorkspace(env, workspaceId, { type: "project.updated", project });
+  return project;
 };
 
 export const deleteProject = async (
@@ -74,6 +90,11 @@ export const deleteProject = async (
     .bind(projectIdValue, workspaceId)
     .first<{ id: string; name: string }>();
   if (!existing) throw new Error("Project not found");
+  const movedRows = await env.DB.prepare(
+    "SELECT id FROM threads WHERE project_id = ? AND workspace_id = ?",
+  )
+    .bind(projectIdValue, workspaceId)
+    .all<{ id: string }>();
   await env.DB.batch([
     env.DB.prepare(
       "UPDATE threads SET project_id = NULL WHERE project_id = ? AND workspace_id = ?",
@@ -86,5 +107,18 @@ export const deleteProject = async (
     kind: "project.deleted",
     data: { projectId: projectIdValue, name: existing.name },
   });
+  await notifyWorkspace(env, workspaceId, {
+    type: "project.deleted",
+    projectId: projectIdValue,
+  });
+  for (const row of movedRows.results) {
+    const summary = await getThreadSummary(env.DB, row.id);
+    if (summary) {
+      await notifyWorkspace(env, workspaceId, {
+        type: "thread.updated",
+        thread: summary,
+      });
+    }
+  }
   return { deleted: true, projectId: projectIdValue };
 };

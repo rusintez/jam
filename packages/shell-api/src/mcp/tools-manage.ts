@@ -6,6 +6,7 @@ import {
   renameProject,
 } from "./service/manage-projects";
 import {
+  addThreadMember,
   createInvite,
   removeThreadMember,
   removeWorkspaceMember,
@@ -171,6 +172,19 @@ export const shellManageTools: IShellToolDefinition[] = [
     }),
     execute: (ctx, args) =>
       sendThreadMessage(ctx.env, ctx.actor, args.threadId, args.text),
+  }),
+  defineTool({
+    name: "add_thread_member",
+    title: "Add teammate to thread",
+    description:
+      "Give an existing workspace member immediate access to a thread (principal only). Use list_teammates to find their userId.",
+    replay: "unsafe",
+    inputSchema: z.object({
+      threadId: z.string().min(1),
+      userId: z.string().min(1),
+    }),
+    execute: (ctx, args) =>
+      addThreadMember(ctx.env, ctx.actor, args.threadId, args.userId),
   }),
   defineTool({
     name: "create_invite",

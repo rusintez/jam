@@ -144,6 +144,7 @@ const fixedResponses: Array<[string, unknown]> = [
     "/invites/tok/accept",
     { threadId: "t1", workspaceId: "w1", threadTitle: "Thread" },
   ],
+  ["/threads/t1/members", { added: true, threadId: "t1", userId: "u2" }],
   [
     "/members/invite",
     {
@@ -422,6 +423,19 @@ describe("http transport site requests", () => {
     assert.equal(calls[1]!.init!.method, "POST");
     assert.equal(calls[2]!.init!.method, "PATCH");
     assert.equal(calls[3]!.init!.method, "DELETE");
+  });
+});
+
+describe("http transport thread member requests", () => {
+  it("adds existing workspace members to a thread", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    const result = await transport.addThreadMember?.("t1", "u2");
+    assert.equal(result?.added, true);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]!.url, "/api/shell/threads/t1/members");
+    assert.equal(calls[0]!.init!.method, "POST");
   });
 });
 

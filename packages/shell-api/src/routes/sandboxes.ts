@@ -15,6 +15,7 @@ import {
   toSandboxSummary,
 } from "../sandboxes/store";
 import { createDesktopSession, ensureDesktop } from "../workspaces/desktop";
+import { notifyWorkspace } from "../workspace/notify";
 import {
   getWorkspaceRuntime,
   listWorkspaceFiles,
@@ -141,6 +142,9 @@ sandboxes.patch("/workspaces/:workspaceId/sandboxes/:sandboxId", async c => {
       );
     }
     await renameSandboxRecord(c.env.DB, access.sandbox.id, parsed.data.name);
+    await notifyWorkspace(c.env, access.workspaceId, {
+      type: "workspace.refresh",
+    });
     await writeAudit(c.env, c.get("user"), {
       workspaceId: access.workspaceId,
       accountId: access.accountId,
@@ -168,6 +172,9 @@ sandboxes.delete("/workspaces/:workspaceId/sandboxes/:sandboxId", async c => {
     }
     await deleteSandboxRows(c.env.DB, access.sandbox.id);
     await deleteSprite(c.env, access.workspaceId, access.sandbox.id);
+    await notifyWorkspace(c.env, access.workspaceId, {
+      type: "workspace.refresh",
+    });
     await writeAudit(c.env, c.get("user"), {
       workspaceId: access.workspaceId,
       accountId: access.accountId,

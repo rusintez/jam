@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import {
   zCreateSandboxInput,
+  zAddThreadMemberInput,
   zCreateThreadInput,
   zInviteInput,
   zLinkSandboxInput,
@@ -24,6 +25,8 @@ import {
 } from "../sandboxes/store";
 import { ensureSandbox } from "../sandboxes/client";
 import { createSessionToken, hashToken } from "../auth/session";
+import { addThreadMember } from "../mcp/service/manage-access";
+import { ShellServiceError } from "../mcp/service/core";
 
 const shell = new Hono<AppEnv>();
 const now = () => Date.now();
@@ -251,6 +254,9 @@ shell.post("/workspaces/:workspaceId/sandboxes", async c => {
   try {
     const info = await ensureSandbox(c.env, workspace.workspace.id, row.id);
     await updateSandboxStatus(c.env.DB, row.id, info.status || "cold");
+    await notifyWorkspace(c.env, workspace.workspace.id, {
+      type: "workspace.refresh",
+    });
     return c.json(
       toSandboxSummary({ ...row, status: info.status || "cold" }),
       201,
@@ -333,6 +339,32 @@ const createInvite = async (
     acceptUrl: `${inviteOrigin(env)}/invite/${token}`,
   };
 };
+
+shell.post("/threads/:threadId/members", async c => {
+  const parsed = zAddThreadMemberInput.safeParse(
+    await c.req.json().catch(() => null),
+  );
+  if (!parsed.success) return c.json({ error: "Invalid member" }, 400);
+  try {
+    const result = await addThreadMember(
+      c.env,
+      c.get("user"),
+      c.req.param("threadId"),
+      parsed.data.userId,
+    );
+    return c.json(result, { status: 201 });
+  } catch (error) {
+    if (error instanceof ShellServiceError) {
+      return c.json({ error: error.message }, error.status as 400 | 403);
+    }
+    return c.json(
+      {
+        error: error instanceof Error ? error.message : "Could not add member",
+      },
+      400,
+    );
+  }
+});
 
 shell.post("/threads/:threadId/members/invite", async c => {
   const access = await getThreadAccess(

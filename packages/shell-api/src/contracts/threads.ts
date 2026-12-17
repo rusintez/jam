@@ -83,6 +83,18 @@ export const zUpdateThreadInput = z.object({
 });
 export type IUpdateThreadInput = z.infer<typeof zUpdateThreadInput>;
 
+export const zAddThreadMemberInput = z.object({
+  userId: z.string().min(1),
+});
+export type IAddThreadMemberInput = z.infer<typeof zAddThreadMemberInput>;
+
+export const zAddThreadMemberResult = z.object({
+  added: z.boolean(),
+  threadId: z.string().min(1),
+  userId: z.string().min(1),
+});
+export type IAddThreadMemberResult = z.infer<typeof zAddThreadMemberResult>;
+
 export const zInviteInput = z.object({
   threadId: z.string().min(1),
   email: z.string().email(),

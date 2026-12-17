@@ -1,6 +1,9 @@
 import { createSessionToken, hashToken } from "../../auth/session";
 import type { Env } from "../../env";
 import { getUserById } from "../../db/workspaces";
+import { getThreadSummary } from "../../db/threads";
+import { notifyWorkspace } from "../../workspace/notify";
+import { notifyThreadAccess } from "../../push/store";
 import {
   authOrigin,
   ensureThreadPrincipal,
@@ -128,6 +131,98 @@ export const revokeInvite = async (
   return { revoked: true, inviteId };
 };
 
+const requireAccountMember = async (
+  env: Env,
+  accountId: string,
+  userId: string,
+) => {
+  const target = await getUserById(env.DB, userId);
+  if (!target) throw new Error("Teammate not found");
+  const member = await env.DB.prepare(
+    "SELECT 1 AS ok FROM account_members WHERE account_id = ? AND user_id = ?",
+  )
+    .bind(accountId, userId)
+    .first<{ ok: number }>();
+  if (!member) {
+    throw new Error(
+      "That person is not a workspace member yet. Invite them by email first.",
+    );
+  }
+  return target;
+};
+
+const ensureThreadMember = async (
+  env: Env,
+  threadId: string,
+  userId: string,
+) => {
+  const existing = await env.DB.prepare(
+    "SELECT 1 AS ok FROM thread_members WHERE thread_id = ? AND user_id = ?",
+  )
+    .bind(threadId, userId)
+    .first<{ ok: number }>();
+  if (existing)
+    throw new Error("That person already has access to this thread");
+};
+
+const announceThreadAccess = async (
+  env: Env,
+  access: Awaited<ReturnType<typeof invitableThread>>,
+  actor: IMcpActor,
+  threadId: string,
+  userId: string,
+  email: string,
+) => {
+  const summary = await getThreadSummary(env.DB, threadId);
+  if (summary) {
+    await notifyWorkspace(env, access.thread.workspace_id, {
+      type: "thread.updated",
+      thread: summary,
+    });
+  }
+  await notifyThreadAccess(env, {
+    thread: access.thread,
+    userId,
+    actorName: actor.name,
+  }).catch(error => console.error("thread access push failed", error));
+  await writeAudit(env, actor, {
+    workspaceId: access.thread.workspace_id,
+    accountId: access.workspace.account_id,
+    threadId,
+    kind: "thread.member_added",
+    data: { userId, email },
+  });
+};
+
+export const addThreadMember = async (
+  env: Env,
+  actor: IMcpActor,
+  threadId: string,
+  userId: string,
+) => {
+  const access = await invitableThread(env, actor, threadId);
+  const target = await requireAccountMember(
+    env,
+    access.workspace.account_id,
+    userId,
+  );
+  await ensureThreadMember(env, threadId, userId);
+  await env.DB.prepare(
+    "INSERT INTO thread_members (thread_id, user_id, role, created_at) VALUES (?, ?, 'member', ?)",
+  )
+    .bind(threadId, userId, Date.now())
+    .run();
+  await announceThreadAccess(
+    env,
+    access,
+    actor,
+    threadId,
+    userId,
+    target.email,
+  );
+  return { added: true, threadId, userId };
+};
+
 export const removeThreadMember = async (
   env: Env,
   actor: IMcpActor,
@@ -146,6 +241,13 @@ export const removeThreadMember = async (
   )
     .bind(threadId, userId)
     .run();
+  const summary = await getThreadSummary(env.DB, threadId);
+  if (summary) {
+    await notifyWorkspace(env, access.thread.workspace_id, {
+      type: "thread.updated",
+      thread: summary,
+    });
+  }
   await writeAudit(env, actor, {
     workspaceId: access.thread.workspace_id,
     accountId: access.workspace.account_id,

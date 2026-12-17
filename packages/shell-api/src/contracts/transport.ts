@@ -9,7 +9,7 @@ import {
   zThreadRun,
   zToolPart,
 } from "./messages";
-import { zInboxRow, zThreadSummary } from "./threads";
+import { zInboxRow, zProject, zThreadSummary } from "./threads";
 import { zThreadResourceLink } from "./resources";
 
 export const zPresenceUser = z.object({
@@ -144,6 +144,13 @@ export const zWorkspaceEvent = z.discriminatedUnion("type", [
     type: z.literal("thread.deleted"),
     threadId: z.string().min(1),
   }),
+  z.object({ type: z.literal("project.created"), project: zProject }),
+  z.object({ type: z.literal("project.updated"), project: zProject }),
+  z.object({
+    type: z.literal("project.deleted"),
+    projectId: z.string().min(1),
+  }),
+  z.object({ type: z.literal("workspace.refresh") }),
   z.object({
     type: z.literal("presence.updated"),
     presence: z.array(zPresenceUser),

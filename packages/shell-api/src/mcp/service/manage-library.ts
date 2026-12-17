@@ -1,5 +1,6 @@
 import { zResourceKind, type IResourceLinkAccess } from "../../contracts";
 import type { Env } from "../../env";
+import { notifyWorkspace } from "../../workspace/notify";
 import { ensureSandbox } from "../../sandboxes/client";
 import {
   createSandboxRecord,
@@ -128,6 +129,7 @@ export const updateResource = async (
       .bind(name, row.id)
       .run();
   }
+  await notifyWorkspace(env, input.workspaceId, { type: "workspace.refresh" });
   await writeAudit(env, actor, {
     workspaceId: input.workspaceId,
     accountId: access.workspace.account_id,
@@ -155,6 +157,7 @@ export const deleteResource = async (
     ).bind(resourceId),
     env.DB.prepare("DELETE FROM resources WHERE id = ?").bind(resourceId),
   ]);
+  await notifyWorkspace(env, workspaceId, { type: "workspace.refresh" });
   await writeAudit(env, actor, {
     workspaceId,
     accountId: access.workspace.account_id,
@@ -286,6 +289,7 @@ export const createSandbox = async (
       kind: "sandbox.created",
       data: { sandboxId: row.id, name: clean },
     });
+    await notifyWorkspace(env, workspaceId, { type: "workspace.refresh" });
     return toSandboxSummary({ ...row, status: info.status || "cold" });
   } catch {
     await deleteSandboxRecord(env.DB, row.id).catch(() => undefined);
@@ -305,6 +309,7 @@ export const renameWorkspace = async (
   await env.DB.prepare("UPDATE workspaces SET name = ? WHERE id = ?")
     .bind(clean, workspaceId)
     .run();
+  await notifyWorkspace(env, workspaceId, { type: "workspace.refresh" });
   await writeAudit(env, actor, {
     workspaceId,
     accountId: access.workspace.account_id,
