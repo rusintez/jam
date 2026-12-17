@@ -494,3 +494,9 @@ packages/shell-ui/
 - Sites expose live HTTP/WS ports at `https://<slug>.breezy.zsx.app/`; local dev uses Worker path fallback `http://localhost:8788/__site/<slug>/`.
 
 - Library → Sites cards now include **Edit** (title/slug dialog with host preview) and in-app **Remove site** confirmation dialog, alongside Copy URL / external open.
+
+## Friendly collapsed activity UI (2026-12-17)
+
+- Thought blocks and tool calls now render as compact single-line collapsible rows (`shell-activity`) and are **collapsed by default**, including thoughts while streaming. Click a row to expand the full thought or tool input/output.
+- Friendly labels are derived locally in `src/shell/engine/friendly.ts` (`friendlyToolLabel`, `friendlyThought`, `friendlyRunStatus`): gerund labels while running, past-tense when done (e.g. "Running `/npm test/`" → "Ran `/npm test/`", "Reading “index.html”", "Published a live site on port 3000"), plus friendly fallbacks for unknown tools. Thought rows show a one-line snippet; active RunCard header shows the current friendly step (e.g. "Reading “a.md”").
+- Libs: `friendly.ts` pure engine module with tests; MessageParts uses ui-sdk Collapsible; CSS moved from `.shell-tool-card` to `.shell-activity` token-based styles.

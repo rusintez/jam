@@ -205,21 +205,6 @@
   min-width: 0;
 }
 
-[data-slot="collapsible-trigger"][data-open] .shell-thought-chevron {
-  transform: rotate(180deg);
-}
-
-.shell-thought-chevron {
-  transition: transform 140ms ease;
-}
-
-.shell-thought p {
-  margin: 0;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .shell-progress {
   display: flex;
   flex-direction: column;

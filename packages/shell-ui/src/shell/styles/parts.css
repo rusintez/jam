@@ -1,46 +1,110 @@
-.shell-tool-card {
+.shell-activity {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius);
-  background: var(--ui-muted);
+  background: var(--ui-background);
   font-size: calc(var(--ui-font-size) - 0.125rem);
 }
 
-.shell-tool-head {
+.shell-activity [data-slot="collapsible-trigger"] {
   display: flex;
+  width: 100%;
   min-width: 0;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--ui-border);
+  gap: 7px;
+  padding: 7px 9px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.shell-tool-head .shell-pill {
+.shell-activity [data-slot="collapsible-trigger"]:hover {
+  background: var(--ui-muted);
+}
+
+.shell-activity-icon {
+  display: inline-flex;
   flex: none;
+  color: var(--ui-muted-foreground);
 }
 
-.shell-tool-head code {
-  overflow: hidden;
+.shell-activity-label {
+  display: flex;
+  min-width: 0;
   flex: 1;
+  align-items: baseline;
+  gap: 6px;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.shell-tool-dot {
-  width: 6px;
-  height: 6px;
+.shell-activity-label > span:first-child {
   flex: none;
+}
+
+.shell-activity-snippet {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-activity-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.25rem);
+}
+
+.shell-activity-dot {
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: var(--ui-foreground);
-}
-
-.shell-tool-card[data-status="running"] .shell-tool-dot {
   background: var(--ui-muted-foreground);
+  animation: shell-pulse 1.1s ease-in-out infinite;
 }
 
-.shell-tool-card[data-status="error"] .shell-tool-dot {
+.shell-activity-chevron {
+  flex: none;
+  color: var(--ui-muted-foreground);
+  transition: transform 140ms ease;
+}
+
+[data-slot="collapsible-trigger"][data-open] .shell-activity-chevron {
+  transform: rotate(180deg);
+}
+
+.shell-activity[data-status="error"] .shell-activity-icon,
+.shell-activity[data-status="error"] .shell-activity-status {
+  color: var(--ui-destructive);
+}
+
+.shell-activity[data-status="error"] .shell-activity-dot {
   background: var(--ui-destructive);
+}
+
+.shell-activity-panel {
+  padding: 8px 9px;
+  border-top: 1px solid var(--ui-border);
+  color: var(--ui-muted-foreground);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.shell-activity-panel p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.shell-tool-details {
+  border-top: 1px solid var(--ui-border);
 }
 
 .shell-tool-code {
@@ -49,9 +113,8 @@
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  padding: 6px 8px;
+  padding: 7px 9px;
   overflow: auto;
-  border-top: 1px solid var(--ui-border);
   color: var(--ui-muted-foreground);
   font-size: calc(var(--ui-font-size) - 0.125rem);
   line-height: 1.45;
@@ -59,6 +122,10 @@
   overflow-wrap: anywhere;
   word-break: break-word;
   overscroll-behavior: contain;
+}
+
+.shell-tool-code + .shell-tool-code {
+  border-top: 1px solid var(--ui-border);
 }
 
 .shell-tool-value {
@@ -69,14 +136,16 @@
   word-break: break-word;
 }
 
-.shell-tool-code:first-of-type {
-  border-top: 0;
-}
-
 .shell-tool-key {
   flex: none;
   color: var(--ui-muted-foreground);
   font-weight: 600;
+}
+
+.shell-tool-empty {
+  margin: 0;
+  padding: 7px 9px;
+  color: var(--ui-muted-foreground);
 }
 
 .shell-approval-card {

@@ -7,13 +7,21 @@ import {
 import type { IMessagePart } from "@uikit/shell-api/contracts";
 import {
   BoxIcon,
+  CalendarClockIcon,
   ChevronDownIcon,
   DownloadIcon,
   FileTextIcon,
+  GlobeIcon,
   ImageIcon,
   LayoutDashboardIcon,
+  PaperclipIcon,
+  SearchIcon,
+  SparklesIcon,
+  TerminalIcon,
+  WrenchIcon,
+  type LucideIcon,
 } from "lucide-react";
-import { sandboxToolLabel } from "../engine/sandboxes";
+import { friendlyThought, friendlyToolLabel } from "../engine/friendly";
 import { MarkdownText } from "./markdown";
 
 const statusLabel: Record<string, string> = {
@@ -37,27 +45,35 @@ const MarkdownPart = ({ part }: IPartProps<"markdown">) => (
   <MarkdownText markdown={part.markdown} />
 );
 
-const ThoughtPart = ({ part }: IPartProps<"thought">) => (
-  <Collapsible
-    className="shell-thought"
-    defaultOpen={part.status === "streaming"}
-  >
-    <CollapsibleTrigger>
-      <span>
-        {part.status === "streaming" ? "Thinking…" : "Thought process"}
-      </span>
-      <ChevronDownIcon
-        className="shell-thought-chevron"
-        size={14}
-        aria-hidden="true"
-      />
-    </CollapsibleTrigger>
-    <CollapsiblePanel>
-      <p>{part.text}</p>
-    </CollapsiblePanel>
-  </Collapsible>
-);
-
+const ThoughtPart = ({ part }: IPartProps<"thought">) => {
+  const label = friendlyThought(part.text, part.status);
+  return (
+    <Collapsible
+      className="shell-activity shell-thought"
+      data-status={part.status}
+    >
+      <CollapsibleTrigger>
+        <span className="shell-activity-icon" aria-hidden="true">
+          <SparklesIcon size={14} />
+        </span>
+        <span className="shell-activity-label">
+          <span>{label.title}</span>
+          {label.detail ? (
+            <span className="shell-activity-snippet">· {label.detail}</span>
+          ) : null}
+        </span>
+        <ChevronDownIcon
+          className="shell-activity-chevron"
+          size={14}
+          aria-hidden="true"
+        />
+      </CollapsibleTrigger>
+      <CollapsiblePanel className="shell-activity-panel">
+        <p>{part.text}</p>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+};
 const ProgressPart = ({ part }: IPartProps<"progress">) => (
   <div className="shell-progress">
     <div className="shell-progress-label">
@@ -73,30 +89,80 @@ const ProgressPart = ({ part }: IPartProps<"progress">) => (
   </div>
 );
 
-const ToolPart = ({ part }: IPartProps<"tool">) => (
-  <div className="shell-tool-card" data-status={part.status}>
-    <div className="shell-tool-head">
-      <span className="shell-tool-dot" aria-hidden="true" />
-      <code>{sandboxToolLabel(part.name)}</code>
-      <span className="shell-pill">
-        {statusLabel[part.status] ?? part.status}
-      </span>
-    </div>
-    {part.input ? (
-      <pre className="shell-tool-code">
-        <span className="shell-tool-key">in</span>
-        <span className="shell-tool-value">{part.input}</span>
-      </pre>
-    ) : null}
-    {part.output ? (
-      <pre className="shell-tool-code">
-        <span className="shell-tool-key">out</span>
-        <span className="shell-tool-value">{part.output}</span>
-      </pre>
-    ) : null}
-  </div>
-);
+const TOOL_ICONS: Record<string, LucideIcon> = {
+  sandbox_exec: TerminalIcon,
+  sandbox_read: FileTextIcon,
+  sandbox_write: FileTextIcon,
+  sandbox_list: FileTextIcon,
+  sandbox_delete: FileTextIcon,
+  web_search: SearchIcon,
+  web_fetch: GlobeIcon,
+  publish_artifact: GlobeIcon,
+  expose_port: GlobeIcon,
+  list_sites: GlobeIcon,
+  remove_site: GlobeIcon,
+  schedule_create: CalendarClockIcon,
+  schedule_list: CalendarClockIcon,
+  schedule_cancel: CalendarClockIcon,
+  attach_file: PaperclipIcon,
+  set_style_guide: FileTextIcon,
+};
 
+const toolStatusText = (
+  status: Extract<IMessagePart, { type: "tool" }>["status"],
+) => {
+  if (status === "running") return "Working…";
+  if (status === "error") return "Couldn’t finish";
+  return "";
+};
+
+const ToolPart = ({ part }: IPartProps<"tool">) => {
+  const Icon = TOOL_ICONS[part.name] ?? WrenchIcon;
+  const statusText = toolStatusText(part.status);
+  return (
+    <Collapsible
+      className="shell-activity shell-tool"
+      data-status={part.status}
+    >
+      <CollapsibleTrigger>
+        <span className="shell-activity-icon" aria-hidden="true">
+          <Icon size={14} />
+        </span>
+        <span className="shell-activity-label">
+          {friendlyToolLabel(part.name, part.input, part.status)}
+        </span>
+        {statusText ? (
+          <span className="shell-activity-status">
+            <span className="shell-activity-dot" aria-hidden="true" />
+            {statusText}
+          </span>
+        ) : null}
+        <ChevronDownIcon
+          className="shell-activity-chevron"
+          size={14}
+          aria-hidden="true"
+        />
+      </CollapsibleTrigger>
+      <CollapsiblePanel className="shell-tool-details">
+        {part.input ? (
+          <pre className="shell-tool-code">
+            <span className="shell-tool-key">in</span>
+            <span className="shell-tool-value">{part.input}</span>
+          </pre>
+        ) : null}
+        {part.output ? (
+          <pre className="shell-tool-code">
+            <span className="shell-tool-key">out</span>
+            <span className="shell-tool-value">{part.output}</span>
+          </pre>
+        ) : null}
+        {!part.input && !part.output ? (
+          <p className="shell-tool-empty">No extra details.</p>
+        ) : null}
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+};
 const ApprovalPart = ({ part }: IPartProps<"approval_request">) => (
   <div className="shell-approval-card">
     <div className="shell-approval-head">

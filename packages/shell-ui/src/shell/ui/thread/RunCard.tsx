@@ -2,14 +2,14 @@ import * as React from "react";
 import { Button } from "@ui-sdk/react/button";
 import type { IThreadRun } from "@uikit/shell-api/contracts";
 import { SparklesIcon } from "lucide-react";
+import { friendlyRunStatus } from "../../engine/friendly";
 import { MessageParts } from "../../thread/MessageParts";
 
 const runStatusText = (run: IThreadRun): string => {
-  if (run.status === "queued") return "Queued…";
-  if (run.status === "running") return "Working…";
-  if (run.status === "error") return `Failed: ${run.error ?? "unknown error"}`;
-  if (run.status === "aborted") return "Stopped";
-  return "Done";
+  if (run.status === "error" && run.error) {
+    return `Something went wrong: ${run.error}`;
+  }
+  return friendlyRunStatus(run);
 };
 
 function RunHead({
