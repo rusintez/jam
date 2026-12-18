@@ -4,7 +4,13 @@ import type {
   IWorkspaceHome,
 } from "@uikit/shell-api/contracts";
 
-export type IShellNav = "inbox" | "cos" | "library" | "drive" | "thread";
+export type IShellNav =
+  | "inbox"
+  | "cos"
+  | "library"
+  | "drive"
+  | "thread"
+  | "settings";
 
 export type IShellState = {
   me: IMeResponse | null;
@@ -25,6 +31,7 @@ export type IShellState = {
   composer: string;
   inviteOpen: boolean;
   newThreadOpen: boolean;
+  newWorkspaceOpen: boolean;
   loading: boolean;
   signedOut: boolean;
   error: string | null;

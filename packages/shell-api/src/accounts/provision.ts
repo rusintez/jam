@@ -44,6 +44,34 @@ const ensureCosThread = async (
   await linkSandboxToThread(env.DB, cosId, sandboxId, userId);
 };
 
+export const provisionWorkspaceForAccount = async (
+  env: Env,
+  input: { accountId: string; userId: string; name: string },
+) => {
+  const workspaceId = newId("ws");
+  const slug = `workspace-${workspaceId.slice(-8)}`;
+  const now = Date.now();
+  await env.DB.prepare(
+    "INSERT INTO workspaces (id, account_id, name, slug, created_at) VALUES (?, ?, ?, ?, ?)",
+  )
+    .bind(workspaceId, input.accountId, input.name, slug, now)
+    .run();
+  const sandbox = await createSandboxRecord(env.DB, {
+    workspaceId,
+    ownerUserId: input.userId,
+    name: "Workspace",
+    isDefault: true,
+  });
+  await ensureCosThread(env, workspaceId, input.userId, sandbox.id);
+  return {
+    accountId: input.accountId,
+    workspaceId,
+    sandboxId: sandbox.id,
+    name: input.name,
+    slug,
+  };
+};
+
 const provisionExistingAccount = async (
   env: Env,
   user: IUserRow,

@@ -44,6 +44,7 @@ import {
   type ISkills,
   type IWorkspaceSchedules,
   type IWorkspaceRuntime,
+  type IWorkspaceSummary,
   type IWorkspaceTeam,
   type IWorkspaceHome,
 } from "@uikit/shell-api/contracts";
@@ -142,6 +143,27 @@ const createHttpSession = (baseUrl: string) => {
       requestJson<IWorkspaceHome>(
         `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/home`,
       ),
+    createWorkspace: (input: { name: string }) =>
+      requestJson<IWorkspaceSummary>("/api/shell/workspaces", {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify(input),
+      }),
+    renameWorkspace: (workspaceId: string, input: { name: string }) =>
+      requestJson<IWorkspaceSummary>(
+        `/api/shell/workspaces/${encodeURIComponent(workspaceId)}`,
+        {
+          method: "PATCH",
+          headers: jsonHeaders,
+          body: JSON.stringify(input),
+        },
+      ),
+    deleteWorkspace: async (workspaceId: string) => {
+      await requestJson(
+        `/api/shell/workspaces/${encodeURIComponent(workspaceId)}`,
+        { method: "DELETE" },
+      );
+    },
     getThreadSnapshot: (threadId: string) =>
       requestJson<IThreadSnapshot>(
         `/api/shell/threads/${encodeURIComponent(threadId)}/snapshot`,

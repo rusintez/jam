@@ -836,3 +836,10 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 - `create_invite` (HTTP `POST /api/shell/threads/:threadId/members/invite` and MCP) accepts an optional email. Without email it creates a `link` invite with empty stored email; `acceptUrl` points to `/invite/:token`.
 - Preview returns `kind` and nullable `email`. `link` invites stay `pending` until expiry and accept any signed-in user repeatedly (no `accepted_at` update); `email` invites keep single-use email binding and mismatch 403 / accepted 409 behavior.
 - Pending invite lists expose `kind` and nullable `email`; workspace team UI labels link invites "Anyone with link / Share link".
+
+## 24. First-class workspace management (2026-12-18)
+
+- `POST /api/shell/workspaces` (create), `PATCH /api/shell/workspaces/:id` (rename), `DELETE /api/shell/workspaces/:id` (delete) via `workspaces/management.ts`; all principal-only, audited (`workspace.created`/`workspace.renamed`/`workspace.deleted`).
+- Create validates name (trimmed, max 80, case-insensitive uniqueness in account), provisions a workspace with its default sandbox and CoS thread (`provisionWorkspaceForAccount`).
+- Rename validates name/uniqueness and broadcasts `workspace.refresh`. Delete requires at least one other workspace in the account, deletes workspace R2 prefixes (`artifacts/{id}/`, `thread-files/{id}/`), cascades D1 rows (threads, thread members, invites, projects, resources, computers, artifacts/comments/versions, sites/portals, files, style guides, sandbox desktops), and best-effort deletes sandbox sprites.
+- MCP adds `create_workspace` and `delete_workspace`; `rename_workspace` now uses the shared service. Tool count 41.

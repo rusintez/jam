@@ -404,6 +404,8 @@ export function Sidebar({
         currentName={home.workspace.name}
         isPrincipal={isPrincipal}
         onSelect={workspaceId => api.selectWorkspace(workspaceId)}
+        onSettings={() => api.openWorkspaceSettings()}
+        onNew={() => api.openNewWorkspace()}
       />
       {!isPrincipal ? (
         <p className="shell-access-note" role="note">

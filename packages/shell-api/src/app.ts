@@ -18,6 +18,7 @@ import { invites } from "./routes/invites";
 import { mcpTokens } from "./routes/mcp-tokens";
 import { handleMcpRequest } from "./mcp/http";
 import { shell } from "./routes/shell";
+import { workspaces } from "./routes/workspaces";
 
 const allowedOrigins = (env: Env) =>
   (env.SHELL_APP_ORIGIN ?? "http://localhost:5175")
@@ -59,6 +60,7 @@ const app = new Hono<AppEnv>()
   .route("/api/shell", artifacts)
   .route("/api/shell", auditRoutes)
   .route("/api/shell", team)
+  .route("/api/shell", workspaces)
   .route("/api/shell", shell)
   .notFound(c => c.json({ error: "Not found" }, 404))
   .onError((error, c) => {

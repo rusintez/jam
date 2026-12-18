@@ -15,6 +15,7 @@ import {
   ShellStateProvider,
   ThreadRoute,
   WorkspaceFallback,
+  WorkspaceSettingsRoute,
 } from "./ShellRoutes";
 import type { IShellTransport } from "../transport/types";
 import "@fontsource-variable/geist";
@@ -45,6 +46,7 @@ function ShellAppRoutes({ transport }: { transport?: IShellTransport }) {
                   <Route path="cos" element={<CosRoute />} />
                   <Route path="library" element={<LibraryRoute />} />
                   <Route path="drive" element={<DriveRoute />} />
+                  <Route path="settings" element={<WorkspaceSettingsRoute />} />
                   <Route path="threads/:threadId" element={<ThreadRoute />} />
                   <Route path="*" element={<WorkspaceFallback />} />
                 </Route>

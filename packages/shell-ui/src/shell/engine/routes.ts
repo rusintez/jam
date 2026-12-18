@@ -1,6 +1,12 @@
 import type { IShellNavItem } from "./permissions";
 
-export type IShellRouteView = "inbox" | "cos" | "library" | "drive" | "thread";
+export type IShellRouteView =
+  | "inbox"
+  | "cos"
+  | "library"
+  | "drive"
+  | "thread"
+  | "settings";
 
 export type IShellRoute = {
   workspaceId: string;
@@ -23,6 +29,9 @@ export const workspaceLibraryPath = (workspaceId: string) =>
 
 export const workspaceDrivePath = (workspaceId: string) =>
   `/w/${enc(workspaceId)}/drive`;
+
+export const workspaceSettingsPath = (workspaceId: string) =>
+  `/w/${enc(workspaceId)}/settings`;
 
 export const workspaceSectionPath = (
   workspaceId: string,
@@ -68,6 +77,13 @@ const studioFromSearch = (search: string) => {
   };
 };
 
+const SECTION_VIEWS: Record<string, IShellRouteView> = {
+  inbox: "inbox",
+  library: "library",
+  drive: "drive",
+  settings: "settings",
+};
+
 const parseSectionRoute = (
   workspaceId: string,
   parts: string[],
@@ -78,8 +94,9 @@ const parseSectionRoute = (
   if (!section) {
     return { workspaceId, view: "inbox", threadId: null, ...studio };
   }
-  if (section === "inbox" || section === "library" || section === "drive") {
-    return { workspaceId, view: section, threadId: null, ...studio };
+  const view = SECTION_VIEWS[section];
+  if (view) {
+    return { workspaceId, view, threadId: null, ...studio };
   }
   if (section === "cos") {
     return { workspaceId, view: "cos", threadId: null, ...studio };

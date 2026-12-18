@@ -12,6 +12,7 @@ import {
   NewThreadDialog,
   type ICreateThreadFormInput,
 } from "./NewThreadDialog";
+import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { StudioPanel } from "./studio/StudioPanel";
 import { Sidebar } from "./sidebar/Sidebar";
 import { PanelResizer } from "./panel-resizer";
@@ -37,6 +38,7 @@ export type IShellLayoutProps = {
   onInvite: () => Promise<IInviteSubmitResult>;
   onSignOut: () => Promise<void>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
+  onCreateWorkspace: (name: string) => Promise<string | null>;
   onCreateSandbox: (
     name: string,
     linkToThread: boolean,
@@ -150,18 +152,40 @@ function NewThreadOverlay({
   );
 }
 
+function NewWorkspaceOverlay({
+  state,
+  api,
+  onCreateWorkspace,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  onCreateWorkspace: (name: string) => Promise<string | null>;
+}) {
+  if (!state.me?.isPrincipal) return null;
+  return (
+    <NewWorkspaceDialog
+      key={`new-workspace-${state.newWorkspaceOpen ? "open" : "closed"}`}
+      open={state.newWorkspaceOpen}
+      onClose={() => api.closeNewWorkspace()}
+      onSubmit={onCreateWorkspace}
+    />
+  );
+}
+
 function ShellOverlays({
   state,
   api,
   transport,
   onInvite,
   onCreateThread,
+  onCreateWorkspace,
 }: {
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
   onInvite: () => Promise<IInviteSubmitResult>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
+  onCreateWorkspace: (name: string) => Promise<string | null>;
 }) {
   return (
     <>
@@ -175,6 +199,11 @@ function ShellOverlays({
         state={state}
         api={api}
         onCreateThread={onCreateThread}
+      />
+      <NewWorkspaceOverlay
+        state={state}
+        api={api}
+        onCreateWorkspace={onCreateWorkspace}
       />
       {state.error ? (
         <ErrorToast error={state.error} onDismiss={() => api.setError(null)} />
@@ -325,6 +354,7 @@ export function ShellLayout(props: IShellLayoutProps) {
         transport={props.transport}
         onInvite={onInvite}
         onCreateThread={props.onCreateThread}
+        onCreateWorkspace={props.onCreateWorkspace}
       />
     </>
   );

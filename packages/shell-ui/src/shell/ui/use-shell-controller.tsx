@@ -16,6 +16,7 @@ import {
   useShellCancelRun,
   useShellCreateSandbox,
   useShellCreateThread,
+  useShellCreateWorkspace,
   useShellInvite,
   useShellLinkSandbox,
   useShellSend,
@@ -48,6 +49,9 @@ export const useShellController = (provided?: IShellTransport) => {
   const onCreateThread = useShellCreateThread(transport, api, handle, path =>
     navigate(path),
   );
+  const onCreateWorkspace = useShellCreateWorkspace(transport, api, path =>
+    navigate(path),
+  );
   const onCreateSandbox = useShellCreateSandbox(transport, api, handle);
   const onLinkSandbox = useShellLinkSandbox(transport, api, handle);
   const onSignOut = useShellSignOut(transport, api);
@@ -60,6 +64,7 @@ export const useShellController = (provided?: IShellTransport) => {
     onInvite,
     onSignOut,
     onCreateThread,
+    onCreateWorkspace,
     onCreateSandbox,
     onLinkSandbox,
   };

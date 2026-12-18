@@ -4,7 +4,7 @@ import type { ISendMessageInput } from "@uikit/shell-api/contracts";
 import type { ICreateThreadFormInput } from "./NewThreadDialog";
 import { shell } from "../shell";
 import { createOptimisticMessage } from "../engine/messages";
-import { workspaceThreadPath } from "../engine/routes";
+import { workspaceInboxPath, workspaceThreadPath } from "../engine/routes";
 import type { IShellTransport } from "../transport/types";
 import type { IShellState } from "../model/types";
 
@@ -155,6 +155,29 @@ export const useShellCreateThread = (
       }
     },
     [api, handle, navigate, transport],
+  );
+
+export const useShellCreateWorkspace = (
+  transport: IShellTransport,
+  api: ShellApi,
+  navigate?: (path: string) => void,
+) =>
+  React.useCallback(
+    async (name: string): Promise<string | null> => {
+      if (!transport.createWorkspace)
+        return "Creating workspaces is unavailable";
+      try {
+        const workspace = await transport.createWorkspace({ name });
+        const me = await transport.getMe();
+        api.setMe(me);
+        if (navigate) navigate(workspaceInboxPath(workspace.id));
+        else api.selectWorkspace(workspace.id);
+        return null;
+      } catch (error) {
+        return errorText(error);
+      }
+    },
+    [api, navigate, transport],
   );
 
 export type IInviteSubmitResult = { error?: string; inviteUrl?: string };

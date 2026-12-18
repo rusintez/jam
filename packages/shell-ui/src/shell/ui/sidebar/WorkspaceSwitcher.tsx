@@ -5,12 +5,22 @@ import {
   MenuGroup,
   MenuGroupLabel,
   MenuItem,
+  MenuItemIcon,
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import type { IWorkspaceSummary } from "@uikit/shell-api/contracts";
-import { Building2Icon, CheckIcon, ChevronDownIcon } from "lucide-react";
+import {
+  Building2Icon,
+  CheckIcon,
+  ChevronDownIcon,
+  PlusIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { workspaceRoleLabel } from "../../engine/workspaces";
+
+const ACTION_NEW = "__new_workspace";
+const ACTION_SETTINGS = "__workspace_settings";
 
 function WorkspaceTrigger({
   currentName,
@@ -35,6 +45,58 @@ function WorkspaceTrigger({
   );
 }
 
+function WorkspaceList({
+  workspaces,
+  currentId,
+}: {
+  workspaces: readonly IWorkspaceSummary[];
+  currentId: string | null;
+}) {
+  return (
+    <MenuGroup>
+      <MenuGroupLabel>Workspaces</MenuGroupLabel>
+      {workspaces.map(workspace => (
+        <MenuItem
+          key={workspace.id}
+          value={workspace.id}
+          label={workspace.name}
+        >
+          <span className="shell-workspace-menu-copy">
+            <strong>{workspace.name}</strong>
+            <span>{workspaceRoleLabel(workspace)}</span>
+          </span>
+          {workspace.id === currentId ? (
+            <CheckIcon size={14} aria-hidden="true" />
+          ) : null}
+        </MenuItem>
+      ))}
+    </MenuGroup>
+  );
+}
+
+function WorkspaceMenuActions() {
+  return (
+    <>
+      <MenuSeparator className="shell-menu-separator" />
+      <MenuGroup>
+        <MenuGroupLabel>Manage</MenuGroupLabel>
+        <MenuItem value={ACTION_NEW}>
+          <MenuItemIcon>
+            <PlusIcon size={14} />
+          </MenuItemIcon>
+          New workspace
+        </MenuItem>
+        <MenuItem value={ACTION_SETTINGS}>
+          <MenuItemIcon>
+            <SettingsIcon size={14} />
+          </MenuItemIcon>
+          Workspace settings
+        </MenuItem>
+      </MenuGroup>
+    </>
+  );
+}
+
 function WorkspaceMenuContent({
   workspaces,
   currentId,
@@ -51,30 +113,17 @@ function WorkspaceMenuContent({
       sideOffset={6}
       collisionPadding={10}
     >
-      <MenuGroup>
-        <MenuGroupLabel>Workspaces</MenuGroupLabel>
-        {workspaces.map(workspace => (
-          <MenuItem
-            key={workspace.id}
-            value={workspace.id}
-            label={workspace.name}
-          >
-            <span className="shell-workspace-menu-copy">
-              <strong>{workspace.name}</strong>
-              <span>{workspaceRoleLabel(workspace)}</span>
-            </span>
-            {workspace.id === currentId ? (
-              <CheckIcon size={14} aria-hidden="true" />
-            ) : null}
-          </MenuItem>
-        ))}
-      </MenuGroup>
-      <MenuSeparator className="shell-menu-separator" />
-      <p className="shell-menu-note">
-        {isPrincipal
-          ? "Workspace management and billing arrive with the API."
-          : "You only see workspaces with threads shared with you."}
-      </p>
+      <WorkspaceList workspaces={workspaces} currentId={currentId} />
+      {isPrincipal ? (
+        <WorkspaceMenuActions />
+      ) : (
+        <>
+          <MenuSeparator className="shell-menu-separator" />
+          <p className="shell-menu-note">
+            You only see workspaces with threads shared with you.
+          </p>
+        </>
+      )}
     </MenuContent>
   );
 }
@@ -85,15 +134,24 @@ export function WorkspaceSwitcher({
   currentName,
   isPrincipal,
   onSelect,
+  onSettings,
+  onNew,
 }: {
   workspaces: readonly IWorkspaceSummary[];
   currentId: string | null;
   currentName: string;
   isPrincipal: boolean;
   onSelect: (workspaceId: string) => void;
+  onSettings: () => void;
+  onNew: () => void;
 }) {
+  const onAction = (value: string) => {
+    if (value === ACTION_NEW) return onNew();
+    if (value === ACTION_SETTINGS) return onSettings();
+    onSelect(value);
+  };
   return (
-    <Menu onAction={value => onSelect(String(value))}>
+    <Menu onAction={onAction}>
       <WorkspaceTrigger currentName={currentName} isPrincipal={isPrincipal} />
       <WorkspaceMenuContent
         workspaces={workspaces}

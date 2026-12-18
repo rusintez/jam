@@ -47,6 +47,7 @@ export const AUDIT_KIND_LABELS: Record<string, string> = {
   "thread.resource_linked": "Linked resource to thread",
   "thread.resource_unlinked": "Unlinked resource from thread",
   "thread.updated": "Updated thread",
+  "workspace.created": "Created workspace",
   "workspace.deleted": "Deleted workspace",
   "workspace.renamed": "Renamed workspace",
 };

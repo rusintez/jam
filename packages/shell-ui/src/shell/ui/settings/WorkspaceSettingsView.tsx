@@ -1,0 +1,141 @@
+import * as React from "react";
+import type { StateOf, TypesOf } from "@ui-sdk/core";
+import type { IMeResponse, IWorkspaceHome } from "@uikit/shell-api/contracts";
+import { shell } from "../../shell";
+import type { IShellTransport } from "../../transport/types";
+import { DeleteWorkspaceDialog } from "./DeleteWorkspaceDialog";
+import {
+  WorkspaceDangerSection,
+  WorkspaceOverview,
+  WorkspaceRenameSection,
+  WorkspaceTeamSection,
+} from "./WorkspaceSettingsSections";
+import { useWorkspaceRename, useWorkspaceTeam } from "./useWorkspaceSettings";
+
+type ShellState = StateOf<typeof shell, "root">;
+type ShellApi = TypesOf<typeof shell>["api"];
+
+const errorText = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
+
+function SettingsNotAllowed() {
+  return (
+    <div className="shell-settings-view">
+      <header className="shell-page-header">
+        <div>
+          <p className="shell-eyebrow">Principal only</p>
+          <h1>Workspace settings</h1>
+          <span>
+            Only the workspace principal can manage workspace settings.
+          </span>
+        </div>
+      </header>
+    </div>
+  );
+}
+
+const useDeleteWorkspace = (
+  workspaceId: string,
+  api: ShellApi,
+  transport: IShellTransport,
+) =>
+  React.useCallback(async (): Promise<string | null> => {
+    if (!workspaceId || !transport.deleteWorkspace) {
+      return "Deleting workspaces is unavailable";
+    }
+    try {
+      await transport.deleteWorkspace(workspaceId);
+      const nextMe = await transport.getMe();
+      api.removeWorkspace(workspaceId);
+      api.setMe(nextMe);
+      const next =
+        nextMe.workspaces.find(workspace => workspace.role === "principal") ??
+        nextMe.workspaces[0];
+      if (next) api.selectWorkspace(next.id);
+      return null;
+    } catch (error) {
+      return errorText(error, "Could not delete workspace");
+    }
+  }, [api, transport, workspaceId]);
+
+function SettingsHeader() {
+  return (
+    <header className="shell-page-header">
+      <div>
+        <p className="shell-eyebrow">Principal only</p>
+        <h1>Workspace settings</h1>
+        <span>
+          Manage this workspace, review the team, and control its lifecycle.
+        </span>
+      </div>
+    </header>
+  );
+}
+
+function SettingsContent({
+  me,
+  home,
+  api,
+  transport,
+}: {
+  me: IMeResponse;
+  home: IWorkspaceHome;
+  api: ShellApi;
+  transport: IShellTransport;
+}) {
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const team = useWorkspaceTeam(transport, home.workspace.id);
+  const rename = useWorkspaceRename(
+    home.workspace,
+    transport,
+    api.updateWorkspace,
+  );
+  const deleteCurrent = useDeleteWorkspace(home.workspace.id, api, transport);
+  return (
+    <div className="shell-settings-view">
+      <SettingsHeader />
+      <WorkspaceOverview
+        home={home}
+        team={team.team}
+        seatLimit={me.account.seatLimit}
+      />
+      <WorkspaceRenameSection form={rename} />
+      <WorkspaceTeamSection
+        team={team.team}
+        loading={team.loading}
+        error={team.error}
+      />
+      <WorkspaceDangerSection
+        disabled={me.workspaces.length <= 1}
+        onDelete={() => setDeleteOpen(true)}
+      />
+      {deleteOpen ? (
+        <DeleteWorkspaceDialog
+          name={home.workspace.name}
+          onClose={() => setDeleteOpen(false)}
+          onConfirm={deleteCurrent}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+export function WorkspaceSettingsView({
+  state,
+  api,
+  transport,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  transport: IShellTransport;
+}) {
+  const me = state.me;
+  const home = state.home;
+  if (!me || !home) return null;
+  if (!me.isPrincipal || home.role !== "principal") {
+    return <SettingsNotAllowed />;
+  }
+  return (
+    <SettingsContent me={me} home={home} api={api} transport={transport} />
+  );
+}

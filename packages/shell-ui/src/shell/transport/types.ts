@@ -43,6 +43,7 @@ import type {
   ISkills,
   IWorkspaceRuntime,
   IWorkspaceSchedules,
+  IWorkspaceSummary,
   IWorkspaceTeam,
 } from "@uikit/shell-api/contracts";
 
@@ -52,6 +53,12 @@ export type IShellTransport = {
   signOut(): Promise<void>;
   getMe(): Promise<IMeResponse>;
   listWorkspace(workspaceId: string): Promise<IWorkspaceHome>;
+  createWorkspace?(input: { name: string }): Promise<IWorkspaceSummary>;
+  renameWorkspace?(
+    workspaceId: string,
+    input: { name: string },
+  ): Promise<IWorkspaceSummary>;
+  deleteWorkspace?(workspaceId: string): Promise<void>;
   getThreadSnapshot(threadId: string, after?: number): Promise<IThreadSnapshot>;
   sendMessage(
     threadId: string,

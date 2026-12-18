@@ -581,3 +581,9 @@ packages/shell-ui/
 
 - Invite dialog keeps the existing-workspace-member picker and replaces the email form with **Share invite link** → `Create invite link` → copyable `acceptUrl` (reusable, one thread, 7-day expiry).
 - `/invite/:token` preview handles open links (`kind: "link"`, nullable email): signed-out users see "Sign in to join this thread"; signed-in users see Accept invite without email-mismatch gating; accepted panel opens the joined thread.
+
+## First-class workspace management (2026-12-18)
+
+- Workspace switcher Manage section: **New workspace** (dialog; creates workspace + default sandbox + CoS thread and navigates there) and **Workspace settings** (`/w/:workspaceId/settings`).
+- Workspace settings page (principal only): Overview stats (projects, threads, sandboxes, seats, pending invites), inline rename with live switcher/top-bar update, Team overview (account members + pending invites), Danger zone delete with confirmation and last-workspace guard. Members see a principal-only notice.
+- Shell state tracks `newWorkspaceOpen` and route `settings`; shell actions add `setMe`, `addWorkspace`, `updateWorkspace`, `removeWorkspace`, and `openWorkspaceSettings`.

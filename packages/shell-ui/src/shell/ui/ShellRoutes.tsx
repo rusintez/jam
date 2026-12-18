@@ -15,6 +15,7 @@ import {
   removeStudioSearch,
   workspaceInboxPath,
   workspacePathForNav,
+  workspaceSettingsPath,
   workspaceThreadPath,
   type IShellRoute,
 } from "../engine/routes";
@@ -26,6 +27,7 @@ import { InviteAccept } from "./InviteAccept";
 import { LibraryView } from "./LibraryView";
 import { ShellLayout } from "./ShellLayout";
 import { ShellViewContext, useShellView } from "./shell-view-context";
+import { WorkspaceSettingsView } from "./settings/WorkspaceSettingsView";
 import { ThreadView } from "./thread/ThreadView";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -112,6 +114,9 @@ const createRoutedApi = (
     ...api,
     ...studioApi(state, navigate, location),
     selectWorkspace: (id: string) => navigate(workspaceInboxPath(id)),
+    openWorkspaceSettings: () => {
+      if (workspaceId) navigate(workspaceSettingsPath(workspaceId));
+    },
     selectNav: nav => {
       if (workspaceId) navigate(workspacePathForNav(workspaceId, nav));
     },
@@ -199,6 +204,7 @@ function WorkspaceShell({
         onInvite={controller.onInvite}
         onSignOut={controller.onSignOut}
         onCreateThread={controller.onCreateThread}
+        onCreateWorkspace={controller.onCreateWorkspace}
         onCreateSandbox={controller.onCreateSandbox}
         onLinkSandbox={controller.onLinkSandbox}
       />
@@ -305,6 +311,18 @@ export function LibraryRoute() {
       api={api}
       transport={transport}
       onCreateSandbox={onCreateSandbox}
+    />
+  );
+}
+
+export function WorkspaceSettingsRoute() {
+  const { state, api, transport } = useShellView();
+  return (
+    <WorkspaceSettingsView
+      key={state.home?.workspace.id ?? "none"}
+      state={state}
+      api={api}
+      transport={transport}
     />
   );
 }

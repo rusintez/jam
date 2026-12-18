@@ -51,6 +51,7 @@ const initialState = (): IShellState => ({
   composer: "",
   inviteOpen: false,
   newThreadOpen: false,
+  newWorkspaceOpen: false,
   loading: true,
   signedOut: false,
   error: null,

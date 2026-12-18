@@ -296,25 +296,3 @@ export const createSandbox = async (
     throw new Error("Could not provision sandbox");
   }
 };
-
-export const renameWorkspace = async (
-  env: Env,
-  actor: IMcpActor,
-  workspaceId: string,
-  name: string,
-) => {
-  const access = await requireWorkspace(env, actor, workspaceId);
-  ensurePrincipal(access);
-  const clean = cleanName(name);
-  await env.DB.prepare("UPDATE workspaces SET name = ? WHERE id = ?")
-    .bind(clean, workspaceId)
-    .run();
-  await notifyWorkspace(env, workspaceId, { type: "workspace.refresh" });
-  await writeAudit(env, actor, {
-    workspaceId,
-    accountId: access.workspace.account_id,
-    kind: "workspace.renamed",
-    data: { name: clean },
-  });
-  return { id: workspaceId, name: clean };
-};

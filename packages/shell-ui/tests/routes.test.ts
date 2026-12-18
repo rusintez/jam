@@ -9,6 +9,7 @@ import {
   workspaceInboxPath,
   workspaceLibraryPath,
   workspacePathForNav,
+  workspaceSettingsPath,
   workspaceThreadPath,
 } from "../src/shell/engine/routes";
 
@@ -18,6 +19,7 @@ describe("shell route builders", () => {
     assert.equal(workspaceCosPath("w1"), "/w/w1/cos");
     assert.equal(workspaceLibraryPath("w1"), "/w/w1/library");
     assert.equal(workspaceDrivePath("w1"), "/w/w1/drive");
+    assert.equal(workspaceSettingsPath("w1"), "/w/w1/settings");
     assert.equal(workspacePathForNav("w1", "cos"), "/w/w1/cos");
     assert.equal(workspacePathForNav("w1", "drive"), "/w/w1/drive");
     assert.equal(
@@ -51,6 +53,11 @@ describe("shell route parsing", () => {
     assert.equal(thread?.studioArtifactId, "a1");
     assert.equal(parseShellRoute("/w/w1/unknown"), null);
     assert.equal(parseShellRoute("/invite/tok"), null);
+  });
+
+  it("parses workspace settings routes", () => {
+    assert.equal(parseShellRoute("/w/w1/settings")?.view, "settings");
+    assert.equal(parseShellRoute("/w/w1/settings")?.threadId, null);
   });
 
   it("handles legacy deep links and studio query removal", () => {

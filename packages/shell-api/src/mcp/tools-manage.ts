@@ -23,10 +23,14 @@ import {
   createResource,
   deleteResource,
   linkResourceToThread,
-  renameWorkspace,
   unlinkResourceFromThread,
   updateResource,
 } from "./service/manage-library";
+import {
+  createWorkspace,
+  deleteWorkspace,
+  renameWorkspace,
+} from "../workspaces/management";
 import {
   createThread,
   deleteThread,
@@ -103,6 +107,15 @@ export const shellManageTools: IShellToolDefinition[] = [
       ),
   }),
   defineTool({
+    name: "create_workspace",
+    title: "Create workspace",
+    description:
+      "Create a new top-level workspace in the account with a default sandbox and CoS thread (principal only).",
+    replay: "unsafe",
+    inputSchema: z.object({ name: z.string().min(1) }),
+    execute: (ctx, args) => createWorkspace(ctx.env, ctx.actor, args.name),
+  }),
+  defineTool({
     name: "rename_workspace",
     title: "Rename workspace",
     description: "Rename a workspace (principal only).",
@@ -114,6 +127,20 @@ export const shellManageTools: IShellToolDefinition[] = [
         ctx.actor,
         resolveWorkspaceId(ctx, args.workspaceId),
         args.name,
+      ),
+  }),
+  defineTool({
+    name: "delete_workspace",
+    title: "Delete workspace",
+    description:
+      "Delete a workspace and all its projects, threads, resources, artifacts, sites, files, and sandboxes. At least one other workspace must remain (principal only).",
+    replay: "unsafe",
+    inputSchema: workspaceInput,
+    execute: (ctx, args) =>
+      deleteWorkspace(
+        ctx.env,
+        ctx.actor,
+        resolveWorkspaceId(ctx, args.workspaceId),
       ),
   }),
   defineTool({

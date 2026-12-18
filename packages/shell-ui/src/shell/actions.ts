@@ -1,7 +1,9 @@
 import type {
+  IMeResponse,
   IThreadEvent,
   IThreadMessage,
   IWorkspaceEvent,
+  IWorkspaceSummary,
 } from "@uikit/shell-api/contracts";
 import { applyWorkspaceEventToHome } from "./engine/home";
 import {
@@ -29,6 +31,7 @@ const hydrateShell = (set: IShellSet, input: IShellHydrateInput) => {
     composer: "",
     inviteOpen: false,
     newThreadOpen: false,
+    newWorkspaceOpen: false,
     sidebarOpen: false,
     contextOpen: false,
     studioOpen: false,
@@ -50,6 +53,7 @@ const markSignedOut = (set: IShellSet) => {
     composer: "",
     inviteOpen: false,
     newThreadOpen: false,
+    newWorkspaceOpen: false,
     sidebarOpen: false,
     contextOpen: false,
     studioOpen: false,
@@ -245,7 +249,51 @@ const toggleContext = (get: IShellGet, set: IShellSet) => {
   set({ contextOpen: !get().contextOpen });
 };
 
+const createWorkspaceActions = (get: IShellGet, set: IShellSet) => ({
+  setMe: (me: IMeResponse) => set({ me }),
+  addWorkspace: (workspace: IWorkspaceSummary) => {
+    const me = get().me;
+    if (!me) return;
+    set({ me: { ...me, workspaces: [...me.workspaces, workspace] } });
+  },
+  updateWorkspace: (workspace: IWorkspaceSummary) => {
+    const me = get().me;
+    const home = get().home;
+    set({
+      me: me
+        ? {
+            ...me,
+            workspaces: me.workspaces.map(item =>
+              item.id === workspace.id ? workspace : item,
+            ),
+          }
+        : null,
+      home:
+        home && home.workspace.id === workspace.id
+          ? {
+              ...home,
+              workspace: { ...home.workspace, name: workspace.name },
+            }
+          : home,
+    });
+  },
+  removeWorkspace: (workspaceId: string) => {
+    const me = get().me;
+    const home = get().home;
+    set({
+      me: me
+        ? {
+            ...me,
+            workspaces: me.workspaces.filter(item => item.id !== workspaceId),
+          }
+        : null,
+      home: home?.workspace.id === workspaceId ? null : home,
+    });
+  },
+});
+
 export const createShellActions = (get: IShellGet, set: IShellSet) => ({
+  ...createWorkspaceActions(get, set),
   hydrate: (input: IShellHydrateInput) => hydrateShell(set, input),
   setHome: (home: IShellState["home"]) => set({ home, loading: false }),
   setSnapshot: (snapshot: IShellState["snapshot"]) =>
@@ -286,4 +334,8 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   closeInvite: () => set({ inviteOpen: false }),
   openNewThread: () => set({ newThreadOpen: true }),
   closeNewThread: () => set({ newThreadOpen: false }),
+  openNewWorkspace: () => set({ newWorkspaceOpen: true }),
+  closeNewWorkspace: () => set({ newWorkspaceOpen: false }),
+  openWorkspaceSettings: () =>
+    set({ activeNav: "settings", activeThreadId: null, snapshot: null }),
 });
