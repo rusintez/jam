@@ -22,16 +22,31 @@ import { workspaceRoleLabel } from "../../engine/workspaces";
 const ACTION_NEW = "__new_workspace";
 const ACTION_SETTINGS = "__workspace_settings";
 
+function WorkspaceIcon({ imageUrl }: { imageUrl?: string | null }) {
+  return imageUrl ? (
+    <img
+      className="shell-workspace-image"
+      src={imageUrl}
+      alt=""
+      aria-hidden="true"
+    />
+  ) : (
+    <Building2Icon size={15} aria-hidden="true" />
+  );
+}
+
 function WorkspaceTrigger({
   currentName,
+  currentImageUrl,
   isPrincipal,
 }: {
   currentName: string;
+  currentImageUrl?: string | null;
   isPrincipal: boolean;
 }) {
   return (
     <MenuTrigger className="shell-workspace-trigger">
-      <Building2Icon size={15} aria-hidden="true" />
+      <WorkspaceIcon imageUrl={currentImageUrl} />
       <span className="shell-workspace-label">
         <strong>{currentName || "Workspace"}</strong>
         <span>{isPrincipal ? "Principal" : "Member"} workspace</span>
@@ -61,6 +76,7 @@ function WorkspaceList({
           value={workspace.id}
           label={workspace.name}
         >
+          <WorkspaceIcon imageUrl={workspace.imageUrl} />
           <span className="shell-workspace-menu-copy">
             <strong>{workspace.name}</strong>
             <span>{workspaceRoleLabel(workspace)}</span>
@@ -132,6 +148,7 @@ export function WorkspaceSwitcher({
   workspaces,
   currentId,
   currentName,
+  currentImageUrl,
   isPrincipal,
   onSelect,
   onSettings,
@@ -140,6 +157,7 @@ export function WorkspaceSwitcher({
   workspaces: readonly IWorkspaceSummary[];
   currentId: string | null;
   currentName: string;
+  currentImageUrl?: string | null;
   isPrincipal: boolean;
   onSelect: (workspaceId: string) => void;
   onSettings: () => void;
@@ -152,7 +170,11 @@ export function WorkspaceSwitcher({
   };
   return (
     <Menu onAction={onAction}>
-      <WorkspaceTrigger currentName={currentName} isPrincipal={isPrincipal} />
+      <WorkspaceTrigger
+        currentName={currentName}
+        currentImageUrl={currentImageUrl}
+        isPrincipal={isPrincipal}
+      />
       <WorkspaceMenuContent
         workspaces={workspaces}
         currentId={currentId}

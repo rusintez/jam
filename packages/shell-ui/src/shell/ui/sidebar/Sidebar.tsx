@@ -402,6 +402,7 @@ export function Sidebar({
         workspaces={me.workspaces}
         currentId={home.workspace.id}
         currentName={home.workspace.name}
+        currentImageUrl={home.workspace.imageUrl}
         isPrincipal={isPrincipal}
         onSelect={workspaceId => api.selectWorkspace(workspaceId)}
         onSettings={() => api.openWorkspaceSettings()}

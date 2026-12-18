@@ -53,6 +53,7 @@ export const zWorkspace = z.object({
   accountId: z.string().min(1),
   name: z.string().min(1),
   slug: z.string().min(1),
+  imageUrl: z.string().min(1).nullable().optional(),
 });
 export type IWorkspace = z.infer<typeof zWorkspace>;
 

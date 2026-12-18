@@ -27,6 +27,7 @@ export const zWorkspaceSummary = z.object({
   name: z.string().min(1),
   slug: z.string().min(1),
   role: zAccountMemberRole,
+  imageUrl: z.string().min(1).nullable().optional(),
 });
 export type IWorkspaceSummary = z.infer<typeof zWorkspaceSummary>;
 

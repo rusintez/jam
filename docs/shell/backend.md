@@ -843,3 +843,8 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 - Create validates name (trimmed, max 80, case-insensitive uniqueness in account), provisions a workspace with its default sandbox and CoS thread (`provisionWorkspaceForAccount`).
 - Rename validates name/uniqueness and broadcasts `workspace.refresh`. Delete requires at least one other workspace in the account, deletes workspace R2 prefixes (`artifacts/{id}/`, `thread-files/{id}/`), cascades D1 rows (threads, thread members, invites, projects, resources, computers, artifacts/comments/versions, sites/portals, files, style guides, sandbox desktops), and best-effort deletes sandbox sprites.
 - MCP adds `create_workspace` and `delete_workspace`; `rename_workspace` now uses the shared service. Tool count 41.
+
+## 25. Workspace images (2026-12-18)
+
+- Migration `0012_workspace_images.sql` adds `workspaces.image_key` and `workspaces.image_updated_at`. Workspace payloads include `imageUrl` (`/api/shell/workspaces/:id/image?v=<updatedAt>`) or null.
+- `PUT /api/shell/workspaces/:id/image` (multipart `file`; PNG/JPEG/WebP/GIF ≤2 MB; principal only) stores in R2 under `workspace-images/{workspaceId}/`, replaces/deletes old key, refreshes validations, audits `workspace.image_updated`. `DELETE /api/shell/workspaces/:id/image` removes the image and audits `workspace.image_removed`. `GET /api/shell/workspaces/:id/image` serves it to workspace members (`private, max-age=300`). Workspace deletion also removes the `workspace-images/{id}/` R2 prefix.

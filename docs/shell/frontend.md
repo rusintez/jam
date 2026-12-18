@@ -587,3 +587,7 @@ packages/shell-ui/
 - Workspace switcher Manage section: **New workspace** (dialog; creates workspace + default sandbox + CoS thread and navigates there) and **Workspace settings** (`/w/:workspaceId/settings`).
 - Workspace settings page (principal only): Overview stats (projects, threads, sandboxes, seats, pending invites), inline rename with live switcher/top-bar update, Team overview (account members + pending invites), Danger zone delete with confirmation and last-workspace guard. Members see a principal-only notice.
 - Shell state tracks `newWorkspaceOpen` and route `settings`; shell actions add `setMe`, `addWorkspace`, `updateWorkspace`, `removeWorkspace`, and `openWorkspaceSettings`.
+
+## Workspace images (2026-12-18)
+
+- Workspace settings includes **Workspace image**: preview, upload (PNG/JPEG/WebP/GIF ≤2 MB), and remove. The image appears in the switcher trigger and workspace menu; updating it immediately updates shell state via `updateWorkspace`.

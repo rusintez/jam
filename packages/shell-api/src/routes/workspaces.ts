@@ -3,18 +3,27 @@ import { zCreateWorkspaceInput, zRenameWorkspaceInput } from "../contracts";
 import type { AppEnv } from "../env";
 import { ShellServiceError } from "../mcp/service/core";
 import {
+  clearWorkspaceImage,
   createWorkspace,
   deleteWorkspace,
+  getWorkspaceImage,
   renameWorkspace,
+  setWorkspaceImage,
 } from "../workspaces/management";
 
 const workspaces = new Hono<AppEnv>();
 
 const errorStatus = (error: ShellServiceError) => {
-  if (error.status === 401 || error.status === 403 || error.status === 404) {
+  if (
+    error.status === 401 ||
+    error.status === 403 ||
+    error.status === 404 ||
+    error.status === 409 ||
+    error.status === 413
+  ) {
     return error.status;
   }
-  return error.status === 409 ? 409 : 400;
+  return 400;
 };
 
 const fail = (c: Context<AppEnv>, error: unknown) => {
@@ -69,6 +78,60 @@ workspaces.delete("/workspaces/:workspaceId", async c => {
         c.req.param("workspaceId") ?? "",
       ),
     );
+  } catch (error) {
+    return fail(c, error);
+  }
+});
+
+workspaces.put("/workspaces/:workspaceId/image", async c => {
+  try {
+    const form = await c.req.raw.formData().catch(() => null);
+    const uploaded = form?.get("file");
+    if (!(uploaded instanceof File)) {
+      return c.json({ error: "Image file is required" }, 400);
+    }
+    const bytes = await uploaded.arrayBuffer();
+    return c.json(
+      await setWorkspaceImage(
+        c.env,
+        c.get("user"),
+        c.req.param("workspaceId") ?? "",
+        { bytes, contentType: uploaded.type },
+      ),
+    );
+  } catch (error) {
+    return fail(c, error);
+  }
+});
+
+workspaces.delete("/workspaces/:workspaceId/image", async c => {
+  try {
+    return c.json(
+      await clearWorkspaceImage(
+        c.env,
+        c.get("user"),
+        c.req.param("workspaceId") ?? "",
+      ),
+    );
+  } catch (error) {
+    return fail(c, error);
+  }
+});
+
+workspaces.get("/workspaces/:workspaceId/image", async c => {
+  try {
+    const object = await getWorkspaceImage(
+      c.env,
+      c.get("user"),
+      c.req.param("workspaceId") ?? "",
+    );
+    return new Response(object.body, {
+      headers: {
+        "content-type":
+          object.httpMetadata?.contentType ?? "application/octet-stream",
+        "cache-control": "private, max-age=300",
+      },
+    });
   } catch (error) {
     return fail(c, error);
   }

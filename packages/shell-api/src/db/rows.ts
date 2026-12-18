@@ -29,7 +29,18 @@ export type IWorkspaceRow = {
   account_id: string;
   name: string;
   slug: string;
+  image_key?: string | null;
+  image_updated_at?: number | null;
 };
+
+export const workspaceImageUrl = (row: {
+  id: string;
+  image_key?: string | null;
+  image_updated_at?: number | null;
+}) =>
+  row.image_key
+    ? `/api/shell/workspaces/${encodeURIComponent(row.id)}/image?v=${row.image_updated_at ?? 0}`
+    : null;
 
 export type IProjectRow = {
   id: string;
@@ -71,6 +82,7 @@ export const toWorkspace = (row: IWorkspaceRow): IWorkspace => ({
   accountId: row.account_id,
   name: row.name,
   slug: row.slug,
+  imageUrl: workspaceImageUrl(row),
 });
 
 export const toThreadSummary = (

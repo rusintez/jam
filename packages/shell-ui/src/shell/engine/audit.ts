@@ -49,6 +49,8 @@ export const AUDIT_KIND_LABELS: Record<string, string> = {
   "thread.updated": "Updated thread",
   "workspace.created": "Created workspace",
   "workspace.deleted": "Deleted workspace",
+  "workspace.image_removed": "Removed workspace image",
+  "workspace.image_updated": "Updated workspace image",
   "workspace.renamed": "Renamed workspace",
 };
 

@@ -272,7 +272,11 @@ const createWorkspaceActions = (get: IShellGet, set: IShellSet) => ({
         home && home.workspace.id === workspace.id
           ? {
               ...home,
-              workspace: { ...home.workspace, name: workspace.name },
+              workspace: {
+                ...home.workspace,
+                name: workspace.name,
+                imageUrl: workspace.imageUrl ?? null,
+              },
             }
           : home,
     });

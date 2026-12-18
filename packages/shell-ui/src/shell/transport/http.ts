@@ -164,6 +164,20 @@ const createHttpSession = (baseUrl: string) => {
         { method: "DELETE" },
       );
     },
+    uploadWorkspaceImage: async (workspaceId: string, file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      const response = await fetch(
+        `${baseUrl}/api/shell/workspaces/${encodeURIComponent(workspaceId)}/image`,
+        { method: "PUT", credentials: "include", body: form },
+      );
+      return responseJson<IWorkspaceSummary>(response);
+    },
+    removeWorkspaceImage: (workspaceId: string) =>
+      requestJson<IWorkspaceSummary>(
+        `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/image`,
+        { method: "DELETE" },
+      ),
     getThreadSnapshot: (threadId: string) =>
       requestJson<IThreadSnapshot>(
         `/api/shell/threads/${encodeURIComponent(threadId)}/snapshot`,

@@ -1,5 +1,6 @@
 import type { IWorkspaceSummary } from "../contracts";
 import { provisionWorkspaceForAccount } from "../accounts/provision";
+import { workspaceImageUrl } from "../db/rows";
 import type { Env } from "../env";
 import {
   ensurePrincipal,
@@ -13,6 +14,13 @@ import { listWorkspaceSandboxRows } from "../sandboxes/store";
 import { notifyWorkspace } from "../workspace/notify";
 
 const MAX_NAME_LENGTH = 80;
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const IMAGE_TYPES: Record<string, true> = {
+  "image/png": true,
+  "image/jpeg": true,
+  "image/webp": true,
+  "image/gif": true,
+};
 
 export const normalizeWorkspaceName = (raw: string) => {
   const name = raw.trim();
@@ -56,12 +64,14 @@ const summaryOf = (input: {
   accountId: string;
   name: string;
   slug: string;
+  imageUrl?: string | null;
 }): IWorkspaceSummary => ({
   id: input.id,
   accountId: input.accountId,
   name: input.name,
   slug: input.slug,
   role: "principal",
+  imageUrl: input.imageUrl ?? null,
 });
 
 export const createWorkspace = async (
@@ -90,6 +100,7 @@ export const createWorkspace = async (
     accountId: account.id,
     name,
     slug: created.slug,
+    imageUrl: null,
   });
 };
 
@@ -120,7 +131,101 @@ export const renameWorkspace = async (
     accountId: access.workspace.account_id,
     name,
     slug: access.workspace.slug,
+    imageUrl: workspaceImageUrl(access.workspace),
   });
+};
+
+const deleteObject = async (env: Env, key: string | null | undefined) => {
+  if (key) await env.BUCKET.delete(key).catch(() => undefined);
+};
+
+export const setWorkspaceImage = async (
+  env: Env,
+  actor: IMcpActor,
+  workspaceId: string,
+  input: { bytes: ArrayBuffer; contentType: string },
+): Promise<IWorkspaceSummary> => {
+  const access = await requireWorkspace(env, actor, workspaceId);
+  ensurePrincipal(access);
+  if (!IMAGE_TYPES[input.contentType]) {
+    fail("Image must be PNG, JPEG, WebP, or GIF", 400);
+  }
+  if (input.bytes.byteLength === 0) fail("Image is empty", 400);
+  if (input.bytes.byteLength > MAX_IMAGE_BYTES) {
+    fail("Image must be 2 MB or smaller", 413);
+  }
+  const oldKey = access.workspace.image_key ?? null;
+  const key = `workspace-images/${workspaceId}/${crypto.randomUUID()}`;
+  await env.BUCKET.put(key, input.bytes, {
+    httpMetadata: { contentType: input.contentType },
+  });
+  const updatedAt = Date.now();
+  await env.DB.prepare(
+    "UPDATE workspaces SET image_key = ?, image_updated_at = ? WHERE id = ?",
+  )
+    .bind(key, updatedAt, workspaceId)
+    .run();
+  await deleteObject(env, oldKey);
+  await notifyWorkspace(env, workspaceId, { type: "workspace.refresh" });
+  await writeAudit(env, actor, {
+    workspaceId,
+    accountId: access.workspace.account_id,
+    kind: "workspace.image_updated",
+    data: { workspaceId },
+  });
+  return summaryOf({
+    id: workspaceId,
+    accountId: access.workspace.account_id,
+    name: access.workspace.name,
+    slug: access.workspace.slug,
+    imageUrl: workspaceImageUrl({
+      id: workspaceId,
+      image_key: key,
+      image_updated_at: updatedAt,
+    }),
+  });
+};
+
+export const clearWorkspaceImage = async (
+  env: Env,
+  actor: IMcpActor,
+  workspaceId: string,
+): Promise<IWorkspaceSummary> => {
+  const access = await requireWorkspace(env, actor, workspaceId);
+  ensurePrincipal(access);
+  await deleteObject(env, access.workspace.image_key);
+  await env.DB.prepare(
+    "UPDATE workspaces SET image_key = NULL, image_updated_at = NULL WHERE id = ?",
+  )
+    .bind(workspaceId)
+    .run();
+  await notifyWorkspace(env, workspaceId, { type: "workspace.refresh" });
+  await writeAudit(env, actor, {
+    workspaceId,
+    accountId: access.workspace.account_id,
+    kind: "workspace.image_removed",
+    data: { workspaceId },
+  });
+  return summaryOf({
+    id: workspaceId,
+    accountId: access.workspace.account_id,
+    name: access.workspace.name,
+    slug: access.workspace.slug,
+    imageUrl: null,
+  });
+};
+
+export const getWorkspaceImage = async (
+  env: Env,
+  actor: IMcpActor,
+  workspaceId: string,
+) => {
+  const access = await requireWorkspace(env, actor, workspaceId);
+  const key = access.workspace.image_key;
+  if (!key) return fail("Image not found", 404);
+  const object = await env.BUCKET.get(key);
+  if (!object) return fail("Image not found", 404);
+  return object;
 };
 
 const deleteR2Prefix = async (bucket: R2Bucket, prefix: string) => {
@@ -139,6 +244,9 @@ const deleteWorkspaceObjects = async (env: Env, workspaceId: string) => {
     () => undefined,
   );
   await deleteR2Prefix(env.BUCKET, `thread-files/${workspaceId}/`).catch(
+    () => undefined,
+  );
+  await deleteR2Prefix(env.BUCKET, `workspace-images/${workspaceId}/`).catch(
     () => undefined,
   );
 };

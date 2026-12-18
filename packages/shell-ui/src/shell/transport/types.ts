@@ -59,6 +59,11 @@ export type IShellTransport = {
     input: { name: string },
   ): Promise<IWorkspaceSummary>;
   deleteWorkspace?(workspaceId: string): Promise<void>;
+  uploadWorkspaceImage?(
+    workspaceId: string,
+    file: File,
+  ): Promise<IWorkspaceSummary>;
+  removeWorkspaceImage?(workspaceId: string): Promise<IWorkspaceSummary>;
   getThreadSnapshot(threadId: string, after?: number): Promise<IThreadSnapshot>;
   sendMessage(
     threadId: string,

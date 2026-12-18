@@ -4,6 +4,7 @@ import type { IMeResponse, IWorkspaceHome } from "@uikit/shell-api/contracts";
 import { shell } from "../../shell";
 import type { IShellTransport } from "../../transport/types";
 import { DeleteWorkspaceDialog } from "./DeleteWorkspaceDialog";
+import { WorkspaceImageSection } from "./WorkspaceImageSection";
 import {
   WorkspaceDangerSection,
   WorkspaceOverview,
@@ -72,6 +73,36 @@ function SettingsHeader() {
   );
 }
 
+function SettingsDanger({
+  canDelete,
+  home,
+  api,
+  transport,
+}: {
+  canDelete: boolean;
+  home: IWorkspaceHome;
+  api: ShellApi;
+  transport: IShellTransport;
+}) {
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const deleteCurrent = useDeleteWorkspace(home.workspace.id, api, transport);
+  return (
+    <>
+      <WorkspaceDangerSection
+        disabled={!canDelete}
+        onDelete={() => setDeleteOpen(true)}
+      />
+      {deleteOpen ? (
+        <DeleteWorkspaceDialog
+          name={home.workspace.name}
+          onClose={() => setDeleteOpen(false)}
+          onConfirm={deleteCurrent}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function SettingsContent({
   me,
   home,
@@ -83,14 +114,12 @@ function SettingsContent({
   api: ShellApi;
   transport: IShellTransport;
 }) {
-  const [deleteOpen, setDeleteOpen] = React.useState(false);
   const team = useWorkspaceTeam(transport, home.workspace.id);
   const rename = useWorkspaceRename(
     home.workspace,
     transport,
     api.updateWorkspace,
   );
-  const deleteCurrent = useDeleteWorkspace(home.workspace.id, api, transport);
   return (
     <div className="shell-settings-view">
       <SettingsHeader />
@@ -99,23 +128,23 @@ function SettingsContent({
         team={team.team}
         seatLimit={me.account.seatLimit}
       />
+      <WorkspaceImageSection
+        workspace={home.workspace}
+        transport={transport}
+        onUpdated={api.updateWorkspace}
+      />
       <WorkspaceRenameSection form={rename} />
       <WorkspaceTeamSection
         team={team.team}
         loading={team.loading}
         error={team.error}
       />
-      <WorkspaceDangerSection
-        disabled={me.workspaces.length <= 1}
-        onDelete={() => setDeleteOpen(true)}
+      <SettingsDanger
+        canDelete={me.workspaces.length > 1}
+        home={home}
+        api={api}
+        transport={transport}
       />
-      {deleteOpen ? (
-        <DeleteWorkspaceDialog
-          name={home.workspace.name}
-          onClose={() => setDeleteOpen(false)}
-          onConfirm={deleteCurrent}
-        />
-      ) : null}
     </div>
   );
 }
