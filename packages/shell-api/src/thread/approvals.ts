@@ -1,0 +1,324 @@
+import { defineSignal } from "@earendil-works/pi-durable";
+import { bool, obj, opt, str } from "@earendil-works/pi-schema";
+import type { IApprovalPart, IThreadRun } from "../contracts";
+import { redactAuditValue } from "../audit/service";
+import type { IThreadSql } from "./store";
+
+export const APPROVAL_TTL_MS = 24 * 60 * 60 * 1000;
+
+export const ApprovalSignal = defineSignal({
+  name: "app.approval",
+  version: 1,
+  schema: obj({ allow: bool(), by: str(), reason: opt(str()) }),
+});
+
+export type IApprovalSignalValue = {
+  allow: boolean;
+  by: string;
+  reason?: string;
+};
+
+export type IApprovalRisk = "destructive" | "external";
+export type IApprovalStatus =
+  | "pending"
+  | "approved"
+  | "denied"
+  | "expired"
+  | "cancelled";
+
+export type IApprovalToolPolicy = {
+  risk: IApprovalRisk;
+  title: string;
+  description: string;
+};
+
+const APPROVAL_POLICIES: Record<string, IApprovalToolPolicy> = {
+  delete_workspace: {
+    risk: "destructive",
+    title: "Delete workspace",
+    description:
+      "Permanently deletes the workspace, its threads, resources, and sandboxes.",
+  },
+  delete_project: {
+    risk: "destructive",
+    title: "Delete project",
+    description: "Deletes the project and moves its threads to Unfiled.",
+  },
+  delete_thread: {
+    risk: "destructive",
+    title: "Delete thread",
+    description: "Permanently deletes the thread, its messages, and files.",
+  },
+  delete_resource: {
+    risk: "destructive",
+    title: "Delete resource",
+    description:
+      "Deletes a Library resource and removes it from linked threads.",
+  },
+  delete_artifact: {
+    risk: "destructive",
+    title: "Delete artifact",
+    description: "Permanently deletes the artifact and its versions.",
+  },
+  delete_site: {
+    risk: "destructive",
+    title: "Delete site exposure",
+    description: "Removes the public site URL and portal.",
+  },
+  expose_workspace_site: {
+    risk: "external",
+    title: "Expose public site",
+    description: "Publishes a sandbox port at a public HTTPS URL.",
+  },
+  update_site: {
+    risk: "external",
+    title: "Update public site",
+    description: "Changes the public site address or settings.",
+  },
+  expose_port: {
+    risk: "external",
+    title: "Expose sandbox port",
+    description: "Publishes a sandbox port at a public HTTPS URL.",
+  },
+  remove_site: {
+    risk: "destructive",
+    title: "Remove site exposure",
+    description: "Removes the public site URL and portal.",
+  },
+  revoke_invite: {
+    risk: "destructive",
+    title: "Revoke invite",
+    description: "Invalidates an invite before it is accepted.",
+  },
+  remove_thread_member: {
+    risk: "destructive",
+    title: "Remove thread member",
+    description: "Revokes a teammate's access to this thread.",
+  },
+  remove_workspace_member: {
+    risk: "destructive",
+    title: "Remove workspace member",
+    description: "Removes a teammate from the account and shared threads.",
+  },
+  sandbox_delete: {
+    risk: "destructive",
+    title: "Delete sandbox file",
+    description: "Deletes files from a workspace sandbox.",
+  },
+};
+
+export const approvalPolicyFor = (toolName: string) =>
+  APPROVAL_POLICIES[toolName] ?? null;
+
+const canonicalJson = (value: unknown): string => {
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(",")}]`;
+  }
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record)
+      .toSorted()
+      .map(key => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+};
+
+export const digestText = async (value: string) => {
+  const data = new TextEncoder().encode(value);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(hash)]
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("");
+};
+
+export const approvalArgsKey = (toolName: string, args: unknown) =>
+  digestText(`${toolName}:${canonicalJson(args)}`);
+
+export const approvalIdFor = async (taskId: string, signalKey: string) =>
+  `apr-${(await digestText(`${taskId}:${signalKey}`)).slice(0, 24)}`;
+
+const MAX_ARGS_PREVIEW = 1200;
+
+export const approvalArgsPreview = (args: unknown) => {
+  const text = JSON.stringify(redactAuditValue(args), null, 2) ?? "{}";
+  return text.length > MAX_ARGS_PREVIEW
+    ? `${text.slice(0, MAX_ARGS_PREVIEW)}...`
+    : text;
+};
+
+export type IApprovalRecord = {
+  approvalId: string;
+  runId: string;
+  taskId: string;
+  signalKey: string;
+  toolName: string;
+  risk: IApprovalRisk;
+  title: string;
+  description: string;
+  argsPreview: string;
+  status: IApprovalStatus;
+  createdAt: number;
+  expiresAt: number;
+  decidedBy: string | null;
+  decidedAt: number | null;
+  reason: string | null;
+};
+
+type IApprovalRow = {
+  approval_id: string;
+  run_id: string;
+  task_id: string;
+  signal_key: string;
+  tool_name: string;
+  risk: IApprovalRisk;
+  title: string;
+  description: string;
+  args_preview: string;
+  status: IApprovalStatus;
+  created_at: number;
+  expires_at: number;
+  decided_by: string | null;
+  decided_at: number | null;
+  reason: string | null;
+};
+
+const toApprovalRecord = (row: IApprovalRow): IApprovalRecord => ({
+  approvalId: row.approval_id,
+  runId: row.run_id,
+  taskId: row.task_id,
+  signalKey: row.signal_key,
+  toolName: row.tool_name,
+  risk: row.risk,
+  title: row.title,
+  description: row.description,
+  argsPreview: row.args_preview,
+  status: row.status,
+  createdAt: row.created_at,
+  expiresAt: row.expires_at,
+  decidedBy: row.decided_by,
+  decidedAt: row.decided_at,
+  reason: row.reason,
+});
+
+export const approvalPartOf = (record: IApprovalRecord): IApprovalPart => ({
+  type: "approval_request",
+  approvalId: record.approvalId,
+  title: record.title,
+  description: record.description,
+  status: record.status,
+  toolName: record.toolName,
+  risk: record.risk,
+  argsPreview: record.argsPreview,
+  requestedAt: record.createdAt,
+  expiresAt: record.expiresAt,
+  decidedBy: record.decidedBy,
+  decidedAt: record.decidedAt,
+  reason: record.reason,
+});
+
+export const getApprovalRecord = (sql: IThreadSql, approvalId: string) => {
+  const row = sql
+    .exec<IApprovalRow>(
+      "SELECT * FROM thread_approvals WHERE approval_id = ?",
+      approvalId,
+    )
+    .toArray()[0];
+  return row ? toApprovalRecord(row) : null;
+};
+
+export const listApprovalRecords = (sql: IThreadSql): IApprovalRecord[] =>
+  sql
+    .exec<IApprovalRow>(
+      "SELECT * FROM thread_approvals ORDER BY created_at ASC",
+    )
+    .toArray()
+    .map(toApprovalRecord);
+
+export const pendingApprovalRecordsForRun = (
+  sql: IThreadSql,
+  runId: string,
+): IApprovalRecord[] =>
+  sql
+    .exec<IApprovalRow>(
+      `SELECT * FROM thread_approvals
+       WHERE run_id = ? AND status = 'pending'
+       ORDER BY created_at ASC`,
+      runId,
+    )
+    .toArray()
+    .map(toApprovalRecord);
+
+export const insertApprovalRecord = (
+  sql: IThreadSql,
+  record: IApprovalRecord,
+) => {
+  sql.exec(
+    `INSERT OR IGNORE INTO thread_approvals
+      (approval_id, run_id, task_id, signal_key, tool_name, risk, title,
+       description, args_preview, status, created_at, expires_at, decided_by,
+       decided_at, reason)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    record.approvalId,
+    record.runId,
+    record.taskId,
+    record.signalKey,
+    record.toolName,
+    record.risk,
+    record.title,
+    record.description,
+    record.argsPreview,
+    record.status,
+    record.createdAt,
+    record.expiresAt,
+    record.decidedBy,
+    record.decidedAt,
+    record.reason,
+  );
+  return getApprovalRecord(sql, record.approvalId);
+};
+
+export const updateApprovalStatus = (
+  sql: IThreadSql,
+  input: {
+    approvalId: string;
+    status: IApprovalStatus;
+    decidedBy: string | null;
+    reason: string | null;
+  },
+) => {
+  sql.exec(
+    `UPDATE thread_approvals
+     SET status = ?, decided_by = ?, decided_at = ?, reason = ?
+     WHERE approval_id = ? AND status = 'pending'`,
+    input.status,
+    input.decidedBy,
+    Date.now(),
+    input.reason,
+    input.approvalId,
+  );
+  return getApprovalRecord(sql, input.approvalId);
+};
+
+export const mergeApprovalPartsIntoRuns = (
+  runs: readonly IThreadRun[],
+  records: readonly IApprovalRecord[],
+): IThreadRun[] => {
+  const byRun = new Map<string, IApprovalPart[]>();
+  for (const record of records) {
+    const parts = byRun.get(record.runId) ?? [];
+    parts.push(approvalPartOf(record));
+    byRun.set(record.runId, parts);
+  }
+  return runs.map(run => {
+    const additions = byRun.get(run.id);
+    if (!additions?.length) return run;
+    const existing = new Set(
+      run.parts.flatMap(part =>
+        part.type === "approval_request" ? [part.approvalId] : [],
+      ),
+    );
+    const next = additions.filter(part => !existing.has(part.approvalId));
+    return next.length ? { ...run, parts: [...run.parts, ...next] } : run;
+  });
+};

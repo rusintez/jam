@@ -167,6 +167,53 @@
   color: var(--ui-muted-foreground);
   font-size: calc(var(--ui-font-size) - 0.125rem);
 }
+.shell-approval-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+.shell-approval-risk {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-foreground) 8%, transparent);
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.3125rem);
+  text-transform: capitalize;
+}
+.shell-approval-args {
+  max-height: 140px;
+  margin: 8px 0 0;
+  padding: 7px 8px;
+  overflow: auto;
+  border-radius: var(--ui-radius);
+  background: color-mix(in srgb, var(--ui-background) 70%, transparent);
+  color: var(--ui-muted-foreground);
+  font-family: var(--ui-font-mono);
+  font-size: calc(var(--ui-font-size) - 0.25rem);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.shell-approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+}
+.shell-approval-wait,
+.shell-approval-decision {
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.1875rem);
+}
+.shell-approval-decision {
+  margin-top: 8px;
+}
+.shell-approval-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ui-danger, #b42318);
+}
 
 .shell-artifact-card,
 .shell-resource-card {

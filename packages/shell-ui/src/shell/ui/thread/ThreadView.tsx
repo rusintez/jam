@@ -22,6 +22,10 @@ import { RunCard } from "./RunCard";
 import { useAutoScroll } from "./useAutoScroll";
 import { ThreadComposer } from "./ThreadComposer";
 import type { IShellTransport } from "../../transport/types";
+import {
+  ApprovalActionsContext,
+  type IApprovalActions,
+} from "../../thread/approval-context";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -141,6 +145,29 @@ function ThreadTimeline({
   );
 }
 
+const useThreadApprovalActions = (
+  state: ShellState,
+  transport: IShellTransport | undefined,
+  threadId: string,
+): IApprovalActions => {
+  const enabled =
+    capabilitiesForWorkspace(state.me, state.home).principal &&
+    Boolean(transport?.resolveApproval) &&
+    Boolean(threadId);
+  return React.useMemo(
+    () => ({
+      enabled,
+      resolve: async (approvalId, decision, reason) => {
+        if (!transport?.resolveApproval || !threadId) {
+          throw new Error("Approvals are unavailable");
+        }
+        await transport.resolveApproval(threadId, approvalId, decision, reason);
+      },
+    }),
+    [enabled, threadId, transport],
+  );
+};
+
 export function ThreadView({
   state,
   api,
@@ -155,6 +182,11 @@ export function ThreadView({
   onCancelRun?: (threadId: string, runId: string) => void;
 }) {
   const snapshot = state.snapshot;
+  const approvalActions = useThreadApprovalActions(
+    state,
+    transport,
+    snapshot?.thread.id ?? "",
+  );
   if (!snapshot) {
     return (
       <div className="shell-empty-state">
@@ -164,15 +196,17 @@ export function ThreadView({
     );
   }
   return (
-    <div className="shell-thread-view">
-      <ThreadHeader state={state} api={api} />
-      <ThreadTimeline snapshot={snapshot} onCancelRun={onCancelRun} />
-      <ThreadComposer
-        state={state}
-        api={api}
-        transport={transport}
-        onSend={onSend}
-      />
-    </div>
+    <ApprovalActionsContext.Provider value={approvalActions}>
+      <div className="shell-thread-view">
+        <ThreadHeader state={state} api={api} />
+        <ThreadTimeline snapshot={snapshot} onCancelRun={onCancelRun} />
+        <ThreadComposer
+          state={state}
+          api={api}
+          transport={transport}
+          onSend={onSend}
+        />
+      </div>
+    </ApprovalActionsContext.Provider>
   );
 }

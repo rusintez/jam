@@ -280,6 +280,21 @@ const createHttpThreadMutations = (baseUrl: string) => {
         method: "DELETE",
       });
     },
+    resolveApproval: async (
+      threadId: string,
+      approvalId: string,
+      decision: "approved" | "denied",
+      reason?: string,
+    ) => {
+      await requestJson(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/approvals/${encodeURIComponent(approvalId)}`,
+        {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({ decision, ...(reason ? { reason } : {}) }),
+        },
+      );
+    },
   };
 };
 

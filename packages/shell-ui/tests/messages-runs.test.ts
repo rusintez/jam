@@ -177,6 +177,38 @@ describe("run folding merge", () => {
   });
 });
 
+describe("approval resolution folding", () => {
+  it("applies approval resolution events", () => {
+    const runs = foldEvents([
+      {
+        seq: 1,
+        type: "run.started",
+        runId: "r1",
+        requestId: "req",
+        startedAt: 10,
+      },
+      ...approvalEvents().slice(0, 1),
+      {
+        seq: 2,
+        type: "run.approval_resolved",
+        runId: "r1",
+        part: {
+          type: "approval_request",
+          approvalId: "a1",
+          title: "Approve",
+          description: "Do it",
+          status: "denied",
+          decidedBy: "Alice",
+          decidedAt: 20,
+        },
+      },
+    ]);
+    const part = runs[0]!.parts.find(item => item.type === "approval_request");
+    assert.equal(part?.status, "denied");
+    assert.equal(part?.decidedBy, "Alice");
+  });
+});
+
 describe("run folding state", () => {
   it("handles running and error transitions", () => {
     const run = startedRun();

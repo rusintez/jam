@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import {
+  zApprovalDecisionInput,
   zCreateSandboxInput,
   zAddThreadMemberInput,
   zCreateThreadInput,
@@ -36,7 +37,7 @@ import {
   deleteThread,
   updateThread,
 } from "../mcp/service/manage-threads";
-import { ShellServiceError } from "../mcp/service/core";
+import { ShellServiceError, writeAudit } from "../mcp/service/core";
 
 const shell = new Hono<AppEnv>();
 
@@ -91,6 +92,45 @@ shell.get("/workspaces/:workspaceId/home", async c => {
 
 const threadStub = (env: Env, threadId: string) =>
   env.THREAD.get(env.THREAD.idFromName(`thread:${threadId}`));
+
+const finishApprovalResponse = async (
+  c: Context<AppEnv>,
+  input: {
+    workspaceId: string;
+    accountId: string;
+    threadId: string;
+    approvalId: string;
+    decision: "approved" | "denied";
+    reason?: string;
+    response: Response;
+  },
+) => {
+  const body = (await input.response.json().catch(() => ({}))) as {
+    ok?: boolean;
+    duplicate?: boolean;
+    approval?: { title?: string; toolName?: string };
+    error?: string;
+  };
+  if (input.response.ok && body.ok && !body.duplicate) {
+    await writeAudit(c.env, c.get("user"), {
+      workspaceId: input.workspaceId,
+      accountId: input.accountId,
+      threadId: input.threadId,
+      kind:
+        input.decision === "approved" ? "approval.approved" : "approval.denied",
+      data: {
+        approvalId: input.approvalId,
+        toolName: body.approval?.toolName,
+        title: body.approval?.title,
+        reason: input.reason,
+      },
+    });
+  }
+  return new Response(JSON.stringify(body), {
+    status: input.response.status,
+    headers: { "content-type": "application/json" },
+  });
+};
 
 shell.get("/threads/:threadId/snapshot", async c => {
   const access = await getThreadAccess(
@@ -331,6 +371,49 @@ shell.post("/threads/:threadId/members/invite", async c => {
   } catch (error) {
     return failService(c, error);
   }
+});
+
+shell.post("/threads/:threadId/approvals/:approvalId", async c => {
+  const access = await getThreadAccess(
+    c.env.DB,
+    c.get("userId"),
+    c.req.param("threadId"),
+  );
+  if (!access) return c.json({ error: "Forbidden" }, 403);
+  if (access.role !== "principal") {
+    return c.json({ error: "Only the principal can resolve approvals" }, 403);
+  }
+  const parsed = zApprovalDecisionInput.safeParse(
+    await c.req.json().catch(() => null),
+  );
+  if (!parsed.success) {
+    return c.json({ error: "Invalid approval decision" }, 400);
+  }
+  const approvalId = c.req.param("approvalId") ?? "";
+  const headers = safeForwardHeaders(c.req.raw, c.get("user"), {
+    "x-shell-thread-id": access.thread.id,
+    "x-shell-principal": "true",
+  });
+  headers.set("content-type", "application/json");
+  const response = await threadStub(c.env, access.thread.id).fetch(
+    new Request(
+      `https://thread.internal/approvals/${encodeURIComponent(approvalId)}`,
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify(parsed.data),
+      },
+    ),
+  );
+  return finishApprovalResponse(c, {
+    workspaceId: access.workspace.id,
+    accountId: access.workspace.account_id,
+    threadId: access.thread.id,
+    approvalId,
+    decision: parsed.data.decision,
+    reason: parsed.data.reason,
+    response,
+  });
 });
 
 shell.delete("/invites/:inviteId", async c => {

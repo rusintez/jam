@@ -1,6 +1,18 @@
 import { DurableObject } from "cloudflare:workers";
 import { z } from "zod";
-import { createRegistry, Harness } from "@earendil-works/pi-durable";
+import type { Context } from "@earendil-works/chord/context";
+import {
+  createRegistry,
+  defineExtension,
+  hook,
+  Harness,
+  ToolTask,
+  type HookApi,
+  type SignalResult,
+  type SignalState,
+  type TaskId,
+  type ToolHookCall,
+} from "@earendil-works/pi-durable";
 import {
   Lifecycle,
   type LifecycleJob,
@@ -15,6 +27,7 @@ import { webSearchTool } from "agents/websearch/pi";
 import { webFetchTool } from "agents/webfetch/pi";
 import { createShellWebSearchSource } from "../web/search";
 import type {
+  IApprovalPart,
   ISchedule,
   IScheduleInput,
   IScheduledJobPayload,
@@ -24,10 +37,30 @@ import type {
   IWorkspaceEvent,
 } from "../contracts";
 import {
+  zApprovalDecisionInput,
   zArtifactComment,
   zScheduleInput,
   zThreadResourceLink,
 } from "../contracts";
+import {
+  APPROVAL_TTL_MS,
+  ApprovalSignal,
+  approvalArgsKey,
+  approvalArgsPreview,
+  approvalIdFor,
+  approvalPartOf,
+  approvalPolicyFor,
+  getApprovalRecord,
+  insertApprovalRecord,
+  listApprovalRecords,
+  mergeApprovalPartsIntoRuns,
+  pendingApprovalRecordsForRun,
+  updateApprovalStatus,
+  type IApprovalRecord,
+  type IApprovalSignalValue,
+  type IApprovalStatus,
+  type IApprovalToolPolicy,
+} from "./approvals";
 import {
   getResourceLinks,
   getThreadById,
@@ -101,6 +134,10 @@ type ISendBody = {
   clientMutationId: string;
   parts: IThreadMessage["parts"];
 };
+
+type IApprovalResolutionResult =
+  | { ok: true; approval: IApprovalPart; duplicate: boolean }
+  | { ok: false; error: string; status: number };
 
 const zSystemMessageBody = z.object({
   text: z.string().trim().min(1).max(1000),
@@ -279,9 +316,77 @@ export class ThreadAgent extends DurableObject<Env> {
     ];
   }
 
+  private installApprovalHook() {
+    this.registry.install(
+      defineExtension({
+        name: "shell-approvals",
+        hooks: [
+          hook(ToolTask, {
+            beforeTool: (call, api, context) =>
+              this.approvalBeforeTool(call, api, context),
+          }),
+        ],
+      }),
+    );
+  }
+
+  private approvalGateOutcome(
+    approvalId: string,
+    state: SignalState<IApprovalSignalValue> | undefined,
+  ) {
+    if (!state) return null;
+    if (state.kind === "expired") {
+      this.settleApproval(approvalId, "expired", null, "Approval expired");
+      return { block: "Approval expired" };
+    }
+    const { allow, by, reason } = state.value;
+    this.settleApproval(
+      approvalId,
+      allow ? "approved" : "denied",
+      by,
+      reason ?? null,
+    );
+    if (allow) return undefined;
+    return {
+      block: reason
+        ? `Approval denied by ${by}: ${reason}`
+        : `Approval denied by ${by}`,
+    };
+  }
+
+  private async approvalBeforeTool(
+    call: ToolHookCall,
+    api: HookApi,
+    context: Context,
+  ) {
+    const policy = approvalPolicyFor(call.name);
+    if (!policy) return undefined;
+    const signalKey = await approvalArgsKey(call.name, call.arguments);
+    const state = await api.readSignal(ApprovalSignal, signalKey, context);
+    const approvalId = await approvalIdFor(String(api.taskId), signalKey);
+    const outcome = this.approvalGateOutcome(approvalId, state);
+    if (outcome !== null) return outcome;
+    const until = await api.memo(
+      `approval.until.${signalKey}`,
+      api.now() + APPROVAL_TTL_MS,
+      context,
+    );
+    this.ensureApproval({
+      approvalId,
+      taskId: String(api.taskId),
+      signalKey,
+      toolName: call.name,
+      args: call.arguments,
+      policy,
+      expiresAt: until,
+    });
+    return { sleep: { signals: [ApprovalSignal.key(signalKey)], until } };
+  }
+
   private async installTools() {
     if (this.toolsInstalled) return;
     this.toolsInstalled = true;
+    this.installApprovalHook();
     this.registry.install({
       name: "shell-sandbox",
       sections: this.shellSections(),
@@ -754,6 +859,79 @@ export class ThreadAgent extends DurableObject<Env> {
     return { name: guide.name, updatedAt: guide.updatedAt };
   }
 
+  private ensureApproval(input: {
+    approvalId: string;
+    taskId: string;
+    signalKey: string;
+    toolName: string;
+    args: unknown;
+    policy: IApprovalToolPolicy;
+    expiresAt: number;
+  }) {
+    const existing = getApprovalRecord(this.sql, input.approvalId);
+    if (existing) return existing;
+    const active = listRuns(this.sql)
+      .filter(run => run.status === "running" || run.status === "queued")
+      .at(-1);
+    const runId = active?.id ?? "run-system";
+    const record: IApprovalRecord = {
+      approvalId: input.approvalId,
+      runId,
+      taskId: input.taskId,
+      signalKey: input.signalKey,
+      toolName: input.toolName,
+      risk: input.policy.risk,
+      title: input.policy.title,
+      description: input.policy.description,
+      argsPreview: approvalArgsPreview(input.args),
+      status: "pending",
+      createdAt: Date.now(),
+      expiresAt: input.expiresAt,
+      decidedBy: null,
+      decidedAt: null,
+      reason: null,
+    };
+    insertApprovalRecord(this.sql, record);
+    this.broadcast(
+      appendEvent(this.sql, "run.approval_requested", {
+        runId,
+        part: approvalPartOf(record),
+      }),
+    );
+    return record;
+  }
+
+  private settleApproval(
+    approvalId: string,
+    status: IApprovalStatus,
+    decidedBy: string | null,
+    reason: string | null,
+  ) {
+    const existing = getApprovalRecord(this.sql, approvalId);
+    if (!existing) return null;
+    if (existing.status !== "pending") return existing;
+    const updated = updateApprovalStatus(this.sql, {
+      approvalId,
+      status,
+      decidedBy,
+      reason,
+    });
+    if (!updated) return null;
+    this.broadcast(
+      appendEvent(this.sql, "run.approval_resolved", {
+        runId: updated.runId,
+        part: approvalPartOf(updated),
+      }),
+    );
+    return updated;
+  }
+
+  private cancelPendingApprovals(runId: string, reason: string) {
+    for (const record of pendingApprovalRecordsForRun(this.sql, runId)) {
+      this.settleApproval(record.approvalId, "cancelled", null, reason);
+    }
+  }
+
   private get sql() {
     return this.ctx.storage.sql;
   }
@@ -793,6 +971,7 @@ export class ThreadAgent extends DurableObject<Env> {
     status: IThreadSnapshot["runs"][number]["status"],
     error: string | null,
   ) {
+    this.cancelPendingApprovals(run.id, "Run ended");
     const finishedAt = Date.now();
     const updated = {
       ...run,
@@ -873,7 +1052,10 @@ export class ThreadAgent extends DurableObject<Env> {
       thread: summary,
       seq: lastEventSeq(this.sql),
       messages: listMessages(this.sql),
-      runs: listRuns(this.sql),
+      runs: mergeApprovalPartsIntoRuns(
+        listRuns(this.sql),
+        listApprovalRecords(this.sql),
+      ),
       resourceLinks: await getResourceLinks(this.env.DB, threadId),
       presence: [
         {
@@ -1004,12 +1186,166 @@ export class ThreadAgent extends DurableObject<Env> {
       .session()
       .abort(runId)
       .catch(() => false);
+    this.cancelPendingApprovals(runId, "Run stopped");
     return Response.json({ ok });
+  }
+
+  private async resolveApprovalRoute(approvalId: string, request: Request) {
+    const parsed = zApprovalDecisionInput.safeParse(
+      await request.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return Response.json(
+        { error: "Invalid approval decision" },
+        { status: 400 },
+      );
+    }
+    const actor = internalUser(request);
+    const result = await this.resolveApproval(
+      approvalId,
+      parsed.data.decision,
+      parsed.data.reason,
+      actor,
+    );
+    if (!result.ok) {
+      return Response.json({ error: result.error }, { status: result.status });
+    }
+    return Response.json({
+      ok: true,
+      approval: result.approval,
+      duplicate: result.duplicate,
+    });
+  }
+
+  private async sendApprovalSignal(
+    record: IApprovalRecord,
+    decision: "approved" | "denied",
+    reason: string | undefined,
+    actor: { id: string; name: string },
+  ): Promise<SignalResult | null> {
+    try {
+      return await this.harness.signal(
+        Number(record.taskId) as TaskId,
+        ApprovalSignal,
+        record.signalKey,
+        {
+          allow: decision === "approved",
+          by: actor.name,
+          ...(reason ? { reason } : {}),
+        },
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  private finishApprovalSignal(
+    record: IApprovalRecord,
+    signal: SignalResult | null,
+    targetStatus: IApprovalStatus,
+    reason: string | undefined,
+    actor: { id: string; name: string },
+  ): IApprovalResolutionResult {
+    if (!signal) {
+      return {
+        ok: false,
+        error: "Could not deliver approval decision",
+        status: 503,
+      };
+    }
+    if (signal === "delivered" || signal === "duplicate") {
+      const updated = this.settleApproval(
+        record.approvalId,
+        targetStatus,
+        actor.name,
+        reason ?? null,
+      );
+      return updated
+        ? {
+            ok: true,
+            approval: approvalPartOf(updated),
+            duplicate: signal === "duplicate",
+          }
+        : { ok: false, error: "Approval not found", status: 404 };
+    }
+    if (signal === "closed" || signal === "not_found") {
+      this.settleApproval(
+        record.approvalId,
+        "cancelled",
+        null,
+        "Approval request is no longer active",
+      );
+      return {
+        ok: false,
+        error: "Approval request is no longer active",
+        status: 409,
+      };
+    }
+    return { ok: false, error: "Invalid approval decision", status: 400 };
+  }
+
+  private async deliverApproval(
+    record: IApprovalRecord,
+    decision: "approved" | "denied",
+    targetStatus: IApprovalStatus,
+    reason: string | undefined,
+    actor: { id: string; name: string },
+  ): Promise<IApprovalResolutionResult> {
+    const signal = await this.sendApprovalSignal(
+      record,
+      decision,
+      reason,
+      actor,
+    );
+    return this.finishApprovalSignal(
+      record,
+      signal,
+      targetStatus,
+      reason,
+      actor,
+    );
+  }
+
+  private async resolveApproval(
+    approvalId: string,
+    decision: "approved" | "denied",
+    reason: string | undefined,
+    actor: { id: string; name: string },
+  ): Promise<IApprovalResolutionResult> {
+    const record = getApprovalRecord(this.sql, approvalId);
+    if (!record) {
+      return { ok: false, error: "Approval not found", status: 404 };
+    }
+    const targetStatus: IApprovalStatus =
+      decision === "approved" ? "approved" : "denied";
+    if (record.status !== "pending") {
+      return record.status === targetStatus
+        ? {
+            ok: true,
+            approval: approvalPartOf(record),
+            duplicate: true,
+          }
+        : { ok: false, error: "Approval already resolved", status: 409 };
+    }
+    if (Date.now() >= record.expiresAt) {
+      this.settleApproval(
+        record.approvalId,
+        "expired",
+        null,
+        "Approval expired",
+      );
+      return { ok: false, error: "Approval expired", status: 410 };
+    }
+    return this.deliverApproval(record, decision, targetStatus, reason, actor);
   }
 
   private handleWebSocket(request: Request) {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
+    server.serializeAttachment({
+      user: internalUser(request),
+      principal: request.headers.get("x-shell-principal") === "true",
+    });
     this.ctx.acceptWebSocket(server);
     const after = Number(new URL(request.url).searchParams.get("after") ?? 0);
     for (const event of listEvents(
@@ -1086,6 +1422,12 @@ export class ThreadAgent extends DurableObject<Env> {
   }
 
   private handlePost(threadId: string, request: Request, pathname: string) {
+    if (pathname.startsWith("/approvals/")) {
+      return this.resolveApprovalRoute(
+        decodeURIComponent(pathname.slice("/approvals/".length)),
+        request,
+      );
+    }
     if (pathname.endsWith("/events")) return this.appendInternalEvent(request);
     if (pathname.endsWith("/system-messages")) {
       return this.appendSystemMessage(request);
@@ -1127,8 +1469,51 @@ export class ThreadAgent extends DurableObject<Env> {
     }
   }
 
+  private handleApprovalFrame(
+    socket: WebSocket,
+    frame: {
+      approvalId: string;
+      decision?: "approved" | "denied";
+      reason?: string;
+    },
+  ) {
+    if (frame.decision !== "approved" && frame.decision !== "denied") {
+      return;
+    }
+    const meta = socket.deserializeAttachment() as {
+      user?: { id: string; name: string };
+      principal?: boolean;
+    } | null;
+    if (!meta?.user || !meta.principal) {
+      socket.send(
+        JSON.stringify({
+          type: "error",
+          message: "Only the principal can resolve approvals",
+        }),
+      );
+      return;
+    }
+    void this.resolveApproval(
+      frame.approvalId,
+      frame.decision,
+      frame.reason,
+      meta.user,
+    ).then(result => {
+      if (!result.ok) {
+        socket.send(JSON.stringify({ type: "error", message: result.error }));
+      }
+    });
+  }
+
   private handleFrame(socket: WebSocket, message: string) {
-    let frame: { type?: string; after?: number; runId?: string };
+    let frame: {
+      type?: string;
+      after?: number;
+      runId?: string;
+      approvalId?: string;
+      decision?: "approved" | "denied";
+      reason?: string;
+    };
     try {
       frame = JSON.parse(message);
     } catch {
@@ -1138,7 +1523,14 @@ export class ThreadAgent extends DurableObject<Env> {
       this.replay(socket, typeof frame.after === "number" ? frame.after : 0);
     }
     if (frame.type === "cancel_run" && frame.runId) {
-      void this.harness.session().abort(frame.runId);
+      void this.cancelRun(frame.runId);
+    }
+    if (frame.type === "resolve_approval" && frame.approvalId) {
+      this.handleApprovalFrame(socket, {
+        approvalId: frame.approvalId,
+        decision: frame.decision,
+        reason: frame.reason,
+      });
     }
   }
 

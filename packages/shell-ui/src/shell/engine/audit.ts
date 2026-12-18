@@ -14,6 +14,7 @@ export const AUDIT_CATEGORIES: IAuditCategory[] = [
   { value: "sandbox.", label: "Sandboxes" },
   { value: "file.", label: "Files" },
   { value: "invite.", label: "Invites" },
+  { value: "approval.", label: "Approvals" },
   { value: "account.", label: "Account" },
 ];
 
@@ -22,6 +23,8 @@ export const AUDIT_KIND_LABELS: Record<string, string> = {
   "artifact.comment_created": "Added artifact comment",
   "artifact.comment_updated": "Updated artifact comment",
   "artifact.deleted": "Deleted artifact",
+  "approval.approved": "Approved action",
+  "approval.denied": "Denied action",
   "artifact.published": "Published artifact",
   "artifact.renamed": "Renamed artifact",
   "file.uploaded": "Uploaded file",

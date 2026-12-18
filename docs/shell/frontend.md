@@ -610,3 +610,9 @@ packages/shell-ui/
 
 - System notices render as subtle full-width rows (`.shell-system-notice`): small info glyph, muted text, timestamp right-aligned, lighter border/background, no avatar and no author meta. `isSystemNotice` (`engine/messages.ts`) distinguishes system notices (system part present) from scheduled prompts (existing `ScheduledMessage` path).
 - Notices arrive live over the thread WS as `message.created` events and persist in thread history across reloads. Verified notices for resource add/rename/unlink/delete, skill add/delete, workspace link/unlink, invite create/revoke, member add, and member join.
+
+## Interactive approvals (2026-12-18)
+
+- Approval cards render inside run cards with title, description, risk badge, redacted args preview, status (`Pending`, `Approved`, `Denied`, `Expired`, `Cancelled`), and decision metadata.
+- Principal users see Approve/Deny buttons while pending; shared-thread non-principals see "Waiting for principal approval". Decisions call `transport.resolveApproval` (`POST /api/shell/threads/:id/approvals/:approvalId`) and update live through `run.approval_resolved`.
+- `ApprovalActionsContext` supplies thread-scoped resolution actions without prop drilling; `useThreadApprovalActions` gates on workspace principal capability. Pending cards restore from thread snapshots after reload.

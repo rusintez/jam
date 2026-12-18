@@ -2,6 +2,28 @@ import type { IThreadEvent, IThreadMessage, IThreadRun } from "../contracts";
 
 export type IThreadSql = DurableObjectState["storage"]["sql"];
 
+const initApprovalStore = (sql: IThreadSql) => {
+  sql.exec(
+    `CREATE TABLE IF NOT EXISTS thread_approvals (
+      approval_id TEXT PRIMARY KEY,
+      run_id TEXT NOT NULL,
+      task_id TEXT NOT NULL,
+      signal_key TEXT NOT NULL,
+      tool_name TEXT NOT NULL,
+      risk TEXT NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL,
+      args_preview TEXT NOT NULL,
+      status TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL,
+      decided_by TEXT,
+      decided_at INTEGER,
+      reason TEXT
+    )`,
+  );
+};
+
 export const initThreadStore = (sql: IThreadSql) => {
   sql.exec(
     `CREATE TABLE IF NOT EXISTS thread_events (
@@ -36,6 +58,7 @@ export const initThreadStore = (sql: IThreadSql) => {
       value TEXT NOT NULL
     )`,
   );
+  initApprovalStore(sql);
 };
 
 export const lastEventSeq = (sql: IThreadSql): number => {

@@ -113,6 +113,7 @@ const PART_EVENT_TYPES = new Set<string>([
   "run.progress",
   "run.tool",
   "run.approval_requested",
+  "run.approval_resolved",
   "run.artifact",
 ]);
 

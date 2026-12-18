@@ -39,8 +39,23 @@ export const zApprovalPart = z.object({
   approvalId: z.string().min(1),
   title: z.string().min(1),
   description: z.string(),
-  status: z.enum(["pending", "approved", "denied"]),
+  status: z.enum(["pending", "approved", "denied", "expired", "cancelled"]),
+  toolName: z.string().min(1).optional(),
+  risk: z.enum(["destructive", "external"]).optional(),
+  argsPreview: z.string().optional(),
+  requestedAt: zTimestamp.optional(),
+  expiresAt: zTimestamp.optional(),
+  decidedBy: z.string().nullable().optional(),
+  decidedAt: zTimestamp.nullable().optional(),
+  reason: z.string().nullable().optional(),
 });
+export type IApprovalPart = z.infer<typeof zApprovalPart>;
+
+export const zApprovalDecisionInput = z.object({
+  decision: z.enum(["approved", "denied"]),
+  reason: z.string().trim().max(500).optional(),
+});
+export type IApprovalDecisionInput = z.infer<typeof zApprovalDecisionInput>;
 
 export const zArtifactKind = z.enum([
   "file",

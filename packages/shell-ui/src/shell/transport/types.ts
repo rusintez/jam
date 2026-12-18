@@ -225,6 +225,7 @@ export type IShellTransport = {
     threadId: string,
     approvalId: string,
     decision: "approved" | "denied",
+    reason?: string,
   ): Promise<void>;
   subscribeWorkspace(
     workspaceId: string,

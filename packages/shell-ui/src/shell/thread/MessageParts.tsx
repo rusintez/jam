@@ -20,6 +20,7 @@ import {
 import { MarkdownDialog, MarkdownDocument } from "./markdown";
 import { WidgetView } from "./Widgets";
 import { detectWeatherWidget } from "./widget-detect";
+import { useApprovalActions, type IApprovalActions } from "./approval-context";
 
 const statusLabel: Record<string, string> = {
   running: "Running",
@@ -28,6 +29,8 @@ const statusLabel: Record<string, string> = {
   pending: "Pending",
   approved: "Approved",
   denied: "Denied",
+  expired: "Expired",
+  cancelled: "Cancelled",
 };
 
 type IPartProps<T extends IMessagePart["type"]> = {
@@ -57,17 +60,95 @@ const ProgressPart = ({ part }: IPartProps<"progress">) => (
   </div>
 );
 
-const ApprovalPart = ({ part }: IPartProps<"approval_request">) => (
-  <div className="shell-approval-card">
-    <div className="shell-approval-head">
-      <strong>{part.title}</strong>
-      <span className="shell-pill">
-        {statusLabel[part.status] ?? part.status}
-      </span>
+function ApprovalActionsRow({
+  onResolve,
+}: {
+  onResolve: (decision: "approved" | "denied") => Promise<void>;
+}) {
+  const [busy, setBusy] = React.useState<"approved" | "denied" | null>(null);
+  const [error, setError] = React.useState("");
+  const decide = (decision: "approved" | "denied") => {
+    if (busy) return;
+    setBusy(decision);
+    setError("");
+    void onResolve(decision)
+      .catch(cause => {
+        setError(
+          cause instanceof Error ? cause.message : "Could not resolve approval",
+        );
+      })
+      .finally(() => setBusy(null));
+  };
+  return (
+    <div className="shell-approval-actions">
+      <Button
+        data-variant="solid"
+        disabled={Boolean(busy)}
+        onClick={() => decide("approved")}
+      >
+        {busy === "approved" ? "Approving..." : "Approve"}
+      </Button>
+      <Button disabled={Boolean(busy)} onClick={() => decide("denied")}>
+        {busy === "denied" ? "Denying..." : "Deny"}
+      </Button>
+      {error ? (
+        <p className="shell-approval-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
-    <p>{part.description}</p>
-  </div>
-);
+  );
+}
+
+function ApprovalDecisionInfo({
+  part,
+  actions,
+}: {
+  part: Extract<IMessagePart, { type: "approval_request" }>;
+  actions: IApprovalActions;
+}) {
+  if (part.status === "pending") {
+    return actions.enabled ? (
+      <ApprovalActionsRow
+        onResolve={choice => actions.resolve(part.approvalId, choice)}
+      />
+    ) : (
+      <p className="shell-approval-wait">Waiting for principal approval</p>
+    );
+  }
+  if (!part.decidedBy) return null;
+  const label = statusLabel[part.status] ?? part.status;
+  return (
+    <p className="shell-approval-decision">
+      {label} by {part.decidedBy}
+      {part.reason ? `: ${part.reason}` : ""}
+    </p>
+  );
+}
+
+const ApprovalPart = ({ part }: IPartProps<"approval_request">) => {
+  const actions = useApprovalActions();
+  return (
+    <div className="shell-approval-card" data-status={part.status}>
+      <div className="shell-approval-head">
+        <div className="shell-approval-title">
+          <strong>{part.title}</strong>
+          {part.risk ? (
+            <span className="shell-approval-risk">{part.risk}</span>
+          ) : null}
+        </div>
+        <span className="shell-pill">
+          {statusLabel[part.status] ?? part.status}
+        </span>
+      </div>
+      <p>{part.description}</p>
+      {part.argsPreview ? (
+        <pre className="shell-approval-args">{part.argsPreview}</pre>
+      ) : null}
+      <ApprovalDecisionInfo part={part} actions={actions} />
+    </div>
+  );
+};
 
 const ArtifactPart = ({ part }: IPartProps<"artifact">) => (
   <div className="shell-artifact-card">

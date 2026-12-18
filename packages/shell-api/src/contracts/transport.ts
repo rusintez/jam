@@ -46,6 +46,7 @@ export const zClientFrame = z.discriminatedUnion("type", [
     type: z.literal("resolve_approval"),
     approvalId: z.string().min(1),
     decision: z.enum(["approved", "denied"]),
+    reason: z.string().trim().max(500).optional(),
   }),
   z.object({ type: z.literal("presence"), state: z.string().max(120) }),
 ]);
@@ -97,6 +98,12 @@ export const zThreadEvent = z.discriminatedUnion("type", [
   z.object({
     ...eventBase,
     type: z.literal("run.approval_requested"),
+    runId: z.string().min(1),
+    part: zApprovalPart,
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("run.approval_resolved"),
     runId: z.string().min(1),
     part: zApprovalPart,
   }),
