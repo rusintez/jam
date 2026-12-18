@@ -1,4 +1,10 @@
-import { zResourceKind, type IResourceLinkAccess } from "../../contracts";
+import {
+  zResourceKind,
+  type IResource,
+  type IResourceKind,
+  type IResourceLinkAccess,
+} from "../../contracts";
+import { getResourceLinks } from "../../db/threads";
 import type { Env } from "../../env";
 import { notifyWorkspace } from "../../workspace/notify";
 import { ensureSandbox } from "../../sandboxes/client";
@@ -34,6 +40,39 @@ const cleanName = (name: string) => {
   return clean;
 };
 
+const toResource = (row: {
+  id: string;
+  workspace_id: string;
+  kind: string;
+  name: string;
+  owner_user_id: string;
+  created_at: number;
+}): IResource => ({
+  id: row.id,
+  workspaceId: row.workspace_id,
+  kind: row.kind as IResourceKind,
+  name: row.name,
+  ownerUserId: row.owner_user_id,
+  createdAt: row.created_at,
+});
+
+const publishThreadResources = async (env: Env, threadId: string) => {
+  const resourceLinks = await getResourceLinks(env.DB, threadId);
+  try {
+    const stub = env.THREAD.get(env.THREAD.idFromName(`thread:${threadId}`));
+    await stub.fetch("https://thread.internal/events", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-shell-thread-id": threadId,
+      },
+      body: JSON.stringify({ type: "thread.resources.updated", resourceLinks }),
+    });
+  } catch (error) {
+    console.error("thread resource broadcast failed", error);
+  }
+};
+
 const resourceForWorkspace = async (
   env: Env,
   workspaceId: string,
@@ -46,6 +85,31 @@ const resourceForWorkspace = async (
     .first<IResourceDbRow>();
   if (!row) throw new Error("Resource not found in workspace");
   return row;
+};
+
+const recordResourceCreated = async (
+  env: Env,
+  actor: IMcpActor,
+  input: {
+    workspaceId: string;
+    accountId: string;
+    resource: IResource;
+  },
+) => {
+  await writeAudit(env, actor, {
+    workspaceId: input.workspaceId,
+    accountId: input.accountId,
+    kind: "resource.created",
+    data: {
+      resourceId: input.resource.id,
+      kind: input.resource.kind,
+      name: input.resource.name,
+    },
+  });
+  await notifyWorkspace(env, input.workspaceId, {
+    type: "resource.created",
+    resource: input.resource,
+  });
 };
 
 export const createResource = async (
@@ -83,13 +147,7 @@ export const createResource = async (
       createdAt,
     )
     .run();
-  await writeAudit(env, actor, {
-    workspaceId: input.workspaceId,
-    accountId: access.workspace.account_id,
-    kind: "resource.created",
-    data: { resourceId: id, kind: kind.data, name },
-  });
-  return {
+  const resource: IResource = {
     id,
     workspaceId: input.workspaceId,
     kind: kind.data,
@@ -97,6 +155,12 @@ export const createResource = async (
     ownerUserId: actor.id,
     createdAt,
   };
+  await recordResourceCreated(env, actor, {
+    workspaceId: input.workspaceId,
+    accountId: access.workspace.account_id,
+    resource,
+  });
+  return resource;
 };
 
 export const updateResource = async (
@@ -129,14 +193,21 @@ export const updateResource = async (
       .bind(name, row.id)
       .run();
   }
-  await notifyWorkspace(env, input.workspaceId, { type: "workspace.refresh" });
+  const resource = toResource({ ...row, name });
+  await notifyWorkspace(
+    env,
+    input.workspaceId,
+    row.kind === "sandbox"
+      ? { type: "workspace.refresh" }
+      : { type: "resource.updated", resource },
+  );
   await writeAudit(env, actor, {
     workspaceId: input.workspaceId,
     accountId: access.workspace.account_id,
     kind: "resource.updated",
     data: { resourceId: row.id, name },
   });
-  return { id: row.id, workspaceId: input.workspaceId, kind: row.kind, name };
+  return resource;
 };
 
 export const deleteResource = async (
@@ -151,19 +222,31 @@ export const deleteResource = async (
   if (row.kind === "sandbox") {
     throw new Error("Sandboxes are managed through sandbox controls");
   }
+  const linked = await env.DB.prepare(
+    "SELECT thread_id FROM thread_resource_links WHERE resource_id = ?",
+  )
+    .bind(resourceId)
+    .all<{ thread_id: string }>();
   await env.DB.batch([
     env.DB.prepare(
       "DELETE FROM thread_resource_links WHERE resource_id = ?",
     ).bind(resourceId),
     env.DB.prepare("DELETE FROM resources WHERE id = ?").bind(resourceId),
   ]);
-  await notifyWorkspace(env, workspaceId, { type: "workspace.refresh" });
+  await notifyWorkspace(env, workspaceId, {
+    type: "resource.deleted",
+    resourceId,
+  });
   await writeAudit(env, actor, {
     workspaceId,
     accountId: access.workspace.account_id,
     kind: "resource.deleted",
     data: { resourceId, name: row.name },
   });
+  const threadIds = new Set(linked.results.map(item => item.thread_id));
+  await Promise.all(
+    [...threadIds].map(threadId => publishThreadResources(env, threadId)),
+  );
   return { deleted: true, resourceId };
 };
 
@@ -230,6 +313,7 @@ export const linkResourceToThread = async (
       access: linkAccess,
     },
   });
+  await publishThreadResources(env, input.threadId);
   return {
     linked: true,
     threadId: input.threadId,
@@ -258,6 +342,7 @@ export const unlinkResourceFromThread = async (
     kind: "thread.resource_unlinked",
     data: { resourceId },
   });
+  await publishThreadResources(env, threadId);
   return { unlinked: result.meta.changes > 0, threadId, resourceId };
 };
 

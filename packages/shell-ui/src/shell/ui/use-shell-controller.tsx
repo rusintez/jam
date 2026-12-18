@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { shell } from "../shell";
 import type { IShellTransport } from "../transport/types";
 import {
+  useAccountEvents,
   useBootstrapShell,
   useShellUiEffects,
   useShellViewport,
@@ -35,6 +36,7 @@ export const useShellController = (provided?: IShellTransport) => {
   useShellUiEffects(viewState.sidebarWidth, viewState.contextWidth);
   useShellViewport();
   useBootstrapShell(transport, api);
+  useAccountEvents(transport, api);
   useWorkspaceHome(
     transport,
     api,

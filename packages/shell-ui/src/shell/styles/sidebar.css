@@ -311,6 +311,48 @@
   justify-content: flex-start;
 }
 
+.shell-new-project-button {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.shell-project-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.shell-project-head [data-slot="collapsible-trigger"].shell-project-trigger {
+  min-width: 0;
+  flex: 1;
+}
+
+.shell-project-head .shell-project-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-project-menu-trigger {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: transparent;
+  color: var(--ui-muted-foreground);
+}
+
+.shell-project-menu-trigger:hover,
+.shell-project-menu-trigger[data-open] {
+  background: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+  color: var(--ui-foreground);
+}
+
 .shell-workspace-image {
   width: 22px;
   height: 22px;

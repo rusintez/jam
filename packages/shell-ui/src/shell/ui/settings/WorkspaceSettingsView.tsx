@@ -108,13 +108,15 @@ function SettingsContent({
   home,
   api,
   transport,
+  teamRevision,
 }: {
   me: IMeResponse;
   home: IWorkspaceHome;
   api: ShellApi;
   transport: IShellTransport;
+  teamRevision: number;
 }) {
-  const team = useWorkspaceTeam(transport, home.workspace.id);
+  const team = useWorkspaceTeam(transport, home.workspace.id, teamRevision);
   const rename = useWorkspaceRename(
     home.workspace,
     transport,
@@ -165,6 +167,12 @@ export function WorkspaceSettingsView({
     return <SettingsNotAllowed />;
   }
   return (
-    <SettingsContent me={me} home={home} api={api} transport={transport} />
+    <SettingsContent
+      me={me}
+      home={home}
+      api={api}
+      transport={transport}
+      teamRevision={state.teamRevision}
+    />
   );
 }

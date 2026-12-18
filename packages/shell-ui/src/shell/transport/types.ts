@@ -1,6 +1,7 @@
 import type {
   IAuditList,
   IAuthProviders,
+  IAccountEvent,
   IArtifactComment,
   IArtifactCommentInput,
   IArtifactCommentUpdate,
@@ -22,6 +23,7 @@ import type {
   IMcpTokenCreated,
   IMcpTokenRevoked,
   IMeResponse,
+  IProject,
   IPushConfig,
   IPushSubscribeInput,
   IPushSubscribeResult,
@@ -31,6 +33,7 @@ import type {
   IThreadEvent,
   IThreadSnapshot,
   IThreadSummary,
+  IUpdateThreadInput,
   IUploadFileResult,
   IWorkspaceDesktopSession,
   IWorkspaceDesktopState,
@@ -76,7 +79,23 @@ export type IShellTransport = {
     readOnly?: boolean;
     sandboxIds?: string[];
   }): Promise<IThreadSummary>;
+  updateThread?(
+    threadId: string,
+    input: IUpdateThreadInput,
+  ): Promise<IThreadSummary>;
+  deleteThread?(threadId: string): Promise<void>;
+  createProject?(
+    workspaceId: string,
+    input: { name: string },
+  ): Promise<IProject>;
+  renameProject?(
+    workspaceId: string,
+    projectId: string,
+    input: { name: string },
+  ): Promise<IProject>;
+  deleteProject?(workspaceId: string, projectId: string): Promise<void>;
   inviteToThread?(input: IInviteInput): Promise<IInviteSummary>;
+  revokeInvite?(inviteId: string): Promise<void>;
   addThreadMember?(
     threadId: string,
     userId: string,
@@ -211,6 +230,7 @@ export type IShellTransport = {
     workspaceId: string,
     onEvent: (event: IWorkspaceEvent) => void,
   ): () => void;
+  subscribeAccount?(onEvent: (event: IAccountEvent) => void): () => void;
   subscribeThread(
     threadId: string,
     after: number,

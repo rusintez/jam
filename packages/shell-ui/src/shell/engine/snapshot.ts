@@ -47,6 +47,9 @@ const applyOtherEvent = (
       ? { ...snapshot, seq: event.seq, thread: event.thread }
       : snapshot;
   }
+  if (event.type === "thread.resources.updated") {
+    return { ...snapshot, seq: event.seq, resourceLinks: event.resourceLinks };
+  }
   if (event.type === "presence.updated") {
     return { ...snapshot, seq: event.seq, presence: event.presence };
   }

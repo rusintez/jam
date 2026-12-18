@@ -597,3 +597,11 @@ packages/shell-ui/
 - Vite injects a per-build `SHELL_BUILD_ID_VALUE` into the UI, emits `/version.json` (`{version}`), and replaces `__SHELL_BUILD_ID__` in `sw.js` so the cache name changes on every build (`shell-pwa-<build>`). `/version.json` and `/sw.js` are no-cache; SW registration uses `updateViaCache: "none"`.
 - `src/app/auto-update.ts` polls `/version.json` every 30s plus on visibility/focus/online; on mismatch it reloads once per version (sessionStorage guard against reload loops). `controllerchange` reloads when a new SW replaces an existing controller (first install does not reload).
 - Smoke tested with two builds served against one open page: changing release A → B triggered reload to the new main bundle and cleared the old SW cache.
+
+## First-class projects + live API mutations (2026-12-18)
+
+- Sidebar project management: principal-only **New project** button, project header action menu (**Rename** / **Delete**) with `ProjectDialogs.tsx`, optimistic state updates through `api.applyWorkspaceEvent` (project.created/updated/deleted) + WS echoes.
+- Transport adds `createProject`/`renameProject`/`deleteProject`, `updateThread`/`deleteThread`, `revokeInvite`, and `subscribeAccount` (`/api/shell/account/ws`). `createThread` now applies the returned thread via workspace event instead of refetching home.
+- Live reducers/state: `applyWorkspaceEventToHome` handles `workspace.updated` and `resource.created/updated/deleted`; `teamRevision` bumps on `invite.created/revoked` and `team.changed`, refetching team overviews in workspace settings and Library; `workspace.deleted` removes the workspace from state; `workspace.updated` updates switcher/top-bar entries.
+- `useAccountEvents` handles `account.refresh` by refetching `/me`; `useWorkspaceEvents` still refetches home only for `workspace.refresh` (sandbox invalidation). Open thread snapshots sync `thread.updated` from workspace events and fold `thread.resources.updated` into `resourceLinks`.
+- Verified UI live updates with API mutations: project create/rename/delete in sidebar, thread create/rename/delete + open header rename, workspace rename in topbar, invite row appear/disappear in workspace settings team overview, and Library connector resource create/delete.

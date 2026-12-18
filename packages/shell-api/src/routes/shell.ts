@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import {
   zCreateSandboxInput,
   zAddThreadMemberInput,
@@ -6,13 +6,15 @@ import {
   zInviteInput,
   zLinkSandboxInput,
   zSendMessageInput,
+  zUpdateThreadInput,
 } from "../contracts";
 import {
+  getAccountForUser,
   getMeResponse,
   getWorkspaceAccess,
   getWorkspaceHome,
 } from "../db/workspaces";
-import { getThreadAccess, getThreadSummary } from "../db/threads";
+import { getThreadAccess } from "../db/threads";
 import type { AppEnv, Env } from "../env";
 import { notifyWorkspace } from "../workspace/notify";
 import {
@@ -24,13 +26,34 @@ import {
   updateSandboxStatus,
 } from "../sandboxes/store";
 import { ensureSandbox } from "../sandboxes/client";
-import { createSessionToken, hashToken } from "../auth/session";
-import { addThreadMember } from "../mcp/service/manage-access";
+import {
+  addThreadMember,
+  createInvite,
+  revokeInvite,
+} from "../mcp/service/manage-access";
+import {
+  createThread,
+  deleteThread,
+  updateThread,
+} from "../mcp/service/manage-threads";
 import { ShellServiceError } from "../mcp/service/core";
 
 const shell = new Hono<AppEnv>();
-const now = () => Date.now();
-const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
+
+const failService = (c: Context<AppEnv>, error: unknown) => {
+  if (error instanceof ShellServiceError) {
+    const status =
+      error.status === 401 ||
+      error.status === 403 ||
+      error.status === 404 ||
+      error.status === 409
+        ? error.status
+        : 400;
+    return c.json({ error: error.message }, status);
+  }
+  if (error instanceof Error) return c.json({ error: error.message }, 400);
+  throw error;
+};
 
 const safeForwardHeaders = (
   request: Request,
@@ -145,80 +168,44 @@ shell.post("/threads/:threadId/runs/:runId/cancel", async c => {
   });
 });
 
-const chooseSandboxIds = (
-  sandboxes: Awaited<ReturnType<typeof listWorkspaceSandboxRows>>,
-  requested?: string[],
-) => {
-  const ids = new Set(sandboxes.map(row => row.id));
-  if (requested) return requested.every(id => ids.has(id)) ? requested : null;
-  const fallback = sandboxes.find(row => row.isDefault) ?? sandboxes[0];
-  return fallback ? [fallback.id] : [];
-};
-
-const insertThread = async (
-  db: D1Database,
-  input: {
-    workspaceId: string;
-    projectId?: string | null;
-    title: string;
-    readOnly?: boolean;
-  },
-  userId: string,
-  sandboxIds: string[],
-) => {
-  const id = newId("t");
-  const createdAt = now();
-  await db
-    .prepare(
-      `INSERT INTO threads (id, workspace_id, project_id, kind, title, read_only, created_by, last_message_at, last_summary, last_author_name, created_at)
-       VALUES (?, ?, ?, 'thread', ?, ?, ?, NULL, NULL, NULL, ?)`,
-    )
-    .bind(
-      id,
-      input.workspaceId,
-      input.projectId ?? null,
-      input.title,
-      input.readOnly ? 1 : 0,
-      userId,
-      createdAt,
-    )
-    .run();
-  await db
-    .prepare(
-      "INSERT OR IGNORE INTO thread_members (thread_id, user_id, role, created_at) VALUES (?, ?, 'member', ?)",
-    )
-    .bind(id, userId, createdAt)
-    .run();
-  for (const sandboxId of sandboxIds) {
-    await linkSandboxToThread(db, id, sandboxId, userId);
-  }
-  return id;
-};
-
 shell.post("/threads", async c => {
   const parsed = zCreateThreadInput.safeParse(
     await c.req.json().catch(() => null),
   );
   if (!parsed.success) return c.json({ error: "Invalid thread" }, 400);
-  const input = parsed.data;
-  const workspace = await getWorkspaceAccess(
-    c.env.DB,
-    c.get("userId"),
-    input.workspaceId,
+  try {
+    const summary = await createThread(c.env, c.get("user"), parsed.data);
+    return c.json(summary, 201);
+  } catch (error) {
+    return failService(c, error);
+  }
+});
+
+shell.patch("/threads/:threadId", async c => {
+  const parsed = zUpdateThreadInput.safeParse(
+    await c.req.json().catch(() => null),
   );
-  if (!workspace || workspace.role !== "principal")
-    return c.json({ error: "Forbidden" }, 403);
-  const sandboxes = await listWorkspaceSandboxRows(c.env.DB, input.workspaceId);
-  const sandboxIds = chooseSandboxIds(sandboxes, input.sandboxIds);
-  if (!sandboxIds) return c.json({ error: "Unknown sandbox" }, 400);
-  const id = await insertThread(c.env.DB, input, c.get("userId"), sandboxIds);
-  const summary = await getThreadSummary(c.env.DB, id);
-  if (summary)
-    await notifyWorkspace(c.env, input.workspaceId, {
-      type: "thread.updated",
-      thread: summary,
-    });
-  return c.json(summary, 201);
+  if (!parsed.success) return c.json({ error: "Invalid thread" }, 400);
+  try {
+    return c.json(
+      await updateThread(c.env, c.get("user"), {
+        threadId: c.req.param("threadId"),
+        ...parsed.data,
+      }),
+    );
+  } catch (error) {
+    return failService(c, error);
+  }
+});
+
+shell.delete("/threads/:threadId", async c => {
+  try {
+    return c.json(
+      await deleteThread(c.env, c.get("user"), c.req.param("threadId")),
+    );
+  } catch (error) {
+    return failService(c, error);
+  }
 });
 
 shell.post("/workspaces/:workspaceId/sandboxes", async c => {
@@ -300,49 +287,6 @@ shell.post("/threads/:threadId/sandboxes", async c => {
   return c.json({ ok: true });
 });
 
-const inviteOrigin = (env: Env) =>
-  (
-    env.AUTH_ORIGIN ??
-    env.SHELL_APP_ORIGIN?.split(",")[0]?.trim() ??
-    "http://localhost:5175"
-  ).replace(/\/+$/, "");
-
-const createInvite = async (
-  env: Env,
-  access: NonNullable<Awaited<ReturnType<typeof getThreadAccess>>>,
-  input: { email: string | null; invitingUserId: string },
-) => {
-  const inviteId = newId("inv");
-  const expiresAt = now() + 7 * 24 * 60 * 60 * 1000;
-  const token = createSessionToken();
-  const kind = input.email ? "email" : "link";
-  await env.DB.prepare(
-    `INSERT INTO invites (id, account_id, workspace_id, thread_id, email, role, token_hash, invited_by, expires_at, accepted_at, kind)
-     VALUES (?, ?, ?, ?, ?, 'member', ?, ?, ?, NULL, ?)`,
-  )
-    .bind(
-      inviteId,
-      access.workspace.account_id,
-      access.thread.workspace_id,
-      access.thread.id,
-      input.email ?? "",
-      await hashToken(token),
-      input.invitingUserId,
-      expiresAt,
-      kind,
-    )
-    .run();
-  return {
-    id: inviteId,
-    threadId: access.thread.id,
-    kind,
-    email: input.email,
-    status: "pending" as const,
-    expiresAt,
-    acceptUrl: `${inviteOrigin(env)}/invite/${token}`,
-  };
-};
-
 shell.post("/threads/:threadId/members", async c => {
   const parsed = zAddThreadMemberInput.safeParse(
     await c.req.json().catch(() => null),
@@ -370,28 +314,41 @@ shell.post("/threads/:threadId/members", async c => {
 });
 
 shell.post("/threads/:threadId/members/invite", async c => {
-  const access = await getThreadAccess(
-    c.env.DB,
-    c.get("userId"),
-    c.req.param("threadId"),
-  );
-  if (
-    !access ||
-    access.role !== "principal" ||
-    access.thread.kind !== "thread" ||
-    access.thread.read_only
-  ) {
-    return c.json({ error: "Forbidden" }, 403);
-  }
   const parsed = zInviteInput.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "Invalid invite" }, 400);
-  return c.json(
-    await createInvite(c.env, access, {
-      email: parsed.data.email ?? null,
-      invitingUserId: c.get("userId"),
-    }),
-    201,
+  try {
+    return c.json(
+      await createInvite(
+        c.env,
+        c.get("user"),
+        c.req.param("threadId"),
+        parsed.data.email ?? null,
+      ),
+      201,
+    );
+  } catch (error) {
+    return failService(c, error);
+  }
+});
+
+shell.delete("/invites/:inviteId", async c => {
+  try {
+    return c.json(
+      await revokeInvite(c.env, c.get("user"), c.req.param("inviteId") ?? ""),
+    );
+  } catch (error) {
+    return failService(c, error);
+  }
+});
+
+shell.get("/account/ws", async c => {
+  const account = await getAccountForUser(c.env.DB, c.get("userId"));
+  if (!account) return c.json({ error: "Not found" }, 404);
+  const headers = safeForwardHeaders(c.req.raw, c.get("user"), {});
+  const stub = c.env.WORKSPACE.get(
+    c.env.WORKSPACE.idFromName(`account:${account.id}`),
   );
+  return stub.fetch(new Request(c.req.raw, { headers }));
 });
 
 shell.get("/workspaces/:workspaceId/ws", async c => {

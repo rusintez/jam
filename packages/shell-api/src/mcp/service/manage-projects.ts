@@ -3,12 +3,21 @@ import { notifyWorkspace } from "../../workspace/notify";
 import { getThreadSummary } from "../../db/threads";
 import {
   ensurePrincipal,
+  fail,
   requireWorkspace,
   writeAudit,
   type IMcpActor,
 } from "./core";
 
 const projectId = () => `prj-${crypto.randomUUID()}`;
+
+export const normalizeProjectName = (raw: string) => {
+  const clean = raw.trim();
+  if (!clean) fail("Project name is required", 400);
+  if (clean.length > 80)
+    fail("Project name must be 80 characters or fewer", 400);
+  return clean;
+};
 
 export const createProject = async (
   env: Env,
@@ -18,8 +27,7 @@ export const createProject = async (
 ) => {
   const access = await requireWorkspace(env, actor, workspaceId);
   ensurePrincipal(access);
-  const clean = name.trim();
-  if (!clean) throw new Error("Project name is required");
+  const clean = normalizeProjectName(name);
   const id = projectId();
   const createdAt = Date.now();
   await env.DB.prepare(
@@ -47,14 +55,13 @@ export const renameProject = async (
 ) => {
   const access = await requireWorkspace(env, actor, workspaceId);
   ensurePrincipal(access);
-  const clean = name.trim();
-  if (!clean) throw new Error("Project name is required");
+  const clean = normalizeProjectName(name);
   const result = await env.DB.prepare(
     "UPDATE projects SET name = ? WHERE id = ? AND workspace_id = ?",
   )
     .bind(clean, projectIdValue, workspaceId)
     .run();
-  if (!result.meta.changes) throw new Error("Project not found");
+  if (!result.meta.changes) fail("Project not found", 404);
   await writeAudit(env, actor, {
     workspaceId,
     accountId: access.workspace.account_id,
@@ -89,7 +96,7 @@ export const deleteProject = async (
   )
     .bind(projectIdValue, workspaceId)
     .first<{ id: string; name: string }>();
-  if (!existing) throw new Error("Project not found");
+  if (!existing) return fail("Project not found", 404);
   const movedRows = await env.DB.prepare(
     "SELECT id FROM threads WHERE project_id = ? AND workspace_id = ?",
   )

@@ -18,6 +18,7 @@ type ITeamState = {
 export const useWorkspaceTeam = (
   transport: IShellTransport,
   workspaceId: string,
+  revision = 0,
 ) => {
   const canFetch = Boolean(transport.getWorkspaceTeam && workspaceId);
   const [state, setState] = React.useState<ITeamState>({
@@ -26,7 +27,10 @@ export const useWorkspaceTeam = (
     error: canFetch ? "" : "Team overview is unavailable",
   });
   React.useEffect(() => {
-    if (!transport.getWorkspaceTeam || !workspaceId) return;
+    const requestRevision = revision;
+    if (!transport.getWorkspaceTeam || !workspaceId || requestRevision < 0) {
+      return;
+    }
     let alive = true;
     void transport
       .getWorkspaceTeam(workspaceId)
@@ -45,7 +49,7 @@ export const useWorkspaceTeam = (
     return () => {
       alive = false;
     };
-  }, [transport, workspaceId]);
+  }, [revision, transport, workspaceId]);
   return state;
 };
 

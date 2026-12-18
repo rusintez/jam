@@ -9,8 +9,8 @@ import {
   zThreadRun,
   zToolPart,
 } from "./messages";
-import { zInboxRow, zProject, zThreadSummary } from "./threads";
-import { zThreadResourceLink } from "./resources";
+import { zInboxRow, zProject, zThreadSummary, zWorkspace } from "./threads";
+import { zResource, zThreadResourceLink } from "./resources";
 import { zArtifactComment } from "./artifacts";
 
 export const zPresenceUser = z.object({
@@ -145,10 +145,20 @@ export const zThreadEvent = z.discriminatedUnion("type", [
     type: z.literal("thread.updated"),
     thread: zThreadSummary,
   }),
+  z.object({
+    ...eventBase,
+    type: z.literal("thread.resources.updated"),
+    resourceLinks: z.array(zThreadResourceLink),
+  }),
 ]);
 export type IThreadEvent = z.infer<typeof zThreadEvent>;
 
 export const zWorkspaceEvent = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("workspace.updated"), workspace: zWorkspace }),
+  z.object({
+    type: z.literal("workspace.deleted"),
+    workspaceId: z.string().min(1),
+  }),
   z.object({ type: z.literal("inbox.updated"), row: zInboxRow }),
   z.object({ type: z.literal("thread.updated"), thread: zThreadSummary }),
   z.object({
@@ -161,6 +171,24 @@ export const zWorkspaceEvent = z.discriminatedUnion("type", [
     type: z.literal("project.deleted"),
     projectId: z.string().min(1),
   }),
+  z.object({ type: z.literal("resource.created"), resource: zResource }),
+  z.object({ type: z.literal("resource.updated"), resource: zResource }),
+  z.object({
+    type: z.literal("resource.deleted"),
+    resourceId: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal("invite.created"),
+    inviteId: z.string().min(1),
+    threadId: z.string().min(1),
+    kind: z.enum(["email", "link"]),
+    expiresAt: z.number().int().nonnegative(),
+  }),
+  z.object({
+    type: z.literal("invite.revoked"),
+    inviteId: z.string().min(1),
+  }),
+  z.object({ type: z.literal("team.changed") }),
   z.object({ type: z.literal("workspace.refresh") }),
   z.object({
     type: z.literal("presence.updated"),
@@ -168,6 +196,9 @@ export const zWorkspaceEvent = z.discriminatedUnion("type", [
   }),
 ]);
 export type IWorkspaceEvent = z.infer<typeof zWorkspaceEvent>;
+
+export const zAccountEvent = z.object({ type: z.literal("account.refresh") });
+export type IAccountEvent = z.infer<typeof zAccountEvent>;
 
 export const zWsError = z.object({
   type: z.literal("error"),

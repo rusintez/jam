@@ -2,6 +2,7 @@ import type {
   IMeResponse,
   IThreadEvent,
   IThreadMessage,
+  IThreadSnapshot,
   IWorkspaceEvent,
   IWorkspaceSummary,
 } from "@uikit/shell-api/contracts";
@@ -36,6 +37,7 @@ const hydrateShell = (set: IShellSet, input: IShellHydrateInput) => {
     contextOpen: false,
     studioOpen: false,
     studioArtifactId: null,
+    teamRevision: 0,
     loading: false,
     signedOut: false,
     error: null,
@@ -211,6 +213,78 @@ const applyShellThreadEvent = (
   set({ snapshot: next, home: nextHome });
 };
 
+const applyWorkspaceEventToSnapshot = (
+  snapshot: IThreadSnapshot | null,
+  event: IWorkspaceEvent,
+) => {
+  if (!snapshot) return snapshot;
+  if (
+    event.type === "thread.updated" &&
+    event.thread.id === snapshot.thread.id
+  ) {
+    return { ...snapshot, thread: event.thread };
+  }
+  if (
+    event.type === "thread.deleted" &&
+    event.threadId === snapshot.thread.id
+  ) {
+    return null;
+  }
+  return snapshot;
+};
+
+const applyWorkspaceEventToAccount = (
+  get: IShellGet,
+  set: IShellSet,
+  event: IWorkspaceEvent,
+) => {
+  const me = get().me;
+  if (event.type === "workspace.updated" && me) {
+    set({
+      me: {
+        ...me,
+        workspaces: me.workspaces.map(item =>
+          item.id === event.workspace.id
+            ? {
+                ...item,
+                name: event.workspace.name,
+                imageUrl: event.workspace.imageUrl ?? null,
+              }
+            : item,
+        ),
+      },
+    });
+  }
+  if (event.type === "workspace.deleted") {
+    apiRemoveWorkspace(get, set, event.workspaceId);
+  }
+  if (
+    event.type === "invite.created" ||
+    event.type === "invite.revoked" ||
+    event.type === "team.changed"
+  ) {
+    set({ teamRevision: get().teamRevision + 1 });
+  }
+};
+
+const apiRemoveWorkspace = (
+  get: IShellGet,
+  set: IShellSet,
+  workspaceId: string,
+) => {
+  const me = get().me;
+  const home = get().home;
+  set({
+    me: me
+      ? {
+          ...me,
+          workspaces: me.workspaces.filter(item => item.id !== workspaceId),
+        }
+      : null,
+    home: home?.workspace.id === workspaceId ? null : home,
+  });
+};
+
 const applyShellWorkspaceEvent = (
   get: IShellGet,
   set: IShellSet,
@@ -218,11 +292,19 @@ const applyShellWorkspaceEvent = (
 ) => {
   const home = get().home;
   if (!home) return;
+  applyWorkspaceEventToAccount(get, set, event);
   const next = applyWorkspaceEventToHome(home, event, {
     userId: get().me?.user.id ?? "",
     isPrincipal: home.role === "principal",
   });
-  if (next !== home) set({ home: next });
+  const snapshot = get().snapshot;
+  const nextSnapshot = applyWorkspaceEventToSnapshot(snapshot, event);
+  if (next !== home || nextSnapshot !== snapshot) {
+    set({
+      ...(next !== home ? { home: next } : {}),
+      ...(nextSnapshot !== snapshot ? { snapshot: nextSnapshot } : {}),
+    });
+  }
 };
 
 const addOptimistic = (

@@ -37,6 +37,11 @@ export const zProject = z.object({
 });
 export type IProject = z.infer<typeof zProject>;
 
+export const zProjectNameInput = z.object({
+  name: z.string().trim().min(1).max(80),
+});
+export type IProjectNameInput = z.infer<typeof zProjectNameInput>;
+
 export const zInboxRow = z.object({
   threadId: z.string().min(1),
   workspaceId: z.string().min(1),

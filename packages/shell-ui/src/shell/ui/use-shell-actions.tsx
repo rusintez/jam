@@ -144,8 +144,7 @@ export const useShellCreateThread = (
           title: input.title,
           sandboxIds: input.sandboxIds,
         });
-        const home = await transport.listWorkspace(workspaceId);
-        api.setHome(home);
+        api.applyWorkspaceEvent({ type: "thread.updated", thread });
         api.closeNewThread();
         if (navigate) navigate(workspaceThreadPath(workspaceId, thread.id));
         else api.openThread(thread.id);

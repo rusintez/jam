@@ -2,11 +2,6 @@ import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
 import {
-  Collapsible,
-  CollapsiblePanel,
-  CollapsibleTrigger,
-} from "@ui-sdk/react/collapsible";
-import {
   Menu,
   MenuContent,
   MenuGroup,
@@ -51,9 +46,8 @@ import {
   capabilitiesForWorkspace,
   visibleNavItems,
 } from "../../engine/permissions";
-import { groupThreads } from "../../engine/threads";
 import { Avatar } from "../avatar";
-import { ThreadRow } from "./ThreadRow";
+import { ProjectList } from "./Projects";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -65,47 +59,6 @@ const NAV_META = {
   library: { label: "Library", icon: <LibraryIcon size={15} /> },
   drive: { label: "Drive", icon: <FolderOpenIcon size={15} /> },
 } as const;
-
-function ProjectList({ state, api }: { state: ShellState; api: ShellApi }) {
-  const home = state.home;
-  if (!home) return null;
-  const groups = groupThreads(home.projects, home.threads);
-  return (
-    <nav className="shell-projects" aria-label="Projects and threads">
-      {groups.length === 0 ? (
-        <p className="shell-sidebar-empty">No threads yet.</p>
-      ) : null}
-      {groups.map(group => (
-        <Collapsible
-          className="shell-project-group"
-          key={group.project?.id ?? "ungrouped"}
-          defaultOpen
-        >
-          <CollapsibleTrigger className="shell-project-trigger">
-            <span className="shell-project-title">
-              {group.project ? group.project.name : "Unfiled"}
-            </span>
-          </CollapsibleTrigger>
-          <CollapsiblePanel className="shell-project-panel">
-            <div className="shell-project-threads">
-              {group.threads.map(thread => (
-                <ThreadRow
-                  key={thread.id}
-                  thread={thread}
-                  active={
-                    state.activeNav === "thread" &&
-                    state.activeThreadId === thread.id
-                  }
-                  onOpen={() => api.openThread(thread.id)}
-                />
-              ))}
-            </div>
-          </CollapsiblePanel>
-        </Collapsible>
-      ))}
-    </nav>
-  );
-}
 
 function SidebarNav({
   state,
@@ -365,12 +318,20 @@ function NewThreadButton({
   );
 }
 
-function ThreadList({ state, api }: { state: ShellState; api: ShellApi }) {
+function ThreadList({
+  state,
+  api,
+  transport,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  transport?: IShellTransport;
+}) {
   return (
     <ScrollArea className="shell-sidebar-scroll">
       <ScrollAreaViewport className="shell-sidebar-scroll-viewport">
         <ScrollAreaContent className="shell-sidebar-scroll-content">
-          <ProjectList state={state} api={api} />
+          <ProjectList state={state} api={api} transport={transport} />
         </ScrollAreaContent>
       </ScrollAreaViewport>
       <ScrollAreaScrollbar orientation="vertical" className="shell-scrollbar">
@@ -416,7 +377,7 @@ export function Sidebar({
       ) : null}
       <SidebarNav state={state} api={api} inboxCount={home.inbox.length} />
       <NewThreadButton api={api} visible={capabilities.createThread} />
-      <ThreadList state={state} api={api} />
+      <ThreadList state={state} api={api} transport={transport} />
       <SidebarFooter
         state={state}
         isPrincipal={isPrincipal}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { ShellServiceError } from "../src/mcp/service/core";
 import { workspaceImageUrl } from "../src/db/rows";
+import { normalizeProjectName } from "../src/mcp/service/manage-projects";
 import { normalizeWorkspaceName } from "../src/workspaces/management";
 
 const isBadRequest = (error: unknown) =>
@@ -31,5 +32,11 @@ describe("normalizeWorkspaceName", () => {
     assert.throws(() => normalizeWorkspaceName("   "), isBadRequest);
     assert.throws(() => normalizeWorkspaceName("x".repeat(81)), isBadRequest);
     assert.equal(normalizeWorkspaceName("x".repeat(80)).length, 80);
+  });
+
+  it("normalizes project names", () => {
+    assert.equal(normalizeProjectName("  Launch  "), "Launch");
+    assert.throws(() => normalizeProjectName(" "), isBadRequest);
+    assert.throws(() => normalizeProjectName("x".repeat(81)), isBadRequest);
   });
 });

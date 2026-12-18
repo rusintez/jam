@@ -1,13 +1,95 @@
 import { Hono, type Context } from "hono";
-import { zLinkResourceInput } from "../contracts";
+import {
+  zCreateResourceInput,
+  zLinkResourceInput,
+  zUpdateResourceInput,
+} from "../contracts";
 import { getThreadAccess } from "../db/threads";
 import type { AppEnv } from "../env";
+import { ShellServiceError } from "../mcp/service/core";
 import {
+  createResource,
+  deleteResource,
   linkResourceToThread,
   unlinkResourceFromThread,
+  updateResource,
 } from "../mcp/service/manage-library";
 
 const resources = new Hono<AppEnv>();
+
+const fail = (c: Context<AppEnv>, error: unknown) => {
+  if (error instanceof ShellServiceError) {
+    const status =
+      error.status === 401 ||
+      error.status === 403 ||
+      error.status === 404 ||
+      error.status === 409
+        ? error.status
+        : 400;
+    return c.json({ error: error.message }, status);
+  }
+  return c.json(
+    {
+      error:
+        error instanceof Error ? error.message : "Could not update resource",
+    },
+    400,
+  );
+};
+
+resources.post("/workspaces/:workspaceId/resources", async c => {
+  const parsed = zCreateResourceInput.safeParse(
+    await c.req.json().catch(() => null),
+  );
+  if (!parsed.success) return c.json({ error: "Invalid resource" }, 400);
+  try {
+    return c.json(
+      await createResource(c.env, c.get("user"), {
+        workspaceId: c.req.param("workspaceId") ?? "",
+        kind: parsed.data.kind,
+        name: parsed.data.name,
+        config: parsed.data.config,
+      }),
+      201,
+    );
+  } catch (error) {
+    return fail(c, error);
+  }
+});
+
+resources.patch("/workspaces/:workspaceId/resources/:resourceId", async c => {
+  const parsed = zUpdateResourceInput.safeParse(
+    await c.req.json().catch(() => null),
+  );
+  if (!parsed.success) return c.json({ error: "Invalid resource" }, 400);
+  try {
+    return c.json(
+      await updateResource(c.env, c.get("user"), {
+        workspaceId: c.req.param("workspaceId") ?? "",
+        resourceId: c.req.param("resourceId") ?? "",
+        name: parsed.data.name,
+        config: parsed.data.config,
+      }),
+    );
+  } catch (error) {
+    return fail(c, error);
+  }
+});
+
+resources.delete("/workspaces/:workspaceId/resources/:resourceId", async c => {
+  try {
+    return c.json(
+      await deleteResource(
+        c.env,
+        c.get("user"),
+        c.req.param("workspaceId") ?? "",
+        c.req.param("resourceId") ?? "",
+      ),
+    );
+  } catch (error) {
+    return fail(c, error);
+  }
+});
 
 const requirePrincipalThread = async (c: Context<AppEnv>, threadId: string) => {
   const access = await getThreadAccess(c.env.DB, c.get("userId"), threadId);

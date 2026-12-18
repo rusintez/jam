@@ -1,6 +1,6 @@
-import type { IWorkspaceSummary } from "../contracts";
+import type { IWorkspace, IWorkspaceSummary } from "../contracts";
 import { provisionWorkspaceForAccount } from "../accounts/provision";
-import { workspaceImageUrl } from "../db/rows";
+import { toWorkspace, workspaceImageUrl } from "../db/rows";
 import type { Env } from "../env";
 import {
   ensurePrincipal,
@@ -11,7 +11,7 @@ import {
 } from "../mcp/service/core";
 import { deleteSprite } from "../sandboxes/client";
 import { listWorkspaceSandboxRows } from "../sandboxes/store";
-import { notifyWorkspace } from "../workspace/notify";
+import { notifyAccount, notifyWorkspace } from "../workspace/notify";
 
 const MAX_NAME_LENGTH = 80;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -59,6 +59,19 @@ const requirePrincipalAccount = async (env: Env, userId: string) => {
   return account;
 };
 
+const announceWorkspaceUpdate = async (
+  env: Env,
+  workspaceId: string,
+  accountId: string,
+  workspace: IWorkspace,
+) => {
+  await notifyWorkspace(env, workspaceId, {
+    type: "workspace.updated",
+    workspace,
+  });
+  await notifyAccount(env, accountId, { type: "account.refresh" });
+};
+
 const summaryOf = (input: {
   id: string;
   accountId: string;
@@ -95,6 +108,7 @@ export const createWorkspace = async (
     kind: "workspace.created",
     data: { workspaceId: created.workspaceId, name },
   });
+  await notifyAccount(env, account.id, { type: "account.refresh" });
   return summaryOf({
     id: created.workspaceId,
     accountId: account.id,
@@ -119,7 +133,13 @@ export const renameWorkspace = async (
   await env.DB.prepare("UPDATE workspaces SET name = ? WHERE id = ?")
     .bind(name, workspaceId)
     .run();
-  await notifyWorkspace(env, workspaceId, { type: "workspace.refresh" });
+  const workspace = toWorkspace({ ...access.workspace, name });
+  await announceWorkspaceUpdate(
+    env,
+    workspaceId,
+    access.workspace.account_id,
+    workspace,
+  );
   await writeAudit(env, actor, {
     workspaceId,
     accountId: access.workspace.account_id,
@@ -139,6 +159,19 @@ const deleteObject = async (env: Env, key: string | null | undefined) => {
   if (key) await env.BUCKET.delete(key).catch(() => undefined);
 };
 
+const validateWorkspaceImage = (input: {
+  bytes: ArrayBuffer;
+  contentType: string;
+}) => {
+  if (!IMAGE_TYPES[input.contentType]) {
+    fail("Image must be PNG, JPEG, WebP, or GIF", 400);
+  }
+  if (input.bytes.byteLength === 0) fail("Image is empty", 400);
+  if (input.bytes.byteLength > MAX_IMAGE_BYTES) {
+    fail("Image must be 2 MB or smaller", 413);
+  }
+};
+
 export const setWorkspaceImage = async (
   env: Env,
   actor: IMcpActor,
@@ -147,13 +180,7 @@ export const setWorkspaceImage = async (
 ): Promise<IWorkspaceSummary> => {
   const access = await requireWorkspace(env, actor, workspaceId);
   ensurePrincipal(access);
-  if (!IMAGE_TYPES[input.contentType]) {
-    fail("Image must be PNG, JPEG, WebP, or GIF", 400);
-  }
-  if (input.bytes.byteLength === 0) fail("Image is empty", 400);
-  if (input.bytes.byteLength > MAX_IMAGE_BYTES) {
-    fail("Image must be 2 MB or smaller", 413);
-  }
+  validateWorkspaceImage(input);
   const oldKey = access.workspace.image_key ?? null;
   const key = `workspace-images/${workspaceId}/${crypto.randomUUID()}`;
   await env.BUCKET.put(key, input.bytes, {
@@ -166,7 +193,17 @@ export const setWorkspaceImage = async (
     .bind(key, updatedAt, workspaceId)
     .run();
   await deleteObject(env, oldKey);
-  await notifyWorkspace(env, workspaceId, { type: "workspace.refresh" });
+  const workspace = toWorkspace({
+    ...access.workspace,
+    image_key: key,
+    image_updated_at: updatedAt,
+  });
+  await announceWorkspaceUpdate(
+    env,
+    workspaceId,
+    access.workspace.account_id,
+    workspace,
+  );
   await writeAudit(env, actor, {
     workspaceId,
     accountId: access.workspace.account_id,
@@ -178,11 +215,7 @@ export const setWorkspaceImage = async (
     accountId: access.workspace.account_id,
     name: access.workspace.name,
     slug: access.workspace.slug,
-    imageUrl: workspaceImageUrl({
-      id: workspaceId,
-      image_key: key,
-      image_updated_at: updatedAt,
-    }),
+    imageUrl: workspace.imageUrl,
   });
 };
 
@@ -199,7 +232,17 @@ export const clearWorkspaceImage = async (
   )
     .bind(workspaceId)
     .run();
-  await notifyWorkspace(env, workspaceId, { type: "workspace.refresh" });
+  const workspace = toWorkspace({
+    ...access.workspace,
+    image_key: null,
+    image_updated_at: null,
+  });
+  await announceWorkspaceUpdate(
+    env,
+    workspaceId,
+    access.workspace.account_id,
+    workspace,
+  );
   await writeAudit(env, actor, {
     workspaceId,
     accountId: access.workspace.account_id,
@@ -325,6 +368,13 @@ export const deleteWorkspace = async (
     accountId: access.workspace.account_id,
     kind: "workspace.deleted",
     data: { workspaceId, name: access.workspace.name },
+  });
+  await notifyWorkspace(env, workspaceId, {
+    type: "workspace.deleted",
+    workspaceId,
+  });
+  await notifyAccount(env, access.workspace.account_id, {
+    type: "account.refresh",
   });
   return { deleted: true, workspaceId };
 };

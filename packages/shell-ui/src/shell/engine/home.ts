@@ -100,7 +100,7 @@ const applyProjectDeleted = (home: IWorkspaceHome, projectId: string) => ({
   ),
 });
 
-export const applyWorkspaceEventToHome = (
+const applyHomeThreadEvent = (
   home: IWorkspaceHome,
   event: IWorkspaceEvent,
   viewer?: IHomeViewer,
@@ -129,4 +129,59 @@ export const applyWorkspaceEventToHome = (
     return applyProjectDeleted(home, event.projectId);
   }
   return home;
+};
+
+const applyResourceEvent = (
+  home: IWorkspaceHome,
+  event: IWorkspaceEvent,
+): IWorkspaceHome => {
+  if (event.type === "resource.created" || event.type === "resource.updated") {
+    if (event.resource.workspaceId !== home.workspace.id) return home;
+    const resources = home.resources ?? [];
+    return {
+      ...home,
+      resources: resources.some(item => item.id === event.resource.id)
+        ? resources.map(item =>
+            item.id === event.resource.id ? event.resource : item,
+          )
+        : [...resources, event.resource],
+    };
+  }
+  if (event.type === "resource.deleted") {
+    return {
+      ...home,
+      resources: (home.resources ?? []).filter(
+        item => item.id !== event.resourceId,
+      ),
+    };
+  }
+  return home;
+};
+
+const applyHomeEntityEvent = (
+  home: IWorkspaceHome,
+  event: IWorkspaceEvent,
+): IWorkspaceHome => {
+  if (event.type === "workspace.updated") {
+    if (event.workspace.id !== home.workspace.id) return home;
+    return {
+      ...home,
+      workspace: {
+        ...home.workspace,
+        name: event.workspace.name,
+        slug: event.workspace.slug,
+        imageUrl: event.workspace.imageUrl ?? null,
+      },
+    };
+  }
+  return applyResourceEvent(home, event);
+};
+
+export const applyWorkspaceEventToHome = (
+  home: IWorkspaceHome,
+  event: IWorkspaceEvent,
+  viewer?: IHomeViewer,
+): IWorkspaceHome => {
+  const next = applyHomeThreadEvent(home, event, viewer);
+  return next === home ? applyHomeEntityEvent(home, event) : next;
 };

@@ -2,7 +2,7 @@ import { createSessionToken, hashToken } from "../../auth/session";
 import type { Env } from "../../env";
 import { getUserById } from "../../db/workspaces";
 import { getThreadSummary } from "../../db/threads";
-import { notifyWorkspace } from "../../workspace/notify";
+import { notifyAccount, notifyWorkspace } from "../../workspace/notify";
 import { notifyThreadAccess } from "../../push/store";
 import {
   authOrigin,
@@ -37,6 +37,35 @@ const invitableThread = async (
     throw new Error("Invites are only available on writable threads");
   }
   return access;
+};
+
+const recordInviteCreated = async (
+  env: Env,
+  actor: IMcpActor,
+  input: {
+    workspaceId: string;
+    accountId: string;
+    threadId: string;
+    inviteId: string;
+    kind: "email" | "link";
+    email: string | null;
+    expiresAt: number;
+  },
+) => {
+  await writeAudit(env, actor, {
+    workspaceId: input.workspaceId,
+    accountId: input.accountId,
+    threadId: input.threadId,
+    kind: "invite.created",
+    data: { inviteId: input.inviteId, kind: input.kind, email: input.email },
+  });
+  await notifyWorkspace(env, input.workspaceId, {
+    type: "invite.created",
+    inviteId: input.inviteId,
+    threadId: input.threadId,
+    kind: input.kind,
+    expiresAt: input.expiresAt,
+  });
 };
 
 const cleanInviteEmail = async (
@@ -86,12 +115,14 @@ export const createInvite = async (
       kind,
     )
     .run();
-  await writeAudit(env, actor, {
+  await recordInviteCreated(env, actor, {
     workspaceId: access.thread.workspace_id,
     accountId: access.workspace.account_id,
     threadId,
-    kind: "invite.created",
-    data: { inviteId: id, kind, email: clean },
+    inviteId: id,
+    kind,
+    email: clean,
+    expiresAt,
   });
   return {
     id,
@@ -138,6 +169,10 @@ export const revokeInvite = async (
       kind: invite.kind,
       email: invite.kind === "link" ? null : invite.email,
     },
+  });
+  await notifyWorkspace(env, invite.workspace_id, {
+    type: "invite.revoked",
+    inviteId,
   });
   return { revoked: true, inviteId };
 };
@@ -191,6 +226,9 @@ const announceThreadAccess = async (
       thread: summary,
     });
   }
+  await notifyAccount(env, access.workspace.account_id, {
+    type: "account.refresh",
+  });
   await notifyThreadAccess(env, {
     thread: access.thread,
     userId,
@@ -259,6 +297,9 @@ export const removeThreadMember = async (
       thread: summary,
     });
   }
+  await notifyAccount(env, access.workspace.account_id, {
+    type: "account.refresh",
+  });
   await writeAudit(env, actor, {
     workspaceId: access.thread.workspace_id,
     accountId: access.workspace.account_id,
@@ -267,6 +308,37 @@ export const removeThreadMember = async (
     data: { userId, email: target.email },
   });
   return { removed: result.meta.changes > 0, threadId, userId };
+};
+
+const memberThreadsOf = async (env: Env, accountId: string, userId: string) =>
+  env.DB.prepare(
+    `SELECT DISTINCT tm.thread_id AS thread_id, t.workspace_id AS workspace_id
+     FROM thread_members tm
+     JOIN threads t ON t.id = tm.thread_id
+     JOIN workspaces w ON w.id = t.workspace_id
+     WHERE tm.user_id = ? AND w.account_id = ?`,
+  )
+    .bind(userId, accountId)
+    .all<{ thread_id: string; workspace_id: string }>();
+
+const removeAccountMemberRows = async (
+  env: Env,
+  accountId: string,
+  userId: string,
+) => {
+  const result = await env.DB.prepare(
+    "DELETE FROM account_members WHERE account_id = ? AND user_id = ?",
+  )
+    .bind(accountId, userId)
+    .run();
+  await env.DB.prepare(
+    `DELETE FROM thread_members WHERE user_id = ? AND thread_id IN (
+       SELECT t.id FROM threads t JOIN workspaces w ON w.id = t.workspace_id WHERE w.account_id = ?
+     )`,
+  )
+    .bind(userId, accountId)
+    .run();
+  return result;
 };
 
 export const removeWorkspaceMember = async (
@@ -283,23 +355,24 @@ export const removeWorkspaceMember = async (
     throw new Error("Cannot remove the account principal");
   const target = await getUserById(env.DB, userId);
   if (!target) throw new Error("Teammate not found");
-  const result = await env.DB.prepare(
-    "DELETE FROM account_members WHERE account_id = ? AND user_id = ?",
-  )
-    .bind(accountId, userId)
-    .run();
-  await env.DB.prepare(
-    `DELETE FROM thread_members WHERE user_id = ? AND thread_id IN (
-       SELECT t.id FROM threads t JOIN workspaces w ON w.id = t.workspace_id WHERE w.account_id = ?
-     )`,
-  )
-    .bind(userId, accountId)
-    .run();
+  const affected = await memberThreadsOf(env, accountId, userId);
+  const result = await removeAccountMemberRows(env, accountId, userId);
   await writeAudit(env, actor, {
     workspaceId,
     accountId,
     kind: "account.member_removed",
     data: { userId, email: target.email },
   });
+  for (const row of affected.results) {
+    const summary = await getThreadSummary(env.DB, row.thread_id);
+    if (summary) {
+      await notifyWorkspace(env, row.workspace_id, {
+        type: "thread.updated",
+        thread: summary,
+      });
+    }
+  }
+  await notifyWorkspace(env, workspaceId, { type: "team.changed" });
+  await notifyAccount(env, accountId, { type: "account.refresh" });
   return { removed: result.meta.changes > 0, userId };
 };

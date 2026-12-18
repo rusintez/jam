@@ -23,7 +23,11 @@ import type {
   IThreadSnapshot,
   IWorkspaceEvent,
 } from "../contracts";
-import { zArtifactComment, zScheduleInput } from "../contracts";
+import {
+  zArtifactComment,
+  zScheduleInput,
+  zThreadResourceLink,
+} from "../contracts";
 import {
   getResourceLinks,
   getThreadById,
@@ -1013,17 +1017,31 @@ export class ThreadAgent extends DurableObject<Env> {
 
   private async appendInternalEvent(request: Request) {
     const parsed = z
-      .object({
-        type: z.enum(["artifact.comment.created", "artifact.comment.updated"]),
-        comment: zArtifactComment,
-      })
+      .union([
+        z.object({
+          type: z.enum([
+            "artifact.comment.created",
+            "artifact.comment.updated",
+          ]),
+          comment: zArtifactComment,
+        }),
+        z.object({
+          type: z.literal("thread.resources.updated"),
+          resourceLinks: z.array(zThreadResourceLink),
+        }),
+      ])
       .safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       return Response.json({ error: "Invalid event" }, { status: 400 });
     }
-    const event = appendEvent(this.sql, parsed.data.type, {
-      comment: parsed.data.comment,
-    });
+    const event =
+      parsed.data.type === "thread.resources.updated"
+        ? appendEvent(this.sql, parsed.data.type, {
+            resourceLinks: parsed.data.resourceLinks,
+          })
+        : appendEvent(this.sql, parsed.data.type, {
+            comment: parsed.data.comment,
+          });
     this.broadcast(event);
     return Response.json(event);
   }

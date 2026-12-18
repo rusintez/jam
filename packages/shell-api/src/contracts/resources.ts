@@ -52,6 +52,19 @@ export const zLinkResourceInput = z.object({
 });
 export type ILinkResourceInput = z.infer<typeof zLinkResourceInput>;
 
+export const zCreateResourceInput = z.object({
+  kind: zResourceKind,
+  name: z.string().trim().min(1).max(120),
+  config: z.record(z.string(), z.unknown()).optional(),
+});
+export type ICreateResourceInput = z.infer<typeof zCreateResourceInput>;
+
+export const zUpdateResourceInput = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
+});
+export type IUpdateResourceInput = z.infer<typeof zUpdateResourceInput>;
+
 export const zSandboxSummary = z.object({
   id: z.string().min(1),
   name: z.string().min(1),

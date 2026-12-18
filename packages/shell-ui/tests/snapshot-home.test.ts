@@ -274,6 +274,26 @@ describe("snapshot other events", () => {
     assert.equal(presence.presence.length, 1);
   });
 
+  it("applies thread resource link updates", () => {
+    const linked = applyThreadEventToSnapshot(snapshot(), {
+      seq: 2,
+      type: "thread.resources.updated",
+      resourceLinks: [
+        {
+          threadId: "t1",
+          resourceId: "r1",
+          kind: "connector",
+          name: "CRM",
+          access: { inspect: true, use: true, write: false },
+          addedBy: "u1",
+        },
+      ],
+    });
+    assert.equal(linked.resourceLinks[0]?.resourceId, "r1");
+  });
+});
+
+describe("snapshot run events", () => {
   it("folds run events into runs", () => {
     const base = snapshot();
     const event: IThreadEvent = {

@@ -40,11 +40,13 @@ const errorText = (error: unknown) =>
 const useWorkspaceTeam = (
   transport: IShellTransport,
   workspaceId: string | undefined,
+  revision = 0,
 ) => {
   const [team, setTeam] = React.useState<IWorkspaceTeam | null>(null);
   const [loading, setLoading] = React.useState(true);
   React.useEffect(() => {
-    if (!workspaceId) return;
+    const requestRevision = revision;
+    if (!workspaceId || requestRevision < 0) return;
     let alive = true;
     transport
       .getWorkspaceTeam?.(workspaceId)
@@ -61,7 +63,7 @@ const useWorkspaceTeam = (
     return () => {
       alive = false;
     };
-  }, [transport, workspaceId]);
+  }, [revision, transport, workspaceId]);
   return { team, loading };
 };
 
@@ -459,10 +461,12 @@ function LibraryLandingPage({ data }: { data: ILibraryData }) {
 const useLibraryFeed = (
   transport: IShellTransport,
   workspaceId: string | undefined,
+  teamRevision: number,
 ) => {
   const { team, loading: teamLoading } = useWorkspaceTeam(
     transport,
     workspaceId,
+    teamRevision,
   );
   const {
     schedules,
@@ -638,7 +642,11 @@ export function LibraryView({
   const home = state.home;
   const selection = useLibrarySelection();
   const actions = useLibraryActions(home, api, transport);
-  const feed = useLibraryFeed(transport, home?.workspace.id);
+  const feed = useLibraryFeed(
+    transport,
+    home?.workspace.id,
+    state.teamRevision,
+  );
   if (!home) return <LibraryLoading />;
   return (
     <div className="shell-library-view">

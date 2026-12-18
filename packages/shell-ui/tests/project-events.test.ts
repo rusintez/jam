@@ -82,6 +82,56 @@ describe("project workspace deleted events", () => {
   });
 });
 
+describe("workspace and resource events", () => {
+  it("updates the active workspace and resources live", () => {
+    const updated = applyWorkspaceEventToHome(home(), {
+      type: "workspace.updated",
+      workspace: {
+        id: "w1",
+        accountId: "a1",
+        name: "Renamed",
+        slug: "personal",
+        imageUrl: "/api/shell/workspaces/w1/image?v=2",
+      },
+    });
+    assert.equal(updated.workspace.name, "Renamed");
+    assert.equal(
+      updated.workspace.imageUrl,
+      "/api/shell/workspaces/w1/image?v=2",
+    );
+    const resource = {
+      id: "r1",
+      workspaceId: "w1",
+      kind: "connector" as const,
+      name: "CRM",
+      ownerUserId: "u1",
+      createdAt: 1,
+    };
+    const created = applyWorkspaceEventToHome(updated, {
+      type: "resource.created",
+      resource,
+    });
+    assert.equal(created.resources?.length, 1);
+    const renamed = applyWorkspaceEventToHome(created, {
+      type: "resource.updated",
+      resource: { ...resource, name: "CRM Pro" },
+    });
+    assert.equal(renamed.resources?.[0]?.name, "CRM Pro");
+    const removed = applyWorkspaceEventToHome(renamed, {
+      type: "resource.deleted",
+      resourceId: "r1",
+    });
+    assert.equal(removed.resources?.length, 0);
+    assert.equal(
+      applyWorkspaceEventToHome(removed, {
+        type: "workspace.updated",
+        workspace: { ...updated.workspace, id: "w2" },
+      }),
+      removed,
+    );
+  });
+});
+
 describe("member sidebar thread visibility", () => {
   it("adds shared threads live and hides threads for non-members", () => {
     const base = {

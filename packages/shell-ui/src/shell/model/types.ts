@@ -28,6 +28,7 @@ export type IShellState = {
   studioOpen: boolean;
   studioArtifactId: string | null;
   commentsRevision: number;
+  teamRevision: number;
   composer: string;
   inviteOpen: boolean;
   newThreadOpen: boolean;

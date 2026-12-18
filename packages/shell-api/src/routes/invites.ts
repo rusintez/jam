@@ -9,7 +9,9 @@ import {
 import { authMiddleware } from "../auth/middleware";
 import { hashToken } from "../auth/session";
 import type { AppEnv } from "../env";
+import { getThreadSummary } from "../db/threads";
 import { inviteAllowsUser, inviteStatusOf } from "../invites/policy";
+import { notifyAccount, notifyWorkspace } from "../workspace/notify";
 
 type IInviteRow = {
   id: string;
@@ -101,6 +103,14 @@ const accept = async (c: InviteContext) => {
     );
   }
   await c.env.DB.batch(statements);
+  const summary = await getThreadSummary(c.env.DB, invite.thread_id);
+  if (summary) {
+    await notifyWorkspace(c.env, invite.workspace_id, {
+      type: "thread.updated",
+      thread: summary,
+    });
+  }
+  await notifyAccount(c.env, invite.account_id, { type: "account.refresh" });
   const result: IInviteAcceptResult = zInviteAcceptResult.parse({
     threadId: invite.thread_id,
     workspaceId: invite.workspace_id,

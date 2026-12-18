@@ -77,6 +77,19 @@ export const useWorkspaceHome = (
   }, [api, currentWorkspaceId, requestedWorkspaceId, transport]);
 };
 
+export const useAccountEvents = (transport: IShellTransport, api: ShellApi) => {
+  React.useEffect(() => {
+    if (!transport.subscribeAccount) return;
+    return transport.subscribeAccount(event => {
+      if (event.type !== "account.refresh") return;
+      void transport
+        .getMe()
+        .then(me => api.setMe(me))
+        .catch(() => undefined);
+    });
+  }, [api, transport]);
+};
+
 export const useWorkspaceEvents = (
   transport: IShellTransport,
   api: ShellApi,

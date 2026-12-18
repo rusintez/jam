@@ -1,6 +1,8 @@
 import {
+  zAccountEvent,
   zThreadEvent,
   zWorkspaceEvent,
+  type IAccountEvent,
   type IAuditList,
   type IAuthProviders,
   type IInviteAcceptResult,
@@ -21,6 +23,7 @@ import {
   type IThreadEvent,
   type IThreadSnapshot,
   type IThreadSummary,
+  type IUpdateThreadInput,
   type IUploadFileResult,
   type IWorkspaceDesktopSession,
   type IWorkspaceDesktopState,
@@ -32,6 +35,7 @@ import {
   type IArtifactDetail,
   type IArtifactList,
   type IArtifactRenameInput,
+  type IProject,
   type IProjectStyleGuideInput,
   type IProjectStyleGuideResponse,
   type ISite,
@@ -210,6 +214,11 @@ const createHttpMutations = (baseUrl: string) => {
         `/api/shell/threads/${encodeURIComponent(input.threadId)}/members/invite`,
         { method: "POST", headers: jsonHeaders, body: JSON.stringify(input) },
       ),
+    revokeInvite: async (inviteId: string) => {
+      await requestJson(`/api/shell/invites/${encodeURIComponent(inviteId)}`, {
+        method: "DELETE",
+      });
+    },
     addThreadMember: (threadId: string, userId: string) =>
       requestJson<{ added: boolean; threadId: string; userId: string }>(
         `/api/shell/threads/${encodeURIComponent(threadId)}/members`,
@@ -224,6 +233,52 @@ const createHttpMutations = (baseUrl: string) => {
         `/api/shell/threads/${encodeURIComponent(threadId)}/runs/${encodeURIComponent(runId)}/cancel`,
         { method: "POST" },
       );
+    },
+  };
+};
+
+const workspaceProjectsPath = (workspaceId: string) =>
+  `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/projects`;
+
+const createHttpProjectMutations = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
+    createProject: (workspaceId: string, input: { name: string }) =>
+      requestJson<IProject>(workspaceProjectsPath(workspaceId), {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify(input),
+      }),
+    renameProject: (
+      workspaceId: string,
+      projectId: string,
+      input: { name: string },
+    ) =>
+      requestJson<IProject>(
+        `${workspaceProjectsPath(workspaceId)}/${encodeURIComponent(projectId)}`,
+        { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
+      ),
+    deleteProject: async (workspaceId: string, projectId: string) => {
+      await requestJson(
+        `${workspaceProjectsPath(workspaceId)}/${encodeURIComponent(projectId)}`,
+        { method: "DELETE" },
+      );
+    },
+  };
+};
+
+const createHttpThreadMutations = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
+    updateThread: (threadId: string, input: IUpdateThreadInput) =>
+      requestJson<IThreadSummary>(
+        `/api/shell/threads/${encodeURIComponent(threadId)}`,
+        { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
+      ),
+    deleteThread: async (threadId: string) => {
+      await requestJson(`/api/shell/threads/${encodeURIComponent(threadId)}`, {
+        method: "DELETE",
+      });
     },
   };
 };
@@ -599,6 +654,17 @@ const subscribeWorkspace = (
     () => Date.now(),
   );
 
+const subscribeAccount = (onEvent: (event: IAccountEvent) => void) =>
+  reconnectable(
+    wsUrl("/api/shell/account/ws"),
+    value => {
+      const parsed = zAccountEvent.safeParse(value);
+      return parsed.success ? parsed.data : null;
+    },
+    onEvent,
+    () => Date.now(),
+  );
+
 const subscribeThread = (
   threadId: string,
   after: number,
@@ -623,11 +689,14 @@ export const createHttpTransport = (baseUrl = ""): IShellTransport => ({
   ...createHttpAuth(baseUrl),
   ...createHttpSession(baseUrl),
   ...createHttpMutations(baseUrl),
+  ...createHttpProjectMutations(baseUrl),
+  ...createHttpThreadMutations(baseUrl),
   ...createHttpSandboxMutations(baseUrl),
   ...createHttpFiles(baseUrl),
   ...createHttpWorkspaceRuntime(baseUrl),
   ...createHttpPush(baseUrl),
   ...createHttpMcpTokens(baseUrl),
   subscribeWorkspace,
+  subscribeAccount,
   subscribeThread,
 });
