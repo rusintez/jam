@@ -39,7 +39,9 @@ const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Notification request failed";
 
 const registerWorker = async () => {
-  const registration = await navigator.serviceWorker.register("/sw.js");
+  const registration = await navigator.serviceWorker.register("/sw.js", {
+    updateViaCache: "none",
+  });
   await navigator.serviceWorker.ready;
   return registration;
 };

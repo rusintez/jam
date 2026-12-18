@@ -591,3 +591,9 @@ packages/shell-ui/
 ## Workspace images (2026-12-18)
 
 - Workspace settings includes **Workspace image**: preview, upload (PNG/JPEG/WebP/GIF ≤2 MB), and remove. The image appears in the switcher trigger and workspace menu; updating it immediately updates shell state via `updateWorkspace`.
+
+## PWA auto-reload on release (2026-12-18)
+
+- Vite injects a per-build `SHELL_BUILD_ID_VALUE` into the UI, emits `/version.json` (`{version}`), and replaces `__SHELL_BUILD_ID__` in `sw.js` so the cache name changes on every build (`shell-pwa-<build>`). `/version.json` and `/sw.js` are no-cache; SW registration uses `updateViaCache: "none"`.
+- `src/app/auto-update.ts` polls `/version.json` every 30s plus on visibility/focus/online; on mismatch it reloads once per version (sessionStorage guard against reload loops). `controllerchange` reloads when a new SW replaces an existing controller (first install does not reload).
+- Smoke tested with two builds served against one open page: changing release A → B triggered reload to the new main bundle and cleared the old SW cache.
