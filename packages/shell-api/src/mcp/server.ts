@@ -3,7 +3,7 @@ import { getWorkspaceHome, listUserWorkspaces } from "../db/workspaces";
 import type { Env } from "../env";
 import { readResource } from "./service/read";
 import type { IMcpActor } from "./service/core";
-import { approvalPolicyFor } from "../thread/approvals";
+import { mcpApprovalGate, type IClientApprovalContext } from "./approval-gate";
 import { shellTools } from "./tools";
 import type { IShellToolContext } from "./tools-base";
 
@@ -109,19 +109,9 @@ const registerTools = (server: McpServer, env: Env, actor: IMcpActor) => {
           destructiveHint: tool.replay === "unsafe",
         },
       },
-      (async (input: unknown) => {
-        const policy = approvalPolicyFor(tool.name);
-        if (policy) {
-          return {
-            isError: true,
-            content: [
-              {
-                type: "text" as const,
-                text: `${policy.title} requires interactive principal approval in Shell. Run it through CoS in the workspace or approve it in the Shell UI.`,
-              },
-            ],
-          };
-        }
+      (async (input: unknown, mcpCtx: IClientApprovalContext) => {
+        const gate = mcpApprovalGate(tool.name, input, mcpCtx);
+        if (gate) return gate;
         try {
           const result = await tool.execute(ctx, input);
           return {
