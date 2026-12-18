@@ -86,10 +86,12 @@ function InviteSignIn({
   transport,
   token,
   providers,
+  openLink,
 }: {
   transport: IShellTransport;
   token: string;
   providers: IAuthProviders | null;
+  openLink: boolean;
 }) {
   const [busy, setBusy] = React.useState(false);
   const devSignIn = async () => {
@@ -105,7 +107,9 @@ function InviteSignIn({
   return (
     <div className="shell-auth-actions">
       <p className="shell-auth-note">
-        Sign in with the Google account this invite was sent to.
+        {openLink
+          ? "Sign in to join this thread."
+          : "Sign in with the Google account this invite was sent to."}
       </p>
       <Button
         data-variant="solid"
@@ -134,10 +138,10 @@ function InviteSummary({ preview }: { preview: IInvitePreview }) {
       <span className="shell-auth-mark" aria-hidden="true">
         <MailIcon size={20} />
       </span>
-      <h1>Join {preview.workspaceName}</h1>
+      <h1>Join {preview.threadTitle}</h1>
       <p>
-        <strong>{preview.inviterName}</strong> invited you to the thread{" "}
-        <strong>{preview.threadTitle}</strong>.
+        <strong>{preview.inviterName}</strong> invited you to a thread in{" "}
+        <strong>{preview.workspaceName}</strong>.
       </p>
     </div>
   );
@@ -178,7 +182,7 @@ function EmailMismatch({
   state: IInviteState;
   token: string;
 }) {
-  if (!state.user || !state.preview) return null;
+  if (!state.user || !state.preview?.email) return null;
   return (
     <div className="shell-auth-actions">
       <SignedInAs user={state.user} />
@@ -234,6 +238,36 @@ function AcceptInviteButton({
   );
 }
 
+function SignedInInviteActions({
+  state,
+  transport,
+  token,
+  onAccepted,
+}: {
+  state: IInviteState;
+  transport: IShellTransport;
+  token: string;
+  onAccepted: (result: IInviteAcceptResult) => void;
+}) {
+  if (!state.user || !state.preview) return null;
+  if (
+    state.preview.email &&
+    state.user.email.toLowerCase() !== state.preview.email.toLowerCase()
+  ) {
+    return <EmailMismatch state={state} token={token} />;
+  }
+  return (
+    <div className="shell-auth-actions">
+      <SignedInAs user={state.user} />
+      <AcceptInviteButton
+        transport={transport}
+        token={token}
+        onAccepted={onAccepted}
+      />
+    </div>
+  );
+}
+
 function InviteActions({
   state,
   transport,
@@ -262,22 +296,17 @@ function InviteActions({
         transport={transport}
         token={token}
         providers={state.providers}
+        openLink={state.preview.kind === "link"}
       />
     );
   }
-  if (!state.user) return null;
-  if (state.user.email.toLowerCase() !== state.preview.email.toLowerCase()) {
-    return <EmailMismatch state={state} token={token} />;
-  }
   return (
-    <div className="shell-auth-actions">
-      <SignedInAs user={state.user} />
-      <AcceptInviteButton
-        transport={transport}
-        token={token}
-        onAccepted={onAccepted}
-      />
-    </div>
+    <SignedInInviteActions
+      state={state}
+      transport={transport}
+      token={token}
+      onAccepted={onAccepted}
+    />
   );
 }
 

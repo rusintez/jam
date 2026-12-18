@@ -134,6 +134,7 @@ const fixedResponses: Array<[string, unknown]> = [
     "/invites/tok",
     {
       status: "pending",
+      kind: "email",
       email: "b@c.co",
       threadTitle: "Thread",
       workspaceName: "Acme",
@@ -150,7 +151,8 @@ const fixedResponses: Array<[string, unknown]> = [
     {
       id: "i1",
       threadId: "t1",
-      email: "b@c.co",
+      kind: "link",
+      email: null,
       status: "pending",
       expiresAt: 1,
       acceptUrl: "https://breezy.zsx.app/invite/tok",
@@ -203,7 +205,6 @@ describe("http transport requests", () => {
     await transport.createThread?.({ workspaceId: "w1", title: "New" });
     await transport.inviteToThread?.({
       threadId: "t1",
-      email: "b@c.co",
       role: "member",
     });
     await transport.getInvitePreview("tok");

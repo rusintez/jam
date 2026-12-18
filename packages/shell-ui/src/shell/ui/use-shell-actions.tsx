@@ -163,27 +163,23 @@ export const useShellInvite = (
   transport: IShellTransport,
   handle: ShellHandle,
 ) =>
-  React.useCallback(
-    async (email: string): Promise<IInviteSubmitResult> => {
-      const thread = handle.state.snapshot?.thread;
-      if (!thread) return { error: "No active thread" };
-      if (!transport.inviteToThread)
-        return { error: "Invites are not available" };
-      try {
-        const invite = await transport.inviteToThread({
-          threadId: thread.id,
-          email,
-          role: "member",
-        });
-        return invite.acceptUrl
-          ? { inviteUrl: invite.acceptUrl }
-          : { error: "Invite created without a link" };
-      } catch (error) {
-        return { error: errorText(error) };
-      }
-    },
-    [handle, transport],
-  );
+  React.useCallback(async (): Promise<IInviteSubmitResult> => {
+    const thread = handle.state.snapshot?.thread;
+    if (!thread) return { error: "No active thread" };
+    if (!transport.inviteToThread)
+      return { error: "Invites are not available" };
+    try {
+      const invite = await transport.inviteToThread({
+        threadId: thread.id,
+        role: "member",
+      });
+      return invite.acceptUrl
+        ? { inviteUrl: invite.acceptUrl }
+        : { error: "Invite created without a link" };
+    } catch (error) {
+      return { error: errorText(error) };
+    }
+  }, [handle, transport]);
 
 export const useShellSignOut = (transport: IShellTransport, api: ShellApi) =>
   React.useCallback(async () => {

@@ -34,7 +34,7 @@ export type IShellLayoutProps = {
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
-  onInvite: (email: string) => Promise<IInviteSubmitResult>;
+  onInvite: () => Promise<IInviteSubmitResult>;
   onSignOut: () => Promise<void>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
   onCreateSandbox: (
@@ -86,7 +86,7 @@ function InviteOverlay({
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
-  onInvite: (email: string) => Promise<IInviteSubmitResult>;
+  onInvite: () => Promise<IInviteSubmitResult>;
 }) {
   const context = inviteContext(state);
   const refreshThread = () => {
@@ -160,7 +160,7 @@ function ShellOverlays({
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
-  onInvite: (email: string) => Promise<IInviteSubmitResult>;
+  onInvite: () => Promise<IInviteSubmitResult>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
 }) {
   return (

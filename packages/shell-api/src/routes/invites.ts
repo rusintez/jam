@@ -3,11 +3,13 @@ import {
   zInviteAcceptResult,
   zInvitePreview,
   type IInviteAcceptResult,
+  type IInviteKind,
   type IInvitePreview,
 } from "../contracts";
 import { authMiddleware } from "../auth/middleware";
 import { hashToken } from "../auth/session";
 import type { AppEnv } from "../env";
+import { inviteAllowsUser, inviteStatusOf } from "../invites/policy";
 
 type IInviteRow = {
   id: string;
@@ -16,6 +18,7 @@ type IInviteRow = {
   thread_id: string;
   email: string;
   role: string;
+  kind: IInviteKind;
   token_hash: string;
   invited_by: string;
   expires_at: number;
@@ -43,18 +46,22 @@ const findInvite = async (db: D1Database, token: string) => {
     .first<IInviteRow>();
 };
 
-const previewOf = (invite: IInviteRow): IInvitePreview => {
-  let status: IInvitePreview["status"] = "pending";
-  if (invite.accepted_at !== null) status = "accepted";
-  else if (invite.expires_at <= Date.now()) status = "expired";
-  return {
-    status,
-    email: invite.email,
-    threadTitle: invite.thread_title,
-    workspaceName: invite.workspace_name,
-    inviterName: invite.inviter_name ?? "A teammate",
-  };
-};
+const previewOf = (invite: IInviteRow): IInvitePreview => ({
+  status: inviteStatusOf(
+    {
+      kind: invite.kind,
+      email: invite.email,
+      acceptedAt: invite.accepted_at,
+      expiresAt: invite.expires_at,
+    },
+    Date.now(),
+  ),
+  kind: invite.kind,
+  email: invite.kind === "link" ? null : invite.email,
+  threadTitle: invite.thread_title,
+  workspaceName: invite.workspace_name,
+  inviterName: invite.inviter_name ?? "A teammate",
+});
 
 const preview = async (c: InviteContext) => {
   const invite = await findInvite(c.env.DB, c.req.param("token") ?? "");
@@ -70,25 +77,30 @@ const accept = async (c: InviteContext) => {
     return c.json({ error: "Invite already accepted" }, 409);
   if (status === "expired") return c.json({ error: "Invite has expired" }, 410);
   const user = c.get("user");
-  if (user.email.toLowerCase() !== invite.email.toLowerCase()) {
+  if (!inviteAllowsUser(invite, user.email)) {
     return c.json(
       { error: `Sign in as ${invite.email} to accept this invite` },
       403,
     );
   }
   const now = Date.now();
-  await c.env.DB.batch([
+  const statements = [
     c.env.DB.prepare(
       "INSERT OR IGNORE INTO account_members (account_id, user_id, role, created_at) VALUES (?, ?, 'member', ?)",
     ).bind(invite.account_id, user.id, now),
     c.env.DB.prepare(
       "INSERT OR IGNORE INTO thread_members (thread_id, user_id, role, created_at) VALUES (?, ?, 'member', ?)",
     ).bind(invite.thread_id, user.id, now),
-    c.env.DB.prepare("UPDATE invites SET accepted_at = ? WHERE id = ?").bind(
-      now,
-      invite.id,
-    ),
-  ]);
+  ];
+  if (invite.kind === "email") {
+    statements.push(
+      c.env.DB.prepare("UPDATE invites SET accepted_at = ? WHERE id = ?").bind(
+        now,
+        invite.id,
+      ),
+    );
+  }
+  await c.env.DB.batch(statements);
   const result: IInviteAcceptResult = zInviteAcceptResult.parse({
     threadId: invite.thread_id,
     workspaceId: invite.workspace_id,

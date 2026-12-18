@@ -829,3 +829,10 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 - **InviteDialog:** fetches workspace teammates via `GET /workspaces/:id/team` and shows a "People in this workspace" list (avatar, name, email, role, Add button) filtered to non-members/self; Add grants immediate access and refreshes the active snapshot + workspace collaborator count. Existing "Invite someone new" email link flow remains below for external people.
 - **Web Push on access:** `notifyThreadAccess` in `push/store.ts` sends a push notification to the added user ("Added to “<thread>” — <actor> gave you access…") with deep link to the thread; best-effort, doesn't block add.
 - **Push workspace changes to sidebar:** added `project.created`, `project.updated`, `project.deleted`, and `workspace.refresh` workspace events (`contracts/transport.ts`). `manage-projects` now emits project events (and thread updates for threads moved to Unfiled on delete); CoS-created/renamed/deleted projects appear in the sidebar live without reloading. Frontend `applyWorkspaceEventToHome` handles project CRUD; `useWorkspaceEvents` intercepts `workspace.refresh` to refetch the workspace home (used by resource mutations, sandbox create/rename/delete, workspace rename).
+
+## 23. Reusable copy-link thread invites (2026-12-18)
+
+- Migration `0011_invite_links.sql` adds `invites.kind` (`email` default, `link`).
+- `create_invite` (HTTP `POST /api/shell/threads/:threadId/members/invite` and MCP) accepts an optional email. Without email it creates a `link` invite with empty stored email; `acceptUrl` points to `/invite/:token`.
+- Preview returns `kind` and nullable `email`. `link` invites stay `pending` until expiry and accept any signed-in user repeatedly (no `accepted_at` update); `email` invites keep single-use email binding and mismatch 403 / accepted 409 behavior.
+- Pending invite lists expose `kind` and nullable `email`; workspace team UI labels link invites "Anyone with link / Share link".

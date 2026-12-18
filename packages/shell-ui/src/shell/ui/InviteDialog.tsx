@@ -16,24 +16,21 @@ import type { IShellTransport } from "../transport/types";
 import { Avatar } from "./avatar";
 import type { IInviteSubmitResult } from "./use-shell-actions";
 
-const useInviteState = (
-  onSubmit: (email: string) => Promise<IInviteSubmitResult>,
-) => {
-  const [email, setEmail] = React.useState("");
+const useInviteState = (onSubmit: () => Promise<IInviteSubmitResult>) => {
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [inviteUrl, setInviteUrl] = React.useState("");
   const submit = () => {
-    if (!email.trim() || busy) return;
+    if (busy) return;
     setBusy(true);
     setError("");
-    void onSubmit(email.trim()).then(result => {
+    void onSubmit().then(result => {
       setBusy(false);
       if (result.error) setError(result.error);
       else setInviteUrl(result.inviteUrl ?? "");
     });
   };
-  return { email, setEmail, error, busy, inviteUrl, submit };
+  return { error, busy, inviteUrl, submit };
 };
 
 const errorMessage = (error: unknown, fallback: string) =>
@@ -142,8 +139,8 @@ function InviteHeader() {
       <div>
         <DialogTitle className="shell-dialog-title">Invite people</DialogTitle>
         <DialogDescription className="shell-dialog-description">
-          Add teammates already in this workspace instantly, or invite someone
-          new by email. They get access to this thread only.
+          Add teammates already in this workspace instantly, or copy a link that
+          joins someone to this thread only.
         </DialogDescription>
       </div>
       <DialogClose aria-label="Close invite">
@@ -268,18 +265,20 @@ function WorkspaceMemberPicker({
     </section>
   );
 }
-function InviteFields({ form }: { form: ReturnType<typeof useInviteState> }) {
+type IInviteForm = {
+  error: string;
+  busy: boolean;
+  inviteUrl: string;
+  submit: () => void;
+};
+
+function InviteFields({ form }: { form: IInviteForm }) {
   return (
     <>
-      <Field name="invite-email" invalid={Boolean(form.error)}>
-        <FieldLabel>Email address</FieldLabel>
-        <Input
-          type="email"
-          value={form.email}
-          onValueChange={value => form.setEmail(value)}
-          placeholder="teammate@company.com"
-        />
-      </Field>
+      <p className="shell-field-hint">
+        Anyone with the link can sign in and join this thread. The link expires
+        after 7 days and can be shared with multiple people.
+      </p>
       {form.error ? (
         <p className="shell-form-error" role="alert">
           {form.error}
@@ -287,11 +286,7 @@ function InviteFields({ form }: { form: ReturnType<typeof useInviteState> }) {
       ) : null}
       <div className="shell-modal-actions">
         <DialogClose>Cancel</DialogClose>
-        <Button
-          data-variant="solid"
-          disabled={form.busy || !form.email.trim()}
-          onClick={form.submit}
-        >
+        <Button data-variant="solid" disabled={form.busy} onClick={form.submit}>
           {form.busy ? "Creating…" : "Create invite link"}
         </Button>
       </div>
@@ -310,7 +305,7 @@ function InviteBody({
   inviteUrl: string;
   members: IMemberForm;
   threadId: string;
-  form: ReturnType<typeof useInviteState>;
+  form: IInviteForm;
 }) {
   if (success) return <InviteSuccess inviteUrl={inviteUrl} />;
   return (
@@ -319,8 +314,8 @@ function InviteBody({
       <div className="shell-invite-divider" />
       <section className="shell-invite-new">
         <div className="shell-invite-section-head">
-          <strong>Invite someone new</strong>
-          <span>Creates a link</span>
+          <strong>Share invite link</strong>
+          <span>Joins this thread</span>
         </div>
         <InviteFields form={form} />
       </section>
@@ -331,7 +326,7 @@ function InviteBody({
 type IInviteDialogProps = {
   open: boolean;
   onClose: () => void;
-  onSubmit: (email: string) => Promise<IInviteSubmitResult>;
+  onSubmit: () => Promise<IInviteSubmitResult>;
   transport: IShellTransport;
   workspaceId: string;
   threadId: string;

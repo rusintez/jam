@@ -33,12 +33,14 @@ function InviteRow({ invite }: { invite: ITeamInvite }) {
   return (
     <article className="shell-teammate-row">
       <div className="shell-teammate-copy">
-        <strong>{invite.email}</strong>
+        <strong>{invite.email ?? "Anyone with link"}</strong>
         <span>
           {invite.threadTitle} · {expiryText(invite.expiresAt)}
         </span>
       </div>
-      <span className="shell-pill">Pending</span>
+      <span className="shell-pill">
+        {invite.kind === "link" ? "Share link" : "Pending"}
+      </span>
     </article>
   );
 }

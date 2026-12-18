@@ -196,11 +196,11 @@ export const shellManageTools: IShellToolDefinition[] = [
     name: "create_invite",
     title: "Invite teammate to thread",
     description:
-      "Create a real invite link for a thread by email (principal only). Returns acceptUrl.",
+      "Create an invite link for one thread (principal only). With email it is single-use and bound to that address; without email it is a reusable link anyone signed in can accept. Returns acceptUrl.",
     replay: "unsafe",
     inputSchema: z.object({
       threadId: z.string().min(1),
-      email: z.string().min(3),
+      email: z.string().nullish(),
     }),
     execute: (ctx, args) =>
       createInvite(ctx.env, ctx.actor, args.threadId, args.email),

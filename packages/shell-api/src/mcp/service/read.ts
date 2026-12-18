@@ -37,7 +37,8 @@ export type IWorkspaceOverview = {
   }>;
   pendingInvites?: Array<{
     id: string;
-    email: string;
+    kind: "email" | "link";
+    email: string | null;
     threadId: string;
     threadTitle: string;
     expiresAt: number;
@@ -68,14 +69,16 @@ const listPendingInvites = async (
   workspaceId: string,
 ): Promise<NonNullable<IWorkspaceOverview["pendingInvites"]>> => {
   const rows = await env.DB.prepare(
-    `SELECT i.id, i.email, i.thread_id, i.expires_at, t.title AS thread_title
+    `SELECT i.id, i.kind, i.email, i.thread_id, i.expires_at, t.title AS thread_title
      FROM invites i JOIN threads t ON t.id = i.thread_id
-     WHERE i.workspace_id = ? AND i.accepted_at IS NULL
+     WHERE i.workspace_id = ?
+       AND ((i.kind = 'link' AND i.expires_at > ?) OR (i.kind = 'email' AND i.accepted_at IS NULL))
      ORDER BY i.expires_at ASC`,
   )
-    .bind(workspaceId)
+    .bind(workspaceId, Date.now())
     .all<{
       id: string;
+      kind: "email" | "link";
       email: string;
       thread_id: string;
       expires_at: number;
@@ -83,7 +86,8 @@ const listPendingInvites = async (
     }>();
   return rows.results.map(row => ({
     id: row.id,
-    email: row.email,
+    kind: row.kind,
+    email: row.kind === "link" ? null : row.email,
     threadId: row.thread_id,
     threadTitle: row.thread_title,
     expiresAt: row.expires_at,

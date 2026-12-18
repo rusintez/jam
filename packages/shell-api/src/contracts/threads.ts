@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zInviteKind } from "./auth";
 import { zAccountMemberRole, zTimestamp } from "./tenancy";
 import { zResource, zSandboxSummary } from "./resources";
 
@@ -97,7 +98,7 @@ export type IAddThreadMemberResult = z.infer<typeof zAddThreadMemberResult>;
 
 export const zInviteInput = z.object({
   threadId: z.string().min(1),
-  email: z.string().email(),
+  email: z.string().email().nullable().optional(),
   role: z.literal("member").default("member"),
 });
 export type IInviteInput = z.infer<typeof zInviteInput>;
@@ -108,7 +109,8 @@ export type IInviteStatus = z.infer<typeof zInviteStatus>;
 export const zInviteSummary = z.object({
   id: z.string().min(1),
   threadId: z.string().min(1),
-  email: z.string().email(),
+  kind: zInviteKind,
+  email: z.string().email().nullable(),
   status: zInviteStatus,
   expiresAt: zTimestamp,
   acceptUrl: z.string().min(1).optional(),

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zInviteKind } from "./auth";
 
 export const zWorkspaceFileEntry = z.object({
   path: z.string().min(1),
@@ -71,7 +72,8 @@ export type ITeamMember = z.infer<typeof zTeamMember>;
 
 export const zTeamInvite = z.object({
   id: z.string().min(1),
-  email: z.string().min(1),
+  kind: zInviteKind,
+  email: z.string().email().nullable(),
   threadId: z.string().min(1),
   threadTitle: z.string(),
   expiresAt: z.number().int().nonnegative(),

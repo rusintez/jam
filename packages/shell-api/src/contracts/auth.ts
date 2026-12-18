@@ -7,12 +7,16 @@ export const zAuthProviders = z.object({
 });
 export type IAuthProviders = z.infer<typeof zAuthProviders>;
 
+export const zInviteKind = z.enum(["email", "link"]);
+export type IInviteKind = z.infer<typeof zInviteKind>;
+
 export const zInvitePreviewStatus = z.enum(["pending", "accepted", "expired"]);
 export type IInvitePreviewStatus = z.infer<typeof zInvitePreviewStatus>;
 
 export const zInvitePreview = z.object({
   status: zInvitePreviewStatus,
-  email: z.string().email(),
+  kind: zInviteKind,
+  email: z.string().email().nullable(),
   threadTitle: z.string().min(1),
   workspaceName: z.string().min(1),
   inviterName: z.string(),

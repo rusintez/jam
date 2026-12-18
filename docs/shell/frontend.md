@@ -576,3 +576,8 @@ packages/shell-ui/
 - Library → **Activity** (principal-only) lists workspace audit events with category-kind and actor filters, expandable JSON payloads, human-readable labels (`engine/audit.ts`), cursor-based "Load more", and thread deep links.
 - Backend: `GET /api/shell/workspaces/:id/audit?limit=&before=&kind=&threadId=&actor=` backed by shared `audit/service.ts` (`listWorkspaceAudit`), also used by MCP `list_audit_events`. Response includes resolved actor name/email and thread title; sensitive payload keys (`secret`, `token`, `password`, etc.) are recursively redacted server-side.
 - Retention: all audit rows kept for now; scheduled pruning is deferred.
+
+## Reusable copy-link thread invites (2026-12-18)
+
+- Invite dialog keeps the existing-workspace-member picker and replaces the email form with **Share invite link** → `Create invite link` → copyable `acceptUrl` (reusable, one thread, 7-day expiry).
+- `/invite/:token` preview handles open links (`kind: "link"`, nullable email): signed-out users see "Sign in to join this thread"; signed-in users see Accept invite without email-mismatch gating; accepted panel opens the joined thread.

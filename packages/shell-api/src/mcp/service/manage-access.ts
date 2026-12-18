@@ -61,26 +61,29 @@ export const createInvite = async (
   env: Env,
   actor: IMcpActor,
   threadId: string,
-  email: string,
+  email?: string | null,
 ) => {
   const access = await invitableThread(env, actor, threadId);
-  const clean = await cleanInviteEmail(env, threadId, email);
+  const trimmed = email?.trim() ?? "";
+  const clean = trimmed ? await cleanInviteEmail(env, threadId, trimmed) : null;
+  const kind = clean ? "email" : "link";
   const id = `inv-${crypto.randomUUID()}`;
   const token = createSessionToken();
   const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
   await env.DB.prepare(
-    `INSERT INTO invites (id, account_id, workspace_id, thread_id, email, role, token_hash, invited_by, expires_at, accepted_at)
-     VALUES (?, ?, ?, ?, ?, 'member', ?, ?, ?, NULL)`,
+    `INSERT INTO invites (id, account_id, workspace_id, thread_id, email, role, token_hash, invited_by, expires_at, accepted_at, kind)
+     VALUES (?, ?, ?, ?, ?, 'member', ?, ?, ?, NULL, ?)`,
   )
     .bind(
       id,
       access.workspace.account_id,
       access.thread.workspace_id,
       threadId,
-      clean,
+      clean ?? "",
       await hashToken(token),
       actor.id,
       expiresAt,
+      kind,
     )
     .run();
   await writeAudit(env, actor, {
@@ -88,13 +91,14 @@ export const createInvite = async (
     accountId: access.workspace.account_id,
     threadId,
     kind: "invite.created",
-    data: { inviteId: id, email: clean },
+    data: { inviteId: id, kind, email: clean },
   });
   return {
     id,
     threadId,
+    kind,
     email: clean,
-    status: "pending",
+    status: "pending" as const,
     expiresAt,
     acceptUrl: `${authOrigin(env)}/invite/${token}`,
   };
@@ -106,7 +110,7 @@ export const revokeInvite = async (
   inviteId: string,
 ) => {
   const invite = await env.DB.prepare(
-    "SELECT id, workspace_id, thread_id, email, accepted_at FROM invites WHERE id = ?",
+    "SELECT id, workspace_id, thread_id, email, kind, accepted_at FROM invites WHERE id = ?",
   )
     .bind(inviteId)
     .first<{
@@ -114,19 +118,26 @@ export const revokeInvite = async (
       workspace_id: string;
       thread_id: string;
       email: string;
+      kind: string;
       accepted_at: number | null;
     }>();
   if (!invite) throw new Error("Invite not found");
   const access = await requireWorkspace(env, actor, invite.workspace_id);
   ensurePrincipal(access);
-  if (invite.accepted_at) throw new Error("Invite was already accepted");
+  if (invite.kind === "email" && invite.accepted_at) {
+    throw new Error("Invite was already accepted");
+  }
   await env.DB.prepare("DELETE FROM invites WHERE id = ?").bind(inviteId).run();
   await writeAudit(env, actor, {
     workspaceId: invite.workspace_id,
     accountId: access.workspace.account_id,
     threadId: invite.thread_id,
     kind: "invite.revoked",
-    data: { inviteId, email: invite.email },
+    data: {
+      inviteId,
+      kind: invite.kind,
+      email: invite.kind === "link" ? null : invite.email,
+    },
   });
   return { revoked: true, inviteId };
 };

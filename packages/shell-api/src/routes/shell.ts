@@ -310,29 +310,32 @@ const inviteOrigin = (env: Env) =>
 const createInvite = async (
   env: Env,
   access: NonNullable<Awaited<ReturnType<typeof getThreadAccess>>>,
-  input: { email: string; invitingUserId: string },
+  input: { email: string | null; invitingUserId: string },
 ) => {
   const inviteId = newId("inv");
   const expiresAt = now() + 7 * 24 * 60 * 60 * 1000;
   const token = createSessionToken();
+  const kind = input.email ? "email" : "link";
   await env.DB.prepare(
-    `INSERT INTO invites (id, account_id, workspace_id, thread_id, email, role, token_hash, invited_by, expires_at, accepted_at)
-     VALUES (?, ?, ?, ?, ?, 'member', ?, ?, ?, NULL)`,
+    `INSERT INTO invites (id, account_id, workspace_id, thread_id, email, role, token_hash, invited_by, expires_at, accepted_at, kind)
+     VALUES (?, ?, ?, ?, ?, 'member', ?, ?, ?, NULL, ?)`,
   )
     .bind(
       inviteId,
       access.workspace.account_id,
       access.thread.workspace_id,
       access.thread.id,
-      input.email,
+      input.email ?? "",
       await hashToken(token),
       input.invitingUserId,
       expiresAt,
+      kind,
     )
     .run();
   return {
     id: inviteId,
     threadId: access.thread.id,
+    kind,
     email: input.email,
     status: "pending" as const,
     expiresAt,
@@ -384,7 +387,7 @@ shell.post("/threads/:threadId/members/invite", async c => {
   if (!parsed.success) return c.json({ error: "Invalid invite" }, 400);
   return c.json(
     await createInvite(c.env, access, {
-      email: parsed.data.email,
+      email: parsed.data.email ?? null,
       invitingUserId: c.get("userId"),
     }),
     201,
