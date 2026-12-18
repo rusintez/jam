@@ -102,6 +102,12 @@ type ISendBody = {
   parts: IThreadMessage["parts"];
 };
 
+const zSystemMessageBody = z.object({
+  text: z.string().trim().min(1).max(1000),
+  event: z.string().min(1).max(80).optional(),
+  clientMutationId: z.string().min(1).max(160).optional(),
+});
+
 const internalUser = (request: Request) => ({
   id: request.headers.get("x-shell-user-id") ?? "u-unknown",
   name: request.headers.get("x-shell-user-name") ?? "Teammate",
@@ -1046,8 +1052,44 @@ export class ThreadAgent extends DurableObject<Env> {
     return Response.json(event);
   }
 
+  private async appendSystemMessage(request: Request) {
+    const parsed = zSystemMessageBody.safeParse(
+      await request.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return Response.json(
+        { error: "Invalid system message" },
+        { status: 400 },
+      );
+    }
+    const { text, event, clientMutationId } = parsed.data;
+    if (clientMutationId) {
+      const existing = findMessageByMutation(this.sql, clientMutationId);
+      if (existing) return Response.json(existing);
+    }
+    const parts: IThreadMessage["parts"] = [
+      { type: "system", text, ...(event ? { event } : {}) },
+    ];
+    const created = appendMessage(this.sql, {
+      id: `m-${crypto.randomUUID()}`,
+      threadId: this.threadId,
+      authorKind: "system",
+      authorId: null,
+      authorName: "",
+      parts,
+      runId: null,
+      ...(clientMutationId ? { clientMutationId } : {}),
+      createdAt: Date.now(),
+    });
+    this.broadcast(created.event);
+    return Response.json(created.message, { status: 201 });
+  }
+
   private handlePost(threadId: string, request: Request, pathname: string) {
     if (pathname.endsWith("/events")) return this.appendInternalEvent(request);
+    if (pathname.endsWith("/system-messages")) {
+      return this.appendSystemMessage(request);
+    }
     if (pathname.endsWith("/messages"))
       return this.postMessage(threadId, request);
     if (pathname.endsWith("/cancel")) return this.cancelRoute(request);

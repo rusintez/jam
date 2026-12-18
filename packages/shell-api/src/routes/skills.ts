@@ -1,9 +1,13 @@
 import { Hono, type Context } from "hono";
-import { zSkillInput, type ISkill, type ISkillInput } from "../contracts";
+import { zSkillInput, type ISkill } from "../contracts";
 import { getWorkspaceAccess } from "../db/workspaces";
 import { isBuiltinAiheroName, toBuiltinLibrarySkills } from "../skills/aihero";
 import type { AppEnv, Env } from "../env";
-import { writeAudit } from "../mcp/service/core";
+import {
+  createResource,
+  deleteResource,
+  updateResource,
+} from "../mcp/service/manage-library";
 
 type ISkillRow = {
   id: string;
@@ -79,21 +83,6 @@ const duplicateName = async (
   return Boolean(row && row.id !== exceptId);
 };
 
-const audit = async (
-  c: Context<AppEnv>,
-  workspaceId: string,
-  accountId: string,
-  kind: string,
-  data: Record<string, unknown>,
-) => {
-  await writeAudit(c.env, c.get("user"), {
-    workspaceId,
-    accountId,
-    kind,
-    data,
-  });
-};
-
 skills.get("/workspaces/:workspaceId/skills", async c => {
   const workspaceId = c.req.param("workspaceId");
   const access = await requirePrincipal(c, workspaceId);
@@ -103,42 +92,6 @@ skills.get("/workspaces/:workspaceId/skills", async c => {
     skills: [...rows.map(toSkill), ...toBuiltinLibrarySkills(workspaceId)],
   });
 });
-
-const createSkill = async (
-  env: Env,
-  workspaceId: string,
-  actorId: string,
-  input: ISkillInput,
-): Promise<ISkill> => {
-  const id = `res-${crypto.randomUUID()}`;
-  const createdAt = Date.now();
-  await env.DB.prepare(
-    `INSERT INTO resources
-      (id, workspace_id, kind, name, config_json, owner_user_id, created_at)
-     VALUES (?, ?, 'skill', ?, ?, ?, ?)`,
-  )
-    .bind(
-      id,
-      workspaceId,
-      input.name,
-      JSON.stringify({
-        description: input.description,
-        instructions: input.instructions,
-      }),
-      actorId,
-      createdAt,
-    )
-    .run();
-  return {
-    id,
-    workspaceId,
-    name: input.name,
-    description: input.description,
-    instructions: input.instructions,
-    createdAt,
-    builtIn: false,
-  };
-};
 
 skills.post("/workspaces/:workspaceId/skills", async c => {
   const workspaceId = c.req.param("workspaceId");
@@ -155,34 +108,26 @@ skills.post("/workspaces/:workspaceId/skills", async c => {
   if (await duplicateName(c.env, workspaceId, parsed.data.name)) {
     return c.json({ error: "A skill with that name already exists" }, 409);
   }
-  const skill = await createSkill(
-    c.env,
+  const resource = await createResource(c.env, c.get("user"), {
     workspaceId,
-    c.get("userId"),
-    parsed.data,
-  );
-  await audit(c, workspaceId, access.workspace.account_id, "resource.created", {
-    resourceId: skill.id,
     kind: "skill",
-    name: skill.name,
+    name: parsed.data.name,
+    config: {
+      description: parsed.data.description,
+      instructions: parsed.data.instructions,
+    },
   });
+  const skill: ISkill = {
+    id: resource.id,
+    workspaceId,
+    name: parsed.data.name,
+    description: parsed.data.description,
+    instructions: parsed.data.instructions,
+    createdAt: resource.createdAt,
+    builtIn: false,
+  };
   return c.json(skill, { status: 201 });
 });
-
-const updateSkill = async (env: Env, skillId: string, input: ISkillInput) => {
-  await env.DB.prepare(
-    "UPDATE resources SET name = ?, config_json = ? WHERE id = ?",
-  )
-    .bind(
-      input.name,
-      JSON.stringify({
-        description: input.description,
-        instructions: input.instructions,
-      }),
-      skillId,
-    )
-    .run();
-};
 
 skills.patch("/workspaces/:workspaceId/skills/:skillId", async c => {
   const workspaceId = c.req.param("workspaceId");
@@ -202,11 +147,14 @@ skills.patch("/workspaces/:workspaceId/skills/:skillId", async c => {
   if (await duplicateName(c.env, workspaceId, parsed.data.name, skillId)) {
     return c.json({ error: "A skill with that name already exists" }, 409);
   }
-  await updateSkill(c.env, skillId, parsed.data);
-  await audit(c, workspaceId, access.workspace.account_id, "resource.updated", {
+  await updateResource(c.env, c.get("user"), {
+    workspaceId,
     resourceId: skillId,
-    kind: "skill",
     name: parsed.data.name,
+    config: {
+      description: parsed.data.description,
+      instructions: parsed.data.instructions,
+    },
   });
   return c.json({ ...toSkill(existing), ...parsed.data });
 });
@@ -218,17 +166,7 @@ skills.delete("/workspaces/:workspaceId/skills/:skillId", async c => {
   const skillId = c.req.param("skillId");
   const existing = await findSkill(c.env, workspaceId, skillId);
   if (!existing) return c.json({ error: "Skill not found" }, 404);
-  await c.env.DB.batch([
-    c.env.DB.prepare(
-      "DELETE FROM thread_resource_links WHERE resource_id = ?",
-    ).bind(skillId),
-    c.env.DB.prepare("DELETE FROM resources WHERE id = ?").bind(skillId),
-  ]);
-  await audit(c, workspaceId, access.workspace.account_id, "resource.deleted", {
-    resourceId: skillId,
-    kind: "skill",
-    name: existing.name,
-  });
+  await deleteResource(c.env, c.get("user"), workspaceId, skillId);
   return c.json({ deleted: true, skillId });
 });
 

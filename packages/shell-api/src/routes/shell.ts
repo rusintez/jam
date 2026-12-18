@@ -20,7 +20,6 @@ import { notifyWorkspace } from "../workspace/notify";
 import {
   createSandboxRecord,
   deleteSandboxRecord,
-  linkSandboxToThread,
   listWorkspaceSandboxRows,
   toSandboxSummary,
   updateSandboxStatus,
@@ -31,6 +30,7 @@ import {
   createInvite,
   revokeInvite,
 } from "../mcp/service/manage-access";
+import { linkResourceToThread } from "../mcp/service/manage-library";
 import {
   createThread,
   deleteThread,
@@ -278,13 +278,15 @@ shell.post("/threads/:threadId/sandboxes", async c => {
   if (!sandboxes.some(row => row.id === parsed.data.sandboxId)) {
     return c.json({ error: "Unknown sandbox" }, 400);
   }
-  await linkSandboxToThread(
-    c.env.DB,
-    access.thread.id,
-    parsed.data.sandboxId,
-    c.get("userId"),
-  );
-  return c.json({ ok: true });
+  try {
+    await linkResourceToThread(c.env, c.get("user"), {
+      threadId: access.thread.id,
+      resourceId: parsed.data.sandboxId,
+    });
+    return c.json({ ok: true });
+  } catch (error) {
+    return failService(c, error);
+  }
 });
 
 shell.post("/threads/:threadId/members", async c => {

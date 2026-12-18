@@ -47,3 +47,7 @@ export const upsertMessage = (
 
 export const nextMessageSeq = (messages: readonly IThreadMessage[]) =>
   messages.reduce((max, message) => Math.max(max, message.seq), 0) + 1;
+
+export const isSystemNotice = (message: IThreadMessage) =>
+  message.authorKind === "system" &&
+  message.parts.some(part => part.type === "system");

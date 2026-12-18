@@ -250,6 +250,10 @@ const WidgetPart = ({ part }: IPartProps<"widget">) => (
   <WidgetView widget={part.widget} />
 );
 
+const SystemPart = ({ part }: IPartProps<"system">) => (
+  <span className="shell-message-text">{part.text}</span>
+);
+
 const PART_VIEWS: {
   [K in IMessagePart["type"]]: React.ComponentType<IPartProps<K>>;
 } = {
@@ -264,6 +268,7 @@ const PART_VIEWS: {
   jam_board_embed: JamEmbedPart,
   file: FilePart,
   widget: WidgetPart,
+  system: SystemPart,
 };
 
 function PartView({ part }: { part: IMessagePart }) {

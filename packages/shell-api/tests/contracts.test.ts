@@ -40,6 +40,14 @@ describe("message contracts", () => {
         .success,
       false,
     );
+    assert.equal(
+      zMessagePart.safeParse({
+        type: "system",
+        text: "Alice joined this thread",
+        event: "member.joined",
+      }).success,
+      true,
+    );
   });
 
   it("validates thread messages", () => {
@@ -47,6 +55,16 @@ describe("message contracts", () => {
     assert.equal(
       zThreadMessage.safeParse({ ...message, seq: -1 }).success,
       false,
+    );
+    assert.equal(
+      zThreadMessage.safeParse({
+        ...message,
+        authorKind: "system",
+        authorId: null,
+        authorName: "",
+        parts: [{ type: "system", text: "Alice joined this thread" }],
+      }).success,
+      true,
     );
   });
 });

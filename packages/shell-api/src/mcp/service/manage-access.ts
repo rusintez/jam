@@ -4,6 +4,7 @@ import { getUserById } from "../../db/workspaces";
 import { getThreadSummary } from "../../db/threads";
 import { notifyAccount, notifyWorkspace } from "../../workspace/notify";
 import { notifyThreadAccess } from "../../push/store";
+import { appendThreadNotice, appendThreadNotices } from "../../thread/notices";
 import {
   authOrigin,
   ensureThreadPrincipal,
@@ -65,6 +66,13 @@ const recordInviteCreated = async (
     threadId: input.threadId,
     kind: input.kind,
     expiresAt: input.expiresAt,
+  });
+  await appendThreadNotice(env, input.threadId, {
+    event: "invite.created",
+    text:
+      input.kind === "link"
+        ? `${actor.name} created an invite link for this thread`
+        : `${actor.name} invited someone to this thread`,
   });
 };
 
@@ -174,6 +182,10 @@ export const revokeInvite = async (
     type: "invite.revoked",
     inviteId,
   });
+  await appendThreadNotice(env, invite.thread_id, {
+    event: "invite.revoked",
+    text: `${actor.name} revoked an invite for this thread`,
+  });
   return { revoked: true, inviteId };
 };
 
@@ -217,7 +229,7 @@ const announceThreadAccess = async (
   actor: IMcpActor,
   threadId: string,
   userId: string,
-  email: string,
+  target: { name: string; email: string },
 ) => {
   const summary = await getThreadSummary(env.DB, threadId);
   if (summary) {
@@ -239,7 +251,11 @@ const announceThreadAccess = async (
     accountId: access.workspace.account_id,
     threadId,
     kind: "thread.member_added",
-    data: { userId, email },
+    data: { userId, email: target.email },
+  });
+  await appendThreadNotice(env, threadId, {
+    event: "member.added",
+    text: `${actor.name} added ${target.name} to this thread`,
   });
 };
 
@@ -261,14 +277,7 @@ export const addThreadMember = async (
   )
     .bind(threadId, userId, Date.now())
     .run();
-  await announceThreadAccess(
-    env,
-    access,
-    actor,
-    threadId,
-    userId,
-    target.email,
-  );
+  await announceThreadAccess(env, access, actor, threadId, userId, target);
   return { added: true, threadId, userId };
 };
 
@@ -307,6 +316,12 @@ export const removeThreadMember = async (
     kind: "thread.member_removed",
     data: { userId, email: target.email },
   });
+  if (result.meta.changes > 0) {
+    await appendThreadNotice(env, threadId, {
+      event: "member.removed",
+      text: `${actor.name} removed ${target.name} from this thread`,
+    });
+  }
   return { removed: result.meta.changes > 0, threadId, userId };
 };
 
@@ -372,6 +387,14 @@ export const removeWorkspaceMember = async (
       });
     }
   }
+  await appendThreadNotices(
+    env,
+    affected.results.map(row => row.thread_id),
+    {
+      event: "member.removed",
+      text: `${actor.name} removed ${target.name} from the workspace`,
+    },
+  );
   await notifyWorkspace(env, workspaceId, { type: "team.changed" });
   await notifyAccount(env, accountId, { type: "account.refresh" });
   return { removed: result.meta.changes > 0, userId };

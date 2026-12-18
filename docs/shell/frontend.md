@@ -605,3 +605,8 @@ packages/shell-ui/
 - Live reducers/state: `applyWorkspaceEventToHome` handles `workspace.updated` and `resource.created/updated/deleted`; `teamRevision` bumps on `invite.created/revoked` and `team.changed`, refetching team overviews in workspace settings and Library; `workspace.deleted` removes the workspace from state; `workspace.updated` updates switcher/top-bar entries.
 - `useAccountEvents` handles `account.refresh` by refetching `/me`; `useWorkspaceEvents` still refetches home only for `workspace.refresh` (sandbox invalidation). Open thread snapshots sync `thread.updated` from workspace events and fold `thread.resources.updated` into `resourceLinks`.
 - Verified UI live updates with API mutations: project create/rename/delete in sidebar, thread create/rename/delete + open header rename, workspace rename in topbar, invite row appear/disappear in workspace settings team overview, and Library connector resource create/delete.
+
+## Thread system notices (2026-12-18)
+
+- System notices render as subtle full-width rows (`.shell-system-notice`): small info glyph, muted text, timestamp right-aligned, lighter border/background, no avatar and no author meta. `isSystemNotice` (`engine/messages.ts`) distinguishes system notices (system part present) from scheduled prompts (existing `ScheduledMessage` path).
+- Notices arrive live over the thread WS as `message.created` events and persist in thread history across reloads. Verified notices for resource add/rename/unlink/delete, skill add/delete, workspace link/unlink, invite create/revoke, member add, and member join.

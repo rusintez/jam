@@ -6,6 +6,11 @@ import {
 } from "../../contracts";
 import { getResourceLinks } from "../../db/threads";
 import type { Env } from "../../env";
+import {
+  appendThreadNotice,
+  resourceNoticeText,
+  type INoticeInput,
+} from "../../thread/notices";
 import { notifyWorkspace } from "../../workspace/notify";
 import { ensureSandbox } from "../../sandboxes/client";
 import {
@@ -71,6 +76,28 @@ const publishThreadResources = async (env: Env, threadId: string) => {
   } catch (error) {
     console.error("thread resource broadcast failed", error);
   }
+};
+
+const linkedThreadIdsForResource = async (env: Env, resourceId: string) => {
+  const rows = await env.DB.prepare(
+    "SELECT DISTINCT thread_id FROM thread_resource_links WHERE resource_id = ?",
+  )
+    .bind(resourceId)
+    .all<{ thread_id: string }>();
+  return rows.results.map(row => row.thread_id);
+};
+
+const refreshLinkedThreads = async (
+  env: Env,
+  threadIds: readonly string[],
+  notice: INoticeInput,
+) => {
+  await Promise.all(
+    threadIds.map(async threadId => {
+      await publishThreadResources(env, threadId);
+      await appendThreadNotice(env, threadId, notice);
+    }),
+  );
 };
 
 const resourceForWorkspace = async (
@@ -163,6 +190,26 @@ export const createResource = async (
   return resource;
 };
 
+const announceResourceUpdate = async (
+  env: Env,
+  actor: IMcpActor,
+  row: IResourceDbRow,
+  name: string,
+) => {
+  const threadIds = await linkedThreadIdsForResource(env, row.id);
+  if (threadIds.length === 0) return;
+  await refreshLinkedThreads(env, threadIds, {
+    event: "resource.updated",
+    text: resourceNoticeText({
+      actorName: actor.name,
+      action: "updated",
+      kind: row.kind,
+      name: row.name,
+      nextName: name,
+    }),
+  });
+};
+
 export const updateResource = async (
   env: Env,
   actor: IMcpActor,
@@ -207,6 +254,7 @@ export const updateResource = async (
     kind: "resource.updated",
     data: { resourceId: row.id, name },
   });
+  await announceResourceUpdate(env, actor, row, name);
   return resource;
 };
 
@@ -244,9 +292,15 @@ export const deleteResource = async (
     data: { resourceId, name: row.name },
   });
   const threadIds = new Set(linked.results.map(item => item.thread_id));
-  await Promise.all(
-    [...threadIds].map(threadId => publishThreadResources(env, threadId)),
-  );
+  await refreshLinkedThreads(env, [...threadIds], {
+    event: "resource.deleted",
+    text: resourceNoticeText({
+      actorName: actor.name,
+      action: "deleted",
+      kind: row.kind,
+      name: row.name,
+    }),
+  });
   return { deleted: true, resourceId };
 };
 
@@ -272,6 +326,57 @@ const requireLinkThread = async (
   return threadAccess;
 };
 
+const upsertThreadResourceLink = async (
+  env: Env,
+  input: {
+    threadId: string;
+    resourceId: string;
+    access: IResourceLinkAccess;
+    actorId: string;
+  },
+) => {
+  const existing = await env.DB.prepare(
+    "SELECT 1 AS ok FROM thread_resource_links WHERE thread_id = ? AND resource_id = ?",
+  )
+    .bind(input.threadId, input.resourceId)
+    .first<{ ok: number }>();
+  await env.DB.prepare(
+    `INSERT OR REPLACE INTO thread_resource_links
+      (thread_id, resource_id, access_json, added_by, created_at)
+     VALUES (?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      input.threadId,
+      input.resourceId,
+      JSON.stringify(input.access),
+      input.actorId,
+      Date.now(),
+    )
+    .run();
+  return Boolean(existing);
+};
+
+const announceResourceLinked = async (
+  env: Env,
+  actor: IMcpActor,
+  input: {
+    threadId: string;
+    kind: string;
+    name: string;
+    existing: boolean;
+  },
+) => {
+  await appendThreadNotice(env, input.threadId, {
+    event: input.existing ? "resource.updated" : "resource.linked",
+    text: resourceNoticeText({
+      actorName: actor.name,
+      action: input.existing ? "updated" : "added",
+      kind: input.kind,
+      name: input.name,
+    }),
+  });
+};
+
 export const linkResourceToThread = async (
   env: Env,
   actor: IMcpActor,
@@ -288,19 +393,12 @@ export const linkResourceToThread = async (
     input.resourceId,
   );
   const linkAccess = linkAccessFor(row, input.access);
-  await env.DB.prepare(
-    `INSERT OR REPLACE INTO thread_resource_links
-      (thread_id, resource_id, access_json, added_by, created_at)
-     VALUES (?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      input.threadId,
-      input.resourceId,
-      JSON.stringify(linkAccess),
-      actor.id,
-      Date.now(),
-    )
-    .run();
+  const existing = await upsertThreadResourceLink(env, {
+    threadId: input.threadId,
+    resourceId: input.resourceId,
+    access: linkAccess,
+    actorId: actor.id,
+  });
   await writeAudit(env, actor, {
     workspaceId: threadAccess.thread.workspace_id,
     accountId: threadAccess.workspace.account_id,
@@ -314,6 +412,12 @@ export const linkResourceToThread = async (
     },
   });
   await publishThreadResources(env, input.threadId);
+  await announceResourceLinked(env, actor, {
+    threadId: input.threadId,
+    kind: row.kind,
+    name: row.name,
+    existing,
+  });
   return {
     linked: true,
     threadId: input.threadId,
@@ -330,6 +434,13 @@ export const unlinkResourceFromThread = async (
 ) => {
   const threadAccess = await requireThread(env, actor, threadId);
   ensureThreadPrincipal(threadAccess);
+  const linked = await env.DB.prepare(
+    `SELECT r.kind, r.name FROM thread_resource_links l
+     JOIN resources r ON r.id = l.resource_id
+     WHERE l.thread_id = ? AND l.resource_id = ?`,
+  )
+    .bind(threadId, resourceId)
+    .first<{ kind: string; name: string }>();
   const result = await env.DB.prepare(
     "DELETE FROM thread_resource_links WHERE thread_id = ? AND resource_id = ?",
   )
@@ -343,6 +454,17 @@ export const unlinkResourceFromThread = async (
     data: { resourceId },
   });
   await publishThreadResources(env, threadId);
+  if (result.meta.changes > 0 && linked) {
+    await appendThreadNotice(env, threadId, {
+      event: "resource.unlinked",
+      text: resourceNoticeText({
+        actorName: actor.name,
+        action: "removed",
+        kind: linked.kind,
+        name: linked.name,
+      }),
+    });
+  }
   return { unlinked: result.meta.changes > 0, threadId, resourceId };
 };
 

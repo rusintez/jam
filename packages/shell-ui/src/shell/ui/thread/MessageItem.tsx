@@ -1,8 +1,9 @@
 import * as React from "react";
-import type { IThreadMessage } from "@uikit/shell-api/contracts";
-import { CalendarClockIcon } from "lucide-react";
+import type { ISystemPart, IThreadMessage } from "@uikit/shell-api/contracts";
+import { CalendarClockIcon, InfoIcon } from "lucide-react";
 import { Avatar } from "../avatar";
 import { MessageParts } from "../../thread/MessageParts";
+import { isSystemNotice } from "../../engine/messages";
 
 const roleLabel = (kind: IThreadMessage["authorKind"]) => {
   if (kind === "agent") return "AI";
@@ -21,6 +22,30 @@ const timeText = (timestamp: number) => {
     return "";
   }
 };
+
+const systemPartsOf = (message: IThreadMessage) =>
+  message.parts.filter((part): part is ISystemPart => part.type === "system");
+
+function SystemNotice({ message }: { message: IThreadMessage }) {
+  const parts = systemPartsOf(message);
+  return (
+    <article
+      className="shell-system-notice"
+      data-system-notice=""
+      data-event={parts[0]?.event}
+    >
+      <span className="shell-system-notice-icon" aria-hidden="true">
+        <InfoIcon size={12} />
+      </span>
+      <span className="shell-system-notice-text">
+        {parts.map(part => part.text).join(" ")}
+      </span>
+      <time dateTime={new Date(message.createdAt).toISOString()}>
+        {timeText(message.createdAt)}
+      </time>
+    </article>
+  );
+}
 
 function ScheduledMessage({ message }: { message: IThreadMessage }) {
   return (
@@ -50,6 +75,7 @@ function ScheduledMessage({ message }: { message: IThreadMessage }) {
 export function MessageItem({ message }: { message: IThreadMessage }) {
   const role = roleLabel(message.authorKind);
   const isAgent = message.authorKind === "agent";
+  if (isSystemNotice(message)) return <SystemNotice message={message} />;
   if (message.authorKind === "system") {
     return <ScheduledMessage message={message} />;
   }

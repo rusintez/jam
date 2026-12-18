@@ -135,6 +135,40 @@
   white-space: pre-wrap;
 }
 
+.shell-system-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 2px 0;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--ui-border) 65%, transparent);
+  border-radius: var(--ui-radius);
+  background: color-mix(in srgb, var(--ui-muted) 45%, transparent);
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.0625rem);
+  line-height: 1.45;
+}
+
+.shell-system-notice-icon {
+  display: inline-flex;
+  flex: none;
+  margin-top: 2px;
+  opacity: 0.8;
+}
+
+.shell-system-notice-text {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.shell-system-notice time {
+  flex: none;
+  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
 .shell-message[data-author="user"] .shell-message-parts,
 .shell-message[data-author="agent"] .shell-message-parts,
 .shell-message[data-author="imported"] .shell-message-parts {

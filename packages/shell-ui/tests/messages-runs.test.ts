@@ -7,6 +7,7 @@ import type {
 } from "@uikit/shell-api/contracts";
 import {
   createOptimisticMessage,
+  isSystemNotice,
   nextMessageSeq,
   upsertMessage,
 } from "../src/shell/engine/messages";
@@ -253,6 +254,31 @@ describe("event cursor helpers", () => {
     assert.equal(lastThreadSeq([]), 0);
     assert.equal(shouldApplyThreadEvent(0, a), true);
     assert.equal(shouldApplyThreadEvent(1, a), false);
+  });
+});
+
+describe("system notice detection", () => {
+  it("separates subtle system notices from scheduled messages", () => {
+    const notice = message("notice", 1, {
+      authorKind: "system",
+      authorId: null,
+      authorName: "",
+      parts: [
+        {
+          type: "system",
+          text: "Alice joined this thread",
+          event: "member.joined",
+        },
+      ],
+    });
+    const scheduled = message("scheduled", 1, {
+      authorKind: "system",
+      authorId: null,
+      authorName: "Reminder",
+      parts: [{ type: "text", text: "Do the thing" }],
+    });
+    assert.equal(isSystemNotice(notice), true);
+    assert.equal(isSystemNotice(scheduled), false);
   });
 });
 

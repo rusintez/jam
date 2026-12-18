@@ -11,6 +11,7 @@ import { hashToken } from "../auth/session";
 import type { AppEnv } from "../env";
 import { getThreadSummary } from "../db/threads";
 import { inviteAllowsUser, inviteStatusOf } from "../invites/policy";
+import { appendThreadNotice } from "../thread/notices";
 import { notifyAccount, notifyWorkspace } from "../workspace/notify";
 
 type IInviteRow = {
@@ -71,6 +72,59 @@ const preview = async (c: InviteContext) => {
   return c.json(zInvitePreview.parse(previewOf(invite)));
 };
 
+const grantMembership = async (
+  env: AppEnv["Bindings"],
+  invite: IInviteRow,
+  user: { id: string },
+) => {
+  const existing = await env.DB.prepare(
+    "SELECT 1 AS ok FROM thread_members WHERE thread_id = ? AND user_id = ?",
+  )
+    .bind(invite.thread_id, user.id)
+    .first<{ ok: number }>();
+  const now = Date.now();
+  const statements = [
+    env.DB.prepare(
+      "INSERT OR IGNORE INTO account_members (account_id, user_id, role, created_at) VALUES (?, ?, 'member', ?)",
+    ).bind(invite.account_id, user.id, now),
+    env.DB.prepare(
+      "INSERT OR IGNORE INTO thread_members (thread_id, user_id, role, created_at) VALUES (?, ?, 'member', ?)",
+    ).bind(invite.thread_id, user.id, now),
+  ];
+  if (invite.kind === "email") {
+    statements.push(
+      env.DB.prepare("UPDATE invites SET accepted_at = ? WHERE id = ?").bind(
+        now,
+        invite.id,
+      ),
+    );
+  }
+  await env.DB.batch(statements);
+  return Boolean(existing);
+};
+
+const announceInviteAccepted = async (
+  env: AppEnv["Bindings"],
+  invite: IInviteRow,
+  user: { name: string },
+  existingMember: boolean,
+) => {
+  const summary = await getThreadSummary(env.DB, invite.thread_id);
+  if (summary) {
+    await notifyWorkspace(env, invite.workspace_id, {
+      type: "thread.updated",
+      thread: summary,
+    });
+  }
+  await notifyAccount(env, invite.account_id, { type: "account.refresh" });
+  if (!existingMember) {
+    await appendThreadNotice(env, invite.thread_id, {
+      event: "member.joined",
+      text: `${user.name} joined this thread`,
+    });
+  }
+};
+
 const accept = async (c: InviteContext) => {
   const invite = await findInvite(c.env.DB, c.req.param("token") ?? "");
   if (!invite) return c.json({ error: "Invite not found" }, 404);
@@ -85,32 +139,8 @@ const accept = async (c: InviteContext) => {
       403,
     );
   }
-  const now = Date.now();
-  const statements = [
-    c.env.DB.prepare(
-      "INSERT OR IGNORE INTO account_members (account_id, user_id, role, created_at) VALUES (?, ?, 'member', ?)",
-    ).bind(invite.account_id, user.id, now),
-    c.env.DB.prepare(
-      "INSERT OR IGNORE INTO thread_members (thread_id, user_id, role, created_at) VALUES (?, ?, 'member', ?)",
-    ).bind(invite.thread_id, user.id, now),
-  ];
-  if (invite.kind === "email") {
-    statements.push(
-      c.env.DB.prepare("UPDATE invites SET accepted_at = ? WHERE id = ?").bind(
-        now,
-        invite.id,
-      ),
-    );
-  }
-  await c.env.DB.batch(statements);
-  const summary = await getThreadSummary(c.env.DB, invite.thread_id);
-  if (summary) {
-    await notifyWorkspace(c.env, invite.workspace_id, {
-      type: "thread.updated",
-      thread: summary,
-    });
-  }
-  await notifyAccount(c.env, invite.account_id, { type: "account.refresh" });
+  const existingMember = await grantMembership(c.env, invite, user);
+  await announceInviteAccepted(c.env, invite, user, existingMember);
   const result: IInviteAcceptResult = zInviteAcceptResult.parse({
     threadId: invite.thread_id,
     workspaceId: invite.workspace_id,

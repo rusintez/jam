@@ -79,6 +79,13 @@ export const zWidgetPart = z.object({
 });
 export type IWidgetPart = z.infer<typeof zWidgetPart>;
 
+export const zSystemPart = z.object({
+  type: z.literal("system"),
+  text: z.string().min(1),
+  event: z.string().min(1).max(80).optional(),
+});
+export type ISystemPart = z.infer<typeof zSystemPart>;
+
 export const zMessagePart = z.discriminatedUnion("type", [
   zTextPart,
   zMarkdownPart,
@@ -91,6 +98,7 @@ export const zMessagePart = z.discriminatedUnion("type", [
   zJamBoardEmbedPart,
   zFilePart,
   zWidgetPart,
+  zSystemPart,
 ]);
 export type IMessagePart = z.infer<typeof zMessagePart>;
 
