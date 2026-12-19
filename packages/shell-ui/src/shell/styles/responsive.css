@@ -107,17 +107,27 @@
 
   .shell-composer,
   .shell-readonly-banner {
-    width: calc(100% - 20px);
+    width: calc(100% - 16px);
+    margin-top: 4px;
     margin-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .shell-composer {
+    padding: 3px;
+    border-radius: 22px;
+  }
+
+  .shell-composer-input {
+    padding: 6px;
   }
 
   .shell-composer-hint {
     display: none;
   }
 
-  .shell-root[data-keyboard="open"] .shell-composer,
-  .shell-root[data-keyboard="open"] .shell-readonly-banner {
-    margin-bottom: 6px;
+  :root[data-keyboard="open"] .shell-composer,
+  :root[data-keyboard="open"] .shell-readonly-banner {
+    margin-bottom: 0;
   }
 
   .shell-inbox-view,

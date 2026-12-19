@@ -32,12 +32,10 @@ function ReadOnlyBanner() {
 function ComposerField({
   state,
   api,
-  busy,
   onSend,
 }: {
   state: ShellState;
   api: ShellApi;
-  busy: boolean;
   onSend: () => void;
 }) {
   return (
@@ -65,9 +63,6 @@ function ComposerField({
       >
         <SendIcon size={15} aria-hidden="true" />
       </Button>
-      <span className="shell-composer-hint">
-        {busy ? "Uploading…" : "Enter to send · Shift+Enter for newline"}
-      </span>
     </>
   );
 }
@@ -122,8 +117,11 @@ function ComposerForm({
             <PaperclipIcon size={15} aria-hidden="true" />
           </Button>
         ) : null}
-        <ComposerField state={state} api={api} busy={busy} onSend={onSend} />
+        <ComposerField state={state} api={api} onSend={onSend} />
       </div>
+      <span className="shell-composer-hint">
+        {busy ? "Uploading…" : "Enter to send · Shift+Enter for newline"}
+      </span>
       <ComposerError error={error} />
     </div>
   );

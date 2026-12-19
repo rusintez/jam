@@ -2,10 +2,22 @@
   display: flex;
   width: calc(100% - 40px);
   max-width: 760px;
-  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px;
-  margin: 8px auto 16px;
+  gap: 2px;
+  margin: 8px auto 12px;
+  padding: 4px;
+  border: 1px solid var(--ui-border);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--ui-foreground) 5%, var(--ui-background));
+  box-shadow: 0 1px 2px color-mix(in srgb, black 6%, transparent);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.shell-composer:focus-within {
+  border-color: color-mix(in srgb, var(--ui-foreground) 24%, var(--ui-border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-foreground) 7%, transparent);
 }
 
 .shell-composer > button,
@@ -18,22 +30,73 @@
   align-items: center;
   justify-content: center;
   padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ui-muted-foreground);
+  box-shadow: none;
+}
+
+.shell-composer > button:hover:not(:disabled),
+.shell-composer > [data-slot="button"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-foreground) 8%, transparent);
+  color: var(--ui-foreground);
+}
+
+.shell-composer > button:focus-visible,
+.shell-composer > [data-slot="button"]:focus-visible {
+  outline: 2px solid var(--ui-ring-border);
+  outline-offset: -2px;
+}
+
+.shell-composer > button[data-variant="solid"],
+.shell-composer > [data-slot="button"][data-variant="solid"] {
+  background: var(--ui-foreground);
+  color: var(--ui-background);
+}
+
+.shell-composer > button[data-variant="solid"]:disabled,
+.shell-composer > [data-slot="button"][data-variant="solid"]:disabled {
+  background: color-mix(in srgb, var(--ui-foreground) 10%, transparent);
+  color: var(--ui-muted-foreground);
+  opacity: 1;
 }
 
 .shell-composer-input,
-.shell-composer-input textarea {
+.shell-composer textarea {
   min-height: 36px;
 }
 
 .shell-composer-input {
+  width: 100%;
+  height: auto;
   max-height: 180px;
   flex: 1;
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ui-foreground);
+  font: inherit;
+  line-height: 1.45;
   resize: none;
-  padding-block: 6px;
+  box-shadow: none;
+}
+
+.shell-composer-input::placeholder {
+  color: var(--ui-muted-foreground);
+}
+
+.shell-composer-input:focus-visible {
+  border-color: transparent;
+  outline: none;
 }
 
 .shell-composer-hint {
   width: 100%;
+  margin-top: -6px;
+  padding: 0 12px;
   color: var(--ui-muted-foreground);
   font-size: calc(var(--ui-font-size) - 0.125rem);
 }
@@ -79,5 +142,5 @@
 }
 
 .shell-composer-error {
-  margin: 0 22px 4px;
+  margin: 0 14px 4px;
 }
