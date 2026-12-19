@@ -1,7 +1,15 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import {
+  PromptInput,
+  PromptInputBody,
+  PromptInputButton,
+  PromptInputFooter,
+  PromptInputHeader,
+  PromptInputSubmit,
+  PromptInputTextarea,
+  PromptInputTools,
+} from "@/components/ai-elements/prompt-input";
 import { LockIcon, PaperclipIcon, SendIcon } from "lucide-react";
 import { shell } from "../../shell";
 import {
@@ -41,52 +49,22 @@ const useComposerAutoResize = (value: string) => {
   return ref;
 };
 
-function ComposerField({
-  state,
-  api,
-  onSend,
-}: {
-  state: ShellState;
-  api: ShellApi;
-  onSend: () => void;
-}) {
+function ComposerField({ state, api }: { state: ShellState; api: ShellApi }) {
   const inputRef = useComposerAutoResize(state.composer);
-  const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (
-      event.key !== "Enter" ||
-      event.shiftKey ||
-      event.nativeEvent.isComposing
-    ) {
-      return;
-    }
-    event.preventDefault();
-    onSend();
-  };
   return (
-    <>
-      <Textarea
-        ref={inputRef}
-        className="shell-composer-input"
-        value={state.composer}
-        onChange={event => api.setComposer(event.currentTarget.value)}
-        onKeyDown={onKeyDown}
-        placeholder={
-          state.snapshot?.thread.kind === "cos"
-            ? "Ask your Chief of Staff to delegate, organize, or brief you…"
-            : "Message the thread…"
-        }
-        aria-label="Message"
-        rows={1}
-      />
-      <Button
-        variant="default"
-        aria-label="Send message"
-        disabled={!state.composer.trim()}
-        onClick={onSend}
-      >
-        <SendIcon size={15} aria-hidden="true" />
-      </Button>
-    </>
+    <PromptInputTextarea
+      ref={inputRef}
+      className="shell-composer-input"
+      value={state.composer}
+      onChange={event => api.setComposer(event.currentTarget.value)}
+      placeholder={
+        state.snapshot?.thread.kind === "cos"
+          ? "Ask your Chief of Staff to delegate, organize, or brief you…"
+          : "Message the thread…"
+      }
+      aria-label="Message"
+      rows={1}
+    />
   );
 }
 
@@ -96,6 +74,48 @@ function ComposerError({ error }: { error: string }) {
     <p className="shell-form-error shell-composer-error" role="alert">
       {error}
     </p>
+  );
+}
+
+const useComposerFile = (
+  transport: IShellTransport | undefined,
+  threadId: string | undefined,
+) => {
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const { busy, error, upload } = useFileUpload(transport, threadId);
+  const onFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) await upload(file);
+  };
+  return { busy, error, inputRef, onFile };
+};
+
+function ComposerTools({
+  inputRef,
+  busy,
+  visible,
+}: {
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  busy: boolean;
+  visible: boolean;
+}) {
+  return (
+    <PromptInputHeader className="ai-prompt-header">
+      {visible ? (
+        <PromptInputTools className="ai-prompt-tools">
+          <PromptInputButton
+            className="shell-composer-button"
+            aria-label="Attach file"
+            tooltip="Attach file"
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+          >
+            <PaperclipIcon size={15} aria-hidden="true" />
+          </PromptInputButton>
+        </PromptInputTools>
+      ) : null}
+    </PromptInputHeader>
   );
 }
 
@@ -110,42 +130,39 @@ function ComposerForm({
   transport?: IShellTransport;
   onSend: () => void;
 }) {
-  const inputRef = React.useRef<HTMLInputElement>(null);
-  const { busy, error, upload } = useFileUpload(
-    transport,
-    state.snapshot?.thread.id,
-  );
-  const onFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (file) await upload(file);
-  };
+  const file = useComposerFile(transport, state.snapshot?.thread.id);
   return (
     <div className="shell-composer-wrap">
-      <div className="shell-composer">
+      <PromptInput className="shell-composer" onSubmit={() => onSend()}>
         <input
-          ref={inputRef}
+          ref={file.inputRef}
           type="file"
           className="shell-composer-file-input"
-          onChange={event => void onFile(event)}
+          onChange={event => void file.onFile(event)}
           aria-label="Attach file"
         />
-        {transport?.uploadFile ? (
-          <Button
-            aria-label="Attach file"
-            title="Attach file"
-            disabled={busy}
-            onClick={() => inputRef.current?.click()}
+        <ComposerTools
+          inputRef={file.inputRef}
+          busy={file.busy}
+          visible={Boolean(transport?.uploadFile)}
+        />
+        <PromptInputBody>
+          <ComposerField state={state} api={api} />
+        </PromptInputBody>
+        <PromptInputFooter className="ai-prompt-footer">
+          <PromptInputSubmit
+            className="shell-composer-button"
+            disabled={!state.composer.trim()}
+            aria-label="Send message"
           >
-            <PaperclipIcon size={15} aria-hidden="true" />
-          </Button>
-        ) : null}
-        <ComposerField state={state} api={api} onSend={onSend} />
-      </div>
+            <SendIcon size={15} aria-hidden="true" />
+          </PromptInputSubmit>
+        </PromptInputFooter>
+      </PromptInput>
       <span className="shell-composer-hint">
-        {busy ? "Uploading…" : "Enter to send · Shift+Enter for newline"}
+        {file.busy ? "Uploading…" : "Enter to send · Shift+Enter for newline"}
       </span>
-      <ComposerError error={error} />
+      <ComposerError error={file.error} />
     </div>
   );
 }

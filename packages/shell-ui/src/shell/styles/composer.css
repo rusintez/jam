@@ -20,8 +20,20 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-foreground) 7%, transparent);
 }
 
+.shell-composer .ai-prompt-header,
+.shell-composer .ai-prompt-footer {
+  display: contents;
+}
+
+.shell-composer .ai-prompt-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
 .shell-composer > button,
-.shell-composer > [data-slot="button"] {
+.shell-composer > [data-slot="button"],
+.shell-composer .shell-composer-button {
   display: inline-flex;
   width: 36px;
   height: 36px;
@@ -38,25 +50,29 @@
 }
 
 .shell-composer > button:hover:not(:disabled),
-.shell-composer > [data-slot="button"]:hover:not(:disabled) {
+.shell-composer > [data-slot="button"]:hover:not(:disabled),
+.shell-composer .shell-composer-button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ui-foreground) 8%, transparent);
   color: var(--ui-foreground);
 }
 
 .shell-composer > button:focus-visible,
-.shell-composer > [data-slot="button"]:focus-visible {
+.shell-composer > [data-slot="button"]:focus-visible,
+.shell-composer .shell-composer-button:focus-visible {
   outline: 2px solid var(--ui-ring-border);
   outline-offset: -2px;
 }
 
 .shell-composer > button[data-variant="default"],
-.shell-composer > [data-slot="button"][data-variant="default"] {
+.shell-composer > [data-slot="button"][data-variant="default"],
+.shell-composer .shell-composer-button[data-variant="default"] {
   background: var(--ui-foreground);
   color: var(--ui-background);
 }
 
 .shell-composer > button[data-variant="default"]:disabled,
-.shell-composer > [data-slot="button"][data-variant="default"]:disabled {
+.shell-composer > [data-slot="button"][data-variant="default"]:disabled,
+.shell-composer .shell-composer-button[data-variant="default"]:disabled {
   background: color-mix(in srgb, var(--ui-foreground) 10%, transparent);
   color: var(--ui-muted-foreground);
   opacity: 1;

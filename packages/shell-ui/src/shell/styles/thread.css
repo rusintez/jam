@@ -180,6 +180,26 @@
   overflow-wrap: anywhere;
 }
 
+.shell-message-ai {
+  width: 100%;
+  max-width: none;
+  gap: 0;
+}
+
+.shell-message-content {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  gap: 0;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: transparent;
+  color: var(--ui-foreground);
+  font-size: inherit;
+}
+
 .shell-message-meta {
   display: flex;
   align-items: center;
@@ -241,20 +261,20 @@
   opacity: 0.8;
 }
 
-.shell-message[data-author="user"] .shell-message-parts,
-.shell-message[data-author="agent"] .shell-message-parts,
-.shell-message[data-author="imported"] .shell-message-parts {
+.shell-message[data-author="user"] .shell-message-content,
+.shell-message[data-author="agent"] .shell-message-content,
+.shell-message[data-author="imported"] .shell-message-content {
   padding: 10px 12px;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius);
   background: var(--ui-background);
 }
 
-.shell-message[data-author="user"] .shell-message-parts {
+.shell-message[data-author="user"] .shell-message-content {
   background: var(--ui-muted);
 }
 
-.shell-message[data-author="imported"] .shell-message-parts {
+.shell-message[data-author="imported"] .shell-message-content {
   border-style: dashed;
 }
 

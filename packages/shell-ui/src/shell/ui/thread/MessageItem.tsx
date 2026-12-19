@@ -1,6 +1,11 @@
 import * as React from "react";
 import type { ISystemPart, IThreadMessage } from "@uikit/shell-api/contracts";
 import { CalendarClockIcon, InfoIcon } from "lucide-react";
+import {
+  Message,
+  MessageContent,
+  type IMessageRole,
+} from "@/components/ai-elements/message";
 import { Avatar } from "../avatar";
 import { MessageParts } from "../../thread/MessageParts";
 import { isSystemNotice } from "../../engine/messages";
@@ -47,6 +52,23 @@ function SystemNotice({ message }: { message: IThreadMessage }) {
   );
 }
 
+const roleOf = (message: IThreadMessage): IMessageRole =>
+  message.authorKind === "user"
+    ? "user"
+    : message.authorKind === "system"
+      ? "system"
+      : "assistant";
+
+function MessageBody({ message }: { message: IThreadMessage }) {
+  return (
+    <Message className="shell-message-ai" from={roleOf(message)}>
+      <MessageContent className="shell-message-content">
+        <MessageParts parts={message.parts} />
+      </MessageContent>
+    </Message>
+  );
+}
+
 function ScheduledMessage({ message }: { message: IThreadMessage }) {
   return (
     <article
@@ -66,7 +88,7 @@ function ScheduledMessage({ message }: { message: IThreadMessage }) {
             {timeText(message.createdAt)}
           </time>
         </div>
-        <MessageParts parts={message.parts} />
+        <MessageBody message={message} />
       </div>
     </article>
   );
@@ -96,7 +118,7 @@ function MessageItemRow({ message }: { message: IThreadMessage }) {
             {timeText(message.createdAt)}
           </time>
         </div>
-        <MessageParts parts={message.parts} />
+        <MessageBody message={message} />
       </div>
     </article>
   );

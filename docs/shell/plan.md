@@ -300,6 +300,7 @@ Acceptance:
 | 2026-12-19 | Ported all currently applicable shadcn Base components (Button/Input/Textarea/Dialog/DropdownMenu/Select/Checkbox/Field/Collapsible/ScrollArea/Avatar/Tooltip/Separator + Sidebar/Sheet/AlertDialog/Badge/Spinner/Empty/Kbd/Skeleton) and migrated shell call sites; ui-sdk now only state/primitives |
 | 2026-12-19 | AI Elements adoption roadmap recorded in `docs/shell/ai-elements-roadmap.md` (M1 chat vocabulary through M3 introspection, guardrails preserved)                                                                                                                                                      |
 | 2026-12-19 | AI Elements M1.1 landed: Suggestion, Confirmation, Reasoning, Chain of Thought, Tool and Terminal integrated with existing thread/approval contracts; Chat/Message/Prompt Input remain M1.2                                                                                                           |
+| 2026-12-19 | AI Elements M1.2 landed: Message primitives and PromptInput subset wired into thread messages/composer; provider-independent adaptations preserve virtualization, widgets, uploads and mobile keyboard behavior; Conversation/Chat remain deferred                                                    |
 
 ## Open / deferred decisions
 

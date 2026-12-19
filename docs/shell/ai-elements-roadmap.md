@@ -69,14 +69,21 @@ and event model instead of adopting the AI SDK transport.
 - Existing durable approvals, redacted args, audit behavior, tool output
   fallbacks and mobile composer behavior remain intact.
 
-### M1.2 — remaining
+### M1.2 — completed
 
-- **Conversation / Chat / Message / Prompt Input**: still use the existing
-  virtualized timeline, message parts and composer. Adopting these requires
-  either the AI SDK/streamdown dependency path or an adaptation that preserves
-  widgets, inline image preview, day grouping, lazy scroll anchoring, 60fps
-  rendering and mobile keyboard behavior. Deferred deliberately rather than
-  risking regressions in the existing thread primitives.
+- Ported **Message** primitives (`Message`, `MessageContent`, `MessageActions`,
+  `MessageAction`, `MessageResponse`, `MessageToolbar`) and wired user/agent/
+  scheduled messages through them while preserving existing bubbles, markdown,
+  widgets, image preview, attachments and day grouping.
+- Ported **PromptInput** subset (`PromptInput`, `PromptInputBody`,
+  `PromptInputHeader`, `PromptInputFooter`, `PromptInputTools`,
+  `PromptInputTextarea`, `PromptInputButton`, `PromptInputSubmit`) and wired
+  the composer to it. Kept uploads, autosize, Enter submit, Shift+Enter newline,
+  IME handling, pill styling, read-only state and mobile keyboard behavior.
+- **Conversation / Chat** remain deferred: the existing timeline uses the
+  ui-sdk virtualizer with lazy history and scroll anchoring, while upstream
+  Conversation uses `use-stick-to-bottom` and AI SDK message types. Replacing it
+  would risk 60fps/mobile regressions without adding product value yet.
 
 ## Milestones
 
