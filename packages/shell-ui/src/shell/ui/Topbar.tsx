@@ -1,6 +1,6 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { ChevronRightIcon, PanelRightIcon, SparklesIcon } from "lucide-react";
+import { ChevronRightIcon, ReceiptTextIcon, SparklesIcon } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
   Tooltip,
@@ -135,7 +135,7 @@ function ContextToggle({ open, api }: { open: boolean; api: ShellApi }) {
         aria-expanded={open}
         onClick={api.toggleContext}
       >
-        <PanelRightIcon size={15} />
+        <ReceiptTextIcon size={15} />
       </TooltipTrigger>
       <TooltipContent side="bottom">Thread context</TooltipContent>
     </Tooltip>
