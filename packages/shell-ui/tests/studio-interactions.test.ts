@@ -241,6 +241,7 @@ describe("Studio comment visibility", () => {
     assert.equal(document.querySelector(modal), null);
     assert.equal(document.querySelector(pin + '[aria-pressed="true"]'), null);
     click(pin);
+    click('[aria-label="Preview device: Desktop"]');
     click('[aria-label="Mobile"]');
     assert.equal(document.querySelector(bubble), null);
     assert.equal(find(".shell-studio-stage").dataset.device, "mobile");

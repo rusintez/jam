@@ -4,11 +4,19 @@ import type {
   IArtifactVersion,
 } from "@uikit/shell-api/contracts";
 import {
+  ChevronDownIcon,
   ExternalLinkIcon,
   MonitorIcon,
   SmartphoneIcon,
   TabletIcon,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -71,7 +79,7 @@ function VersionSelect({
   );
 }
 
-function DeviceButtons({
+function DeviceMenuItems({
   device,
   onDevice,
 }: {
@@ -79,25 +87,60 @@ function DeviceButtons({
   onDevice: (device: IDevice) => void;
 }) {
   return (
-    <div
-      className="shell-studio-devices"
-      role="group"
-      aria-label="Preview size"
+    <DropdownMenuRadioGroup
+      value={device}
+      onValueChange={value => {
+        if (value === "desktop" || value === "tablet" || value === "mobile") {
+          onDevice(value);
+        }
+      }}
     >
       {DEVICES.map(option => (
-        <button
+        <DropdownMenuRadioItem
           key={option.id}
-          type="button"
-          className="shell-studio-device"
-          data-active={device === option.id}
+          value={option.id}
           aria-label={option.label}
-          title={option.label}
-          onClick={() => onDevice(option.id)}
+          closeOnClick
         >
           {option.icon}
-        </button>
+          {option.label}
+        </DropdownMenuRadioItem>
       ))}
-    </div>
+    </DropdownMenuRadioGroup>
+  );
+}
+
+function DeviceDropdown({
+  device,
+  onDevice,
+}: {
+  device: IDevice;
+  onDevice: (device: IDevice) => void;
+}) {
+  const current = DEVICES.find(option => option.id === device) ?? DEVICES[0]!;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            className="shell-studio-tool shell-studio-device-trigger"
+            aria-label={`Preview device: ${current.label}`}
+            title={`Preview device: ${current.label}`}
+          >
+            {current.icon}
+            <ChevronDownIcon size={10} aria-hidden="true" />
+          </button>
+        }
+      />
+      <DropdownMenuContent
+        className="shell-studio-device-menu"
+        align="end"
+        sideOffset={6}
+      >
+        <DeviceMenuItems device={device} onDevice={onDevice} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -144,7 +187,7 @@ export function StudioPreviewToolbar({
   return (
     <StudioHeader onClose={onClose}>
       <VersionSelect detail={detail} version={version} onVersion={onVersion} />
-      <DeviceButtons device={device} onDevice={onDevice} />
+      <DeviceDropdown device={device} onDevice={onDevice} />
       <PreviewTools version={version} comments={comments} />
     </StudioHeader>
   );
