@@ -7,8 +7,11 @@ import {
   previewOrigin,
 } from "../src/artifacts/config";
 import { renderArtifactCommentsPrompt } from "../src/artifacts/comments";
+import { ensureMarkdownFileArtifact } from "../src/artifacts/file-artifacts";
+import { handlePreviewRequest } from "../src/artifacts/preview";
 import { injectPreviewBridge } from "../src/artifacts/preview-bridge";
 import type { Env } from "../src/env";
+import type { IThreadFileRow } from "../src/files/store";
 
 const env = {
   PREVIEW_ORIGIN: "https://preview.example/",
@@ -209,6 +212,145 @@ describe("preview canvas dismissal", () => {
   });
 });
 
+const markdownPreviewEnv = () =>
+  ({
+    PREVIEW_ORIGIN: "https://preview.test",
+    SHELL_APP_ORIGIN: "https://breezy.test",
+    DB: {
+      prepare: () => ({
+        bind: () => ({
+          first: async () => ({
+            r2_prefix: "artifacts/w1/art-1/ver-1",
+            entry_path: "index.md",
+          }),
+        }),
+      }),
+    },
+    BUCKET: {
+      get: async (key: string) =>
+        key === "artifacts/w1/art-1/ver-1/index.md"
+          ? {
+              body: null,
+              text: async () => "# Notes\n\n<script>alert(1)</script>",
+            }
+          : null,
+    },
+  }) as unknown as Env;
+
+const markdownFile = (): IThreadFileRow => ({
+  id: "file-1",
+  workspace_id: "w1",
+  thread_id: "t1",
+  name: "notes.md",
+  mime: "text/markdown; charset=utf-8",
+  size: 12,
+  r2_key: "thread-files/w1/t1/file-1",
+  source: "upload",
+  created_by: "u1",
+  created_at: 1,
+});
+
+type IStoredArtifact = {
+  id: string;
+  thread_id: string;
+  title: string;
+  current_version_id: string;
+};
+
+const markdownArtifactDb = (
+  state: { stored: IStoredArtifact | null },
+  queries: string[],
+) => ({
+  prepare: (sql: string) => {
+    queries.push(sql);
+    return {
+      bind: (...args: unknown[]) => ({
+        first: async () => {
+          if (sql.includes("FROM artifacts")) return state.stored;
+          if (sql.includes("FROM threads")) return { project_id: "p1" };
+          return null;
+        },
+        run: async () => {
+          if (sql.includes("INSERT OR IGNORE INTO artifacts")) {
+            state.stored = {
+              id: String(args[0]),
+              thread_id: String(args[3]),
+              title: String(args[4]),
+              current_version_id: String(args[5]),
+            };
+          }
+          if (sql.includes("UPDATE artifacts") && state.stored) {
+            state.stored = {
+              ...state.stored,
+              current_version_id: String(args[0]),
+            };
+          }
+          return { meta: { changes: 1 } };
+        },
+      }),
+    };
+  },
+});
+
+const markdownArtifactFixture = (file: IThreadFileRow) => {
+  const writes: string[] = [];
+  const queries: string[] = [];
+  const state: { stored: IStoredArtifact | null } = { stored: null };
+  const artifactEnv = {
+    BUCKET: {
+      get: async (key: string) =>
+        key === file.r2_key
+          ? {
+              arrayBuffer: async () =>
+                new TextEncoder().encode("# Notes").buffer,
+            }
+          : null,
+      put: async (key: string) => {
+        writes.push(key);
+      },
+      delete: async () => {},
+    },
+    DB: markdownArtifactDb(state, queries),
+  } as unknown as Env;
+  return { artifactEnv, writes, queries };
+};
+
+describe("markdown file artifacts", () => {
+  it("renders markdown previews as HTML and escapes raw html", async () => {
+    const response = await handlePreviewRequest(
+      new Request("https://preview.test/p/art-1/ver-1/index.md"),
+      markdownPreviewEnv(),
+    );
+    assert.equal(response.status, 200);
+    assert.equal(
+      response.headers.get("content-type"),
+      "text/html; charset=utf-8",
+    );
+    const html = await response.text();
+    assert.match(html, /<h1>Notes<\/h1>/);
+    assert.match(html, /data-shell-preview-bridge/);
+    assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
+    assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  });
+
+  it("creates one commentable doc artifact for a markdown file", async () => {
+    const file = markdownFile();
+    const { artifactEnv, writes, queries } = markdownArtifactFixture(file);
+    const first = await ensureMarkdownFileArtifact(artifactEnv, file, "u1");
+    assert.equal(first.artifactId, "art-file-1");
+    assert.match(first.versionId, /^ver-/);
+    assert.equal(first.title, "notes.md");
+    assert.deepEqual(writes, [
+      `artifacts/w1/art-file-1/${first.versionId}/index.md`,
+    ]);
+    assert.ok(queries.some(query => query.includes("'index.md'")));
+    assert.deepEqual(
+      await ensureMarkdownFileArtifact(artifactEnv, file, "u1"),
+      first,
+    );
+    assert.equal(writes.length, 1);
+  });
+});
 describe("preview bridge injection", () => {
   it("injects the scroll bridge before the closing body tag", () => {
     const html = injectPreviewBridge("<html><body><h1>Hi</h1></body></html>");

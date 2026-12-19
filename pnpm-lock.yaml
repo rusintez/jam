@@ -448,6 +448,9 @@ importers:
       hono:
         specifier: ^4.10.4
         version: 4.13.23
+      marked:
+        specifier: ^18.4.1
+        version: 18.4.1
       zod:
         specifier: ^4.1.12
         version: 4.6.7

@@ -1,4 +1,12 @@
 import * as React from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import type { IThreadEvent } from "@uikit/shell-api/contracts";
+import type { IShellViewState } from "./shell-view-context";
+import {
+  publicationTarget,
+  publicationThread,
+  studioSearch,
+} from "../engine/studio-preview";
 import type { TypesOf } from "@ui-sdk/core";
 import { shell } from "../shell";
 import { resolveWorkspace } from "../engine/workspaces";
@@ -111,11 +119,33 @@ export const useWorkspaceEvents = (
   }, [api, transport, workspaceId]);
 };
 
+const useStudioPublication = (state: IShellViewState) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (event: IThreadEvent) => {
+    if (event.type !== "message.created") return;
+    const threadId = publicationThread(
+      location.pathname,
+      state.activeWorkspaceId,
+      state.home?.cosThreadId,
+    );
+    const target = publicationTarget(event, state.me?.user.id, threadId);
+    if (!target) return;
+    const search = studioSearch(location.search, target);
+    if (search !== location.search) {
+      navigate({ pathname: location.pathname, search }, { replace: true });
+    }
+  };
+};
+
 export const useThreadSnapshot = (
   transport: IShellTransport,
   api: ShellApi,
-  threadId: string | null,
+  state: IShellViewState,
 ) => {
+  const threadId = state.activeThreadId;
+  const showPublication = useStudioPublication(state);
+  const onPublication = React.useEffectEvent(showPublication);
   React.useEffect(() => {
     if (!threadId) return;
     let alive = true;
@@ -126,11 +156,16 @@ export const useThreadSnapshot = (
       .then(snapshot => {
         if (!alive) return;
         api.setSnapshot(snapshot);
+        let lastSeq = snapshot.seq;
         unsubscribe = transport.subscribeThread(
           threadId,
           snapshot.seq,
           event => {
-            if (alive) api.applyThreadEvent(event);
+            if (!alive) return;
+            api.applyThreadEvent(event);
+            if (event.seq <= lastSeq) return;
+            lastSeq = event.seq;
+            onPublication(event);
           },
         );
       })

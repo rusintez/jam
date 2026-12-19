@@ -44,7 +44,7 @@ export const useShellController = (provided?: IShellTransport) => {
     viewState.home?.workspace.id ?? null,
   );
   useWorkspaceEvents(transport, api, viewState.activeWorkspaceId);
-  useThreadSnapshot(transport, api, viewState.activeThreadId);
+  useThreadSnapshot(transport, api, viewState);
   const onSend = useShellSend(transport, api, handle);
   const onCancelRun = useShellCancelRun(transport, api);
   const onInvite = useShellInvite(transport, handle);

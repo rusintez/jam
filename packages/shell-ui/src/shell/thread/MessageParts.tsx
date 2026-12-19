@@ -1,4 +1,7 @@
 import * as React from "react";
+import { studioTargetFromUrl } from "../engine/studio-preview";
+import { StudioFileButton } from "./StudioFileButton";
+import { PreviewText, StudioLink } from "./StudioLink";
 import {
   Sources,
   SourcesContent,
@@ -23,7 +26,7 @@ import {
   BoxIcon,
   DownloadIcon,
   EyeIcon,
-  ExternalLinkIcon,
+  PanelRightOpenIcon,
   FileTextIcon,
   ImageIcon,
   LayoutDashboardIcon,
@@ -58,7 +61,9 @@ type IPartProps<T extends IMessagePart["type"]> = {
 };
 
 const TextPart = ({ part }: IPartProps<"text">) => (
-  <p className="shell-message-text">{part.text}</p>
+  <p className="shell-message-text">
+    <PreviewText text={part.text} />
+  </p>
 );
 
 const MarkdownPart = ({
@@ -197,31 +202,30 @@ const ApprovalPart = ({ part }: IPartProps<"approval_request">) => {
   );
 };
 
-const ArtifactPart = ({ part }: IPartProps<"artifact">) => (
-  <div className="shell-artifact-card">
-    <span className="shell-artifact-icon" aria-hidden="true">
-      <FileTextIcon size={14} />
-    </span>
-    <span className="shell-artifact-copy">
-      <strong>{part.title}</strong>
-      <span>{part.kind.replace("_", " ")}</span>
-    </span>
-    {part.url ? (
-      <a
-        className="shell-artifact-open"
-        href={part.url}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={`Open ${part.title}`}
-        title="Open"
-      >
-        <ExternalLinkIcon size={14} aria-hidden="true" />
-      </a>
-    ) : (
-      <span className="shell-pill">Artifact</span>
-    )}
-  </div>
-);
+const ArtifactPart = ({ part }: IPartProps<"artifact">) => {
+  const target = (part.url ? studioTargetFromUrl(part.url) : null) ?? {
+    artifactId: part.id,
+  };
+  return (
+    <StudioLink
+      className="shell-artifact-card"
+      href={part.url}
+      studioTarget={target}
+      label={`Open ${part.title} in Studio`}
+    >
+      <span className="shell-artifact-icon" aria-hidden="true">
+        <FileTextIcon size={14} />
+      </span>
+      <span className="shell-artifact-copy">
+        <strong>{part.title}</strong>
+        <span>{part.kind.replace("_", " ")}</span>
+      </span>
+      <span className="shell-artifact-open">
+        <PanelRightOpenIcon size={14} aria-hidden="true" />
+      </span>
+    </StudioLink>
+  );
+};
 
 const JamEmbedPart = ({ part }: IPartProps<"jam_board_embed">) => (
   <div className="shell-jam-embed">
@@ -355,13 +359,22 @@ const useMarkdownFilePreview = (fileId: string) => {
 
 const MarkdownFilePart = ({ part }: IPartProps<"file">) => {
   const preview = useMarkdownFilePreview(part.id);
+  const [studioError, setStudioError] = React.useState("");
+  const error = preview.error || studioError;
   return (
     <>
       <div className="shell-file-card">
-        <FileSummary part={part} />
-        {preview.error ? (
+        <StudioFileButton
+          fileId={part.id}
+          className="shell-file-main"
+          label={`Open ${part.name} in Studio`}
+          onError={setStudioError}
+        >
+          <FileSummary part={part} />
+        </StudioFileButton>
+        {error ? (
           <span className="shell-form-error" role="alert">
-            {preview.error}
+            {error}
           </span>
         ) : null}
         <div className="shell-file-actions">

@@ -582,10 +582,6 @@
     0 2px 8px rgb(0 0 0 / 35%);
 }
 
-.shell-studio-pin[data-status="resolved"] {
-  background: #16a34a;
-}
-
 .shell-studio-comments-drawer {
   position: absolute;
   z-index: 12;

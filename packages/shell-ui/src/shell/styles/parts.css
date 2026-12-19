@@ -227,6 +227,18 @@
   background: transparent;
 }
 
+a.shell-artifact-card {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.shell-artifact-card:hover strong,
+.shell-message-text a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
 .shell-artifact-icon,
 .shell-resource-icon {
   display: inline-flex;
@@ -246,7 +258,7 @@
   text-decoration: none;
 }
 
-.shell-artifact-open:hover {
+a.shell-artifact-card:hover .shell-artifact-open {
   border-color: var(--ui-border);
   background: var(--ui-muted);
   color: var(--ui-foreground);
@@ -397,6 +409,28 @@
   border: 0;
   border-radius: 0;
   background: transparent;
+}
+
+.shell-file-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+button.shell-file-main {
+  cursor: pointer;
+}
+
+button.shell-file-main:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .shell-file-preview {

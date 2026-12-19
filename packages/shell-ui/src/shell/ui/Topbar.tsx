@@ -6,8 +6,36 @@ import { shell } from "../shell";
 
 type ShellState = StateOf<typeof shell, "root">;
 
+function TopbarTitle({ state }: { state: ShellState }) {
+  if (state.activeNav === "inbox") {
+    return <h1 className="shell-inbox-title">Inbox</h1>;
+  }
+  return <span>{state.home?.workspace.name ?? "Shell"}</span>;
+}
+
+function TopbarIcon({ nav }: { nav: ShellState["activeNav"] }) {
+  if (nav !== "cos") return null;
+  return (
+    <span className="shell-topbar-cos">
+      <SparklesIcon size={14} aria-hidden="true" />
+    </span>
+  );
+}
+
+function TopbarBadges({ state }: { state: ShellState }) {
+  return (
+    <>
+      {state.home?.role === "member" ? (
+        <span className="shell-topbar-readonly">Member</span>
+      ) : null}
+      {state.snapshot?.thread.readOnly ? (
+        <span className="shell-topbar-readonly">Read-only</span>
+      ) : null}
+    </>
+  );
+}
+
 export function Topbar({ state }: { state: ShellState }) {
-  const workspaceName = state.home?.workspace.name ?? "Shell";
   return (
     <header className="shell-topbar">
       <SidebarTrigger
@@ -16,18 +44,9 @@ export function Topbar({ state }: { state: ShellState }) {
         title="Toggle sidebar"
       />
       <div className="shell-topbar-title">
-        {state.activeNav === "cos" ? (
-          <span className="shell-topbar-cos">
-            <SparklesIcon size={14} aria-hidden="true" />
-          </span>
-        ) : null}
-        <span>{workspaceName}</span>
-        {state.home?.role === "member" ? (
-          <span className="shell-topbar-readonly">Member</span>
-        ) : null}
-        {state.snapshot?.thread.readOnly ? (
-          <span className="shell-topbar-readonly">Read-only</span>
-        ) : null}
+        <TopbarIcon nav={state.activeNav} />
+        <TopbarTitle state={state} />
+        <TopbarBadges state={state} />
       </div>
     </header>
   );

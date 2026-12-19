@@ -1,5 +1,8 @@
 import * as React from "react";
+import { useSearchParams } from "react-router-dom";
+import { studioSearch } from "../../engine/studio-preview";
 import type {
+  IArtifactComment,
   IArtifactDetail,
   IArtifactVersion,
   IThreadRun,
@@ -20,22 +23,29 @@ type IArtifactStudioProps = {
   meId: string;
   agentRun: IThreadRun | null;
   onStopRun?: () => void;
-  onChanged: () => void;
+  onChanged: (updated?: IArtifactComment) => void;
 };
 
 const pickVersion = (detail: IArtifactDetail, versionId: string | null) =>
-  detail.versions.find(item => item.id === versionId) ??
-  detail.versions[0] ??
-  null;
+  versionId
+    ? detail.versions.find(item => item.id === versionId)
+    : (detail.versions[0] ?? null);
 
 const useStudioVersion = (
   { detail, transport, onChanged }: IArtifactStudioProps,
   comments: IStudioCommentsState,
 ) => {
-  const [versionId, setVersionId] = React.useState<string | null>(null);
-  const version = pickVersion(detail, versionId);
-  const selectVersion = (next: string) => {
-    setVersionId(next);
+  const [params, setParams] = useSearchParams();
+  const version = pickVersion(detail, params.get("studioVersion"));
+  const selectVersion = (next: string | null) => {
+    const artifactId = detail.artifact.id;
+    const versionId =
+      next === detail.artifact.currentVersionId
+        ? undefined
+        : (next ?? undefined);
+    setParams(studioSearch(params.toString(), { artifactId, versionId }), {
+      replace: true,
+    });
     comments.dismiss();
   };
   const { draft } = comments;
@@ -134,6 +144,16 @@ export function ArtifactStudio(props: IArtifactStudioProps) {
   const studio = useStudioVersion(props, comments);
   useCommentDismissal(comments);
   const [drafts] = React.useState(() => new Map<string, string>());
+  if (studio.version === undefined) {
+    return (
+      <div className="shell-studio-empty">
+        <p>This preview version is unavailable.</p>
+        <button type="button" onClick={() => studio.selectVersion(null)}>
+          Show latest version
+        </button>
+      </div>
+    );
+  }
   return (
     <StudioDrafts value={{ drafts, versionId: studio.version?.id }}>
       <div className="shell-studio-artifact">

@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { markdownDocumentTitle, renderMarkdownDocument } from "./markdown";
 import { injectPreviewBridge } from "./preview-bridge";
 
 const MIME: Record<string, string> = {
@@ -82,12 +83,32 @@ const findObject = async (
   return object ? { object, resolved } : null;
 };
 
+const isMarkdownContent = (contentType: string, path: string) =>
+  contentType.startsWith("text/markdown") || /\.(md|markdown)$/i.test(path);
+
+const markdownResponse = async (
+  found: IFoundObject,
+  method: string,
+  appOrigin?: string,
+) => {
+  const headers = headersFor("text/html; charset=utf-8");
+  if (method === "HEAD") return new Response(null, { headers });
+  const html = renderMarkdownDocument(
+    markdownDocumentTitle(found.resolved),
+    await found.object.text(),
+  );
+  return new Response(injectPreviewBridge(html, appOrigin), { headers });
+};
+
 const respondWithObject = async (
   found: IFoundObject,
   method: string,
   appOrigin?: string,
 ) => {
   const contentType = mimeFor(found.resolved);
+  if (isMarkdownContent(contentType, found.resolved)) {
+    return markdownResponse(found, method, appOrigin);
+  }
   const headers = headersFor(contentType);
   if (!contentType.startsWith("text/html")) {
     return new Response(method === "HEAD" ? null : found.object.body, {

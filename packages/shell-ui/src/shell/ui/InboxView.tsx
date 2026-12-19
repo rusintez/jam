@@ -4,42 +4,64 @@ import { Button } from "@/components/ui/button";
 import type { IInboxRow } from "@uikit/shell-api/contracts";
 import { LockIcon } from "lucide-react";
 import { shell } from "../shell";
-import { sortInbox } from "../engine/inbox";
+import { inboxTime, inboxUnread, sortInbox } from "../engine/inbox";
 import { Avatar } from "./avatar";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
 
-const timeText = (timestamp: number) => {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(new Date(timestamp));
-  } catch {
-    return "";
-  }
+const fullDate = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+const useInboxClock = () => {
+  const [now, setNow] = React.useState(Date.now);
+  React.useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const timer = window.setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
+  return now;
 };
 
-function InboxRow({ row, onOpen }: { row: IInboxRow; onOpen: () => void }) {
+type IInboxRowProps = {
+  row: IInboxRow;
+  unread: boolean;
+  now: number;
+  onOpen: () => void;
+};
+
+function InboxRow({ row, unread, now, onOpen }: IInboxRowProps) {
   return (
-    <Button className="shell-inbox-row" onClick={onOpen}>
-      <span className="shell-inbox-row-avatar">
+    <Button
+      variant="ghost"
+      className="shell-inbox-row"
+      data-unread={unread}
+      onClick={onOpen}
+    >
+      {unread ? <span className="sr-only">Unread</span> : null}
+      <span className="shell-inbox-row-avatar" aria-hidden="true">
         <Avatar name={row.lastAuthorName} />
       </span>
       <span className="shell-inbox-row-main">
         <span className="shell-inbox-row-top">
-          <strong>{row.lastAuthorName}</strong>
-          <span>{row.threadTitle}</span>
+          <span className="shell-inbox-author">{row.lastAuthorName}</span>
+          <span className="shell-inbox-thread">{row.threadTitle}</span>
           {row.readOnly ? (
             <span className="shell-readonly-mark" title="Read-only thread">
               <LockIcon size={12} aria-hidden="true" />
             </span>
           ) : null}
-          <time dateTime={new Date(row.lastMessageAt).toISOString()}>
-            {timeText(row.lastMessageAt)}
+          <time
+            dateTime={new Date(row.lastMessageAt).toISOString()}
+            title={fullDate.format(row.lastMessageAt)}
+          >
+            {inboxTime(row.lastMessageAt, now)}
           </time>
         </span>
         <span className="shell-inbox-row-summary">{row.lastSummary}</span>
@@ -55,18 +77,12 @@ export function InboxView({
   state: ShellState;
   api: ShellApi;
 }) {
+  const now = useInboxClock();
   const home = state.home;
   if (!home) return null;
   const rows = sortInbox(home.inbox);
   return (
     <div className="shell-inbox-view">
-      <header className="shell-page-header">
-        <div>
-          <p className="shell-eyebrow">{home.workspace.name}</p>
-          <h1>Inbox</h1>
-          <span>Most recent replies across threads you can access.</span>
-        </div>
-      </header>
       <div className="shell-inbox-list">
         {rows.length === 0 ? (
           <div className="shell-empty-state">
@@ -77,6 +93,8 @@ export function InboxView({
           <InboxRow
             key={row.threadId}
             row={row}
+            unread={inboxUnread(home, row)}
+            now={now}
             onOpen={() => api.openThread(row.threadId)}
           />
         ))}

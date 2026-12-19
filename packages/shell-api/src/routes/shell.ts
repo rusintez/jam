@@ -8,6 +8,7 @@ import {
   zLinkSandboxInput,
   zSendMessageInput,
   zThreadModelInput,
+  zTimestamp,
   zUpdateThreadInput,
 } from "../contracts";
 import {
@@ -16,6 +17,7 @@ import {
   getWorkspaceAccess,
   getWorkspaceHome,
 } from "../db/workspaces";
+import { recordInboxRead } from "../db/inbox";
 import { getThreadAccess } from "../db/threads";
 import type { AppEnv, Env } from "../env";
 import { notifyWorkspace } from "../workspace/notify";
@@ -100,6 +102,28 @@ shell.get("/workspaces/:workspaceId/home", async c => {
 
 const threadStub = (env: Env, threadId: string) =>
   env.THREAD.get(env.THREAD.idFromName(`thread:${threadId}`));
+
+shell.post("/threads/:threadId/read", async c => {
+  const userId = c.get("userId");
+  const access = await getThreadAccess(
+    c.env.DB,
+    userId,
+    c.req.param("threadId"),
+  );
+  if (access?.thread.kind !== "thread")
+    return c.json({ error: "Forbidden" }, 403);
+  const body = await c.req.json().catch(() => null);
+  const timestamp = zTimestamp.safeParse(body?.readThrough);
+  if (!timestamp.success)
+    return c.json({ error: "Invalid read timestamp" }, 400);
+  await recordInboxRead(
+    c.env.DB,
+    userId,
+    access.thread.id,
+    Math.min(timestamp.data, Date.now()),
+  );
+  return c.json({ ok: true });
+});
 
 shell.get("/threads/:threadId/snapshot", async c => {
   const access = await getThreadAccess(

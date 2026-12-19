@@ -151,7 +151,8 @@ function SkillReadOnlyFooter({ skill }: { skill?: ISkill }) {
   return (
     <div className="shell-modal-actions shell-skill-actions">
       <span className="shell-skill-readonly-note">
-        Built-in · {skill?.source ?? "AI Hero"} · MIT
+        Built-in · {skill?.source ?? "AI Hero"}
+        {skill?.source === "AI Hero" ? " · MIT" : ""}
       </span>
       <div className="shell-skill-actions-right">
         <DialogClose>Close</DialogClose>

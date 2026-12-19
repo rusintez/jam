@@ -35,6 +35,7 @@
     "@modelcontextprotocol/server": "2.5.0",
     "agents": "0.35.1",
     "hono": "^4.10.4",
+    "marked": "^18.4.1",
     "zod": "^4.1.12"
   },
   "devDependencies": {

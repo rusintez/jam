@@ -138,6 +138,7 @@ export const removeStudioSearch = (search: string) => {
   const params = new URLSearchParams(search);
   params.delete("artifact");
   params.delete("studio");
+  params.delete("studioVersion");
   const query = params.toString();
   return query ? `?${query}` : "";
 };

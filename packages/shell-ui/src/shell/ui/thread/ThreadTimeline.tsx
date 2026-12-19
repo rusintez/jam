@@ -10,6 +10,7 @@ import {
 } from "../../engine/timeline";
 import type { IShellTransport } from "../../transport/types";
 import { MemoTimelineRow } from "./ThreadTimelineRow";
+import { useInboxRead } from "./useInboxRead";
 import { useOlderMessages } from "./useOlderMessages";
 import {
   useCaptureAnchor,
@@ -224,6 +225,7 @@ export function ThreadTimeline({
   onSuggestion?: (text: string) => void;
 }) {
   const timeline = useThreadTimeline(snapshot, transport);
+  useInboxRead(snapshot, timeline.scrollerRef);
   return (
     <TimelineBody
       title={snapshot.thread.title}

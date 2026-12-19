@@ -88,6 +88,12 @@ Empty/fallback resource categories show kind-filtered cards and open the shared 
 
 Right-side panel on thread routes; URL-synced with `?studio=1` and optional `?artifact=<id>`.
 
+### Opening a preview
+
+Ask Astra to create a website, deck, or HTML file in a thread with a linked sandbox. The built-in `studio-artifacts` skill guides publishing. Studio opens on the right when your preview is ready. Other participants can open it from the conversation.
+
+Select a live preview URL or artifact card to open the version it links to. Every artifact card opens Studio, including cards without a preview URL; markdown file attachment cards promote the `.md` file into a commentable `doc` artifact and open its rendered preview. Use the version selector to switch to the latest revision. Closing Studio keeps you in the conversation.
+
 ### Panel shell & preview
 
 - Resizable on desktop via `PanelResizer` on the left edge; width persisted in `shell-studio-width` (`320–760px`, default `460px`). Fixed overlay at `≤1080px`; resizer hidden.
@@ -104,11 +110,12 @@ Right-side panel on thread routes; URL-synced with `?studio=1` and optional `?ar
 - Conversation pinned comments render at the anchor position:
   - `space: "document"` anchors map through scroll metrics so pins stay attached to content while the preview scrolls.
   - `space: "viewport"` legacy anchors use stored `{x,y}` percentages.
-  - Pins are clickable buttons with status dot/check; selecting a pin opens/refreshes a floating dark comment card near the anchor, clamped inside the stage and hidden when the pin scrolls out of view.
+  - Select an open thread’s pin to see its card near the anchor. The card stays inside the preview and hides when the pin scrolls out of view.
 - Comments open in a closeable `All comments` overlay anchored to the right of the Studio viewport (replacing the removed bottom drawer). The overlay lists every thread with avatar/author/relative time/body/resolve check/`N reply`/`Reply`; selecting a thread expands replies inline under the root card, and `Resolve all` resolves actionable open root comments.
 - When you pin a paragraph or heading, check the quote in the composer. Breezy receives the pinned text with your comment and follow-up replies. If the composer says no text was selected, name the element in your comment. Older pins may only have coordinates.
 - Asking “What does this mean?” requests an explanation. To request an edit, describe the change you want.
-- Click or tap outside a card, thread, list, or composer to dismiss it, including in the Studio toolbar or surrounding app. The first tap leaves links in the preview alone. Resolved cards stay opaque and show a green check.
+- Click or tap outside a card, thread, list, or composer to dismiss it, including in the Studio toolbar or surrounding app. The first tap leaves links in the preview alone.
+- Click the checkmark on a thread to resolve it and remove its card and pin from the canvas. To restore the pin, open `All comments` and click the green checkmark on the resolved thread. Its replies stay with it.
 - Pins and floating cards disappear as they reach a sticky or fixed header in a scrolled preview. Scroll back to reveal them again.
 - If you dismiss a draft by tapping outside, open Reply on the same thread or place a new pin on the same version to recover your text. Cancel or Escape in the editor discards it. Drafts last only while Studio stays open on the artifact.
 - Clicking `Reply` on a floating comment card opens a closeable single-thread `Comment thread` overlay with only that thread and its reply composer open; clicking the reply count opens that thread with replies expanded instead of the full All comments list.

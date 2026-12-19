@@ -96,7 +96,8 @@ Routes are thin adapters over shared domain services so HTTP, MCP, and CoS enfor
 
 - Thread uploads: multipart to `files/store.ts`; R2 key `thread-files/<workspaceId>/<threadId>/<id>`; posts `file` message via ThreadAgent; signed public URL with expiry and `renew_download_url`; attachment read converts images/files for model context.
 - Artifacts: `publishArtifactFromSandbox` snapshots directory (default `/workspace/site`, max 100 files / 8 MB, requires `index.html` or entry) to `artifacts/<workspaceId>/<artifactId>/<versionId>/...`; versions immutable; new version updates `current_version_id`; artifact message card appended; audit.
-- Preview origin: `handlePreviewRequest` serves `/p/<artifactId>/<versionId>/<path>` from R2 with MIME/CSP/`nosniff`/`no-referrer`; injects scroll/resize bridge script into HTML for Studio comment metrics; no auth cookie required; local `/p/` fallback.
+- Preview origin: `handlePreviewRequest` serves `/p/<artifactId>/<versionId>/<path>` from R2 with MIME/CSP/`nosniff`/`no-referrer`; markdown paths render through `marked` as sanitized HTML; injects scroll/resize bridge script into HTML for Studio comment metrics; no auth cookie required; local `/p/` fallback.
+- `POST /api/shell/files/:fileId/artifact` promotes a thread markdown file into a commentable `doc` artifact (`art-<fileId>`) and returns its artifact/version ids; repeated calls reuse the same artifact.
 - Comments: CRUD with author/principal checks, open/resolved status, parent replies, anchor JSON (viewport/document); `announceArtifactComment` appends thread event, pushes notifications, updates comments revision; agent resolve tool + open-comment prompt injection.
 
 ## Agent runtime & tools

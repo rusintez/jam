@@ -321,6 +321,22 @@ const applyShellWorkspaceEvent = (
   }
 };
 
+const markInboxRead = (
+  get: IShellGet,
+  set: IShellSet,
+  threadId: string,
+  through: number,
+) => {
+  const home = get().home;
+  if (!home || (home.inboxReadThrough?.[threadId] ?? -1) >= through) return;
+  set({
+    home: {
+      ...home,
+      inboxReadThrough: { ...home.inboxReadThrough, [threadId]: through },
+    },
+  });
+};
+
 const addOptimistic = (
   get: IShellGet,
   set: IShellSet,
@@ -413,6 +429,8 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   ...createWorkspaceActions(get, set),
   hydrate: (input: IShellHydrateInput) => hydrateShell(set, input),
   setHome: (home: IShellState["home"]) => set({ home, loading: false }),
+  markInboxRead: (threadId: string, through: number) =>
+    markInboxRead(get, set, threadId, through),
   setSnapshot: (snapshot: IShellState["snapshot"]) =>
     set({ snapshot, loading: false }),
   setLoading: (loading: boolean) => set({ loading }),

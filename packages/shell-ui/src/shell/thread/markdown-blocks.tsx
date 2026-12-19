@@ -1,3 +1,5 @@
+import { PreviewText, StudioLink } from "./StudioLink";
+import { studioTargetFromUrl } from "../engine/studio-preview";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import hljs from "highlight.js/lib/core";
@@ -184,6 +186,8 @@ function CitationLink({
   children: React.ReactNode;
 }) {
   const sources = React.useContext(CitationSourcesContext);
+  if (studioTargetFromUrl(href))
+    return <StudioLink href={href}>{children}</StudioLink>;
   const source = sources.get(normalizeSourceUrl(href));
   if (!source) {
     return (
@@ -223,7 +227,9 @@ const linkNode = (part: string, key: string): React.ReactNode | null => {
   if (!href) return null;
   return (
     <CitationLink key={key} href={href}>
-      {inlineNodes(link[1] ?? href, `${key}-a`)}
+      {link[1]?.includes("https://preview.breezy.zsx.app/p/")
+        ? link[1]
+        : inlineNodes(link[1] ?? href, `${key}-a`)}
     </CitationLink>
   );
 };
@@ -256,9 +262,7 @@ const tokenNode = (part: string, key: string): React.ReactNode => {
   if (code) return code;
   const italic = wrapInline(/^\*([^*\n]+)\*$/, part, key, "em");
   if (italic) return italic;
-  return (
-    linkNode(part, key) ?? <React.Fragment key={key}>{part}</React.Fragment>
-  );
+  return linkNode(part, key) ?? <PreviewText key={key} text={part} />;
 };
 const inlineNodes = (text: string, keyPrefix: string): React.ReactNode[] =>
   text

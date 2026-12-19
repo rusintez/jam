@@ -87,6 +87,11 @@ function StudioHeader({
         value={selectedId ?? ""}
         onChange={event => onSelect(event.target.value)}
       >
+        {!selectedId && artifacts.length > 0 ? (
+          <option value="" disabled>
+            Choose artifact
+          </option>
+        ) : null}
         {artifacts.map(artifact => (
           <option key={artifact.id} value={artifact.id}>
             {artifact.title}
@@ -107,8 +112,8 @@ function StudioEmpty({ onRefresh }: { onRefresh: () => void }) {
     <div className="shell-studio-empty">
       <p>No artifacts in this thread yet.</p>
       <span>
-        Ask Astra to build a website or preview. It will create files under
-        /workspace/site and call publish_artifact to publish a live version.
+        Ask Astra to create a website, slide deck or HTML file. Its preview will
+        open here.
       </span>
       <button type="button" className="shell-library-back" onClick={onRefresh}>
         Refresh
@@ -131,7 +136,7 @@ type IStudioBodyProps = {
   transport: IShellTransport;
   artifacts: IArtifactSummary[] | null;
   selectedId: string | null;
-  refreshKey: number;
+  refreshKey: number | string;
   agentRun: IThreadRun | null;
   onRefresh: () => void;
 };
@@ -148,23 +153,25 @@ function StudioBody({
   const detailState = useArtifactDetail(transport, selectedId, refreshKey);
   if (artifacts === null) return <StudioLoading label="Loading Studio…" />;
   if (artifacts.length === 0) return <StudioEmpty onRefresh={onRefresh} />;
+  if (!selectedId)
+    return <p role="status">Preview unavailable in this thread.</p>;
   const detail = detailState.detail;
-  if (!detail || detail.artifact.id !== selectedId) {
+  if (!detail) {
     return <StudioLoading label="Loading preview…" />;
   }
   const principal = capabilitiesForWorkspace(state.me, state.home).principal;
   return (
     <ArtifactStudio
-      key={`${detail.artifact.id}:${detail.artifact.currentVersionId ?? "none"}`}
+      key={detail.artifact.currentVersionId}
       detail={detail}
       transport={transport}
       principal={principal}
       meId={state.me?.user.id ?? ""}
       agentRun={agentRun}
       onStopRun={() => stopAgentRun(transport, agentRun)}
-      onChanged={() => {
+      onChanged={updated => {
         onRefresh();
-        detailState.refresh();
+        detailState.refresh(updated);
       }}
     />
   );
@@ -177,13 +184,13 @@ const pickSelectedId = (
   const first = artifacts?.[0]?.id ?? null;
   if (!preferred || !artifacts) return first;
   const match = artifacts.find(item => item.id === preferred);
-  return match ? match.id : first;
+  return match?.id ?? null;
 };
 
 const studioThreadId = (state: ShellState) => state.snapshot?.thread.id ?? "";
 
 const studioRefreshKey = (state: ShellState) =>
-  (state.snapshot?.messages.length ?? 0) + state.commentsRevision;
+  `${state.snapshot?.messages.length ?? 0}:${state.commentsRevision}:${state.studioArtifactId ?? ""}`;
 
 const stopAgentRun = (transport: IShellTransport, run: IThreadRun | null) => {
   if (run) void transport.cancelRun?.(run.threadId, run.id);
@@ -271,6 +278,7 @@ export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
         </p>
       ) : null}
       <StudioBody
+        key={selectedId}
         state={state}
         transport={transport}
         artifacts={artifactsState.artifacts}

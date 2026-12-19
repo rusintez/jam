@@ -245,13 +245,16 @@ describe("http transport push and file requests", () => {
       "t1",
       new File(["abc"], "a.txt", { type: "text/plain" }),
     );
-    assert.equal(calls.length, 5);
+    await transport.openFileArtifact?.("file-1");
+    assert.equal(calls.length, 6);
     assert.equal(calls[0]!.url, "/api/shell/push/config");
     assert.equal(calls[1]!.url, "/api/shell/push/subscribe");
     assert.equal(calls[2]!.url, "/api/shell/push/unsubscribe");
     assert.equal(calls[3]!.url, "/api/shell/push/test");
     assert.equal(calls[4]!.url, "/api/shell/threads/t1/files");
     assert.equal(calls[4]!.init!.method, "POST");
+    assert.equal(calls[5]!.url, "/api/shell/files/file-1/artifact");
+    assert.equal(calls[5]!.init!.method, "POST");
   });
 });
 

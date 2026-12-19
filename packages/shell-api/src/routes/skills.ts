@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { zSkillInput, type ISkill } from "../contracts";
 import { getWorkspaceAccess } from "../db/workspaces";
+import { isStudioSkillName, studioLibrarySkill } from "../skills/studio";
 import { isBuiltinAiheroName, toBuiltinLibrarySkills } from "../skills/aihero";
 import type { AppEnv, Env } from "../env";
 import {
@@ -89,7 +90,11 @@ skills.get("/workspaces/:workspaceId/skills", async c => {
   if (!access) return c.json({ error: "Forbidden" }, 403);
   const rows = await listSkillRows(c.env, workspaceId);
   return c.json({
-    skills: [...rows.map(toSkill), ...toBuiltinLibrarySkills(workspaceId)],
+    skills: [
+      ...rows.map(toSkill),
+      studioLibrarySkill(workspaceId),
+      ...toBuiltinLibrarySkills(workspaceId),
+    ],
   });
 });
 
@@ -99,7 +104,10 @@ skills.post("/workspaces/:workspaceId/skills", async c => {
   if (!access) return c.json({ error: "Forbidden" }, 403);
   const parsed = zSkillInput.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "Invalid skill" }, 400);
-  if (isBuiltinAiheroName(parsed.data.name)) {
+  if (
+    isBuiltinAiheroName(parsed.data.name) ||
+    isStudioSkillName(parsed.data.name)
+  ) {
     return c.json(
       { error: "A built-in skill with that name already exists" },
       409,
@@ -138,7 +146,10 @@ skills.patch("/workspaces/:workspaceId/skills/:skillId", async c => {
   const skillId = c.req.param("skillId");
   const existing = await findSkill(c.env, workspaceId, skillId);
   if (!existing) return c.json({ error: "Skill not found" }, 404);
-  if (isBuiltinAiheroName(parsed.data.name)) {
+  if (
+    isBuiltinAiheroName(parsed.data.name) ||
+    isStudioSkillName(parsed.data.name)
+  ) {
     return c.json(
       { error: "A built-in skill with that name already exists" },
       409,

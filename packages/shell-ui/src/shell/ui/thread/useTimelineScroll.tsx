@@ -7,8 +7,8 @@ const LOAD_OLDER_THRESHOLD_PX = 480;
 
 export type IViewportAnchor = { key: string; offset: number };
 
-const distanceFromBottom = (node: HTMLElement) =>
-  Math.max(0, node.scrollHeight - node.scrollTop - node.clientHeight);
+export const atTimelineEnd = (node: HTMLElement) =>
+  node.scrollHeight - node.scrollTop - node.clientHeight <= PIN_THRESHOLD_PX;
 
 type ICaptureInput = {
   engine: ITimelineEngine;
@@ -85,7 +85,7 @@ const useScrollHandler = (input: {
   return React.useCallback(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
-    pinnedRef.current = distanceFromBottom(scroller) <= PIN_THRESHOLD_PX;
+    pinnedRef.current = atTimelineEnd(scroller);
     if (!pinnedRef.current && scroller.scrollTop <= LOAD_OLDER_THRESHOLD_PX) {
       loadOlder();
     }

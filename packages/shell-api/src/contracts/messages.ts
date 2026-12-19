@@ -86,6 +86,7 @@ export const zArtifactKind = z.enum([
 
 export const zArtifactPart = z.object({
   type: z.literal("artifact"),
+  studioUserId: z.string().min(1).optional(),
   id: z.string().min(1),
   kind: zArtifactKind,
   title: z.string(),

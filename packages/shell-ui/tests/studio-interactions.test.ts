@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 import { act, createElement } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, it, vi } from "vitest";
 import type {
@@ -9,6 +10,7 @@ import type {
 } from "@uikit/shell-api/contracts";
 import { createHttpTransport } from "../src/shell/transport/http";
 import { ArtifactStudio } from "../src/shell/ui/studio/ArtifactStudio";
+import { useArtifactDetail } from "../src/shell/ui/studio/useStudioData";
 
 const origin = "https://preview.test";
 const comment: IArtifactComment = {
@@ -21,7 +23,7 @@ const comment: IArtifactComment = {
   authorName: "Ada",
   createdAt: 1,
   updatedAt: 1,
-  status: "resolved",
+  status: "open",
   body: "First comment",
   anchor: { x: 20, y: 30, space: "document" },
 };
@@ -43,7 +45,7 @@ const detail: IArtifactDetail = {
     creatorName: "Ada",
     versionCount: 1,
     commentCount: 3,
-    openCommentCount: 1,
+    openCommentCount: 3,
   },
   versions: [],
   comments: [
@@ -86,12 +88,28 @@ const message = (
     );
   });
 const pin = ".shell-studio-pin";
+const secondPin = pin + '[title="Second comment"]';
 const bubble = ".shell-studio-comment-float";
 const modal = "[role=dialog]";
 const dismiss = "shell-preview:dismiss-comments";
 let root: Root;
 
-beforeEach(() => {
+const transport = createHttpTransport();
+
+function StudioFixture() {
+  const state = useArtifactDetail(transport, "a", 0);
+  if (!state.detail) return null;
+  return createElement(ArtifactStudio, {
+    detail: state.detail,
+    transport,
+    agentRun: null,
+    meId: "user",
+    principal: true,
+    onChanged: state.refresh,
+  });
+}
+
+beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal(
     "ResizeObserver",
@@ -102,23 +120,18 @@ beforeEach(() => {
   );
   HTMLElement.prototype.scrollIntoView = vi.fn();
   root = createRoot(document.body.appendChild(document.createElement("div")));
-  act(() =>
-    root.render(
-      createElement(ArtifactStudio, {
-        detail,
-        transport: createHttpTransport(),
-        agentRun: null,
-        meId: "user",
-        principal: true,
-        onChanged: vi.fn(),
-      }),
-    ),
+  vi.spyOn(transport, "getArtifact")
+    .mockResolvedValueOnce(detail)
+    .mockImplementation(() => new Promise(() => {}));
+  await act(async () =>
+    root.render(createElement(MemoryRouter, {}, createElement(StudioFixture))),
   );
 });
 
 afterEach(() => {
   act(() => root.unmount());
   document.body.replaceChildren();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -129,7 +142,7 @@ describe("Studio canvas comments", () => {
     click(pin);
     click(".shell-studio-comment-body");
     assert.match(find(bubble).textContent, /First comment/);
-    click(pin + '[data-status="open"]');
+    click(secondPin);
     assert.match(find(bubble).textContent, /Second comment/);
     click('[aria-label="Close comment"]');
     assert.equal(document.querySelector(bubble), null);
@@ -170,6 +183,52 @@ const scrollPreview = (scrollY: number) =>
     topInset: 72,
   });
 
+const changeStatus = (action: "Resolve" | "Reopen") =>
+  act(async () => find(`[aria-label="${action} comment"]`).click());
+
+describe("Studio comment resolution", () => {
+  it("removes the card and pin, keeps replies together and allows reopening from All comments", async () => {
+    const update = vi
+      .spyOn(transport, "updateArtifactComment")
+      .mockResolvedValueOnce({ ...comment, status: "resolved" })
+      .mockResolvedValueOnce(comment);
+    click(pin);
+    await changeStatus("Resolve");
+    assert.deepEqual(update.mock.calls[0], [
+      "a",
+      "one",
+      { status: "resolved" },
+    ]);
+    assert.equal(document.querySelector(bubble), null);
+    assert.equal(document.querySelector(".shell-studio-dismiss"), null);
+    assert.equal(document.querySelectorAll(pin).length, 1);
+    find(secondPin);
+    click('[aria-label="Comment options"]');
+    click("[role=menuitem]");
+    assert.match(find(modal).textContent, /First comment/);
+    click(".shell-studio-comment-replies");
+    assert.match(find(modal).textContent, /A reply/);
+    await changeStatus("Reopen");
+    assert.deepEqual(update.mock.calls[1], ["a", "one", { status: "open" }]);
+    assert.equal(document.querySelectorAll(pin).length, 2);
+    assert.equal(find(modal).getAttribute("aria-label"), "All comments");
+  });
+
+  it("closes the focused thread when resolved and keeps it open on failure", async () => {
+    vi.spyOn(transport, "updateArtifactComment")
+      .mockRejectedValueOnce(new Error("Update failed"))
+      .mockResolvedValueOnce({ ...comment, status: "resolved" });
+    click(pin);
+    click(".shell-studio-comment-replies");
+    await changeStatus("Resolve");
+    assert.match(find(modal).textContent, /Update failed/);
+    assert.equal(document.querySelectorAll(pin).length, 2);
+    await changeStatus("Resolve");
+    assert.equal(document.querySelector(modal), null);
+    assert.equal(document.querySelectorAll(pin).length, 1);
+  });
+});
+
 describe("Studio comment visibility", () => {
   it("closes the thread from outside Studio and leaves inside interactions alone", () => {
     click(pin);
@@ -193,7 +252,7 @@ describe("Studio comment visibility", () => {
     scrollPreview(232);
     assert.equal(document.querySelector(bubble), null);
     assert.equal(document.querySelectorAll(pin).length, 1);
-    assert.equal(find(pin).dataset.status, "open");
+    find(secondPin);
     scrollPreview(100);
     assert.equal(document.querySelectorAll(pin).length, 2);
     find(bubble);
@@ -215,7 +274,7 @@ describe("Studio comment editors", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     message(origin, dismiss);
-    click(pin + '[data-status="open"]');
+    click(secondPin);
     click(".shell-studio-comment-reply-link");
     assert.equal(document.querySelector("textarea")?.value, "");
     message(origin, dismiss);

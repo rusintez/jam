@@ -24,3 +24,10 @@ export const zUploadFileResult = z.object({
   seq: z.number().int().nonnegative(),
 });
 export type IUploadFileResult = z.infer<typeof zUploadFileResult>;
+
+export const zFileArtifactResult = z.object({
+  artifactId: z.string().min(1),
+  versionId: z.string().min(1),
+  title: z.string().min(1),
+});
+export type IFileArtifactResult = z.infer<typeof zFileArtifactResult>;

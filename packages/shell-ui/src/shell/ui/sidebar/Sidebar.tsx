@@ -38,6 +38,7 @@ import {
   SparklesIcon,
   SunIcon,
 } from "lucide-react";
+import { unreadInboxCount } from "../../engine/inbox";
 import { shell } from "../../shell";
 import {
   parseThemePreference,
@@ -101,7 +102,7 @@ function SidebarNav({
                 >
                   <span className="shell-nav-icon">{meta.icon}</span>
                   <span>{meta.label}</span>
-                  {item === "inbox" ? (
+                  {item === "inbox" && inboxCount > 0 ? (
                     <span className="shell-nav-count">{inboxCount}</span>
                   ) : null}
                 </SidebarMenuButton>
@@ -433,7 +434,7 @@ function SidebarMainContent({
       <SidebarNav
         state={state}
         api={api}
-        inboxCount={state.home?.inbox.length ?? 0}
+        inboxCount={unreadInboxCount(state.home)}
       />
       <NewThreadButton api={api} visible={canCreateThread} />
       {!isPrincipal ? (

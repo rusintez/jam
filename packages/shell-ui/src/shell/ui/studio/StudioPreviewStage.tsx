@@ -1,17 +1,12 @@
 /* oxlint-disable react/iframe-missing-sandbox */
 import * as React from "react";
-import type {
-  IArtifactComment,
-  IArtifactDetail,
-  IThreadRun,
-} from "@uikit/shell-api/contracts";
-import { CheckIcon } from "lucide-react";
+import type { IArtifactDetail, IThreadRun } from "@uikit/shell-api/contracts";
 import {
   anchorFromViewportPoint,
   clampPercent,
   visibleCommentPin,
   EMPTY_PREVIEW_METRICS,
-  groupCommentThreads,
+  type ICommentThread,
   type IPoint,
   type IPreviewMetrics,
 } from "../../engine/studio-comments";
@@ -23,19 +18,19 @@ import { StudioThinkingPill } from "./StudioThinkingPill";
 import type { IDevice } from "./StudioPreviewToolbar";
 
 function PreviewPins({
-  comments,
+  threads,
   metrics,
   selectedCommentId,
   onSelectComment,
 }: {
-  comments: readonly IArtifactComment[];
+  threads: readonly ICommentThread[];
   metrics: IPreviewMetrics | null;
   selectedCommentId: string | null;
   onSelectComment: (commentId: string) => void;
 }) {
   return (
     <>
-      {groupCommentThreads(comments).map(({ root: comment }) => {
+      {threads.map(({ root: comment }) => {
         const position = visibleCommentPin(comment.anchor, metrics);
         if (!position) return null;
         const selected = selectedCommentId === comment.id;
@@ -44,7 +39,6 @@ function PreviewPins({
             key={comment.id}
             type="button"
             className="shell-studio-pin"
-            data-status={comment.status}
             data-selected={selected ? "true" : undefined}
             style={{ left: `${position.left}%`, top: `${position.top}%` }}
             title={comment.body}
@@ -52,11 +46,7 @@ function PreviewPins({
             aria-pressed={selected}
             onClick={() => onSelectComment(comment.id)}
           >
-            {comment.status === "resolved" ? (
-              <CheckIcon size={11} aria-hidden="true" />
-            ) : (
-              <span aria-hidden="true">•</span>
-            )}
+            <span aria-hidden="true">•</span>
           </button>
         );
       })}
@@ -126,34 +116,20 @@ type IPreviewStageProps = {
   onSubmitDraft: (body: string, sendToAgent: boolean) => Promise<void>;
 };
 
-function selectedCommentDetails(
-  comments: readonly IArtifactComment[],
-  selectedCommentId: string | null,
-) {
-  if (!selectedCommentId) return null;
-  const thread = groupCommentThreads(comments).find(
-    item => item.root.id === selectedCommentId,
-  );
-  return thread
-    ? { root: thread.root, replyCount: thread.replies.length }
-    : null;
-}
-
 function CommentBubbleOverlay(
   props: IPreviewStageProps & {
     stageRef: React.RefObject<HTMLDivElement | null>;
   },
 ) {
   if (!props.comments.bubbleVisible) return null;
-  const selected = selectedCommentDetails(
-    props.detail.comments,
-    props.comments.selectedCommentId,
+  const selected = props.comments.canvasThreads.find(
+    ({ root }) => root.id === props.comments.selectedCommentId,
   );
   if (!selected) return null;
   return (
     <StudioPreviewComment
       comment={selected.root}
-      replyCount={selected.replyCount}
+      replyCount={selected.replies.length}
       onClose={props.comments.dismiss}
       metrics={props.metrics}
       stageRef={props.stageRef}
@@ -186,7 +162,7 @@ function StageOverlays(
       {props.comments.commentMode ? <CommentLayer {...props} /> : null}
       {props.comments.pinsVisible ? (
         <PreviewPins
-          comments={props.detail.comments}
+          threads={props.comments.canvasThreads}
           metrics={props.metrics}
           selectedCommentId={props.comments.selectedCommentId}
           onSelectComment={props.comments.selectPreview}

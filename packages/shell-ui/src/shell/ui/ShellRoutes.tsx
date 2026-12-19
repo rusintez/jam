@@ -65,6 +65,7 @@ const studioQuery = (search: string) => {
   const params = new URLSearchParams(search);
   params.delete("artifact");
   params.delete("studio");
+  params.delete("studioVersion");
   return params;
 };
 

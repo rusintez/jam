@@ -42,6 +42,7 @@ import {
   type IArtifactDetail,
   type IArtifactList,
   type IArtifactRenameInput,
+  type IFileArtifactResult,
   type IProject,
   type IProjectStyleGuideInput,
   type IProjectStyleGuideResponse,
@@ -148,6 +149,17 @@ const createHttpAuth = (baseUrl: string) => {
   };
 };
 
+const markInboxReadRequest = (
+  requestJson: <T>(path: string, init?: RequestInit) => Promise<T>,
+  threadId: string,
+  readThrough: number,
+) =>
+  requestJson<void>(`/api/shell/threads/${encodeURIComponent(threadId)}/read`, {
+    method: "POST",
+    headers: jsonHeaders,
+    body: JSON.stringify({ readThrough }),
+  });
+
 const createHttpSession = (baseUrl: string) => {
   const requestJson = makeRequester(baseUrl);
   return {
@@ -167,6 +179,8 @@ const createHttpSession = (baseUrl: string) => {
       requestJson<IWorkspaceHome>(
         `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/home`,
       ),
+    markInboxRead: (threadId: string, readThrough: number) =>
+      markInboxReadRequest(requestJson, threadId, readThrough),
     getThreadSnapshot: (threadId: string) =>
       requestJson<IThreadSnapshot>(
         `/api/shell/threads/${encodeURIComponent(threadId)}/snapshot`,
@@ -698,6 +712,7 @@ const createHttpSandboxRuntime = (requestJson: Requester) => ({
 });
 
 const createHttpFiles = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
   return {
     uploadFile: async (threadId: string, file: File, text?: string) => {
       const form = new FormData();
@@ -709,6 +724,11 @@ const createHttpFiles = (baseUrl: string) => {
       );
       return responseJson<IUploadFileResult>(response);
     },
+    openFileArtifact: (fileId: string) =>
+      requestJson<IFileArtifactResult>(
+        `/api/shell/files/${encodeURIComponent(fileId)}/artifact`,
+        { method: "POST" },
+      ),
   };
 };
 

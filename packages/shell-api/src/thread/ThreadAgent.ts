@@ -146,6 +146,7 @@ import { createSiteToolRegistrations } from "../sites/tools";
 import { listThreadSandboxRows } from "../sandboxes/store";
 import { createSite, removeSite } from "../sites/service";
 import { findSiteForThread, listSites } from "../sites/store";
+import { studioSkillSource } from "../skills/studio";
 import { sitesSkillSource } from "../skills/sites";
 import { createWidgetToolRegistration } from "../widgets/tools";
 import { createPlanToolRegistrations } from "./plan-tools";
@@ -567,7 +568,11 @@ export class ThreadAgent extends DurableObject<Env> {
       tools: this.shellTools(),
     });
     this.registry.install(
-      await piSkills([aiheroSkillSource(), sitesSkillSource()]),
+      await piSkills([
+        aiheroSkillSource(),
+        sitesSkillSource(),
+        studioSkillSource(),
+      ]),
     );
     await this.installCosTools();
   }
@@ -865,12 +870,13 @@ export class ThreadAgent extends DurableObject<Env> {
     path?: string;
     entry?: string;
   }) {
+    const studioUserId = this.activeActor.id;
     const thread = await getThreadById(this.env.DB, this.threadId);
     if (!thread) throw new Error("Thread not found");
     const result = await publishArtifactFromSandbox(this.env, {
       threadId: this.threadId,
       workspaceId: thread.workspace_id,
-      createdBy: this.activeActor.id,
+      createdBy: studioUserId,
       ...args,
     });
     const message: Omit<IThreadMessage, "seq"> = {
@@ -883,6 +889,7 @@ export class ThreadAgent extends DurableObject<Env> {
         {
           type: "artifact",
           id: result.artifactId,
+          studioUserId,
           kind: "site",
           title: result.title,
           url: result.previewUrl,

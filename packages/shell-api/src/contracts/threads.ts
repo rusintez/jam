@@ -80,6 +80,7 @@ export const zWorkspaceHome = z.object({
   projects: z.array(zProject),
   threads: z.array(zThreadSummary),
   inbox: z.array(zInboxRow),
+  inboxReadThrough: z.record(z.string(), zTimestamp).optional(),
   sandboxes: z.array(zSandboxSummary),
   resources: z.array(zResource).optional(),
 });

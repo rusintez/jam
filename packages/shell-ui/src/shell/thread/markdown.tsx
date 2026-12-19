@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import type { ISource } from "@uikit/shell-api/contracts";
 import { DownloadIcon, FileTextIcon, Maximize2Icon, XIcon } from "lucide-react";
+import { OnStudioOpen } from "./StudioLink";
 import { MarkdownBlocks } from "./markdown-blocks";
 
 const safeFileName = (value: string) => {
@@ -123,7 +124,9 @@ export function MarkdownDialog({
           onClose={onClose}
         />
         <div className="shell-markdown-dialog-body">
-          <MarkdownText markdown={markdown} sources={sources} />
+          <OnStudioOpen value={onClose}>
+            <MarkdownText markdown={markdown} sources={sources} />
+          </OnStudioOpen>
         </div>
       </DialogContent>
     </Dialog>

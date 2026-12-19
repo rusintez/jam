@@ -9,6 +9,7 @@ import type {
   IArtifactDetail,
   IArtifactList,
   IArtifactRenameInput,
+  IFileArtifactResult,
   IProjectStyleGuideInput,
   IProjectStyleGuideResponse,
   IResource,
@@ -87,6 +88,7 @@ export type IShellTransport = {
     file: File,
   ): Promise<IWorkspaceSummary>;
   removeWorkspaceImage?(workspaceId: string): Promise<IWorkspaceSummary>;
+  markInboxRead?(threadId: string, readThrough: number): Promise<void>;
   getThreadSnapshot(threadId: string, after?: number): Promise<IThreadSnapshot>;
   getThreadMessages?(
     threadId: string,
@@ -135,6 +137,7 @@ export type IShellTransport = {
     file: File,
     text?: string,
   ): Promise<IUploadFileResult>;
+  openFileArtifact?(fileId: string): Promise<IFileArtifactResult>;
   listMcpTokens?(): Promise<IMcpToken[]>;
   createMcpToken?(input?: { name?: string }): Promise<IMcpTokenCreated>;
   revokeMcpToken?(tokenId: string): Promise<IMcpTokenRevoked>;

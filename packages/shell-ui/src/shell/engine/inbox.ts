@@ -1,4 +1,8 @@
-import type { IInboxRow } from "@uikit/shell-api/contracts";
+import type {
+  IInboxRow,
+  IThreadSnapshot,
+  IWorkspaceHome,
+} from "@uikit/shell-api/contracts";
 
 export const summaryLine = (text: string, maxLength = 120) => {
   const line =
@@ -25,3 +29,43 @@ export const upsertInboxRow = (
     ...rows.filter(existing => existing.threadId !== row.threadId),
     row,
   ]);
+
+const shortDate = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+});
+const longDate = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+export const inboxTime = (timestamp: number, now: number) => {
+  const minutes = Math.floor((now - timestamp) / 60_000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h ago`;
+  const sameYear =
+    new Date(timestamp).getFullYear() === new Date(now).getFullYear();
+  return (sameYear ? shortDate : longDate).format(timestamp);
+};
+
+export const inboxUnread = (home: IWorkspaceHome, row: IInboxRow) =>
+  (home.inboxReadThrough?.[row.threadId] ?? -1) < row.lastMessageAt;
+
+export const unreadInboxCount = (home: IWorkspaceHome | null) =>
+  home?.inbox.filter(row => inboxUnread(home, row)).length ?? 0;
+
+export const visibleInboxReply = (
+  home: IWorkspaceHome | null,
+  snapshot: IThreadSnapshot,
+) => {
+  if (!home || snapshot.thread.kind !== "thread") return null;
+  const row = home.inbox.find(item => item.threadId === snapshot.thread.id);
+  if (!row || !inboxUnread(home, row)) return null;
+  const last = snapshot.messages.findLast(
+    message => !message.id.startsWith("local:"),
+  );
+  if (!last || last.createdAt < row.lastMessageAt) return null;
+  return row.lastMessageAt;
+};

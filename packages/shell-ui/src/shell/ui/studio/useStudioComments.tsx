@@ -3,6 +3,7 @@ import type { IArtifactComment } from "@uikit/shell-api/contracts";
 import type { IShellTransport } from "../../transport/types";
 import {
   type ICommentDraft,
+  type ICommentThread,
   commentIsAgent,
   groupCommentThreads,
 } from "../../engine/studio-comments";
@@ -28,7 +29,7 @@ const errorText = (error: unknown) =>
 const useResolveOne = (
   artifactId: string,
   transport: IShellTransport,
-  onChanged: () => void,
+  onChanged: (updated: IArtifactComment) => void,
   setError: (message: string) => void,
 ) => {
   const [busyId, setBusyId] = React.useState<string | null>(null);
@@ -37,10 +38,14 @@ const useResolveOne = (
     setBusyId(comment.id);
     setError("");
     try {
-      await transport.updateArtifactComment(artifactId, comment.id, {
-        status: comment.status === "open" ? "resolved" : "open",
-      });
-      onChanged();
+      const updated = await transport.updateArtifactComment(
+        artifactId,
+        comment.id,
+        {
+          status: comment.status === "open" ? "resolved" : "open",
+        },
+      );
+      onChanged(updated);
     } catch (nextError) {
       setError(errorText(nextError));
     } finally {
@@ -102,12 +107,19 @@ const commentSelection = (view: ICommentView) => {
   return { selectedCommentId, focusedThread };
 };
 
-const useCommentSelection = () => {
+const useCommentSelection = (threads: readonly ICommentThread[]) => {
   const [view, setView] = React.useState<ICommentView>(null);
   const [pinsVisible, setPinsVisible] = React.useState(true);
   const dismiss = React.useCallback(() => setView(null), []);
   const kind = view?.kind;
   const selection = commentSelection(view);
+  const resolved =
+    (kind === "bubble" || kind === "thread") &&
+    threads.some(
+      ({ root }) =>
+        root.id === selection.selectedCommentId && root.status === "resolved",
+    );
+  if (resolved) setView(null);
   return {
     ...selection,
     pinsVisible,
@@ -149,10 +161,11 @@ export const useStudioComments = (
   transport: IShellTransport,
   principal: boolean,
   meId: string,
-  onChanged: () => void,
+  onChanged: (updated?: IArtifactComment) => void,
 ) => {
   const [error, setError] = React.useState("");
-  const selection = useCommentSelection();
+  const threads = groupCommentThreads(comments);
+  const selection = useCommentSelection(threads);
   const targets = comments.filter(
     comment =>
       comment.status === "open" &&
@@ -173,6 +186,7 @@ export const useStudioComments = (
     ...single,
     ...bulk,
     error,
-    commentsCount: groupCommentThreads(comments).length,
+    commentsCount: threads.length,
+    canvasThreads: threads.filter(({ root }) => root.status === "open"),
   };
 };

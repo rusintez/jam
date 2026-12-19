@@ -16,6 +16,7 @@ import {
   type IUserRow,
   type IWorkspaceRow,
 } from "./rows";
+import { loadInboxReads } from "./inbox";
 import { listThreadSummaries } from "./threads";
 import { listWorkspaceSandboxes } from "../sandboxes/store";
 
@@ -189,6 +190,7 @@ export const getWorkspaceHome = async (
     projects,
     threads,
     inbox,
+    inboxReadThrough: await loadInboxReads(db, userId, workspaceId, inbox),
     sandboxes: await listWorkspaceSandboxes(db, workspaceId),
     resources: await listWorkspaceResources(db, workspaceId),
   };

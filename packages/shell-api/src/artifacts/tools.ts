@@ -34,7 +34,7 @@ const errorResult = (prefix: string, error: unknown) => ({
 const publishTool = (deps: IArtifactToolDeps): ToolRegistration => ({
   name: "publish_artifact",
   description:
-    "Publish a website or static artifact from a sandbox directory (default /workspace/site) as a live preview. Requires an index.html entry file (or pass entry). Creates a new artifact, or a new version when artifactId is given (or when the title matches an existing artifact in this thread). Returns artifactId, versionId, and a preview URL. Use this whenever the user asks for a website, landing page, portfolio, dashboard, or visual prototype/preview.",
+    "Publish a website or static artifact from a sandbox directory (default /workspace/site) as a live preview. Requires an index.html entry file (or pass entry). Creates a new artifact, or a new version when artifactId is given (or when the title matches an existing artifact in this thread). Returns artifactId, versionId, and a preview URL. Use for websites, slide decks, presentations, dashboards, prototypes and other HTML deliverables. The preview opens in Studio for the requester.",
   parameters: schemaOf({
     artifactId: z.string().min(1).optional(),
     title: z.string().trim().min(1).max(160).optional(),

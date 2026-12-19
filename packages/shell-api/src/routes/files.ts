@@ -1,6 +1,10 @@
 import { Hono, type Context } from "hono";
-import { zUploadFileResult } from "../contracts";
+import { zFileArtifactResult, zUploadFileResult } from "../contracts";
 import type { AppEnv, Env } from "../env";
+import {
+  ensureMarkdownFileArtifact,
+  isMarkdownFile,
+} from "../artifacts/file-artifacts";
 import { getThreadAccess } from "../db/threads";
 import {
   createThreadFile,
@@ -182,7 +186,36 @@ const downloadFile = async (c: Context<AppEnv>) => {
   return new Response(object.body, { status: 200, headers });
 };
 
+const openFileArtifact = async (c: Context<AppEnv>) => {
+  const row = await getThreadFile(c.env, c.req.param("fileId") ?? "");
+  if (!row) return c.json({ error: "File not found" }, 404);
+  const access = await getThreadAccess(
+    c.env.DB,
+    c.get("userId"),
+    row.thread_id,
+  );
+  if (!access) return c.json({ error: "Forbidden" }, 403);
+  if (!isMarkdownFile(row)) {
+    return c.json({ error: "Only markdown files open in Studio" }, 415);
+  }
+  const result = await ensureMarkdownFileArtifact(c.env, row, c.get("userId"));
+  await writeAudit(c.env, c.get("user"), {
+    workspaceId: row.workspace_id,
+    accountId: access.workspace.account_id,
+    threadId: row.thread_id,
+    kind: "artifact.published",
+    data: {
+      artifactId: result.artifactId,
+      versionId: result.versionId,
+      title: result.title,
+      sourceFileId: row.id,
+    },
+  });
+  return c.json(zFileArtifactResult.parse(result));
+};
+
 files.post("/threads/:threadId/files", uploadFile);
 files.get("/files/:fileId", downloadFile);
+files.post("/files/:fileId/artifact", openFileArtifact);
 
 export { files };
