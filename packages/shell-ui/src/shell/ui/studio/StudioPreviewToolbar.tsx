@@ -44,8 +44,7 @@ function VersionSelect({
     >
       {detail.versions.map((item, index) => (
         <option key={item.id} value={item.id}>
-          {index === 0 ? "Latest · " : "v"}
-          {detail.versions.length - index} · {item.fileCount} files
+          v{detail.versions.length - index}
         </option>
       ))}
     </select>
