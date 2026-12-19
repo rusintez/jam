@@ -1,11 +1,10 @@
 import * as React from "react";
 import type {
-  IArtifactAnchor,
-  IArtifactComment,
   IArtifactDetail,
   IArtifactVersion,
+  IThreadRun,
 } from "@uikit/shell-api/contracts";
-import type { ICommentDraft, IPoint } from "../../engine/studio-comments";
+import type { IStudioCommentsState } from "./useStudioComments";
 import { PreviewStage } from "./StudioPreviewStage";
 import { StudioPreviewToolbar, type IDevice } from "./StudioPreviewToolbar";
 import { usePreviewBridge } from "./use-preview-bridge";
@@ -13,14 +12,13 @@ import { usePreviewBridge } from "./use-preview-bridge";
 type IStudioPreviewProps = {
   detail: IArtifactDetail;
   version: IArtifactVersion | null;
-  comments: readonly IArtifactComment[];
-  commentMode: boolean;
-  draft: ICommentDraft | null;
+  comments: IStudioCommentsState;
+  principal: boolean;
+  meId: string;
+  agentRun: IThreadRun | null;
+  onStopRun?: () => void;
   onVersion: (versionId: string) => void;
-  onPlaceComment: (anchor: IArtifactAnchor, viewport: IPoint) => void;
-  onSubmitDraft: (body: string) => Promise<void>;
-  onCancelDraft: () => void;
-  onToggleCommentMode: () => void;
+  onSubmitDraft: (body: string, sendToAgent: boolean) => Promise<void>;
 };
 
 function PreviewEmpty() {
@@ -34,6 +32,7 @@ function PreviewEmpty() {
 const usePreviewController = (
   detail: IArtifactDetail,
   version: IArtifactVersion | null,
+  comments: IStudioCommentsState,
 ) => {
   const [device, setDevice] = React.useState<IDevice>("desktop");
   const [frameNonce, setFrameNonce] = React.useState(0);
@@ -41,53 +40,36 @@ const usePreviewController = (
   const bridge = usePreviewBridge(
     previewUrl ?? null,
     `${previewUrl ?? ""}:${frameNonce}:${device}`,
+    comments.active && !comments.commentMode ? comments.dismiss : null,
   );
   const refresh = () => setFrameNonce(value => value + 1);
   return { device, setDevice, previewUrl, frameNonce, bridge, refresh };
 };
 
-export function StudioPreview({
-  detail,
-  version,
-  comments,
-  commentMode,
-  draft,
-  onVersion,
-  onPlaceComment,
-  onSubmitDraft,
-  onCancelDraft,
-  onToggleCommentMode,
-}: IStudioPreviewProps) {
-  const controller = usePreviewController(detail, version);
-  const { device, setDevice, previewUrl, frameNonce, bridge, refresh } =
-    controller;
-  if (!previewUrl) return <PreviewEmpty />;
+export function StudioPreview(props: IStudioPreviewProps) {
+  const controller = usePreviewController(
+    props.detail,
+    props.version,
+    props.comments,
+  );
+  if (!controller.previewUrl) return <PreviewEmpty />;
   return (
     <div className="shell-studio-preview">
       <StudioPreviewToolbar
-        detail={detail}
-        version={version}
-        device={device}
-        commentMode={commentMode}
-        onVersion={onVersion}
-        onDevice={setDevice}
-        onToggleCommentMode={onToggleCommentMode}
-        onRefresh={refresh}
+        detail={props.detail}
+        version={props.version}
+        device={controller.device}
+        comments={props.comments}
+        onVersion={props.onVersion}
+        onDevice={controller.setDevice}
+        onRefresh={controller.refresh}
       />
       <PreviewStage
-        detail={detail}
-        previewUrl={previewUrl}
-        device={device}
-        frameNonce={frameNonce}
-        commentMode={commentMode}
-        comments={comments}
-        metrics={bridge.metrics}
-        iframeRef={bridge.iframeRef}
-        requestMetrics={bridge.requestMetrics}
-        draft={draft}
-        onPlaceComment={onPlaceComment}
-        onSubmitDraft={onSubmitDraft}
-        onCancelDraft={onCancelDraft}
+        {...props}
+        {...controller.bridge}
+        previewUrl={controller.previewUrl}
+        device={controller.device}
+        frameNonce={controller.frameNonce}
       />
     </div>
   );

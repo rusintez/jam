@@ -1,4 +1,12 @@
-import type { IArtifactAnchor } from "@uikit/shell-api/contracts";
+import type {
+  IArtifactAnchor,
+  IArtifactComment,
+} from "@uikit/shell-api/contracts";
+
+export type ICommentThread = {
+  root: IArtifactComment;
+  replies: IArtifactComment[];
+};
 
 export type IPreviewMetrics = {
   scrollX: number;
@@ -7,6 +15,7 @@ export type IPreviewMetrics = {
   scrollHeight: number;
   viewportWidth: number;
   viewportHeight: number;
+  topInset: number;
 };
 
 export type IPoint = { x: number; y: number };
@@ -14,6 +23,33 @@ export type ISize = { width: number; height: number };
 export type ICommentDraft = {
   anchor: IArtifactAnchor;
   viewport: IPoint;
+  target: Promise<Pick<IArtifactAnchor, "text" | "selector">>;
+};
+
+export const STUDIO_AUTO_SEND_AGENT_KEY = "shell-studio-auto-send-breezy";
+
+export const parseAutoSendAgentValue = (value: string | null | undefined) =>
+  value !== "false" && value !== "0";
+
+export const readAutoSendAgent = () => {
+  try {
+    return parseAutoSendAgentValue(
+      globalThis.localStorage?.getItem(STUDIO_AUTO_SEND_AGENT_KEY),
+    );
+  } catch {
+    return true;
+  }
+};
+
+export const writeAutoSendAgent = (enabled: boolean) => {
+  try {
+    globalThis.localStorage?.setItem(
+      STUDIO_AUTO_SEND_AGENT_KEY,
+      enabled ? "true" : "false",
+    );
+  } catch {
+    // Storage is optional in private or restricted contexts.
+  }
 };
 
 export const EMPTY_PREVIEW_METRICS: IPreviewMetrics = {
@@ -23,6 +59,7 @@ export const EMPTY_PREVIEW_METRICS: IPreviewMetrics = {
   scrollHeight: 0,
   viewportWidth: 0,
   viewportHeight: 0,
+  topInset: 0,
 };
 
 const METRIC_KEYS = [
@@ -50,6 +87,11 @@ const hasDocumentMetrics = (
     metrics.viewportHeight,
   );
 
+const parseTopInset = (value: unknown, height: number) => {
+  const inset = nonNegative(value);
+  return inset !== null && inset <= height / 2 ? inset : 0;
+};
+
 export const parsePreviewMetrics = (value: unknown): IPreviewMetrics | null => {
   if (!value || typeof value !== "object") return null;
   const data = value as Record<string, unknown>;
@@ -61,11 +103,69 @@ export const parsePreviewMetrics = (value: unknown): IPreviewMetrics | null => {
     metrics[key] = number;
   }
   if (!metrics.viewportWidth || !metrics.viewportHeight) return null;
+  metrics.topInset = parseTopInset(data.topInset, metrics.viewportHeight);
   return metrics;
 };
 
 export const clampPercent = (value: number) =>
   Math.round(Math.min(100, Math.max(0, value)) * 10) / 10;
+
+export const relativeCommentTime = (
+  timestamp: number,
+  now: number = Date.now(),
+) => {
+  const diff = Math.max(0, now - timestamp);
+  const minute = 60_000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+  if (diff < minute) return "now";
+  if (diff < hour) return `${Math.floor(diff / minute)}m`;
+  if (diff < day) return `${Math.floor(diff / hour)}h`;
+  if (diff < 30 * day) return `${Math.floor(diff / day)}d`;
+  if (diff < 365 * day) return `${Math.floor(diff / (30 * day))}mo`;
+  return `${Math.floor(diff / (365 * day))}y`;
+};
+
+export const commentWorkingStep = (
+  comment: IArtifactComment,
+): string | null => {
+  if (!comment.authorUserId.startsWith("agent-")) return null;
+  if (
+    comment.body === "Working on this…" ||
+    comment.body === "Working on this..."
+  ) {
+    return "";
+  }
+  const prefix = "Working on this — ";
+  if (!comment.body.startsWith(prefix)) return null;
+  return comment.body.slice(prefix.length).replace(/…$/, "").trim();
+};
+
+export const commentIsAgent = (comment: IArtifactComment) =>
+  comment.authorUserId.startsWith("agent-");
+
+export const groupCommentThreads = (
+  comments: readonly IArtifactComment[],
+): ICommentThread[] => {
+  const ids = new Set(comments.map(comment => comment.id));
+  const byParent = new Map<string, IArtifactComment[]>();
+  const roots: IArtifactComment[] = [];
+  for (const comment of comments) {
+    const hasParent =
+      Boolean(comment.parentId) &&
+      ids.has(comment.parentId ?? "") &&
+      comment.parentId !== comment.id;
+    if (!hasParent) {
+      roots.push(comment);
+      continue;
+    }
+    const parentId = comment.parentId ?? "";
+    byParent.set(parentId, [...(byParent.get(parentId) ?? []), comment]);
+  }
+  const repliesOf = (id: string): IArtifactComment[] =>
+    (byParent.get(id) ?? []).flatMap(reply => [reply, ...repliesOf(reply.id)]);
+  return roots.map(root => ({ root, replies: repliesOf(root.id) }));
+};
 
 export const anchorFromViewportPoint = (
   point: IPoint,
@@ -101,27 +201,55 @@ export const commentPinPosition = (
   };
 };
 
+// Leave the whole pin, including the larger touch target, below a pinned bar.
+const PIN_HIT_RADIUS = 20;
+
+const minPinTop = (metrics: IPreviewMetrics | null) =>
+  metrics?.topInset
+    ? ((metrics.topInset + PIN_HIT_RADIUS) / metrics.viewportHeight) * 100
+    : 0;
+
+export const visibleCommentPin = (
+  anchor: IArtifactAnchor,
+  metrics: IPreviewMetrics | null,
+) => {
+  const pin = commentPinPosition(anchor, metrics);
+  if (
+    !pin ||
+    pin.left < 0 ||
+    pin.left > 100 ||
+    pin.top < minPinTop(metrics) ||
+    pin.top > 100
+  ) {
+    return null;
+  }
+  return pin;
+};
+
 export const commentPopoverPlacement = ({
   point,
   stage,
   popover,
   gap = 10,
   margin = 8,
+  topInset = 0,
 }: {
   point: IPoint;
   stage: ISize;
   popover: ISize;
   gap?: number;
   margin?: number;
+  topInset?: number;
 }) => {
   const maxLeft = Math.max(margin, stage.width - popover.width - margin);
-  const maxTop = Math.max(margin, stage.height - popover.height - margin);
+  const minTop = margin + topInset;
+  const maxTop = Math.max(minTop, stage.height - popover.height - margin);
   const right = point.x + gap + popover.width <= stage.width - margin;
   const below = point.y + gap + popover.height <= stage.height - margin;
   const left = right ? point.x + gap : point.x - gap - popover.width;
   const top = below ? point.y + gap : point.y - gap - popover.height;
   return {
     left: Math.min(maxLeft, Math.max(margin, left)),
-    top: Math.min(maxTop, Math.max(margin, top)),
+    top: Math.min(maxTop, Math.max(minTop, top)),
   };
 };

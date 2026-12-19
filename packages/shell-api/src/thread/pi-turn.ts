@@ -15,6 +15,10 @@ import type {
 } from "../contracts";
 import type { IThreadRow } from "../db/rows";
 import type { Env } from "../env";
+import {
+  commentAgentResponseText,
+  type ICommentRunHooks,
+} from "../artifacts/agent-comments";
 import { loadPiMessages } from "./context";
 import type { PiSubmitOptions } from "agents/harness/pi";
 import type { IModelRunSettings } from "../model-settings";
@@ -40,6 +44,7 @@ export type IPiTurnHost = {
   broadcast: (event: IThreadEvent) => void;
   commitSummary: (message: IThreadMessage) => Promise<void>;
   submitOptions?: Pick<PiSubmitOptions, "entry" | "onAbort">;
+  commentReply?: ICommentRunHooks;
 };
 
 const seedRoot = async (host: IPiTurnHost, harness: PiHarness) => {
@@ -94,6 +99,7 @@ const emitProgress = (
       },
     }),
   );
+  host.commentReply?.onProgress(text);
 };
 
 const finishRun = (
@@ -188,6 +194,27 @@ const ensureRun = (host: IPiTurnHost): IThreadRun => {
   return run;
 };
 
+const notifyCommentFinish = async (
+  host: IPiTurnHost,
+  run: IThreadRun,
+  messageState: IRunMessageState,
+) => {
+  if (!host.commentReply) return;
+  const status =
+    run.status === "completed" || run.status === "aborted"
+      ? run.status
+      : "error";
+  try {
+    await host.commentReply.onFinish({
+      status,
+      text: commentAgentResponseText(messageState.message?.parts),
+      error: run.error ?? null,
+    });
+  } catch (error) {
+    console.error("comment reply finish hook failed", error);
+  }
+};
+
 const finishResult = async (
   host: IPiTurnHost,
   run: IThreadRun,
@@ -198,6 +225,7 @@ const finishResult = async (
   if (result.status === "done") {
     finishRun(host, run, "completed", null, usage);
     if (messageState.message) await host.commitSummary(messageState.message);
+    await notifyCommentFinish(host, run, messageState);
     return;
   }
   const aborted = result.reason === "aborted";
@@ -210,6 +238,7 @@ const finishResult = async (
       : `${result.reason ?? "error"}${result.text ? `: ${result.text}` : ""}`,
     usage,
   );
+  await notifyCommentFinish(host, run, messageState);
 };
 
 const watchView = (
@@ -242,6 +271,23 @@ const configureModel = async (
     },
     BACKGROUND_CONTEXT,
   );
+};
+
+const failSession = async (
+  host: IPiTurnHost,
+  run: IThreadRun,
+  messageState: IRunMessageState,
+  stopWatch: () => Promise<unknown>,
+  error: unknown,
+) => {
+  await stopWatch().catch(() => undefined);
+  finishRun(
+    host,
+    run,
+    "error",
+    error instanceof Error ? error.message : "Run failed",
+  );
+  await notifyCommentFinish(host, run, messageState);
 };
 
 const executeSession = async (
@@ -285,13 +331,7 @@ const executeSession = async (
     });
     await finishResult(host, run, result, messageState, usage);
   } catch (error) {
-    await watch.stop().catch(() => undefined);
-    finishRun(
-      host,
-      run,
-      "error",
-      error instanceof Error ? error.message : "Run failed",
-    );
+    await failSession(host, run, messageState, () => watch.stop(), error);
   }
 };
 

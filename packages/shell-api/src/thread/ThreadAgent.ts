@@ -41,6 +41,7 @@ import type {
   IWorkspaceEvent,
 } from "../contracts";
 import {
+  AGENT_AUTHOR_USER_ID,
   zApprovalDecisionInput,
   zArtifactComment,
   zScheduleInput,
@@ -119,8 +120,20 @@ import {
   loadThreadOpenComments,
   renderArtifactCommentsPrompt,
 } from "../artifacts/comments";
+import {
+  COMMENT_AGENT_START_BODY,
+  commentAgentFinalBody,
+  commentAgentProgressBody,
+  commentAgentPrompt,
+  zCommentAgentRequest,
+  type ICommentRunHooks,
+} from "../artifacts/agent-comments";
 import { publishArtifactFromSandbox } from "../artifacts/publish";
-import { getArtifactCommentById } from "../artifacts/store";
+import {
+  createArtifactComment,
+  getArtifactCommentById,
+  updateArtifactCommentBody,
+} from "../artifacts/store";
 import { createArtifactToolRegistrations } from "../artifacts/tools";
 import {
   getStyleGuideForThread,
@@ -1456,6 +1469,7 @@ export class ThreadAgent extends DurableObject<Env> {
     options?: {
       runId?: string;
       submitOptions?: Pick<PiSubmitOptions, "entry" | "onAbort">;
+      commentReply?: ICommentRunHooks;
     },
   ) {
     const runId = options?.runId ?? crypto.randomUUID();
@@ -1472,8 +1486,18 @@ export class ThreadAgent extends DurableObject<Env> {
       broadcast: event => this.broadcast(event),
       commitSummary: msg => this.notifySummary(thread, msg),
       submitOptions: options?.submitOptions,
+      commentReply: options?.commentReply,
     }).catch(error => {
       console.error(error instanceof Error ? error.stack : error);
+      const failureMessage =
+        error instanceof Error ? error.message : "Could not start the run";
+      void Promise.resolve(
+        options?.commentReply?.onFinish({
+          status: "error",
+          text: null,
+          error: failureMessage,
+        }),
+      ).catch(() => undefined);
     });
     this.ctx.waitUntil(task);
     return runId;
@@ -1720,6 +1744,139 @@ export class ThreadAgent extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  private async createAgentCommentReply(input: {
+    artifactId: string;
+    versionId: string | null;
+    parentId: string;
+  }) {
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread) throw new Error("Thread not found");
+    const comment = await createArtifactComment(this.env, {
+      artifactId: input.artifactId,
+      workspaceId: thread.workspace_id,
+      threadId: this.threadId,
+      versionId: input.versionId,
+      authorUserId: AGENT_AUTHOR_USER_ID,
+      body: COMMENT_AGENT_START_BODY,
+      parentId: input.parentId,
+      anchor: {},
+    });
+    this.broadcast(
+      appendEvent(this.sql, "artifact.comment.created", { comment }),
+    );
+    return comment;
+  }
+
+  private async updateAgentCommentReply(
+    artifactId: string,
+    commentId: string,
+    body: string,
+  ) {
+    const comment = await updateArtifactCommentBody(this.env, {
+      artifactId,
+      commentId,
+      authorUserId: AGENT_AUTHOR_USER_ID,
+      body,
+    });
+    if (!comment) return;
+    this.broadcast(
+      appendEvent(this.sql, "artifact.comment.updated", { comment }),
+    );
+  }
+
+  private commentRunReporter(
+    artifactId: string,
+    commentId: string,
+  ): ICommentRunHooks {
+    let chain: Promise<void> = Promise.resolve();
+    let lastBody = "";
+    const enqueue = (body: string) => {
+      if (!body || body === lastBody) return chain;
+      lastBody = body;
+      chain = chain
+        .then(() => this.updateAgentCommentReply(artifactId, commentId, body))
+        .catch(error => {
+          console.error("artifact comment agent update failed", error);
+        });
+      return chain;
+    };
+    return {
+      onProgress: text => {
+        void enqueue(commentAgentProgressBody(text));
+      },
+      onFinish: async input => {
+        await enqueue(commentAgentFinalBody(input));
+      },
+    };
+  }
+
+  private appendCommentNotice(text: string) {
+    const parts: IThreadMessage["parts"] = [
+      { type: "system", text, event: "artifact.comment" },
+    ];
+    const created = appendMessage(this.sql, {
+      id: `m-${crypto.randomUUID()}`,
+      threadId: this.threadId,
+      authorKind: "system",
+      authorId: null,
+      authorName: "",
+      parts,
+      runId: null,
+      createdAt: Date.now(),
+    });
+    this.broadcast(created.event);
+    return created.message;
+  }
+
+  private async triggerCommentAgent(request: Request) {
+    const parsed = zCommentAgentRequest.safeParse(
+      await request.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return Response.json(
+        { error: "Invalid comment agent request" },
+        { status: 400 },
+      );
+    }
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread) {
+      return Response.json({ error: "Thread not found" }, { status: 404 });
+    }
+    if (thread.read_only) {
+      return Response.json({ error: "Thread is read-only" }, { status: 403 });
+    }
+    const artifact = await this.env.DB.prepare(
+      "SELECT id FROM artifacts WHERE id = ? AND thread_id = ?",
+    )
+      .bind(parsed.data.artifactId, this.threadId)
+      .first<{ id: string }>();
+    if (!artifact) {
+      return Response.json({ error: "Artifact not found" }, { status: 404 });
+    }
+    const user = internalUser(request);
+    this.activeActor = { id: user.id, name: user.name };
+    this.activePrincipal = request.headers.get("x-shell-principal") === "true";
+    await this.ensureSeeded(thread);
+    await this.reconcileRuns();
+    const input = parsed.data;
+    const reply = await this.createAgentCommentReply({
+      artifactId: input.artifactId,
+      versionId: input.versionId,
+      parentId: input.rootCommentId,
+    });
+    const notice = this.appendCommentNotice(
+      `${input.authorName} commented on “${input.artifactTitle}”: ${input.body}`,
+    );
+    const runId = this.startRun(
+      thread,
+      `comment-agent:${input.triggerCommentId}`,
+      notice,
+      commentAgentPrompt(input),
+      { commentReply: this.commentRunReporter(input.artifactId, reply.id) },
+    );
+    return Response.json({ ok: true, runId, replyCommentId: reply.id });
+  }
+
   private async appendInternalEvent(request: Request) {
     const parsed = z
       .union([
@@ -1792,6 +1949,9 @@ export class ThreadAgent extends DurableObject<Env> {
       );
     }
     if (pathname.endsWith("/events")) return this.appendInternalEvent(request);
+    if (pathname.endsWith("/comment-agent")) {
+      return this.triggerCommentAgent(request);
+    }
     if (pathname.endsWith("/system-messages")) {
       return this.appendSystemMessage(request);
     }

@@ -3,10 +3,16 @@ import { describe, it } from "vitest";
 import {
   anchorFromViewportPoint,
   clampPercent,
+  commentIsAgent,
   commentPinPosition,
   commentPopoverPlacement,
+  commentWorkingStep,
   EMPTY_PREVIEW_METRICS,
+  groupCommentThreads,
+  parseAutoSendAgentValue,
   parsePreviewMetrics,
+  relativeCommentTime,
+  visibleCommentPin,
   type IPreviewMetrics,
 } from "../src/shell/engine/studio-comments";
 
@@ -44,6 +50,13 @@ describe("preview metric validation", () => {
     assert.deepEqual(parsed, metrics({ scrollX: 10, scrollY: 20 }));
     assert.equal(parsePreviewMetrics(message({ scrollX: "1" })), null);
   });
+
+  it("ignores invalid header heights without losing scroll measurements", () => {
+    assert.equal(parsePreviewMetrics(message({ topInset: 70 }))?.topInset, 70);
+    for (const topInset of [undefined, -5, 300, Infinity, "70"]) {
+      assert.equal(parsePreviewMetrics(message({ topInset }))?.topInset, 0);
+    }
+  });
 });
 
 describe("comment anchors", () => {
@@ -60,6 +73,29 @@ describe("comment anchors", () => {
       anchorFromViewportPoint({ x: 50, y: 50 }, EMPTY_PREVIEW_METRICS),
       { x: 50, y: 50, space: "viewport" },
     );
+  });
+});
+
+describe("comment pin visibility", () => {
+  it("hides pins before their touch area hits a sticky header and restores them on scroll back", () => {
+    const anchor = { x: 25, y: 15, space: "document" as const };
+    const scrolled = (scrollY: number) => metrics({ scrollY, topInset: 60 });
+    assert.deepEqual(visibleCommentPin(anchor, scrolled(220)), {
+      left: 50,
+      top: 20,
+    });
+    assert.equal(visibleCommentPin(anchor, scrolled(221)), null);
+    assert.equal(visibleCommentPin(anchor, scrolled(270)), null);
+    assert.deepEqual(visibleCommentPin(anchor, scrolled(200)), {
+      left: 50,
+      top: 25,
+    });
+    assert.equal(visibleCommentPin({ x: 5, y: 12 }, scrolled(200)), null);
+    assert.deepEqual(visibleCommentPin({ x: 5, y: 12 }, null), {
+      left: 5,
+      top: 12,
+    });
+    assert.equal(visibleCommentPin(anchor, metrics({ scrollY: 305 })), null);
   });
 });
 
@@ -96,7 +132,110 @@ describe("comment pins", () => {
   });
 });
 
+describe("comment formatting", () => {
+  it("formats relative comment times", () => {
+    const now = 1_700_000_000_000;
+    assert.equal(relativeCommentTime(now - 10_000, now), "now");
+    assert.equal(relativeCommentTime(now - 5 * 60_000, now), "5m");
+    assert.equal(relativeCommentTime(now - 2 * 3_600_000, now), "2h");
+    assert.equal(relativeCommentTime(now - 8 * 86_400_000, now), "8d");
+    assert.equal(relativeCommentTime(now - 60 * 86_400_000, now), "2mo");
+    assert.equal(relativeCommentTime(now - 400 * 86_400_000, now), "1y");
+  });
+
+  it("groups replies under their root comment", () => {
+    const base = {
+      artifactId: "a1",
+      versionId: null,
+      threadId: "t1",
+      authorUserId: "u1",
+      authorName: "Jonah",
+      body: "body",
+      anchor: {},
+      status: "open" as const,
+      createdAt: 1,
+      updatedAt: 1,
+    };
+    const comments = [
+      { ...base, id: "root", parentId: null, body: "root" },
+      { ...base, id: "reply", parentId: "root", body: "reply" },
+      { ...base, id: "nested", parentId: "reply", body: "nested" },
+      { ...base, id: "self", parentId: "self", body: "self" },
+      { ...base, id: "orphan", parentId: "missing", body: "orphan" },
+    ];
+    const threads = groupCommentThreads(comments);
+    assert.equal(threads.length, 3);
+    assert.equal(threads[0]?.root.id, "root");
+    assert.deepEqual(
+      threads[0]?.replies.map(reply => reply.id),
+      ["reply", "nested"],
+    );
+    assert.equal(threads[1]?.root.id, "self");
+    assert.equal(threads[2]?.root.id, "orphan");
+    assert.deepEqual(threads[2]?.replies, []);
+  });
+});
+
+describe("comment working state", () => {
+  const base = {
+    id: "c1",
+    artifactId: "a1",
+    versionId: null,
+    threadId: "t1",
+    parentId: null,
+    authorUserId: "agent-astra",
+    authorName: "Astra",
+    anchor: {},
+    status: "open" as const,
+    createdAt: 1,
+    updatedAt: 1,
+  };
+  it("detects working bodies and progress steps", () => {
+    assert.equal(commentIsAgent({ ...base, body: "Done" }), true);
+    assert.equal(
+      commentIsAgent({ ...base, authorUserId: "u1", body: "Done" }),
+      false,
+    );
+    assert.equal(commentWorkingStep({ ...base, body: "Working on this…" }), "");
+    assert.equal(
+      commentWorkingStep({
+        ...base,
+        body: "Working on this — Running sandbox_exec…",
+      }),
+      "Running sandbox_exec",
+    );
+    assert.equal(commentWorkingStep({ ...base, body: "Fixed it" }), null);
+    assert.equal(
+      commentWorkingStep({
+        ...base,
+        authorUserId: "u1",
+        body: "Working on this — test…",
+      }),
+      null,
+    );
+  });
+});
+
+describe("comment agent preference", () => {
+  it("defaults auto-send on and honors stored opt-out", () => {
+    assert.equal(parseAutoSendAgentValue(null), true);
+    assert.equal(parseAutoSendAgentValue(undefined), true);
+    assert.equal(parseAutoSendAgentValue("true"), true);
+    assert.equal(parseAutoSendAgentValue("false"), false);
+    assert.equal(parseAutoSendAgentValue("0"), false);
+  });
+});
+
 describe("comment popover placement", () => {
+  it("keeps flipped comment cards below the preview header", () => {
+    const position = commentPopoverPlacement({
+      point: { x: 160, y: 210 },
+      stage: { width: 320, height: 400 },
+      popover: { width: 300, height: 240 },
+      topInset: 68,
+    });
+    assert.equal(position.top, 76);
+  });
   it("prefers beside and below the click when there is room", () => {
     assert.deepEqual(
       commentPopoverPlacement({

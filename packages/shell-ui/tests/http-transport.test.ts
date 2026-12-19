@@ -372,6 +372,7 @@ describe("http transport artifact requests", () => {
     await transport.createArtifactComment?.("a1", {
       body: "Hi",
       anchor: { x: 10, y: 20 },
+      sendToAgent: true,
     });
     await transport.updateArtifactComment?.("a1", "c1", {
       status: "resolved",
@@ -383,6 +384,11 @@ describe("http transport artifact requests", () => {
     assert.equal(calls[1]!.url, "/api/shell/threads/t1/artifacts");
     assert.equal(calls[2]!.url, "/api/shell/artifacts/a1");
     assert.equal(calls[3]!.init!.method, "POST");
+    assert.deepEqual(JSON.parse(String(calls[3]!.init!.body)), {
+      body: "Hi",
+      anchor: { x: 10, y: 20 },
+      sendToAgent: true,
+    });
     assert.equal(calls[4]!.init!.method, "PATCH");
     assert.equal(calls[5]!.init!.method, "PATCH");
     assert.equal(calls[6]!.init!.method, "DELETE");

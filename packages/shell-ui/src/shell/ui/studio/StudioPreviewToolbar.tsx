@@ -5,12 +5,13 @@ import type {
 } from "@uikit/shell-api/contracts";
 import {
   ExternalLinkIcon,
-  MessageSquarePlusIcon,
   MonitorIcon,
   RefreshCwIcon,
   SmartphoneIcon,
   TabletIcon,
 } from "lucide-react";
+import type { IStudioCommentsState } from "./useStudioComments";
+import { StudioCommentMenu } from "./StudioCommentMenu";
 
 export type IDevice = "desktop" | "tablet" | "mobile";
 
@@ -80,42 +81,29 @@ function DeviceButtons({
   );
 }
 
-function PreviewTools({
-  version,
-  commentMode,
-  onToggleCommentMode,
-  onRefresh,
-}: {
+type IPreviewToolsProps = {
   version: IArtifactVersion | null;
-  commentMode: boolean;
-  onToggleCommentMode: () => void;
+  comments: IStudioCommentsState;
   onRefresh: () => void;
-}) {
+};
+
+function PreviewTools(props: IPreviewToolsProps) {
   return (
     <div className="shell-studio-tools">
+      <StudioCommentMenu comments={props.comments} />
       <button
         type="button"
         className="shell-studio-tool"
-        data-active={commentMode}
-        onClick={onToggleCommentMode}
-        aria-label="Add viewport comment"
-        title="Comment on preview"
-      >
-        <MessageSquarePlusIcon size={14} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        className="shell-studio-tool"
-        onClick={onRefresh}
+        onClick={props.onRefresh}
         aria-label="Reload preview"
         title="Reload preview"
       >
         <RefreshCwIcon size={14} aria-hidden="true" />
       </button>
-      {version ? (
+      {props.version ? (
         <a
           className="shell-studio-tool"
-          href={version.previewUrl}
+          href={props.version.previewUrl}
           target="_blank"
           rel="noreferrer"
           aria-label="Open preview in new tab"
@@ -132,20 +120,15 @@ export function StudioPreviewToolbar({
   detail,
   version,
   device,
-  commentMode,
+  comments,
   onVersion,
   onDevice,
-  onToggleCommentMode,
   onRefresh,
-}: {
+}: IPreviewToolsProps & {
   detail: IArtifactDetail;
-  version: IArtifactVersion | null;
   device: IDevice;
-  commentMode: boolean;
   onVersion: (versionId: string) => void;
   onDevice: (device: IDevice) => void;
-  onToggleCommentMode: () => void;
-  onRefresh: () => void;
 }) {
   return (
     <div className="shell-studio-toolbar">
@@ -153,8 +136,7 @@ export function StudioPreviewToolbar({
       <DeviceButtons device={device} onDevice={onDevice} />
       <PreviewTools
         version={version}
-        commentMode={commentMode}
-        onToggleCommentMode={onToggleCommentMode}
+        comments={comments}
         onRefresh={onRefresh}
       />
     </div>

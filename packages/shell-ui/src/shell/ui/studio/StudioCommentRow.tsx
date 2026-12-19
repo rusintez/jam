@@ -1,272 +1,165 @@
 import * as React from "react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import type { IArtifactComment } from "@uikit/shell-api/contracts";
-import { CheckIcon, ReplyIcon } from "lucide-react";
+import { ReplyIcon } from "lucide-react";
 import type { IShellTransport } from "../../transport/types";
+import { ReplyComposer } from "./StudioReplyComposer";
+import { CommentCard } from "./StudioCommentCard";
 
-const errorText = (error: unknown) =>
-  error instanceof Error ? error.message : "Could not add reply";
-
-const timeText = (timestamp: number) => {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(new Date(timestamp));
-  } catch {
-    return "";
-  }
-};
-
-function CommentActions({
-  comment,
-  canResolve,
-  busy,
+function RepliesList({
+  replies,
+  principal,
+  meId,
+  busyId,
+  replying,
   onResolve,
   onReply,
 }: {
-  comment: IArtifactComment;
-  canResolve: boolean;
-  busy: boolean;
-  onResolve: () => void;
+  replies: readonly IArtifactComment[];
+  principal: boolean;
+  meId: string;
+  busyId: string | null;
+  replying: boolean;
+  onResolve: (comment: IArtifactComment) => void;
   onReply: () => void;
 }) {
   return (
-    <div className="shell-studio-comment-actions">
-      <button
-        type="button"
-        className="shell-studio-comment-action"
-        onClick={onReply}
-      >
-        <ReplyIcon size={12} aria-hidden="true" />
-        Reply
-      </button>
-      {comment.status === "open" && canResolve ? (
+    <div className="shell-studio-comment-replies-list">
+      {replies.map(reply => (
+        <CommentCard
+          key={reply.id}
+          comment={reply}
+          compact
+          canResolve={principal || reply.authorUserId === meId}
+          busy={busyId === reply.id}
+          onResolve={() => onResolve(reply)}
+        />
+      ))}
+      {!replying ? (
         <button
           type="button"
-          className="shell-studio-comment-action"
-          disabled={busy}
-          onClick={onResolve}
+          className="shell-studio-comment-reply-link shell-studio-comment-reply-link--thread"
+          onClick={onReply}
         >
-          <CheckIcon size={12} aria-hidden="true" />
-          Resolve
+          <ReplyIcon size={12} aria-hidden="true" />
+          Reply
         </button>
       ) : null}
     </div>
   );
 }
 
-type IReplyState = {
-  body: string;
-  setBody: (value: string) => void;
-  busy: boolean;
-  error: string;
-  submit: () => Promise<void>;
+type IStudioCommentRowProps = {
+  artifactId: string;
+  versionId: string | null;
+  comment: IArtifactComment;
+  replies: readonly IArtifactComment[];
+  transport: IShellTransport;
+  principal: boolean;
+  meId: string;
+  busyId: string | null;
+  selected: boolean;
+  autoReply?: boolean;
+  onResolve: (comment: IArtifactComment) => void;
+  onChanged: () => void;
 };
 
-function useReplySubmit(
-  artifactId: string,
-  versionId: string | null,
-  comment: IArtifactComment,
-  transport: IShellTransport,
-  onClose: () => void,
-  onChanged: () => void,
-): IReplyState {
-  const [body, setBody] = React.useState("");
-  const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState("");
-  const submittingRef = React.useRef(false);
-  const submit = async () => {
-    if (!transport.createArtifactComment || !body.trim() || busy) return;
-    if (submittingRef.current) return;
-    submittingRef.current = true;
-    setBusy(true);
-    setError("");
-    try {
-      await transport.createArtifactComment(artifactId, {
-        body: body.trim(),
-        versionId: versionId ?? undefined,
-        parentId: comment.id,
-      });
-      setBody("");
-      onClose();
-      onChanged();
-    } catch (nextError) {
-      setError(errorText(nextError));
-    } finally {
-      submittingRef.current = false;
-      setBusy(false);
-    }
-  };
-  return { body, setBody, busy, error, submit };
-}
-
-function ReplyFields({
-  comment,
-  reply,
-  onClose,
-}: {
-  comment: IArtifactComment;
-  reply: IReplyState;
-  onClose: () => void;
-}) {
+function ThreadExtras(
+  props: IStudioCommentRowProps & {
+    repliesOpen: boolean;
+    replying: boolean;
+    onReply: () => void;
+    onReplyClose: () => void;
+  },
+) {
   return (
     <>
-      <Textarea
-        aria-label="Reply to comment"
-        placeholder={`Reply to ${comment.authorName}…`}
-        rows={2}
-        autoFocus
-        value={reply.body}
-        onChange={event => reply.setBody(event.currentTarget.value)}
-      />
-      {reply.error ? (
-        <p className="shell-form-error" role="alert">
-          {reply.error}
-        </p>
+      {props.replies.length > 0 && props.repliesOpen ? (
+        <RepliesList
+          replies={props.replies}
+          principal={props.principal}
+          meId={props.meId}
+          busyId={props.busyId}
+          replying={props.replying}
+          onResolve={props.onResolve}
+          onReply={props.onReply}
+        />
       ) : null}
-      <div className="shell-studio-comment-popover-actions">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={reply.busy}
-          onClick={onClose}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          size="sm"
-          variant="default"
-          disabled={reply.busy || !reply.body.trim()}
-        >
-          {reply.busy ? "Sending…" : "Reply"}
-        </Button>
-      </div>
+      {props.replying ? (
+        <ReplyComposer
+          artifactId={props.artifactId}
+          versionId={props.versionId}
+          comment={props.comment}
+          transport={props.transport}
+          onClose={props.onReplyClose}
+          onChanged={props.onChanged}
+        />
+      ) : null}
     </>
   );
 }
 
-type IReplyComposerProps = {
-  artifactId: string;
-  versionId: string | null;
-  comment: IArtifactComment;
-  transport: IShellTransport;
-  onClose: () => void;
-  onChanged: () => void;
+const useReplies = (props: IStudioCommentRowProps) => {
+  const [repliesOverride, setRepliesOverride] = React.useState<boolean | null>(
+    null,
+  );
+  const [replying, setReplying] = React.useState(props.autoReply ?? false);
+  const repliesOpen =
+    repliesOverride ??
+    ((props.selected || Boolean(props.autoReply)) && props.replies.length > 0);
+  const openReply = () => {
+    setReplying(true);
+    setRepliesOverride(true);
+  };
+  const toggleReplies = () => {
+    setRepliesOverride(!repliesOpen);
+    setReplying(false);
+  };
+  return {
+    replying,
+    repliesOpen,
+    openReply,
+    toggleReplies,
+    closeReply: () => setReplying(false),
+  };
 };
 
-function ReplyComposer({
-  artifactId,
-  versionId,
-  comment,
-  transport,
-  onClose,
-  onChanged,
-}: IReplyComposerProps) {
-  const reply = useReplySubmit(
-    artifactId,
-    versionId,
-    comment,
-    transport,
-    onClose,
-    onChanged,
-  );
+export function StudioCommentRow(props: IStudioCommentRowProps) {
+  const { replying, repliesOpen, openReply, toggleReplies, closeReply } =
+    useReplies(props);
+  const rowRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (props.selected) rowRef.current?.scrollIntoView({ block: "nearest" });
+  }, [props.selected]);
   return (
-    <form
-      className="shell-studio-comment-reply"
-      onSubmit={event => {
-        event.preventDefault();
-        void reply.submit();
-      }}
-      onKeyDown={event => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          if (!reply.busy) onClose();
-        }
-        if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-          event.preventDefault();
-          void reply.submit();
-        }
-      }}
+    <div
+      ref={rowRef}
+      className="shell-studio-comment-thread"
+      data-selected={props.selected ? "true" : undefined}
     >
-      <ReplyFields comment={comment} reply={reply} onClose={onClose} />
-    </form>
-  );
-}
-
-function CommentHeader({ comment }: { comment: IArtifactComment }) {
-  return (
-    <div className="shell-studio-comment-head">
-      <strong>{comment.authorName}</strong>
-      <span>{timeText(comment.createdAt)}</span>
-      {comment.status === "resolved" ? (
-        <span className="shell-pill">Resolved</span>
-      ) : null}
-    </div>
-  );
-}
-
-function CommentAnchor({ comment }: { comment: IArtifactComment }) {
-  const { x, y } = comment.anchor;
-  if (x === undefined || y === undefined) return null;
-  return (
-    <span className="shell-studio-comment-anchor">
-      at {x}% / {y}%
-    </span>
-  );
-}
-
-export function StudioCommentRow({
-  artifactId,
-  versionId,
-  comment,
-  transport,
-  canResolve,
-  busy,
-  onResolve,
-  onChanged,
-}: {
-  artifactId: string;
-  versionId: string | null;
-  comment: IArtifactComment;
-  transport: IShellTransport;
-  canResolve: boolean;
-  busy: boolean;
-  onResolve: () => void;
-  onChanged: () => void;
-}) {
-  const [replying, setReplying] = React.useState(false);
-  return (
-    <article
-      className="shell-studio-comment"
-      data-status={comment.status}
-      data-reply={comment.parentId ? "true" : undefined}
-    >
-      <CommentHeader comment={comment} />
-      <p className="shell-studio-comment-body">{comment.body}</p>
-      <CommentAnchor comment={comment} />
-      <CommentActions
-        comment={comment}
-        canResolve={canResolve}
-        busy={busy}
-        onResolve={onResolve}
-        onReply={() => setReplying(true)}
+      <CommentCard
+        comment={props.comment}
+        replyCount={props.replies.length}
+        repliesExpanded={repliesOpen}
+        onToggleReplies={toggleReplies}
+        onReply={
+          replying || (repliesOpen && props.replies.length > 0)
+            ? undefined
+            : openReply
+        }
+        onResolve={() => props.onResolve(props.comment)}
+        canResolve={
+          props.principal || props.comment.authorUserId === props.meId
+        }
+        busy={props.busyId === props.comment.id}
+        selected={props.selected}
       />
-      {replying ? (
-        <ReplyComposer
-          artifactId={artifactId}
-          versionId={versionId}
-          comment={comment}
-          transport={transport}
-          onClose={() => setReplying(false)}
-          onChanged={onChanged}
-        />
-      ) : null}
-    </article>
+      <ThreadExtras
+        {...props}
+        repliesOpen={repliesOpen}
+        replying={replying}
+        onReply={openReply}
+        onReplyClose={closeReply}
+      />
+    </div>
   );
 }

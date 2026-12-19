@@ -82,7 +82,11 @@ const findObject = async (
   return object ? { object, resolved } : null;
 };
 
-const respondWithObject = async (found: IFoundObject, method: string) => {
+const respondWithObject = async (
+  found: IFoundObject,
+  method: string,
+  appOrigin?: string,
+) => {
   const contentType = mimeFor(found.resolved);
   const headers = headersFor(contentType);
   if (!contentType.startsWith("text/html")) {
@@ -92,7 +96,7 @@ const respondWithObject = async (found: IFoundObject, method: string) => {
   }
   if (method === "HEAD") return new Response(null, { headers });
   const html = await found.object.text();
-  return new Response(injectPreviewBridge(html), { headers });
+  return new Response(injectPreviewBridge(html, appOrigin), { headers });
 };
 
 export const handlePreviewRequest = async (request: Request, env: Env) => {
@@ -114,5 +118,5 @@ export const handlePreviewRequest = async (request: Request, env: Env) => {
     parsed.relative || version.entry_path,
   );
   if (!found) return notFound();
-  return await respondWithObject(found, request.method);
+  return await respondWithObject(found, request.method, env.SHELL_APP_ORIGIN);
 };

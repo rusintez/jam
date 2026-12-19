@@ -81,11 +81,24 @@ export const zArtifactList = z.object({
 });
 export type IArtifactList = z.infer<typeof zArtifactList>;
 
+export const AGENT_AUTHOR_USER_ID = "agent-astra";
+export const AGENT_AUTHOR_NAME = "Astra";
+export const AGENT_MENTION_RE = /@(?:breezy|astra|claude)\b/i;
+export const commentMentionsAgent = (body: string) =>
+  AGENT_MENTION_RE.test(body);
+export const tagCommentForAgent = (body: string) =>
+  commentMentionsAgent(body) ? body.trim() : `@Breezy ${body.trim()}`;
+export const shouldSendCommentToAgent = (input: {
+  body: string;
+  sendToAgent?: boolean;
+}) => input.sendToAgent === true || commentMentionsAgent(input.body);
+
 export const zArtifactCommentInput = z.object({
   body: z.string().trim().min(1).max(4000),
   parentId: z.string().min(1).optional(),
   versionId: z.string().min(1).optional(),
   anchor: zArtifactAnchor.optional(),
+  sendToAgent: z.boolean().optional(),
 });
 export type IArtifactCommentInput = z.infer<typeof zArtifactCommentInput>;
 

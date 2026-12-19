@@ -1,13 +1,17 @@
 import * as React from "react";
 import type {
-  IArtifactAnchor,
   IArtifactDetail,
+  IArtifactVersion,
   IThreadRun,
 } from "@uikit/shell-api/contracts";
 import type { IShellTransport } from "../../transport/types";
-import type { ICommentDraft, IPoint } from "../../engine/studio-comments";
-import { StudioCommentsPanel } from "./StudioCommentsPanel";
+import { StudioDrafts } from "./StudioCommentComposer";
+import { StudioCommentsModal } from "./StudioCommentsModal";
 import { StudioPreview } from "./StudioPreview";
+import {
+  useStudioComments,
+  type IStudioCommentsState,
+} from "./useStudioComments";
 
 type IArtifactStudioProps = {
   detail: IArtifactDetail;
@@ -15,6 +19,7 @@ type IArtifactStudioProps = {
   principal: boolean;
   meId: string;
   agentRun: IThreadRun | null;
+  onStopRun?: () => void;
   onChanged: () => void;
 };
 
@@ -23,84 +28,132 @@ const pickVersion = (detail: IArtifactDetail, versionId: string | null) =>
   detail.versions[0] ??
   null;
 
-const useStudioDraft = (
-  detail: IArtifactDetail,
-  transport: IShellTransport,
-  onChanged: () => void,
+const useStudioVersion = (
+  { detail, transport, onChanged }: IArtifactStudioProps,
+  comments: IStudioCommentsState,
 ) => {
   const [versionId, setVersionId] = React.useState<string | null>(null);
-  const [commentMode, setCommentMode] = React.useState(false);
-  const [draft, setDraft] = React.useState<ICommentDraft | null>(null);
   const version = pickVersion(detail, versionId);
-  const placeComment = (anchor: IArtifactAnchor, viewport: IPoint) => {
-    setDraft({ anchor, viewport });
-    setCommentMode(false);
-  };
-  const toggleCommentMode = () => {
-    setCommentMode(current => !current);
-    setDraft(null);
-  };
   const selectVersion = (next: string) => {
     setVersionId(next);
-    setDraft(null);
+    comments.dismiss();
   };
-  const submitDraft = async (body: string) => {
+  const { draft } = comments;
+  const submitDraft = async (body: string, sendToAgent: boolean) => {
     if (!transport.createArtifactComment || !draft) {
       throw new Error("Comments are unavailable");
     }
-    await transport.createArtifactComment(detail.artifact.id, {
+    const created = await transport.createArtifactComment(detail.artifact.id, {
       body,
       versionId: version?.id ?? detail.artifact.currentVersionId ?? undefined,
-      anchor: draft.anchor,
+      anchor: { ...draft.anchor, ...(await draft.target) },
+      sendToAgent,
     });
-    setDraft(null);
+    comments.created(created.id);
     onChanged();
   };
-  return {
-    version,
-    commentMode,
-    draft,
-    placeComment,
-    toggleCommentMode,
-    selectVersion,
-    submitDraft,
-    clearDraft: () => setDraft(null),
-  };
+  return { version, selectVersion, submitDraft };
 };
 
-export function ArtifactStudio({
-  detail,
-  transport,
-  principal,
-  meId,
-  agentRun,
-  onChanged,
-}: IArtifactStudioProps) {
-  const studio = useStudioDraft(detail, transport, onChanged);
+const useCommentDismissal = ({
+  active,
+  dismiss,
+  commentMode,
+  menuOpen,
+}: IStudioCommentsState) => {
+  React.useEffect(() => {
+    if (!active) return;
+    const onOutside = (event: Event) => {
+      if (commentMode || menuOpen) return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-studio-comment-surface]")
+      )
+        return;
+      dismiss();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing)
+        return;
+      event.preventDefault();
+      dismiss();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onOutside, true);
+    document.addEventListener("click", onOutside, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onOutside, true);
+      document.removeEventListener("click", onOutside, true);
+    };
+  }, [active, dismiss, commentMode, menuOpen]);
+};
+
+function StudioModalLayer({
+  props,
+  comments,
+  version,
+}: {
+  props: IArtifactStudioProps;
+  comments: IStudioCommentsState;
+  version: IArtifactVersion | null;
+}) {
+  if (!comments.modalOpen) return null;
   return (
-    <div className="shell-studio-artifact">
-      <StudioPreview
-        detail={detail}
-        version={studio.version}
-        comments={detail.comments}
-        commentMode={studio.commentMode}
-        draft={studio.draft}
-        onVersion={studio.selectVersion}
-        onPlaceComment={studio.placeComment}
-        onSubmitDraft={studio.submitDraft}
-        onCancelDraft={studio.clearDraft}
-        onToggleCommentMode={studio.toggleCommentMode}
-      />
-      <StudioCommentsPanel
-        artifactId={detail.artifact.id}
-        versionId={studio.version?.id ?? detail.artifact.currentVersionId}
-        comments={detail.comments}
-        transport={transport}
-        principal={principal}
-        meId={meId}
-        agentRun={agentRun}
-        onChanged={onChanged}
-      />
-    </div>
+    <StudioCommentsModal
+      artifactId={props.detail.artifact.id}
+      versionId={version?.id ?? props.detail.artifact.currentVersionId}
+      comments={props.detail.comments}
+      transport={props.transport}
+      principal={props.principal}
+      meId={props.meId}
+      agentRun={props.agentRun}
+      selectedCommentId={comments.selectedCommentId}
+      focusedThread={comments.focusedThread}
+      busyId={comments.busyId}
+      resolvingAll={comments.resolvingAll}
+      error={comments.error}
+      onClose={comments.dismiss}
+      onResolve={comments.resolve}
+      onResolveAll={comments.resolveAll}
+      onSelectComment={comments.select}
+      onChanged={props.onChanged}
+    />
+  );
+}
+
+export function ArtifactStudio(props: IArtifactStudioProps) {
+  const comments = useStudioComments(
+    props.detail.artifact.id,
+    props.detail.comments,
+    props.transport,
+    props.principal,
+    props.meId,
+    props.onChanged,
+  );
+  const studio = useStudioVersion(props, comments);
+  useCommentDismissal(comments);
+  const [drafts] = React.useState(() => new Map<string, string>());
+  return (
+    <StudioDrafts value={{ drafts, versionId: studio.version?.id }}>
+      <div className="shell-studio-artifact">
+        <StudioPreview
+          detail={props.detail}
+          version={studio.version}
+          onVersion={studio.selectVersion}
+          onSubmitDraft={studio.submitDraft}
+          comments={comments}
+          principal={props.principal}
+          meId={props.meId}
+          agentRun={props.agentRun}
+          onStopRun={props.onStopRun}
+        />
+        <StudioModalLayer
+          props={props}
+          comments={comments}
+          version={studio.version}
+        />
+      </div>
+    </StudioDrafts>
   );
 }

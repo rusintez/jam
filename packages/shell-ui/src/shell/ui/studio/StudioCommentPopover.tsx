@@ -8,6 +8,12 @@ import {
   type ICommentDraft,
   type IPreviewMetrics,
 } from "../../engine/studio-comments";
+import {
+  AgentSendCheckbox,
+  AgentSendTag,
+  useAutoSendBreezy,
+  useCommentText,
+} from "./StudioCommentComposer";
 
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Could not add comment";
@@ -19,6 +25,39 @@ type IDraftForm = {
   error: string;
   submit: () => Promise<void>;
   cancel: () => void;
+};
+
+const useDraftSubmit = (
+  onSubmit: (body: string, sendToAgent: boolean) => Promise<void>,
+  onCancel: () => void,
+  autoSend: boolean,
+): IDraftForm => {
+  const { body, edit: setBody, clear } = useCommentText("new");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const submittingRef = React.useRef(false);
+
+  const submit = async () => {
+    if (!body.trim() || submittingRef.current) return;
+    submittingRef.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await onSubmit(body.trim(), autoSend);
+      clear();
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      submittingRef.current = false;
+      setBusy(false);
+    }
+  };
+  const cancel = () => {
+    if (busy) return;
+    clear();
+    onCancel();
+  };
+  return { body, setBody, busy, error, submit, cancel };
 };
 
 const usePopoverPosition = (
@@ -51,6 +90,7 @@ const usePopoverPosition = (
           },
           stage: { width: stageRect.width, height: stageRect.height },
           popover: { width: popRect.width, height: popRect.height },
+          topInset: metrics?.topInset,
         }),
       );
     };
@@ -63,36 +103,6 @@ const usePopoverPosition = (
   }, [draft, metrics, stageRef]);
 
   return { popoverRef, position };
-};
-
-const useDraftSubmit = (
-  onSubmit: (body: string) => Promise<void>,
-  onCancel: () => void,
-): IDraftForm => {
-  const [body, setBody] = React.useState("");
-  const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState("");
-  const submittingRef = React.useRef(false);
-
-  const submit = async () => {
-    if (!body.trim() || submittingRef.current) return;
-    submittingRef.current = true;
-    setBusy(true);
-    setError("");
-    try {
-      await onSubmit(body.trim());
-      setBody("");
-    } catch (reason) {
-      setError(errorText(reason));
-    } finally {
-      submittingRef.current = false;
-      setBusy(false);
-    }
-  };
-  const cancel = () => {
-    if (!busy) onCancel();
-  };
-  return { body, setBody, busy, error, submit, cancel };
 };
 
 function PopoverHeader({
@@ -117,9 +127,18 @@ function PopoverHeader({
   );
 }
 
-function PopoverFields({ form }: { form: IDraftForm }) {
+function PopoverFields({
+  form,
+  autoSend,
+  onAutoSend,
+}: {
+  form: IDraftForm;
+  autoSend: boolean;
+  onAutoSend: (enabled: boolean) => void;
+}) {
   return (
     <>
+      <AgentSendTag autoSend={autoSend} body={form.body} />
       <Textarea
         aria-label="New artifact comment"
         placeholder="What should change here?"
@@ -133,26 +152,46 @@ function PopoverFields({ form }: { form: IDraftForm }) {
           {form.error}
         </p>
       ) : null}
-      <div className="shell-studio-comment-popover-actions">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={form.busy}
-          onClick={form.cancel}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          size="sm"
-          variant="default"
-          disabled={form.busy || !form.body.trim()}
-        >
-          {form.busy ? "Sending…" : "Comment"}
-        </Button>
+      <div className="shell-studio-comment-popover-footer">
+        <AgentSendCheckbox autoSend={autoSend} onAutoSend={onAutoSend} />
+        <div className="shell-studio-comment-popover-actions">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={form.busy}
+            onClick={form.cancel}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            size="sm"
+            variant="default"
+            disabled={form.busy || !form.body.trim()}
+          >
+            {form.busy ? "Sending…" : "Comment"}
+          </Button>
+        </div>
       </div>
     </>
+  );
+}
+
+function DraftTarget({ draft }: { draft: ICommentDraft }) {
+  const { text } = React.use(draft.target);
+  return text ? (
+    <blockquote
+      className="shell-studio-comment-target"
+      aria-label="Selected text"
+      title={text}
+    >
+      {text}
+    </blockquote>
+  ) : (
+    <span className="shell-studio-comment-target">
+      No text selected. Describe what you mean in your comment.
+    </span>
   );
 }
 
@@ -166,26 +205,25 @@ export function StudioCommentPopover({
   draft: ICommentDraft;
   metrics: IPreviewMetrics | null;
   stageRef: React.RefObject<HTMLDivElement | null>;
-  onSubmit: (body: string) => Promise<void>;
+  onSubmit: (body: string, sendToAgent: boolean) => Promise<void>;
   onCancel: () => void;
 }) {
   const { popoverRef, position } = usePopoverPosition(stageRef, draft, metrics);
-  const form = useDraftSubmit(onSubmit, onCancel);
+  const { autoSend, setAutoSend } = useAutoSendBreezy();
+  const form = useDraftSubmit(onSubmit, onCancel, autoSend);
   return (
     <form
       ref={popoverRef}
       className="shell-studio-comment-popover"
-      style={
-        position
-          ? { left: position.left, top: position.top }
-          : { visibility: "hidden" }
-      }
+      data-studio-comment-surface=""
+      style={position ?? { left: 0, top: 0 }}
       aria-label="New comment"
       onSubmit={event => {
         event.preventDefault();
         void form.submit();
       }}
       onKeyDown={event => {
+        if (event.nativeEvent.isComposing) return;
         if (event.key === "Escape") {
           event.preventDefault();
           form.cancel();
@@ -197,7 +235,10 @@ export function StudioCommentPopover({
       }}
     >
       <PopoverHeader busy={form.busy} onCancel={form.cancel} />
-      <PopoverFields form={form} />
+      <React.Suspense fallback={null}>
+        <DraftTarget draft={draft} />
+      </React.Suspense>
+      <PopoverFields form={form} autoSend={autoSend} onAutoSend={setAutoSend} />
     </form>
   );
 }

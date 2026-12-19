@@ -8,6 +8,8 @@ import { getThreadAccess } from "../db/threads";
 import { getWorkspaceAccess } from "../db/workspaces";
 import type { AppEnv } from "../env";
 import { announceArtifactComment } from "../artifacts/comments";
+import { dispatchCommentAgent } from "../artifacts/agent-comments";
+import { shouldSendCommentToAgent, tagCommentForAgent } from "../contracts";
 import { writeAudit } from "../mcp/service/core";
 import {
   createArtifactComment,
@@ -112,13 +114,17 @@ artifacts.post("/artifacts/:artifactId/comments", async c => {
   );
   if (!parsed.success) return c.json({ error: "Invalid comment" }, 400);
   const { row } = found;
+  const sendToAgent = shouldSendCommentToAgent(parsed.data);
+  const body = parsed.data.sendToAgent
+    ? tagCommentForAgent(parsed.data.body)
+    : parsed.data.body;
   const comment = await createArtifactComment(c.env, {
     artifactId: row.id,
     workspaceId: row.workspace_id,
     threadId: row.thread_id,
     versionId: parsed.data.versionId ?? row.current_version_id ?? null,
     authorUserId: c.get("userId"),
-    body: parsed.data.body,
+    body,
     parentId: parsed.data.parentId,
     anchor: parsed.data.anchor,
   });
@@ -134,6 +140,15 @@ artifacts.post("/artifacts/:artifactId/comments", async c => {
     artifactTitle: row.title,
     comment,
   });
+  if (sendToAgent && !found.access.thread.read_only) {
+    const user = c.get("user");
+    await dispatchCommentAgent(c.env, {
+      artifact: row,
+      comment,
+      actor: { id: user.id, name: user.name, picture: user.picture },
+      principal: found.access.role === "principal",
+    }).catch(error => console.error("comment agent trigger failed", error));
+  }
   return c.json(comment, { status: 201 });
 });
 

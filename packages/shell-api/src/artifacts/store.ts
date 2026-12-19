@@ -1,3 +1,4 @@
+import { AGENT_AUTHOR_NAME } from "../contracts";
 import type {
   IArtifactAnchor,
   IArtifactComment,
@@ -56,13 +57,17 @@ type ICommentRow = {
   updated_at: number;
 };
 
-const parseAnchor = (json: string): IArtifactAnchor => {
+export const parseAnchor = (json: string): IArtifactAnchor => {
   try {
     return JSON.parse(json) as IArtifactAnchor;
   } catch {
     return {};
   }
 };
+
+const commentAuthorName = (row: ICommentRow) =>
+  row.author_name ??
+  (row.author_user_id.startsWith("agent-") ? AGENT_AUTHOR_NAME : "Teammate");
 
 const toComment = (row: ICommentRow): IArtifactComment => ({
   id: row.id,
@@ -71,7 +76,7 @@ const toComment = (row: ICommentRow): IArtifactComment => ({
   threadId: row.thread_id,
   parentId: row.parent_id,
   authorUserId: row.author_user_id,
-  authorName: row.author_name ?? "Teammate",
+  authorName: commentAuthorName(row),
   body: row.body,
   anchor: parseAnchor(row.anchor_json),
   status: row.status === "resolved" ? "resolved" : "open",
@@ -283,6 +288,39 @@ export const createArtifactComment = async (
     .bind(id)
     .first<ICommentRow>();
   return toComment(row!);
+};
+
+export const updateArtifactCommentBody = async (
+  env: Env,
+  input: {
+    artifactId: string;
+    commentId: string;
+    authorUserId?: string;
+    body: string;
+  },
+): Promise<IArtifactComment | null> => {
+  const now = Date.now();
+  const result = input.authorUserId
+    ? await env.DB.prepare(
+        `UPDATE artifact_comments SET body = ?, updated_at = ?
+         WHERE artifact_id = ? AND id = ? AND author_user_id = ?`,
+      )
+        .bind(
+          input.body,
+          now,
+          input.artifactId,
+          input.commentId,
+          input.authorUserId,
+        )
+        .run()
+    : await env.DB.prepare(
+        `UPDATE artifact_comments SET body = ?, updated_at = ?
+         WHERE artifact_id = ? AND id = ?`,
+      )
+        .bind(input.body, now, input.artifactId, input.commentId)
+        .run();
+  if (result.meta.changes === 0) return null;
+  return getArtifactCommentById(env, input.commentId);
 };
 
 export const updateArtifactComment = async (

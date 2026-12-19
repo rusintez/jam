@@ -161,6 +161,7 @@ function StudioBody({
       principal={principal}
       meId={state.me?.user.id ?? ""}
       agentRun={agentRun}
+      onStopRun={() => stopAgentRun(transport, agentRun)}
       onChanged={() => {
         onRefresh();
         detailState.refresh();
@@ -183,6 +184,10 @@ const studioThreadId = (state: ShellState) => state.snapshot?.thread.id ?? "";
 
 const studioRefreshKey = (state: ShellState) =>
   (state.snapshot?.messages.length ?? 0) + state.commentsRevision;
+
+const stopAgentRun = (transport: IShellTransport, run: IThreadRun | null) => {
+  if (run) void transport.cancelRun?.(run.threadId, run.id);
+};
 
 const newestActiveRun = (state: ShellState): IThreadRun | null => {
   const runs = state.snapshot?.runs;
