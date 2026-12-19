@@ -141,7 +141,7 @@ MessagePart =
 
 ### 2.5 Thread context overlay
 
-- Opens from the topbar toggle as a right-anchored overlay/dropdown below the topbar (closed by default) and can be resized while open; click outside, Escape, or Close dismisses it. The minimal header holds a direct copy-thread-link icon and Close.
+- Opens from the topbar toggle as a right-anchored overlay/dropdown below the topbar (closed by default) and can be resized while open; click outside, Escape, or Close dismisses it. The panel sizes to its content, capped at the bottom of the viewport, and scrolls internally when participants/assets overflow. Context row/add dropdowns keep their preferred bottom side and clamp/scroll when space is tight. The minimal header holds a direct copy-thread-link icon and Close.
 - **Context usage card:** unlabeled AI Elements Context breakdown of the latest run's token usage (used/total, Progress bar, input/output/reasoning/cache rows, cost/model footer).
 - **Participants:** all thread collaborators with avatar and presence status; principal on a writable normal thread gets a `+` in the section header to open `InviteDialog` and a `...` row menu to remove participants (cannot remove the account principal).
 - **Workspaces:** linked workspace runtimes with role/status; principal gets a `+` menu in the header to link an available workspace or create one via `NewSandboxDialog`, and a `...` row menu to remove a linked workspace.

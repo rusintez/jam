@@ -8,6 +8,12 @@ export const CONTEXT_MAX_WIDTH = 480;
 export const CONTEXT_DEFAULT_WIDTH = 292;
 export const CONTEXT_WIDTH_STORAGE_KEY = "shell-context-width";
 
+export const CONTEXT_MENU_COLLISION_AVOIDANCE = {
+  side: "none",
+  align: "none",
+  fallbackAxisSide: "none",
+} as const;
+
 export const clampContextWidth = (width: number) => {
   const rounded = Number.isFinite(width)
     ? Math.round(width)

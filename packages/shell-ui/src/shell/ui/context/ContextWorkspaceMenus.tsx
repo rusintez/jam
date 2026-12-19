@@ -19,6 +19,7 @@ import {
   TerminalIcon,
   XIcon,
 } from "lucide-react";
+import { CONTEXT_MENU_COLLISION_AVOIDANCE } from "../../engine/context";
 
 export function WorkspaceMenu({
   workspace,
@@ -48,6 +49,7 @@ export function WorkspaceMenu({
         className="shell-profile-menu"
         align="end"
         sideOffset={6}
+        collisionAvoidance={CONTEXT_MENU_COLLISION_AVOIDANCE}
       >
         <DropdownMenuItem
           variant="destructive"
@@ -117,6 +119,7 @@ export function WorkspaceAddMenu({
         className="shell-profile-menu"
         align="end"
         sideOffset={6}
+        collisionAvoidance={CONTEXT_MENU_COLLISION_AVOIDANCE}
       >
         <AvailableWorkspaceItems available={available} onLink={onLink} />
         <DropdownMenuItem onClick={onNew}>

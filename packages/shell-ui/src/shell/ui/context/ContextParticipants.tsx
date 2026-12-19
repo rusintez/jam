@@ -10,6 +10,7 @@ import {
 import type { ICollaborator } from "@uikit/shell-api/contracts";
 import { MoreHorizontalIcon, PlusIcon, UserMinusIcon } from "lucide-react";
 import { shell } from "../../shell";
+import { CONTEXT_MENU_COLLISION_AVOIDANCE } from "../../engine/context";
 import {
   canInviteToThreadUi,
   capabilitiesForAccount,
@@ -51,6 +52,7 @@ function ParticipantMenu({
         className="shell-profile-menu"
         align="end"
         sideOffset={6}
+        collisionAvoidance={CONTEXT_MENU_COLLISION_AVOIDANCE}
       >
         <DropdownMenuItem
           variant="destructive"
