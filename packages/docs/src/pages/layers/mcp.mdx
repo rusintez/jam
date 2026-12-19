@@ -1,6 +1,6 @@
 # MCP server & CoS tools
 
-External Streamable HTTP MCP access, token management, static resources, all 42 tools, approval elicitation, and CoS parity.
+External Streamable HTTP MCP access, token management, static resources, all 41 tools, approval elicitation, and CoS parity.
 
 ## Endpoint & auth
 
@@ -25,7 +25,7 @@ Static JSON resources registered per accessible workspace (principal extras in p
 - `shell://workspace/<id>/invites` (principal) — pending thread invites.
 - `shell://thread/<threadId>` — recent messages, collaborators, resources, runs for each accessible thread.
 
-## Tool catalog (42 tools)
+## Tool catalog (41 tools)
 
 ### Read tools (12)
 
@@ -42,7 +42,7 @@ Static JSON resources registered per accessible workspace (principal extras in p
 - `list_artifacts` — workspace/thread artifacts.
 - `get_artifact` — artifact detail/versions/comments.
 
-### Manage tools (30)
+### Manage tools (29)
 
 | Domain             | Tools                                                                                                    |
 | ------------------ | -------------------------------------------------------------------------------------------------------- |
@@ -51,7 +51,7 @@ Static JSON resources registered per accessible workspace (principal extras in p
 | Threads            | `create_thread`, `update_thread`, `delete_thread`, `send_thread_message`                                 |
 | Access             | `add_thread_member`, `create_invite`, `revoke_invite`, `remove_thread_member`, `remove_workspace_member` |
 | Library            | `create_resource`, `update_resource`, `delete_resource`, `link_resource`, `unlink_resource`              |
-| Sandboxes/files    | `create_sandbox`, `renew_download_url`                                                                   |
+| Sandboxes          | `create_sandbox`                                                                                         |
 | Sites              | `list_workspace_sites`, `expose_workspace_site`, `update_site`, `delete_site`                            |
 | Artifacts/comments | `rename_artifact`, `delete_artifact`, `create_artifact_comment`, `update_artifact_comment`               |
 
@@ -66,7 +66,7 @@ Notes:
 
 ## CoS parity
 
-- For `kind='cos'` threads, `ThreadAgent` installs all 42 workspace tools using the same descriptors/services with the principal actor and CoS prompt (see `src/mcp/cos.ts` prompt guidance).
+- For `kind='cos'` threads, `ThreadAgent` installs all 41 workspace tools using the same descriptors/services with the principal actor and CoS prompt (see `src/mcp/cos.ts` prompt guidance).
 - CoS prompt covers triage → delegate → organize → follow-up → synthesize, projects/threads/access/resources/sites/artifacts/comments, schedules, sandbox tools, web tools, skills, plan/style tools.
 
 ## Related docs

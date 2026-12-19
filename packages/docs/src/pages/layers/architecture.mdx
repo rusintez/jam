@@ -27,10 +27,10 @@ packages/shell-api (Cloudflare Worker)
   sandboxes/            Sprite runtime client, tools, portals
   sites/                public host proxy + per-sandbox portal service
   schedules/            Lifecycle alarms + recurrence + schedule tools
-  files/                R2 thread attachments + signed download URLs
+  files/                R2 thread attachments
   skills/               AI Hero built-ins + expose-sites skill + thread injection
   style-guides/         project DESIGN.md storage + prompt injection
-  mcp/                  Streamable HTTP MCP server, 42 tools, resources, CoS prompt
+  mcp/                  Streamable HTTP MCP server, 41 tools, resources, CoS prompt
   push/                 Web Push subscriptions + VAPID delivery
   audit/                workspace audit writers/readers + redaction
   web/                  web_search + web_fetch tools
@@ -87,7 +87,7 @@ Access invariants:
 - Each thread maps to a durable **`ThreadAgent`** Durable Object (CoS threads use `CoSAgent`).
 - Runs execute on `@earendil-works/pi-durable` `PiHarness` with `agents` helpers; durable state, task submissions, signals, alarms, and crash resume survive DO eviction.
 - Model defaults: DeepSeek V4.1 Flash (`deepseek-flash`) or V4 Pro (`deepseek-v4-pro`), thinking levels Low/High/Max (Pro supports High/Max), configurable per workspace and per thread.
-- `ThreadAgent` installs tool extensions per actor/thread: sandbox tools, artifacts, sites, schedules, style guides, widgets, plans, skills (`piSkills`), web tools, attachment reader; CoS additionally installs the workspace toolset (42 MCP-equivalent tools).
+- `ThreadAgent` installs tool extensions per actor/thread: sandbox tools, artifacts, sites, schedules, style guides, widgets, plans, skills (`piSkills`), web tools, attachment reader; CoS additionally installs the workspace toolset (41 MCP-equivalent tools).
 - Ordered thread event log (`thread_events` table in DO SQLite) is canonical room history; D1 keeps indexes/summaries; pi-durable holds model-visible run state.
 
 ## Storage planes

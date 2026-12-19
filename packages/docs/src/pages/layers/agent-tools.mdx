@@ -62,7 +62,7 @@ Breezy (thread agent) and CoS capabilities: durable runs, system prompts, tool c
 ### Files & attachments
 
 - `attach_file` — read a file from a linked sandbox, store in R2 as thread attachment, append agent file message with metadata.
-- Agent context reads user-uploaded attachments, generating signed download URLs and image file parts for vision models.
+- Agent context reads user-uploaded image attachments and inlines them as base64 image parts for vision models.
 
 ### Skills extension (`piSkills`)
 
@@ -72,9 +72,9 @@ Breezy (thread agent) and CoS capabilities: durable runs, system prompts, tool c
 
 ## CoS toolset
 
-CoS threads install the same workspace tool descriptors as the external MCP server (42 tools) with the signed-in principal actor and CoS prompt. This mirrors all MCP manage/read services, including workspace/project/thread/resource/invite/member/site/artifact operations plus schedules, sandbox, web, skills, plans, style guides, widgets, and attachments. CoS can therefore inspect digests, triage inbox, organize projects/threads, fix access, share/unlink resources, follow up via `send_thread_message`, and summarize blockers.
+CoS threads install the same workspace tool descriptors as the external MCP server (41 tools) with the signed-in principal actor and CoS prompt. This mirrors all MCP manage/read services, including workspace/project/thread/resource/invite/member/site/artifact operations plus schedules, sandbox, web, skills, plans, style guides, widgets, and attachments. CoS can therefore inspect digests, triage inbox, organize projects/threads, fix access, share/unlink resources, follow up via `send_thread_message`, and summarize blockers.
 
-See [MCP server & CoS tools](/layers/mcp) for the exact 42-tool catalog.
+See [MCP server & CoS tools](/layers/mcp) for the exact 41-tool catalog.
 
 ## Approval policy & risk matrix
 

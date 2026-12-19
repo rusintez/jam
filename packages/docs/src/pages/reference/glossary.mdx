@@ -40,8 +40,8 @@
 | **Approval**                               | Durable `beforeTool` gate for risky tools, stored in ThreadAgent DO `thread_approvals`, resolved by principal; policy destructive/all    |
 | **Approval policy**                        | Workspace setting: `destructive` (default destructive/external gated) or `all` (all mutations incl. shell/writes)                        |
 | **Plan**                                   | D1 `thread_plans` proposed/active/completed plan with steps; proposed plan linked to approval                                            |
-| **MCP**                                    | Model Context Protocol Streamable HTTP endpoint `/api/mcp` exposing 42 workspace tools + 7 resource URI patterns via bearer token/cookie |
-| **CoS tools**                              | Same 42 workspace tools installed on CoS threads with principal actor and CoS prompt                                                     |
+| **MCP**                                    | Model Context Protocol Streamable HTTP endpoint `/api/mcp` exposing 41 workspace tools + 7 resource URI patterns via bearer token/cookie |
+| **CoS tools**                              | Same 41 workspace tools installed on CoS threads with principal actor and CoS prompt                                                     |
 | **MCP token**                              | Hashed bearer token (`shmc_…`) for external MCP clients; created/revoked via Library → Agent access or `/api/shell/mcp-tokens`           |
 | **Read tool**                              | Non-mutating MCP/workspace tool; safe replay hint                                                                                        |
 | **Destructive tool**                       | Gated tool requiring approval; unsafe replay hint                                                                                        |

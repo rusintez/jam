@@ -37,7 +37,6 @@ Worker secrets (production): `SPRITES_TOKEN`, `DEEPSEEK_API_KEY`, Google OAuth c
 | `0012_workspace_images.sql`          | `workspaces.image_key`, `image_updated_at`                                                                                                                                              |
 | `0013_workspace_approval_policy.sql` | `workspaces.approval_policy` (`destructive`/`all`)                                                                                                                                      |
 | `0014_sessions_metadata.sql`         | `sessions.user_agent`, `ip`, `last_seen_at`                                                                                                                                             |
-| `0015_file_download_urls.sql`        | `thread_files.download_url`, `download_url_expires_at`                                                                                                                                  |
 | `0016_model_settings.sql`            | Workspace `default_model_id`/`default_thinking_level`; thread `model_id`/`thinking_level`                                                                                               |
 | `0017_thread_plans.sql`              | `thread_plans` (plan json/status/approval id)                                                                                                                                           |
 
@@ -71,7 +70,6 @@ Workspace deletion best-effort removes all three workspace prefixes, plus D1 cas
 
 ## Signed URLs & public storage
 
-- Thread file public download URLs: `/api/public/files/:fileId?exp=&sig=` signed HMAC-like signature with expiry; `renew_download_url` refreshes expiring URLs in messages/model context.
 - Workspace images served via `/api/shell/workspaces/:id/image?v=<updatedAt>` with member access and private caching.
 - Preview snapshots public via isolated preview origin path, no auth cookies; CSP allows inline/remote assets.
 - Sites public via `*.breezy.zsx.app`; portal enforces per-sandbox secret, strips `shell_*` cookies, proxies HTTP/WS to target port.

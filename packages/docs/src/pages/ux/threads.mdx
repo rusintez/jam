@@ -118,7 +118,7 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
 
 ## Attachments, schedules & notices
 
-- Attachments: `file` parts show image thumbnails or download links; agent `attach_file` reads a file from a linked sandbox and appends an agent file message; download URLs are cached/renewed for stable short-lived access (`renew_download_url`).
+- Attachments: `file` parts show image thumbnails or download links; agent `attach_file` reads a file from a linked sandbox and appends an agent file message; image attachments are inlined as base64 for vision models.
 - Thread context schedules: shown when present; member-visible list scoped to the thread with title, prompt preview, recurrence, timezone, next run, and cancel for creator/principal.
 - Scheduled prompts render as a distinct **Scheduled** card (calendar-clock icon, dashed border, Scheduled pill) instead of a generic system message.
 - System notices are persisted `authorKind: "system"` messages with `system` part; they render subtle full-width rows and are excluded from inbox summaries/model context.

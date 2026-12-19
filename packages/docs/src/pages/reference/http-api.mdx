@@ -15,18 +15,17 @@ Complete route inventory by domain. All `/api/shell/*` routes pass session auth 
 
 ## Unauthenticated / public routes
 
-| Method       | Path                                  | Purpose                                                       |
-| ------------ | ------------------------------------- | ------------------------------------------------------------- |
-| `GET`        | `/api/health`                         | Health check `{ ok: true }`                                   |
-| `ALL`        | `/api/mcp`, `/api/mcp/`               | Streamable HTTP MCP server (bearer token or session cookie)   |
-| `GET`        | `/api/auth/providers`                 | Auth provider config                                          |
-| `POST`       | `/api/auth/dev-login`                 | Local-only dev login (`ENVIRONMENT !== production`)           |
-| `GET`        | `/api/auth/google/start`              | Start Google OAuth with state cookie                          |
-| `GET`        | `/api/auth/callback/google`           | Google OAuth callback; creates user/session; redirects        |
-| `POST`       | `/api/auth/logout`                    | Clear session cookie                                          |
-| `GET`        | `/api/invites/:token`                 | Public invite preview                                         |
-| `POST`       | `/api/invites/:token/accept`          | Accept invite (authenticated via session middleware on route) |
-| `GET`,`HEAD` | `/api/public/files/:fileId?exp=&sig=` | Signed public file download URL                               |
+| Method | Path                         | Purpose                                                       |
+| ------ | ---------------------------- | ------------------------------------------------------------- |
+| `GET`  | `/api/health`                | Health check `{ ok: true }`                                   |
+| `ALL`  | `/api/mcp`, `/api/mcp/`      | Streamable HTTP MCP server (bearer token or session cookie)   |
+| `GET`  | `/api/auth/providers`        | Auth provider config                                          |
+| `POST` | `/api/auth/dev-login`        | Local-only dev login (`ENVIRONMENT !== production`)           |
+| `GET`  | `/api/auth/google/start`     | Start Google OAuth with state cookie                          |
+| `GET`  | `/api/auth/callback/google`  | Google OAuth callback; creates user/session; redirects        |
+| `POST` | `/api/auth/logout`           | Clear session cookie                                          |
+| `GET`  | `/api/invites/:token`        | Public invite preview                                         |
+| `POST` | `/api/invites/:token/accept` | Accept invite (authenticated via session middleware on route) |
 
 ## Shell session & workspace
 

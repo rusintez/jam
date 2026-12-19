@@ -5,8 +5,7 @@ import type {
 } from "@earendil-works/pi-ai";
 import type { IFilePart, IMessagePart } from "../contracts";
 import type { Env } from "../env";
-import { FILE_URL_MARKER } from "../files/public-url";
-import { getThreadFile } from "../files/store";
+import { bytesToBase64, getThreadFile } from "../files/store";
 
 type IContent = TextContent | ImageContent;
 
@@ -18,7 +17,7 @@ const VISION_IMAGE_MIMES: Record<string, string> = {
   "image/gif": "image/gif",
 };
 
-const MAX_VISION_IMAGE_BYTES = 32 * 1024 * 1024;
+const MAX_VISION_IMAGE_BYTES = 10 * 1024 * 1024;
 
 const ownedImageRow = async (env: Env, threadId: string, part: IFilePart) => {
   try {
@@ -40,14 +39,20 @@ const imageContent = async (
 ): Promise<IContent[] | null> => {
   const owned = await ownedImageRow(env, threadId, part);
   if (!owned) return null;
-  return [
-    { type: "text", text: `[Attached image: ${owned.row.name}]` },
-    {
-      type: "image",
-      mimeType: owned.mimeType,
-      data: `${FILE_URL_MARKER}${owned.row.id}`,
-    },
-  ];
+  try {
+    const object = await env.BUCKET.get(owned.row.r2_key);
+    if (!object) return null;
+    const bytes = new Uint8Array(await object.arrayBuffer());
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_VISION_IMAGE_BYTES) {
+      return null;
+    }
+    return [
+      { type: "text", text: `[Attached image: ${owned.row.name}]` },
+      { type: "image", mimeType: owned.mimeType, data: bytesToBase64(bytes) },
+    ];
+  } catch {
+    return null;
+  }
 };
 
 export const contentFromParts = async (

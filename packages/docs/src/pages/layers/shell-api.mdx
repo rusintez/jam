@@ -18,7 +18,7 @@ Components inside `packages/shell-api`: Worker app, routes, Durable Objects, fea
 | Sandboxes       | `sandboxes/*`                           | Sprite client/store/tools, workspace files/runtime/desktop proxies                                                  |
 | Sites           | `sites/*`                               | Public site rows, portal install script, proxy, tools, config/local fallback                                        |
 | Schedules       | `schedules/*`                           | Recurrence math, Lifecycle scheduled jobs, agent tools                                                              |
-| Files           | `files/*`                               | R2 thread attachments, signed public download URLs, renewal                                                         |
+| Files           | `files/*`                               | R2 thread attachments                                                                                               |
 | Skills          | `skills/*`                              | AI Hero built-ins, expose-sites skill, thread skill loading/prompt                                                  |
 | Style guides    | `style-guides/*`                        | Project `DESIGN.md` get/list/put/delete, audit, prompt injection, agent tool                                        |
 | MCP             | `mcp/*`                                 | Stateless Streamable HTTP MCP server, tools, resources, actor service layer, approvals                              |
@@ -43,7 +43,7 @@ Components inside `packages/shell-api`: Worker app, routes, Durable Objects, fea
 - Installs pi-durable `PiHarness` tasks/extensions:
   - `shell-approvals` `beforeTool` gate with durable approval signal (`app.approval`, args-bound key, deterministic id, 24h deadline, idempotent resolve/expire/cancel).
   - `shell-sandbox` tool extension: sandbox tools, artifacts (`publish_artifact`, `resolve_artifact_comment`), sites (`expose_port`, `list_sites`, `remove_site`), schedules, style guide, widgets, plans (`propose_plan`, `update_plan_step`), `web_search`/`web_fetch`, `attach_file`, dynamic thread prompts (skills, style guide, comments, team).
-  - `shell-cos` tool extension for CoS threads: 42 workspace tools mirroring MCP manage/read services with principal actor and CoS prompt instructions.
+  - `shell-cos` tool extension for CoS threads: 41 workspace tools mirroring MCP manage/read services with principal actor and CoS prompt instructions.
   - `piSkills` extension with AI Hero built-ins + expose-sites skill + thread-linked custom skills.
 - Handles WebSocket stream (`/threads/:threadId/ws?after=seq`) with snapshot + replayed events + presence; client frames subscribe/send_message/cancel_run/resolve_approval/presence.
 - Internal HTTP routes used by Worker/services: `/snapshot`, `/messages` (pagination/append), `/events`, `/system-messages`, `/approvals/:id`, `/schedules`, `/sessions?` etc. Worker forwards verified actor headers (`x-shell-user-*`) and thread id.
@@ -83,7 +83,7 @@ Routes are thin adapters over shared domain services so HTTP, MCP, and CoS enfor
 - Session cookie verified by `authMiddleware` on `/api/shell/*`; `c.get("user")` carries verified identity.
 - Thread access lookup returns role/read-only/principal; worker forwards safe headers to DOs (`safeForwardHeaders`).
 - Capabilities (`principal`, manage workspace, invite, link resources, write thread) derived consistently by tenancy/access layer and engine permissions.
-- Preview/desktop/site/public file endpoints do not require Shell session or explicitly strip Shell cookies; they use signed URLs/headers/sessions appropriate to their origin.
+- Preview/desktop/site endpoints do not require Shell session or explicitly strip Shell cookies; they use signed URLs/headers/sessions appropriate to their origin.
 
 ## Sandboxes, desktops & sites
 
@@ -94,7 +94,7 @@ Routes are thin adapters over shared domain services so HTTP, MCP, and CoS enfor
 
 ## Files, artifacts & preview
 
-- Thread uploads: multipart to `files/store.ts`; R2 key `thread-files/<workspaceId>/<threadId>/<id>`; posts `file` message via ThreadAgent; signed public URL with expiry and `renew_download_url`; attachment read converts images/files for model context.
+- Thread uploads: multipart to `files/store.ts`; R2 key `thread-files/<workspaceId>/<threadId>/<id>`; posts `file` message via ThreadAgent; attachment read inlines images as base64 for model context and labels other files.
 - Artifacts: `publishArtifactFromSandbox` snapshots directory (default `/workspace/site`, max 100 files / 8 MB, requires `index.html` or entry) to `artifacts/<workspaceId>/<artifactId>/<versionId>/...`; versions immutable; new version updates `current_version_id`; artifact message card appended; audit.
 - Preview origin: `handlePreviewRequest` serves `/p/<artifactId>/<versionId>/<path>` from R2 with MIME/CSP/`nosniff`/`no-referrer`; markdown paths render through `marked` as sanitized HTML; injects scroll/resize bridge script into HTML for Studio comment metrics; no auth cookie required; local `/p/` fallback.
 - `POST /api/shell/files/:fileId/artifact` promotes a thread markdown file into a commentable `doc` artifact (`art-<fileId>`) and returns its artifact/version ids; repeated calls reuse the same artifact.

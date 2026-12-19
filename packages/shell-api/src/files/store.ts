@@ -17,8 +17,6 @@ export type IThreadFileRow = {
   source: string;
   created_by: string;
   created_at: number;
-  download_url?: string | null;
-  download_url_expires_at?: number | null;
 };
 
 const MIME_BY_EXT: Record<string, string> = {
