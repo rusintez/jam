@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { ChevronRightIcon, ReceiptTextIcon, SparklesIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
   Tooltip,
@@ -124,19 +125,24 @@ function TopbarBreadcrumbs({
 }
 
 function ContextToggle({ open, api }: { open: boolean; api: ShellApi }) {
+  const button = (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      className="shell-context-toggle"
+      data-open={open ? "" : undefined}
+      data-shell-context-toggle=""
+      aria-label="Toggle thread context"
+      aria-controls="shell-context-panel"
+      aria-expanded={open}
+      onClick={api.toggleContext}
+    >
+      <ReceiptTextIcon size={15} />
+    </Button>
+  );
   return (
     <Tooltip>
-      <TooltipTrigger
-        className="shell-context-toggle shell-header-icon-button"
-        data-open={open ? "" : undefined}
-        data-shell-context-toggle=""
-        aria-label="Toggle thread context"
-        aria-controls="shell-context-panel"
-        aria-expanded={open}
-        onClick={api.toggleContext}
-      >
-        <ReceiptTextIcon size={15} />
-      </TooltipTrigger>
+      <TooltipTrigger render={button} />
       <TooltipContent side="bottom">Thread context</TooltipContent>
     </Tooltip>
   );
