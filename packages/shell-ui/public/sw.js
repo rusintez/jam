@@ -98,25 +98,47 @@ const readPushPayload = event => {
   }
 };
 
-const pushNotificationFor = data => {
-  const url =
-    typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/";
-  return {
-    title: data.title || "Shell",
-    options: {
-      body: data.body || "New activity in Shell",
-      tag: data.tag || "shell",
-      renotify: true,
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
-      data: {
-        url,
-        workspaceId: data.workspaceId || null,
-        threadId: data.threadId || null,
-      },
-    },
-  };
+const notificationFallbackPath = data => {
+  if (!data.workspaceId || !data.threadId) return "/";
+  const base = `/a/${encodeURIComponent(data.workspaceId)}/threads/${encodeURIComponent(data.threadId)}`;
+  if (!data.artifactId) return base;
+  const params = new URLSearchParams();
+  params.set("studio", "1");
+  params.set("artifact", data.artifactId);
+  if (data.versionId) params.set("studioVersion", data.versionId);
+  if (data.commentId) params.set("comment", data.commentId);
+  return `${base}?${params.toString()}`;
 };
+
+const notificationPathFor = data => {
+  const url = data.url;
+  if (typeof url !== "string") return notificationFallbackPath(data);
+  if (!url.startsWith("/") || url.startsWith("//")) {
+    return notificationFallbackPath(data);
+  }
+  return url;
+};
+
+const notificationData = (data, url) => ({
+  url,
+  workspaceId: data.workspaceId || null,
+  threadId: data.threadId || null,
+  artifactId: data.artifactId || null,
+  versionId: data.versionId || null,
+  commentId: data.commentId || null,
+});
+
+const pushNotificationFor = data => ({
+  title: data.title || "Shell",
+  options: {
+    body: data.body || "New activity in Shell",
+    tag: data.tag || "shell",
+    renotify: true,
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    data: notificationData(data, notificationPathFor(data)),
+  },
+});
 
 self.addEventListener("push", event => {
   const notification = pushNotificationFor(readPushPayload(event));
@@ -131,11 +153,11 @@ self.addEventListener("push", event => {
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const data = event.notification.data || {};
-  const fallback =
-    data.workspaceId && data.threadId
-      ? `/a/${encodeURIComponent(data.workspaceId)}/threads/${encodeURIComponent(data.threadId)}`
-      : "/";
-  const target = new URL(data.url || fallback, self.location.origin).href;
+  const requested = new URL(notificationPathFor(data), self.location.origin);
+  const target =
+    requested.origin === self.location.origin
+      ? requested.href
+      : new URL("/", self.location.origin).href;
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({
@@ -145,11 +167,17 @@ self.addEventListener("notificationclick", event => {
       for (const client of windows) {
         const url = new URL(client.url);
         if (url.origin !== self.location.origin) continue;
-        if ("focus" in client) await client.focus();
-        if ("navigate" in client && client.navigate) {
-          await client.navigate(target).catch(() => undefined);
+        if ("focus" in client) {
+          await client.focus().catch(() => undefined);
         }
-        return;
+        if ("navigate" in client && client.navigate) {
+          try {
+            await client.navigate(target);
+            return;
+          } catch {
+            // Fall back to opening a fresh window below.
+          }
+        }
       }
       if (self.clients.openWindow) await self.clients.openWindow(target);
     })(),

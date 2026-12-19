@@ -14,6 +14,7 @@ import { ShellApp, type IShellAppProps } from "../src/shell/ui/ShellApp";
 import type { IShellTransport } from "../src/shell/transport/types";
 import {
   publicationThread,
+  studioSearch,
   studioTargetFromUrl,
 } from "../src/shell/engine/studio-preview";
 
@@ -283,4 +284,18 @@ it("rejects lookalike and malformed preview links and scopes publication to the 
   );
   assert.equal(publicationThread("/a/w/cos", "w", "c"), "c");
   assert.equal(publicationThread("/a/other/threads/t", "w"), null);
+  assert.equal(
+    studioSearch("?studio=1&comment=c-1", {
+      artifactId: "art-2",
+      versionId: "ver-3",
+    }),
+    "?artifact=art-2&studioVersion=ver-3",
+  );
+  assert.equal(
+    studioSearch("?artifact=art-1", {
+      artifactId: "art-1",
+      commentId: "c-2",
+    }),
+    "?artifact=art-1&comment=c-2",
+  );
 });

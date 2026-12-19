@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
+import { groupCommentThreads } from "../../engine/studio-comments";
 import { studioSearch } from "../../engine/studio-preview";
 import type {
   IArtifactComment,
@@ -211,6 +212,31 @@ function ArtifactPreviewSurface({
   );
 }
 
+const useOpenLinkedComment = (
+  allComments: readonly IArtifactComment[],
+  comments: IStudioCommentsState,
+) => {
+  const [params] = useSearchParams();
+  const requestedCommentId = params.get("comment");
+  const handledCommentRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (
+      !requestedCommentId ||
+      handledCommentRef.current === requestedCommentId
+    ) {
+      return;
+    }
+    const match = groupCommentThreads(allComments).find(
+      thread =>
+        thread.root.id === requestedCommentId ||
+        thread.replies.some(reply => reply.id === requestedCommentId),
+    );
+    if (!match) return;
+    handledCommentRef.current = requestedCommentId;
+    comments.openThread(match.root.id);
+  }, [allComments, comments, requestedCommentId]);
+};
+
 export function ArtifactStudio(props: IArtifactStudioProps) {
   const comments = useStudioComments(
     props.detail.artifact.id,
@@ -220,6 +246,7 @@ export function ArtifactStudio(props: IArtifactStudioProps) {
     props.meId,
     props.onChanged,
   );
+  useOpenLinkedComment(props.detail.comments, comments);
   const studio = useStudioVersion(props, comments);
   useCommentDismissal(comments);
   const [drafts] = React.useState(() => new Map<string, string>());

@@ -61,6 +61,15 @@ export const accountPathForNav = (accountId: string, nav: IShellNavItem) =>
     ? accountCosPath(accountId)
     : accountSectionPath(accountId, nav);
 
+export const googleAuthStartPath = (pathname: string, search: string) => {
+  const next = `${pathname}${search}`;
+  const safe =
+    next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/api/")
+      ? next
+      : "/";
+  return `/api/auth/google/start?next=${encodeURIComponent(safe)}`;
+};
+
 const decodeSegments = (pathname: string) =>
   pathname
     .split("/")
@@ -138,6 +147,7 @@ export const removeStudioSearch = (search: string) => {
   params.delete("artifact");
   params.delete("studio");
   params.delete("studioVersion");
+  params.delete("comment");
   const query = params.toString();
   return query ? `?${query}` : "";
 };

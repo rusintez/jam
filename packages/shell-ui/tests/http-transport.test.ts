@@ -255,7 +255,7 @@ describe("http transport push and file requests", () => {
       keys: { p256dh: "p256dh", auth: "auth" },
     });
     await transport.unsubscribePush?.("https://push.example/sub");
-    await transport.testPush?.();
+    await transport.testPush?.("ws-1");
     await transport.uploadFile?.(
       "t1",
       new File(["abc"], "a.txt", { type: "text/plain" }),
@@ -266,6 +266,9 @@ describe("http transport push and file requests", () => {
     assert.equal(calls[1]!.url, "/api/shell/push/subscribe");
     assert.equal(calls[2]!.url, "/api/shell/push/unsubscribe");
     assert.equal(calls[3]!.url, "/api/shell/push/test");
+    assert.deepEqual(JSON.parse(String(calls[3]!.init!.body)), {
+      workspaceId: "ws-1",
+    });
     assert.equal(calls[4]!.url, "/api/shell/threads/t1/files");
     assert.equal(calls[4]!.init!.method, "POST");
     assert.equal(calls[5]!.url, "/api/shell/files/file-1/artifact");

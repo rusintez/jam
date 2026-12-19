@@ -132,15 +132,15 @@ Complete route inventory by domain. All `/api/shell/*` routes pass session auth 
 
 ## Access, push & MCP tokens
 
-| Method   | Path                          | Notes                           |
-| -------- | ----------------------------- | ------------------------------- |
-| `GET`    | `/api/shell/mcp-tokens`       | List current user's MCP tokens  |
-| `POST`   | `/api/shell/mcp-tokens`       | Create token (one-time secret)  |
-| `DELETE` | `/api/shell/mcp-tokens/:id`   | Revoke token                    |
-| `GET`    | `/api/shell/push/config`      | Push enabled + VAPID public key |
-| `POST`   | `/api/shell/push/subscribe`   | Upsert push subscription        |
-| `POST`   | `/api/shell/push/unsubscribe` | Remove subscription             |
-| `POST`   | `/api/shell/push/test`        | Send test notification          |
+| Method   | Path                          | Notes                                     |
+| -------- | ----------------------------- | ----------------------------------------- |
+| `GET`    | `/api/shell/mcp-tokens`       | List current user's MCP tokens            |
+| `POST`   | `/api/shell/mcp-tokens`       | Create token (one-time secret)            |
+| `DELETE` | `/api/shell/mcp-tokens/:id`   | Revoke token                              |
+| `GET`    | `/api/shell/push/config`      | Push enabled + VAPID public key           |
+| `POST`   | `/api/shell/push/subscribe`   | Upsert push subscription                  |
+| `POST`   | `/api/shell/push/unsubscribe` | Remove subscription                       |
+| `POST`   | `/api/shell/push/test`        | Send test notification (`{workspaceId?}`) |
 
 ## Response & error conventions
 

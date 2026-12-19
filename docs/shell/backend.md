@@ -705,9 +705,12 @@ Testing:
   user (`endpoint`, `p256dh`, `auth`). Secrets: `VAPID_PUBLIC_KEY`,
   `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Routes under `/api/shell/push`:
   `GET /config` (enabled + public key), `POST /subscribe` (upsert by endpoint),
-  `POST /unsubscribe`, `POST /test` (send test to current user's devices).
+  `POST /unsubscribe`, `POST /test` (send test to current user's devices; optional
+  `{workspaceId}` links to that workspace inbox after access check).
   `src/push/webpush.ts` implements RFC 8291 aes128gcm + VAPID ES256 with
-  WebCrypto; ThreadAgent calls `notifyThreadReply` via `ctx.waitUntil` for agent
+  WebCrypto; `src/push/links.ts` builds canonical `/a/<workspaceId>/threads/<threadId>`
+  links plus Studio comment links (`studio`, `artifact`, `studioVersion`,
+  `comment`). ThreadAgent calls `notifyThreadReply` via `ctx.waitUntil` for agent
   messages to all thread collaborators + principal, pruning 404/410 endpoints.
   Profile menu exposes Enable / Turn off / Send test notification with browser
   permission + PushManager subscription flow.

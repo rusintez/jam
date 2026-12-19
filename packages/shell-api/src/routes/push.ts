@@ -2,8 +2,10 @@ import { Hono } from "hono";
 import {
   zPushSubscribeInput,
   zPushSubscribeResult,
+  zPushTestInput,
   zPushTestResult,
 } from "../contracts";
+import { getWorkspaceAccess } from "../db/workspaces";
 import type { AppEnv } from "../env";
 import {
   getPushConfig,
@@ -44,6 +46,17 @@ push.post("/unsubscribe", async c => {
 });
 
 push.post("/test", async c => {
-  const result = await sendTestPush(c.env, c.get("userId"));
+  const parsed = zPushTestInput.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) return c.json({ error: "Invalid workspace" }, 400);
+  const workspaceId = parsed.data.workspaceId;
+  if (workspaceId) {
+    const access = await getWorkspaceAccess(
+      c.env.DB,
+      c.get("userId"),
+      workspaceId,
+    );
+    if (!access) return c.json({ error: "Forbidden" }, 403);
+  }
+  const result = await sendTestPush(c.env, c.get("userId"), workspaceId);
   return c.json(zPushTestResult.parse(result));
 });

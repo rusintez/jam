@@ -2,6 +2,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import type { IAuthProviders } from "@uikit/shell-api/contracts";
 import { LogInIcon, SparklesIcon } from "lucide-react";
+import { googleAuthStartPath } from "../engine/routes";
 import type { IShellTransport } from "../transport/types";
 
 const AUTH_ERRORS: Record<string, string> = {
@@ -19,11 +20,8 @@ const queryError = () => {
   return code ? (AUTH_ERRORS[code] ?? "Sign-in failed. Please try again.") : "";
 };
 
-const googleStartUrl = () => {
-  const next = `${globalThis.location.pathname}${globalThis.location.search}`;
-  const clean = next.startsWith("/invite/") ? next : "/";
-  return `/api/auth/google/start?next=${encodeURIComponent(clean)}`;
-};
+const googleStartUrl = () =>
+  googleAuthStartPath(globalThis.location.pathname, globalThis.location.search);
 
 function AuthHeader() {
   return (

@@ -7,6 +7,11 @@ import type { IThreadMessage } from "../contracts";
 import type { IThreadRow } from "../db/rows";
 import { messageText, summaryLine } from "../db/rows";
 import type { Env } from "../env";
+import {
+  pushArtifactCommentPath,
+  pushInboxPath,
+  pushThreadPath,
+} from "./links";
 import { sendWebPush } from "./webpush";
 
 export type IPushSubscriptionRow = {
@@ -153,7 +158,11 @@ export const deliverPush = async (
   return { configured, sent, failed };
 };
 
-export const sendTestPush = async (env: Env, userId: string) => {
+export const sendTestPush = async (
+  env: Env,
+  userId: string,
+  workspaceId?: string,
+) => {
   const rows = await listUserPushSubscriptions(env, userId);
   if (!getPushConfig(env).enabled) {
     return { configured: false, sent: 0, failed: 0 };
@@ -161,7 +170,7 @@ export const sendTestPush = async (env: Env, userId: string) => {
   return deliverPush(env, rows.results, {
     title: "Shell notifications are on",
     body: "You'll get notified when Breezy replies in your threads.",
-    url: "/",
+    url: workspaceId ? pushInboxPath(workspaceId) : "/",
     tag: "shell-test",
   });
 };
@@ -185,7 +194,7 @@ export const notifyThreadAccess = async (
   await deliverPush(env, subscriptions.results, {
     title: `Added to “${input.thread.title}”`,
     body: `${input.actorName} gave you access to this thread in ${workspace?.name ?? "Shell"}.`,
-    url: `/a/${encodeURIComponent(input.thread.workspace_id)}/threads/${encodeURIComponent(input.thread.id)}`,
+    url: pushThreadPath(input.thread.workspace_id, input.thread.id),
     tag: `thread-access:${input.thread.id}`,
     threadId: input.thread.id,
     workspaceId: input.thread.workspace_id,
@@ -205,7 +214,7 @@ export const notifyThreadReply = async (
   await deliverPush(env, subscriptions, {
     title: thread.title,
     body,
-    url: `/a/${encodeURIComponent(thread.workspace_id)}/threads/${encodeURIComponent(thread.id)}`,
+    url: pushThreadPath(thread.workspace_id, thread.id),
     tag: `thread:${thread.id}`,
     threadId: thread.id,
     workspaceId: thread.workspace_id,
@@ -238,7 +247,7 @@ export const notifyApprovalRequested = async (
   await deliverPush(env, subscriptions.results, {
     title: `Approval needed: ${input.title}`,
     body: summaryLine(input.description, 160),
-    url: `/a/${encodeURIComponent(input.workspaceId)}/threads/${encodeURIComponent(input.threadId)}`,
+    url: pushThreadPath(input.workspaceId, input.threadId),
     tag: `approval:${input.approvalId}`,
     threadId: input.threadId,
     workspaceId: input.workspaceId,
@@ -270,11 +279,12 @@ export const notifyArtifactComment = async (
   await deliverPush(env, subscriptions, {
     title: `New comment on “${input.artifactTitle}”`,
     body,
-    url: `/a/${encodeURIComponent(input.workspaceId)}/threads/${encodeURIComponent(input.threadId)}?studio=1&artifact=${encodeURIComponent(input.artifactId)}`,
+    url: pushArtifactCommentPath(input),
     tag: `artifact-comment:${input.comment.id}`,
     threadId: input.threadId,
     workspaceId: input.workspaceId,
     artifactId: input.artifactId,
     commentId: input.comment.id,
+    versionId: input.comment.versionId,
   });
 };

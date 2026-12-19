@@ -11,6 +11,7 @@ import {
   accountPathForNav,
   accountSettingsPath,
   accountThreadPath,
+  googleAuthStartPath,
   threadPermalink,
 } from "../src/shell/engine/routes";
 
@@ -35,6 +36,25 @@ describe("shell route builders", () => {
     assert.equal(
       threadPermalink("https://breezy.zsx.app/", "a1", "t1"),
       "https://breezy.zsx.app/a/a1/threads/t1",
+    );
+  });
+
+  it("preserves notification deep links through Google sign-in", () => {
+    const deepLink = "/a/ws-2/threads/t1?studio=1&artifact=art-1&comment=c-1";
+    assert.equal(
+      googleAuthStartPath(
+        "/a/ws-2/threads/t1",
+        "?studio=1&artifact=art-1&comment=c-1",
+      ),
+      `/api/auth/google/start?next=${encodeURIComponent(deepLink)}`,
+    );
+    assert.equal(
+      googleAuthStartPath("/invite/tok", ""),
+      `/api/auth/google/start?next=${encodeURIComponent("/invite/tok")}`,
+    );
+    assert.equal(
+      googleAuthStartPath("/api/shell/me", "?x=1"),
+      "/api/auth/google/start?next=%2F",
     );
   });
 });
@@ -77,6 +97,7 @@ describe("shell route parsing", () => {
     );
     assert.equal(legacyDeepLinkPath("", "a1"), "/a/a1/inbox");
     assert.equal(removeStudioSearch("?artifact=a1&studio=1"), "");
+    assert.equal(removeStudioSearch("?artifact=a1&comment=c1&studio=1"), "");
     assert.equal(removeStudioSearch("?studio=1&foo=bar"), "?foo=bar");
   });
 });

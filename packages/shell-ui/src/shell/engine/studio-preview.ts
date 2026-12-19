@@ -1,7 +1,11 @@
 import type { IThreadEvent } from "@uikit/shell-api/contracts";
 import { parseShellRoute } from "./routes";
 
-export type IStudioTarget = { artifactId: string; versionId?: string };
+export type IStudioTarget = {
+  artifactId: string;
+  versionId?: string;
+  commentId?: string;
+};
 
 export const studioTargetFromUrl = (href: string): IStudioTarget | null => {
   if (!href.startsWith("https://preview.breezy.zsx.app/p/")) return null;
@@ -16,6 +20,8 @@ export const studioSearch = (search: string, target: IStudioTarget) => {
   params.set("artifact", target.artifactId);
   if (target.versionId) params.set("studioVersion", target.versionId);
   else params.delete("studioVersion");
+  if (target.commentId) params.set("comment", target.commentId);
+  else params.delete("comment");
   return `?${params}`;
 };
 

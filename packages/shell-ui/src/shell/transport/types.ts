@@ -153,7 +153,7 @@ export type IShellTransport = {
   getPushConfig?(): Promise<IPushConfig>;
   subscribePush?(input: IPushSubscribeInput): Promise<IPushSubscribeResult>;
   unsubscribePush?(endpoint: string): Promise<void>;
-  testPush?(): Promise<IPushTestResult>;
+  testPush?(workspaceId?: string): Promise<IPushTestResult>;
   getSpeechConfig?(): Promise<ISpeechConfig>;
   getWorkspaceFiles?(
     workspaceId: string,

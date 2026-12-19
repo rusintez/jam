@@ -35,10 +35,10 @@ Responsive layout, touch/keyboard behavior, installability, caching, and push de
 - VAPID public/private keys and subject configured as Worker secrets/env; `GET /api/shell/push/config` exposes public config/enabled flag only.
 - **Events that notify:**
   - Agent reply to thread collaborators (excluding author/principal self).
-  - Artifact comment created (thread recipients except author) with Studio deep link.
+  - Artifact comment created (thread recipients except author) with Studio deep link including artifact, version, and comment id.
   - Invite accepted / member added to thread (access notification with thread deep link).
   - Pending approval requires principal attention (`Approval needed: <title>`).
-- **Notification click:** service worker resolves target URL, focuses existing Shell window or opens new one, stores workspace/thread metadata; deep links use canonical `/a/<accountId>/threads/<threadId>` (or Studio query).
+- **Notification click:** service worker validates same-origin targets, focuses existing Shell window and navigates it (opening a new window if navigation fails), and stores workspace/thread/artifact/version/comment metadata for fallback URL reconstruction. Deep links use canonical `/a/<workspaceId>/threads/<threadId>` plus Studio query for comments; OAuth sign-in preserves deep-link `next` paths.
 - **Profile menu controls:** Enable / Turn off / Send test notification; permission and subscription errors surface as toast.
 
 ## Related docs

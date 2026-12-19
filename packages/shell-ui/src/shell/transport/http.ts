@@ -770,8 +770,12 @@ const createHttpPush = (baseUrl: string) => {
         body: JSON.stringify({ endpoint }),
       });
     },
-    testPush: () =>
-      requestJson<IPushTestResult>("/api/shell/push/test", { method: "POST" }),
+    testPush: (workspaceId?: string) =>
+      requestJson<IPushTestResult>("/api/shell/push/test", {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify(workspaceId ? { workspaceId } : {}),
+      }),
   };
 };
 

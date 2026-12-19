@@ -185,6 +185,7 @@ const disableAction = async (
 export const usePushNotifications = (
   transport: IShellTransport | undefined,
   onError: (message: string) => void,
+  workspaceId?: string | null,
 ) => {
   const [state, setState] = React.useState<IPushState>({
     supported: initialSupported(),
@@ -214,7 +215,7 @@ export const usePushNotifications = (
     test: () =>
       run(async () => {
         if (!transport?.testPush) return;
-        const result = await transport.testPush();
+        const result = await transport.testPush(workspaceId ?? undefined);
         if (!result.configured) {
           throw new Error(
             "Push notifications are not configured on the server",

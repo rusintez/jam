@@ -21,6 +21,11 @@ export const zPushSubscribeResult = z.object({
 });
 export type IPushSubscribeResult = z.infer<typeof zPushSubscribeResult>;
 
+export const zPushTestInput = z.object({
+  workspaceId: z.string().min(1).optional(),
+});
+export type IPushTestInput = z.infer<typeof zPushTestInput>;
+
 export const zPushTestResult = z.object({
   configured: z.boolean(),
   sent: z.number().int().nonnegative(),

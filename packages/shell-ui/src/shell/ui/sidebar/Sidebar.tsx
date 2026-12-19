@@ -285,20 +285,17 @@ function ProfileMenuContent({
 function ProfileMenu({
   me,
   role,
-  transport,
+  push,
   onSignOut,
   onSessions,
-  onError,
 }: {
   me: NonNullable<ShellState["me"]>;
   role: string;
-  transport?: IShellTransport;
+  push: IPushControls;
   onSignOut: () => Promise<void>;
   onSessions: () => void;
-  onError: (message: string) => void;
 }) {
   const { preference, setPreference } = useShellTheme();
-  const push = usePushNotifications(transport, onError);
   const onAction = (value: string) => {
     if (value === "notifications:enable") void push.enable();
     if (value === "notifications:disable") void push.disable();
@@ -347,6 +344,11 @@ function SidebarProfileFooter({
 }) {
   const [sessionsOpen, setSessionsOpen] = React.useState(false);
   const { isMobile, setOpenMobile } = useSidebar();
+  const push = usePushNotifications(
+    transport,
+    onError,
+    state.activeAccountId ?? state.home?.workspace.id ?? "",
+  );
   const me = state.me;
   if (!me) return null;
   const role = isPrincipal ? "Principal" : "Member";
@@ -359,10 +361,9 @@ function SidebarProfileFooter({
       <ProfileMenu
         me={me}
         role={role}
-        transport={transport}
+        push={push}
         onSignOut={onSignOut}
         onSessions={openSessions}
-        onError={onError}
       />
       {sessionsOpen && transport ? (
         <SessionsDialog
