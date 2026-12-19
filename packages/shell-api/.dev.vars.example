@@ -9,6 +9,8 @@ GOOGLE_CLIENT_SECRET=
 SESSION_SECRET=
 DEEPSEEK_API_KEY=
 DEEPSEEK_MODEL=deepseek-flash
+# Speech-to-text server (ox-whisper): WebSocket base URL, e.g. wss://stt.example.com or ws://127.0.0.1:8092.
+# OXWHISPER_URL=
 # Sandbox provider token (internal provider; user-facing product calls these sandboxes).
 SPRITES_TOKEN=
 # Optional provider API base override for local tests.

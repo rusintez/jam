@@ -651,3 +651,10 @@ packages/shell-ui/
 - Messages are grouped by local calendar day (`Today`, `Yesterday`, or localized date) with sticky date dividers; day headers are recalculated when older messages prepend.
 - Initial snapshot loads last 50 messages; scrolling near the top when not pinned fetches older pages via `GET /threads/:id/messages?before=` and restores the anchored message position (computed via virtualizer starts, skipping day headers). Pin-to-bottom sticks only while the user is near the bottom; prepending older messages does not jump to bottom.
 - Local perf smoke: 130-message temp thread, 24 rendered DOM rows, 2s continuous scroll oscillation averaged 60 FPS (avg frame 16.67 ms, p95 17 ms, max 33 ms). Lazy load verified to fetch 50 then remaining 30 messages with preserved scroll anchor.
+
+## Lazy speech-to-text dictation (2026-12-19)
+
+- Moonshine Voice has no Russian speech-to-text model (STT coverage excludes Russian; Russian is TTS-only), so the composer uses the self-hosted **ox-whisper** `/v1/listen` WebSocket stream (Parakeet TDT 0.6B v3: English + Russian, interim and VAD-final results).
+- `shell-api` exposes `GET /api/shell/speech/config` from the `OXWHISPER_URL` env var (`ws://` or `wss://`); when unset the composer hides the dictation controls.
+- `ThreadComposer` lazy-loads `SpeechToTextButton` (`React.lazy`), which lazy-loads the mic capture/session chunk on first dictation. The component picks English (`en`) or Russian (`ru`), remembers the choice in `localStorage`, streams 16 kHz mono PCM16 via an AudioWorklet (ScriptProcessor fallback), and writes partial/final transcripts into the composer at the captured cursor position.
+- Pure URL/protocol/transcript/PCM helpers live in `engine/speech.ts` with tests in `tests/speech.test.ts`; `OXWHISPER_URL` config parsing is tested in `shell-api/tests/speech-config.test.ts`.

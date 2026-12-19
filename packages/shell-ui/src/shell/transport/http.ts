@@ -58,6 +58,7 @@ import {
   type ISkill,
   type ISkillInput,
   type ISkills,
+  type ISpeechConfig,
   type IWorkspaceSchedules,
   type IWorkspaceRuntime,
   type IWorkspaceSummary,
@@ -756,6 +757,14 @@ const createHttpPush = (baseUrl: string) => {
   };
 };
 
+const createHttpSpeech = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
+    getSpeechConfig: () =>
+      requestJson<ISpeechConfig>("/api/shell/speech/config"),
+  };
+};
+
 const createHttpMcpTokens = (baseUrl: string) => {
   const requestJson = makeRequester(baseUrl);
   return {
@@ -831,6 +840,7 @@ export const createHttpTransport = (baseUrl = ""): IShellTransport => ({
   ...createHttpFiles(baseUrl),
   ...createHttpWorkspaceRuntime(baseUrl),
   ...createHttpPush(baseUrl),
+  ...createHttpSpeech(baseUrl),
   ...createHttpMcpTokens(baseUrl),
   subscribeWorkspace,
   subscribeAccount,

@@ -22,6 +22,13 @@ import { useFileUpload } from "./useFileUpload";
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
 
+// The speech-to-text controls and audio session stay out of the main bundle.
+const SpeechToTextButton = React.lazy(() =>
+  import("../voice/SpeechToTextButton").then(module => ({
+    default: module.SpeechToTextButton,
+  })),
+);
+
 function ReadOnlyBanner() {
   return (
     <div className="shell-readonly-banner">
@@ -49,8 +56,15 @@ const useComposerAutoResize = (value: string) => {
   return ref;
 };
 
-function ComposerField({ state, api }: { state: ShellState; api: ShellApi }) {
-  const inputRef = useComposerAutoResize(state.composer);
+function ComposerField({
+  state,
+  api,
+  inputRef,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  inputRef: React.RefObject<HTMLTextAreaElement | null>;
+}) {
   return (
     <PromptInputTextarea
       ref={inputRef}
@@ -77,6 +91,22 @@ function ComposerError({ error }: { error: string }) {
   );
 }
 
+const useComposerSpeech = (
+  state: ShellState,
+  inputRef: React.RefObject<HTMLTextAreaElement | null>,
+) => {
+  const [speechError, setSpeechError] = React.useState("");
+  const getSelection = () => {
+    const input = inputRef.current;
+    const length = state.composer.length;
+    return {
+      start: Math.min(input?.selectionStart ?? length, length),
+      end: Math.min(input?.selectionEnd ?? length, length),
+    };
+  };
+  return { speechError, setSpeechError, getSelection };
+};
+
 const useComposerFile = (
   transport: IShellTransport | undefined,
   threadId: string | undefined,
@@ -91,19 +121,47 @@ const useComposerFile = (
   return { busy, error, inputRef, onFile };
 };
 
+function ComposerFileInput({
+  inputRef,
+  onFile,
+}: {
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  onFile: (event: React.ChangeEvent<HTMLInputElement>) => void | Promise<void>;
+}) {
+  return (
+    <input
+      ref={inputRef}
+      type="file"
+      className="shell-composer-file-input"
+      onChange={event => void onFile(event)}
+      aria-label="Attach file"
+    />
+  );
+}
+
 function ComposerTools({
   inputRef,
   busy,
   visible,
+  transport,
+  state,
+  api,
+  getSelection,
+  onSpeechError,
 }: {
   inputRef: React.RefObject<HTMLInputElement | null>;
   busy: boolean;
   visible: boolean;
+  transport?: IShellTransport;
+  state: ShellState;
+  api: ShellApi;
+  getSelection: () => { start: number; end: number };
+  onSpeechError: (message: string) => void;
 }) {
   return (
     <PromptInputHeader className="ai-prompt-header">
-      {visible ? (
-        <PromptInputTools className="ai-prompt-tools">
+      <PromptInputTools className="ai-prompt-tools">
+        {visible ? (
           <PromptInputButton
             className="shell-composer-button"
             aria-label="Attach file"
@@ -113,8 +171,20 @@ function ComposerTools({
           >
             <PaperclipIcon size={15} aria-hidden="true" />
           </PromptInputButton>
-        </PromptInputTools>
-      ) : null}
+        ) : null}
+        {transport ? (
+          <React.Suspense fallback={null}>
+            <SpeechToTextButton
+              key={state.snapshot?.thread.id}
+              transport={transport}
+              value={state.composer}
+              onChange={api.setComposer}
+              getSelection={getSelection}
+              onError={onSpeechError}
+            />
+          </React.Suspense>
+        ) : null}
+      </PromptInputTools>
     </PromptInputHeader>
   );
 }
@@ -131,23 +201,24 @@ function ComposerForm({
   onSend: () => void;
 }) {
   const file = useComposerFile(transport, state.snapshot?.thread.id);
+  const inputRef = useComposerAutoResize(state.composer);
+  const speech = useComposerSpeech(state, inputRef);
   return (
     <div className="shell-composer-wrap">
       <PromptInput className="shell-composer" onSubmit={() => onSend()}>
-        <input
-          ref={file.inputRef}
-          type="file"
-          className="shell-composer-file-input"
-          onChange={event => void file.onFile(event)}
-          aria-label="Attach file"
-        />
+        <ComposerFileInput inputRef={file.inputRef} onFile={file.onFile} />
         <ComposerTools
           inputRef={file.inputRef}
           busy={file.busy}
           visible={Boolean(transport?.uploadFile)}
+          transport={transport}
+          state={state}
+          api={api}
+          getSelection={speech.getSelection}
+          onSpeechError={speech.setSpeechError}
         />
         <PromptInputBody>
-          <ComposerField state={state} api={api} />
+          <ComposerField state={state} api={api} inputRef={inputRef} />
         </PromptInputBody>
         <PromptInputFooter className="ai-prompt-footer">
           <PromptInputSubmit
@@ -163,6 +234,7 @@ function ComposerForm({
         {file.busy ? "Uploading…" : "Enter to send · Shift+Enter for newline"}
       </span>
       <ComposerError error={file.error} />
+      <ComposerError error={speech.speechError} />
     </div>
   );
 }

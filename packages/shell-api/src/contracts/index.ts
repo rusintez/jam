@@ -4,6 +4,7 @@ export * from "./artifacts";
 export * from "./files";
 export * from "./mcp";
 export * from "./push";
+export * from "./speech";
 export * from "./messages";
 export * from "./plan";
 export * from "./resources";

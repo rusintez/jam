@@ -256,6 +256,16 @@ describe("http transport push and file requests", () => {
     assert.equal(calls[5]!.url, "/api/shell/files/file-1/artifact");
     assert.equal(calls[5]!.init!.method, "POST");
   });
+
+  it("loads speech-to-text configuration", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.getSpeechConfig?.();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]!.url, "/api/shell/speech/config");
+    assert.equal(calls[0]!.init!.credentials, "include");
+  });
 });
 
 describe("http transport workspace runtime requests", () => {

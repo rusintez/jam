@@ -56,6 +56,7 @@ import type {
   ISkill,
   ISkillInput,
   ISkills,
+  ISpeechConfig,
   IWorkspaceRuntime,
   IWorkspaceSchedules,
   IWorkspaceSummary,
@@ -147,6 +148,7 @@ export type IShellTransport = {
   subscribePush?(input: IPushSubscribeInput): Promise<IPushSubscribeResult>;
   unsubscribePush?(endpoint: string): Promise<void>;
   testPush?(): Promise<IPushTestResult>;
+  getSpeechConfig?(): Promise<ISpeechConfig>;
   getWorkspaceFiles?(
     workspaceId: string,
     sandboxId: string,

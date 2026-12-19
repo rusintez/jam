@@ -25,6 +25,7 @@ export type Env = {
   DESKTOP_COOKIE_DOMAIN?: string;
   PREVIEW_ORIGIN?: string;
   SITES_DOMAIN?: string;
+  OXWHISPER_URL?: string;
 };
 
 export type AppEnv = {

@@ -6,6 +6,7 @@ import { oauthRoutes } from "./auth/oauth";
 import { files } from "./routes/files";
 import { publicFiles } from "./routes/public-files";
 import { push } from "./routes/push";
+import { speech } from "./routes/speech";
 import { artifacts } from "./routes/artifacts";
 import { auditRoutes } from "./routes/audit";
 import { projects } from "./routes/projects";
@@ -53,6 +54,7 @@ const app = new Hono<AppEnv>()
   .use("/api/shell/*", authMiddleware)
   .route("/api/shell/mcp-tokens", mcpTokens)
   .route("/api/shell/push", push)
+  .route("/api/shell/speech", speech)
   .route("/api/shell", files)
   .route("/api/shell", sandboxes)
   .route("/api/shell", schedules)
