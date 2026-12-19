@@ -206,7 +206,7 @@ function ProjectGroup({
   return (
     <Collapsible className="shell-project-group" defaultOpen>
       <div className="shell-project-head">
-        <CollapsibleTrigger className="shell-project-trigger flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1 text-left text-xs font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+        <CollapsibleTrigger className="shell-project-trigger flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-xs font-medium text-sidebar-foreground/70 transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring">
           <ChevronDownIcon
             className="shell-project-chevron size-3.5"
             aria-hidden="true"
