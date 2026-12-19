@@ -77,7 +77,7 @@
   transition: transform 140ms ease;
 }
 
-[data-slot="collapsible-trigger"][data-open] .shell-activity-chevron {
+[data-slot="collapsible-trigger"][data-panel-open] .shell-activity-chevron {
   transform: rotate(180deg);
 }
 

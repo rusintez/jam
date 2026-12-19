@@ -1,4 +1,16 @@
 import * as React from "react";
+import {
+  Confirmation,
+  ConfirmationAccepted,
+  ConfirmationAction,
+  ConfirmationActions,
+  ConfirmationRejected,
+  ConfirmationRequest,
+  ConfirmationTitle,
+  type IConfirmationApproval,
+  type IConfirmationState,
+} from "@/components/ai-elements/confirmation";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { IMessagePart } from "@uikit/shell-api/contracts";
 import {
@@ -21,7 +33,7 @@ import { ImagePreviewDialog } from "./image-preview";
 import { MarkdownDialog, MarkdownDocument } from "./markdown";
 import { WidgetView } from "./Widgets";
 import { detectWeatherWidget } from "./widget-detect";
-import { useApprovalActions, type IApprovalActions } from "./approval-context";
+import { useApprovalActions } from "./approval-context";
 
 const statusLabel: Record<string, string> = {
   running: "Running",
@@ -81,73 +93,97 @@ function ApprovalActionsRow({
       .finally(() => setBusy(null));
   };
   return (
-    <div className="shell-approval-actions">
-      <Button
+    <ConfirmationActions className="shell-approval-actions">
+      <ConfirmationAction
         variant="default"
         disabled={Boolean(busy)}
         onClick={() => decide("approved")}
       >
         {busy === "approved" ? "Approving..." : "Approve"}
-      </Button>
-      <Button disabled={Boolean(busy)} onClick={() => decide("denied")}>
+      </ConfirmationAction>
+      <ConfirmationAction
+        disabled={Boolean(busy)}
+        onClick={() => decide("denied")}
+      >
         {busy === "denied" ? "Denying..." : "Deny"}
-      </Button>
+      </ConfirmationAction>
       {error ? (
         <p className="shell-approval-error" role="alert">
           {error}
         </p>
       ) : null}
-    </div>
+    </ConfirmationActions>
   );
 }
 
-function ApprovalDecisionInfo({
-  part,
-  actions,
-}: {
-  part: Extract<IMessagePart, { type: "approval_request" }>;
-  actions: IApprovalActions;
-}) {
-  if (part.status === "pending") {
-    return actions.enabled ? (
-      <ApprovalActionsRow
-        onResolve={choice => actions.resolve(part.approvalId, choice)}
-      />
-    ) : (
-      <p className="shell-approval-wait">Waiting for principal approval</p>
-    );
-  }
+type IApprovalPart = Extract<IMessagePart, { type: "approval_request" }>;
+
+const approvalStateOf = (part: IApprovalPart): IConfirmationState =>
+  part.status === "pending" ? "approval-requested" : "approval-responded";
+
+const approvalOf = (part: IApprovalPart): IConfirmationApproval => ({
+  id: part.approvalId,
+  ...(part.status === "pending"
+    ? {}
+    : {
+        approved: part.status === "approved",
+        reason: part.reason ?? undefined,
+      }),
+});
+
+const approvalDecisionText = (part: IApprovalPart) => {
   if (!part.decidedBy) return null;
   const label = statusLabel[part.status] ?? part.status;
-  return (
-    <p className="shell-approval-decision">
-      {label} by {part.decidedBy}
-      {part.reason ? `: ${part.reason}` : ""}
-    </p>
-  );
-}
+  return `${label} by ${part.decidedBy}${part.reason ? `: ${part.reason}` : ""}`;
+};
 
 const ApprovalPart = ({ part }: IPartProps<"approval_request">) => {
   const actions = useApprovalActions();
+  const decision = approvalDecisionText(part);
   return (
-    <div className="shell-approval-card" data-status={part.status}>
+    <Confirmation
+      className="shell-approval-card"
+      data-status={part.status}
+      state={approvalStateOf(part)}
+      approval={approvalOf(part)}
+    >
       <div className="shell-approval-head">
-        <div className="shell-approval-title">
+        <ConfirmationTitle className="shell-approval-title">
           <strong>{part.title}</strong>
           {part.risk ? (
-            <span className="shell-approval-risk">{part.risk}</span>
+            <Badge variant="secondary" className="shell-approval-risk">
+              {part.risk}
+            </Badge>
           ) : null}
-        </div>
-        <span className="shell-pill">
+        </ConfirmationTitle>
+        <Badge variant="outline" className="shell-pill">
           {statusLabel[part.status] ?? part.status}
-        </span>
+        </Badge>
       </div>
-      <p>{part.description}</p>
+      <p className="shell-approval-description">{part.description}</p>
       {part.argsPreview ? (
         <pre className="shell-approval-args">{part.argsPreview}</pre>
       ) : null}
-      <ApprovalDecisionInfo part={part} actions={actions} />
-    </div>
+      <ConfirmationRequest>
+        {actions.enabled ? (
+          <ApprovalActionsRow
+            onResolve={choice => actions.resolve(part.approvalId, choice)}
+          />
+        ) : (
+          <p className="shell-approval-wait">Waiting for principal approval</p>
+        )}
+      </ConfirmationRequest>
+      {decision ? (
+        <>
+          <ConfirmationAccepted>
+            <p className="shell-approval-decision">{decision}</p>
+          </ConfirmationAccepted>
+          <ConfirmationRejected>
+            <p className="shell-approval-decision">{decision}</p>
+          </ConfirmationRejected>
+        </>
+      ) : null}
+    </Confirmation>
   );
 };
 

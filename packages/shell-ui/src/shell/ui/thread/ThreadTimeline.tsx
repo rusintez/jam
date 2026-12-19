@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { Virtualizer } from "@ui-sdk/core";
+import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
 import type { IThreadSnapshot } from "@uikit/shell-api/contracts";
 import { activeRuns } from "../../engine/runs";
 import {
@@ -74,11 +75,34 @@ function TimelineRows({
   );
 }
 
-function TimelineEmpty({ title }: { title: string }) {
+const EMPTY_SUGGESTIONS = [
+  "Summarize this thread",
+  "Draft a plan for my project",
+  "What should I focus on today?",
+];
+
+function TimelineEmpty({
+  title,
+  onSuggestion,
+}: {
+  title: string;
+  onSuggestion?: (text: string) => void;
+}) {
   return (
     <div className="shell-empty-thread">
       <h2>{title}</h2>
       <p>Start the conversation with your team and Astra.</p>
+      {onSuggestion ? (
+        <Suggestions className="shell-thread-suggestions">
+          {EMPTY_SUGGESTIONS.map(suggestion => (
+            <Suggestion
+              key={suggestion}
+              suggestion={suggestion}
+              onClick={onSuggestion}
+            />
+          ))}
+        </Suggestions>
+      ) : null}
     </div>
   );
 }
@@ -86,6 +110,7 @@ function TimelineEmpty({ title }: { title: string }) {
 type ITimelineBodyProps = {
   title: string;
   threadId: string;
+  onSuggestion?: (text: string) => void;
   virtual: Virtualizer;
   view: ITimelineView;
   rows: readonly ITimelineRow[];
@@ -99,6 +124,7 @@ type ITimelineBodyProps = {
 function TimelineBody({
   title,
   threadId,
+  onSuggestion,
   virtual,
   view,
   rows,
@@ -124,7 +150,7 @@ function TimelineBody({
         style={rows.length ? { height: `${view.size}px` } : undefined}
       >
         {rows.length === 0 ? (
-          <TimelineEmpty title={title} />
+          <TimelineEmpty title={title} onSuggestion={onSuggestion} />
         ) : (
           <TimelineRows
             rows={rows}
@@ -186,16 +212,19 @@ export function ThreadTimeline({
   snapshot,
   transport,
   onCancelRun,
+  onSuggestion,
 }: {
   snapshot: IThreadSnapshot;
   transport?: IShellTransport;
   onCancelRun?: (threadId: string, runId: string) => void;
+  onSuggestion?: (text: string) => void;
 }) {
   const timeline = useThreadTimeline(snapshot, transport);
   return (
     <TimelineBody
       title={snapshot.thread.title}
       threadId={snapshot.thread.id}
+      onSuggestion={onSuggestion}
       virtual={timeline.virtual}
       view={timeline.view}
       rows={timeline.rows}

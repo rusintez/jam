@@ -54,6 +54,30 @@ and event model instead of adopting the AI SDK transport.
 | **Test Results**     | Test command output in tool runs                 | Parse common runner output (node:test/vitest/pytest) into suites, pass/fail counts and failure details                            | M3    |
 | **Stack Trace**      | Failed tool error details                        | Parse stack frames from sandbox errors; fallback to raw output when parsing fails                                                 | M3    |
 
+## Implementation status
+
+### M1.1 — completed
+
+- Ported and wired: **Suggestion** (empty-thread starter prompts fill the
+  composer), **Confirmation** (approval cards and Approve/Deny actions),
+  **Reasoning** (thought cards with manual toggle and streaming shimmer),
+  **Chain of Thought** (activity-group container), **Tool** (tool headers,
+  input/output blocks with status badges) and **Terminal** (ANSI-stripped
+  `sandbox_exec` output with copy action).
+- Added shadcn `Alert` for Confirmation and `ai-elements.css` for shimmer,
+  chevrons, suggestions and compact AI Elements overrides.
+- Existing durable approvals, redacted args, audit behavior, tool output
+  fallbacks and mobile composer behavior remain intact.
+
+### M1.2 — remaining
+
+- **Conversation / Chat / Message / Prompt Input**: still use the existing
+  virtualized timeline, message parts and composer. Adopting these requires
+  either the AI SDK/streamdown dependency path or an adaptation that preserves
+  widgets, inline image preview, day grouping, lazy scroll anchoring, 60fps
+  rendering and mobile keyboard behavior. Deferred deliberately rather than
+  risking regressions in the existing thread primitives.
+
 ## Milestones
 
 ### M1 — Chat vocabulary without backend changes

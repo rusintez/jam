@@ -14,6 +14,15 @@ import {
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
 
+const applySuggestion = (api: ShellApi, text: string) => {
+  api.setComposer(text);
+  globalThis.requestAnimationFrame(() => {
+    document
+      .querySelector<HTMLTextAreaElement>(".shell-composer-input")
+      ?.focus();
+  });
+};
+
 const useThreadApprovalActions = (
   state: ShellState,
   transport: IShellTransport | undefined,
@@ -73,6 +82,7 @@ export function ThreadView({
           snapshot={snapshot}
           transport={transport}
           onCancelRun={onCancelRun}
+          onSuggestion={text => applySuggestion(api, text)}
         />
         <ThreadComposer
           state={state}

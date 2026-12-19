@@ -1,49 +1,31 @@
 import * as React from "react";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import type { IMessagePart } from "@uikit/shell-api/contracts";
+  ChainOfThought,
+  ChainOfThoughtContent,
+  ChainOfThoughtHeader,
+} from "@/components/ai-elements/chain-of-thought";
 import {
-  CalendarClockIcon,
-  ChevronDownIcon,
-  FileTextIcon,
-  GlobeIcon,
-  PaperclipIcon,
-  SearchIcon,
-  SparklesIcon,
-  TerminalIcon,
-  WrenchIcon,
-} from "lucide-react";
+  Reasoning,
+  ReasoningContent,
+  ReasoningTrigger,
+} from "@/components/ai-elements/reasoning";
+import { Terminal } from "@/components/ai-elements/terminal";
+import {
+  Tool,
+  ToolContent,
+  ToolHeader,
+  ToolInput,
+  ToolOutput,
+  type IToolState,
+} from "@/components/ai-elements/tool";
+import type { IMessagePart } from "@uikit/shell-api/contracts";
+import { ChevronDownIcon, SparklesIcon } from "lucide-react";
 import { friendlyThought, friendlyToolLabel } from "../engine/friendly";
 
 export type IActivityPart = Extract<IMessagePart, { type: "thought" | "tool" }>;
 
 export const isActivityPart = (part: IMessagePart): part is IActivityPart =>
   part.type === "thought" || part.type === "tool";
-
-const TOOL_GLYPHS: Record<string, React.ReactNode> = {
-  sandbox_exec: <TerminalIcon size={14} />,
-  sandbox_read: <FileTextIcon size={14} />,
-  sandbox_write: <FileTextIcon size={14} />,
-  sandbox_list: <FileTextIcon size={14} />,
-  sandbox_delete: <FileTextIcon size={14} />,
-  web_search: <SearchIcon size={14} />,
-  web_fetch: <GlobeIcon size={14} />,
-  publish_artifact: <GlobeIcon size={14} />,
-  expose_port: <GlobeIcon size={14} />,
-  list_sites: <GlobeIcon size={14} />,
-  remove_site: <GlobeIcon size={14} />,
-  schedule_create: <CalendarClockIcon size={14} />,
-  schedule_list: <CalendarClockIcon size={14} />,
-  schedule_cancel: <CalendarClockIcon size={14} />,
-  attach_file: <PaperclipIcon size={14} />,
-  set_style_guide: <FileTextIcon size={14} />,
-};
-
-const toolGlyph = (name: string) =>
-  TOOL_GLYPHS[name] ?? <WrenchIcon size={14} />;
 
 const toolStatusText = (
   status: Extract<IMessagePart, { type: "tool" }>["status"],
@@ -60,11 +42,12 @@ export function ThoughtPart({
 }) {
   const label = friendlyThought(part.text, part.status);
   return (
-    <Collapsible
+    <Reasoning
       className="shell-activity shell-thought"
       data-status={part.status}
+      isStreaming={part.status === "streaming"}
     >
-      <CollapsibleTrigger>
+      <ReasoningTrigger className="shell-activity-trigger">
         <span className="shell-activity-icon" aria-hidden="true">
           <SparklesIcon size={14} />
         </span>
@@ -79,38 +62,58 @@ export function ThoughtPart({
           size={14}
           aria-hidden="true"
         />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="shell-activity-panel">
-        <p>{part.text}</p>
-      </CollapsibleContent>
-    </Collapsible>
+      </ReasoningTrigger>
+      <ReasoningContent className="shell-activity-panel">
+        {part.text}
+      </ReasoningContent>
+    </Reasoning>
   );
 }
 
-function ToolDetails({
-  part,
-}: {
-  part: Extract<IMessagePart, { type: "tool" }>;
-}) {
+const toolStateOf = (
+  status: Extract<IMessagePart, { type: "tool" }>["status"],
+): IToolState => {
+  if (status === "running") return "input-available";
+  if (status === "error") return "output-error";
+  return "output-available";
+};
+
+type IToolMessagePart = Extract<IMessagePart, { type: "tool" }>;
+
+function SandboxToolDetails({ part }: { part: IToolMessagePart }) {
   return (
-    <CollapsibleContent className="shell-tool-details">
-      {part.input ? (
-        <pre className="shell-tool-code">
-          <span className="shell-tool-key">in</span>
-          <span className="shell-tool-value">{part.input}</span>
-        </pre>
-      ) : null}
+    <ToolContent className="shell-tool-details">
+      {part.input ? <ToolInput input={part.input} /> : null}
+      <Terminal
+        output={part.output ?? ""}
+        isStreaming={part.status === "running"}
+      />
+    </ToolContent>
+  );
+}
+
+function GeneralToolDetails({ part }: { part: IToolMessagePart }) {
+  return (
+    <ToolContent className="shell-tool-details">
+      {part.input ? <ToolInput input={part.input} /> : null}
       {part.output ? (
-        <pre className="shell-tool-code">
-          <span className="shell-tool-key">out</span>
-          <span className="shell-tool-value">{part.output}</span>
-        </pre>
+        <ToolOutput
+          output={part.output}
+          errorText={part.status === "error" ? part.output : undefined}
+        />
       ) : null}
       {!part.input && !part.output ? (
         <p className="shell-tool-empty">No extra details.</p>
       ) : null}
-    </CollapsibleContent>
+    </ToolContent>
   );
+}
+
+function ToolDetails({ part }: { part: IToolMessagePart }) {
+  if (part.name === "sandbox_exec" && part.output) {
+    return <SandboxToolDetails part={part} />;
+  }
+  return <GeneralToolDetails part={part} />;
 }
 
 export function ToolPart({
@@ -118,37 +121,17 @@ export function ToolPart({
 }: {
   part: Extract<IMessagePart, { type: "tool" }>;
 }) {
-  const statusText = toolStatusText(part.status);
   return (
-    <Collapsible
-      className="shell-activity shell-tool"
-      data-status={part.status}
-    >
-      <CollapsibleTrigger>
-        <span className="shell-activity-icon" aria-hidden="true">
-          {toolGlyph(part.name)}
-        </span>
-        <span className="shell-activity-label">
-          {friendlyToolLabel(part.name, part.input, part.status)}
-        </span>
-        {statusText ? (
-          <span className="shell-activity-status">
-            <span className="shell-activity-dot" aria-hidden="true" />
-            {statusText}
-          </span>
-        ) : null}
-        <ChevronDownIcon
-          className="shell-activity-chevron"
-          size={14}
-          aria-hidden="true"
-        />
-      </CollapsibleTrigger>
+    <Tool className="shell-activity shell-tool" data-status={part.status}>
+      <ToolHeader
+        title={friendlyToolLabel(part.name, part.input, part.status)}
+        state={toolStateOf(part.status)}
+      />
       <ToolDetails part={part} />
-    </Collapsible>
+    </Tool>
   );
 }
 type IActivitySummary = {
-  icon: React.ReactNode;
   label: React.ReactNode;
   status: string;
   statusKind: "running" | "error" | "done";
@@ -159,7 +142,6 @@ const lastActivitySummary = (last: IActivityPart): IActivitySummary => {
     const thought = friendlyThought(last.text, last.status);
     const streaming = last.status === "streaming";
     return {
-      icon: <SparklesIcon size={14} />,
       label: (
         <>
           <span>{thought.title}</span>
@@ -174,7 +156,6 @@ const lastActivitySummary = (last: IActivityPart): IActivitySummary => {
   }
   const status = toolStatusText(last.status);
   return {
-    icon: toolGlyph(last.name),
     label: friendlyToolLabel(last.name, last.input, last.status),
     status,
     statusKind:
@@ -191,16 +172,13 @@ export function ActivityGroup({ parts }: { parts: readonly IActivityPart[] }) {
   if (!last) return null;
   const summary = lastActivitySummary(last);
   return (
-    <Collapsible
+    <ChainOfThought
       className="shell-activity shell-activity-group"
       data-status={
         summary.statusKind === "done" ? undefined : summary.statusKind
       }
     >
-      <CollapsibleTrigger>
-        <span className="shell-activity-icon" aria-hidden="true">
-          {summary.icon}
-        </span>
+      <ChainOfThoughtHeader className="shell-activity-trigger">
         <span className="shell-activity-label">{summary.label}</span>
         {summary.status ? (
           <span className="shell-activity-status">
@@ -209,13 +187,8 @@ export function ActivityGroup({ parts }: { parts: readonly IActivityPart[] }) {
           </span>
         ) : null}
         <span className="shell-activity-count">{parts.length} steps</span>
-        <ChevronDownIcon
-          className="shell-activity-chevron"
-          size={14}
-          aria-hidden="true"
-        />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="shell-activity-group-panel">
+      </ChainOfThoughtHeader>
+      <ChainOfThoughtContent className="shell-activity-group-panel">
         <div className="shell-activity-steps">
           {parts.map((part, index) =>
             part.type === "thought" ? (
@@ -225,7 +198,7 @@ export function ActivityGroup({ parts }: { parts: readonly IActivityPart[] }) {
             ),
           )}
         </div>
-      </CollapsibleContent>
-    </Collapsible>
+      </ChainOfThoughtContent>
+    </ChainOfThought>
   );
 }

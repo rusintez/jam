@@ -1,0 +1,109 @@
+.ai-shimmer {
+  display: inline-block;
+  background: linear-gradient(
+    90deg,
+    var(--ui-muted-foreground) 0%,
+    var(--ui-foreground) 50%,
+    var(--ui-muted-foreground) 100%
+  );
+  background-size: 250% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: ai-shimmer var(--ai-shimmer-duration, 2s) linear infinite;
+}
+
+@keyframes ai-shimmer {
+  from {
+    background-position: 200% center;
+  }
+  to {
+    background-position: -50% center;
+  }
+}
+
+.ai-suggestions {
+  display: flex;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.ai-suggestions::-webkit-scrollbar {
+  display: none;
+}
+
+.ai-chain-chevron,
+.ai-tool-chevron,
+.ai-reasoning-chevron {
+  transition: transform 140ms ease;
+}
+
+[data-slot="collapsible-trigger"][data-panel-open] .ai-chain-chevron,
+[data-slot="collapsible-trigger"][data-panel-open] .ai-tool-chevron,
+[data-slot="collapsible-trigger"][data-panel-open] .ai-reasoning-chevron {
+  transform: rotate(180deg);
+}
+
+.ai-tool-pre {
+  max-height: 220px;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border-radius: var(--ui-radius);
+  background: color-mix(in srgb, var(--ui-background) 70%, transparent);
+  color: var(--ui-muted-foreground);
+  font-family: var(--ui-font-mono);
+  font-size: calc(var(--ui-font-size) - 0.25rem);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+.ai-terminal {
+  font-family: var(--ui-font-mono);
+  font-size: calc(var(--ui-font-size) - 0.1875rem);
+}
+
+.shell-activity {
+  margin: 0;
+}
+
+.shell-activity-group > * + * {
+  margin-top: 0;
+}
+
+.shell-activity-group-panel {
+  margin-top: 0;
+}
+
+.shell-tool-details {
+  padding: 8px 9px;
+  gap: 8px;
+}
+
+.shell-tool-details > .ai-terminal {
+  border-radius: var(--ui-radius);
+}
+
+.shell-approval-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.shell-approval-card .shell-approval-title {
+  color: var(--ui-foreground);
+}
+
+.shell-approval-description {
+  margin: 0;
+}
+
+.shell-empty-thread .ai-suggestions {
+  justify-content: flex-start;
+  max-width: min(680px, 100%);
+  margin: 12px auto 0;
+}
