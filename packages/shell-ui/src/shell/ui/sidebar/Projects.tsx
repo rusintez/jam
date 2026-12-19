@@ -216,6 +216,9 @@ function ProjectGroup({
         <CollapsibleTrigger className="shell-project-trigger flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm font-medium text-sidebar-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring">
           <ProjectGlyph glyph={project.glyph} color={project.color} />
           <span className="min-w-0 flex-1 truncate">{project.name}</span>
+          {principal ? (
+            <span className="shell-project-menu-slot" aria-hidden="true" />
+          ) : null}
           <ChevronDownIcon
             className="shell-project-chevron size-4"
             aria-hidden="true"
