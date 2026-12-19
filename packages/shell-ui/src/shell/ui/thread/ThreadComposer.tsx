@@ -248,9 +248,6 @@ function ComposerForm({
         </PromptInputBody>
         <ComposerFooter state={state} api={api} transport={transport} />
       </PromptInput>
-      <span className="shell-composer-hint">
-        {file.busy ? "Uploading…" : "Enter to send · Shift+Enter for newline"}
-      </span>
       <ComposerError error={file.error} />
       <ComposerError error={speech.speechError} />
     </div>

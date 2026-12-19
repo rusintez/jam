@@ -128,7 +128,8 @@
   color: var(--destructive);
 }
 
-.shell-composer .shell-voice-button[data-recording="true"]:hover:not(:disabled) {
+.shell-composer
+  .shell-voice-button[data-recording="true"]:hover:not(:disabled) {
   background: color-mix(in srgb, var(--destructive) 18%, transparent);
   color: var(--destructive);
 }
@@ -138,15 +139,6 @@
   padding-left: 12px;
   color: var(--muted-foreground);
   font-size: var(--shell-thread-caption);
-}
-
-.shell-composer-hint {
-  width: 100%;
-  margin-top: -4px;
-  padding: 0 12px;
-  color: var(--muted-foreground);
-  font-size: var(--shell-thread-caption);
-  line-height: var(--shell-thread-caption-leading);
 }
 
 .shell-readonly-banner {
