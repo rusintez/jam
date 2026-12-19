@@ -118,6 +118,25 @@ shell.get("/threads/:threadId/snapshot", async c => {
   });
 });
 
+shell.get("/threads/:threadId/messages", async c => {
+  const access = await getThreadAccess(
+    c.env.DB,
+    c.get("userId"),
+    c.req.param("threadId"),
+  );
+  if (!access) return c.json({ error: "Forbidden" }, 403);
+  const headers = safeForwardHeaders(c.req.raw, c.get("user"), {
+    "x-shell-thread-id": access.thread.id,
+    "x-shell-principal": access.role === "principal" ? "true" : "false",
+  });
+  const forwarded = new Request(c.req.url, { headers });
+  const response = await threadStub(c.env, access.thread.id).fetch(forwarded);
+  return new Response(response.body, {
+    status: response.status,
+    headers: response.headers,
+  });
+});
+
 shell.post("/threads/:threadId/messages", async c => {
   const access = await getThreadAccess(
     c.env.DB,

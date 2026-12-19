@@ -129,6 +129,7 @@ import {
   initThreadStore,
   lastEventSeq,
   listEvents,
+  listMessagePage,
   listMessages,
   listRuns,
   saveRun,
@@ -150,6 +151,8 @@ const SYSTEM_ACTOR: IMcpActor = {
   name: "System",
   picture: null,
 };
+
+const SNAPSHOT_MESSAGE_LIMIT = 50;
 
 const zSystemMessageBody = z.object({
   text: z.string().trim().min(1).max(1000),
@@ -1137,10 +1140,15 @@ export class ThreadAgent extends DurableObject<Env> {
       return Response.json({ error: "Thread not found" }, { status: 404 });
     await this.reconcileRuns();
     const user = internalUser(request);
+    const page = listMessagePage(this.sql, {
+      limit: SNAPSHOT_MESSAGE_LIMIT,
+      before: null,
+    });
     const snapshot: IThreadSnapshot = {
       thread: summary,
       seq: lastEventSeq(this.sql),
-      messages: listMessages(this.sql),
+      messages: page.messages,
+      messagePage: { nextBefore: page.nextBefore },
       runs: mergeApprovalPartsIntoRuns(
         listRuns(this.sql),
         listApprovalRecords(this.sql),
@@ -1551,6 +1559,35 @@ export class ThreadAgent extends DurableObject<Env> {
       : Response.json({ error: "Missing runId" }, { status: 400 });
   }
 
+  private async messagePage(request: Request) {
+    const url = new URL(request.url);
+    const rawLimit = Number(url.searchParams.get("limit") ?? 50);
+    const limit = Number.isFinite(rawLimit)
+      ? Math.min(100, Math.max(1, Math.floor(rawLimit)))
+      : 50;
+    const rawBefore = url.searchParams.get("before");
+    const parsedBefore = rawBefore === null ? null : Number(rawBefore);
+    const before =
+      parsedBefore !== null &&
+      Number.isFinite(parsedBefore) &&
+      parsedBefore >= 0
+        ? Math.floor(parsedBefore)
+        : null;
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (thread) await this.ensureSeeded(thread);
+    return Response.json(listMessagePage(this.sql, { limit, before }));
+  }
+
+  private async handleGet(threadId: string, request: Request, url: URL) {
+    if (url.pathname.endsWith("/snapshot")) {
+      return this.snapshot(threadId, request);
+    }
+    if (url.pathname.endsWith("/messages")) {
+      return this.messagePage(request);
+    }
+    return null;
+  }
+
   async fetch(request: Request): Promise<Response> {
     const threadId = request.headers.get("x-shell-thread-id");
     if (!threadId)
@@ -1562,8 +1599,10 @@ export class ThreadAgent extends DurableObject<Env> {
     const url = new URL(request.url);
     const scheduleResponse = await this.handleScheduleRequest(request, url);
     if (scheduleResponse) return scheduleResponse;
-    if (url.pathname.endsWith("/snapshot"))
-      return this.snapshot(threadId, request);
+    if (request.method === "GET") {
+      const response = await this.handleGet(threadId, request, url);
+      if (response) return response;
+    }
     if (request.method === "POST")
       return this.handlePost(threadId, request, url.pathname);
     return Response.json({ error: "Not found" }, { status: 404 });

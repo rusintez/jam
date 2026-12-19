@@ -899,3 +899,9 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 - Migration `0014_sessions_metadata.sql` adds `user_agent`, `ip`, `last_seen_at` to sessions; session creation (Google and dev sign-in) records request metadata.
 - `GET /api/shell/sessions` lists active sessions for the signed-in user with `current`, device label (browser/platform from UA), created/expires/last-seen timestamps. `DELETE /api/shell/sessions/:id` revokes another session; `POST /api/shell/sessions/revoke-others` signs out every other device. Revoking the current session via the API is rejected (use Sign out).
 - Profile menu -> **Devices & sessions** shows the session list, marks the current device, supports per-device revoke and "Sign out other devices". Passkeys/WebAuthn remain deferred (session/device management shipped first).
+
+## 33. Paginated thread message history (2026-12-19)
+
+- `listMessagePage` (ThreadAgent DO store) returns ascending message pages with a `nextBefore` cursor. Snapshot now loads only the latest 50 messages and includes `messagePage.nextBefore`; full history remains in the DO.
+- `GET /api/shell/threads/:threadId/messages?before=<seq>&limit=<1..100>` returns `{ messages, nextBefore }` for older pages (thread-access checked, proxied to ThreadAgent). `limit` clamps to 1-100 and defaults to 50.
+- Live thread WS events are unchanged: new/updated messages still append to `snapshot.messages`; older pages are loaded on demand, so initial open/reload payload is bounded.

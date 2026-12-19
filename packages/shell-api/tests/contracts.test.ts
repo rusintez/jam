@@ -6,6 +6,7 @@ import {
   zMeResponse,
   zThreadEvent,
   zThreadMessage,
+  zThreadMessagePage,
   zWorkspaceHome,
 } from "../src/contracts";
 
@@ -49,7 +50,9 @@ describe("message contracts", () => {
       true,
     );
   });
+});
 
+describe("thread message contracts", () => {
   it("validates thread messages", () => {
     assert.equal(zThreadMessage.safeParse(message).success, true);
     assert.equal(
@@ -63,6 +66,13 @@ describe("message contracts", () => {
         authorId: null,
         authorName: "",
         parts: [{ type: "system", text: "Alice joined this thread" }],
+      }).success,
+      true,
+    );
+    assert.equal(
+      zThreadMessagePage.safeParse({
+        messages: [message],
+        nextBefore: 1,
       }).success,
       true,
     );

@@ -21,10 +21,21 @@ export const zPresenceUser = z.object({
 });
 export type IPresenceUser = z.infer<typeof zPresenceUser>;
 
+export const zThreadMessagePage = z.object({
+  messages: z.array(zThreadMessage),
+  nextBefore: z.number().int().nonnegative().nullable(),
+});
+export type IThreadMessagePage = z.infer<typeof zThreadMessagePage>;
+
 export const zThreadSnapshot = z.object({
   thread: zThreadSummary,
   seq: z.number().int().nonnegative(),
   messages: z.array(zThreadMessage),
+  messagePage: z
+    .object({
+      nextBefore: z.number().int().nonnegative().nullable(),
+    })
+    .optional(),
   runs: z.array(zThreadRun),
   resourceLinks: z.array(zThreadResourceLink),
   presence: z.array(zPresenceUser),

@@ -160,6 +160,36 @@ export const listMessages = (sql: IThreadSql): IThreadMessage[] =>
     .toArray()
     .map(row => JSON.parse(row.message_json) as IThreadMessage);
 
+export const listMessagePage = (
+  sql: IThreadSql,
+  input: { limit: number; before: number | null },
+): { messages: IThreadMessage[]; nextBefore: number | null } => {
+  const rows =
+    input.before === null
+      ? sql
+          .exec<{ seq: number; message_json: string }>(
+            "SELECT seq, message_json FROM thread_messages ORDER BY seq DESC LIMIT ?",
+            input.limit + 1,
+          )
+          .toArray()
+      : sql
+          .exec<{ seq: number; message_json: string }>(
+            "SELECT seq, message_json FROM thread_messages WHERE seq < ? ORDER BY seq DESC LIMIT ?",
+            input.before,
+            input.limit + 1,
+          )
+          .toArray();
+  const hasMore = rows.length > input.limit;
+  const pageRows = rows.slice(0, input.limit).toReversed();
+  const oldest = pageRows[0]?.seq ?? null;
+  return {
+    messages: pageRows.map(
+      row => JSON.parse(row.message_json) as IThreadMessage,
+    ),
+    nextBefore: hasMore ? oldest : null,
+  };
+};
+
 export const listEvents = (sql: IThreadSql, after: number): IThreadEvent[] =>
   sql
     .exec<{ seq: number; payload_json: string }>(

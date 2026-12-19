@@ -22,6 +22,7 @@ import {
   type ISendMessageInput,
   type ISendMessageResult,
   type IThreadEvent,
+  type IThreadMessagePage,
   type IThreadSnapshot,
   type IThreadSummary,
   type IUpdateResourceInput,
@@ -167,6 +168,22 @@ const createHttpSession = (baseUrl: string) => {
       requestJson<IThreadSnapshot>(
         `/api/shell/threads/${encodeURIComponent(threadId)}/snapshot`,
       ),
+    getThreadMessages: (
+      threadId: string,
+      options?: { before?: number; limit?: number },
+    ) => {
+      const params = new URLSearchParams();
+      if (options?.before !== undefined) {
+        params.set("before", String(options.before));
+      }
+      if (options?.limit !== undefined) {
+        params.set("limit", String(options.limit));
+      }
+      const query = params.toString();
+      return requestJson<IThreadMessagePage>(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/messages${query ? `?${query}` : ""}`,
+      );
+    },
   };
 };
 

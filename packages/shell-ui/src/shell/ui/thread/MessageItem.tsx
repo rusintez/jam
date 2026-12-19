@@ -72,7 +72,7 @@ function ScheduledMessage({ message }: { message: IThreadMessage }) {
   );
 }
 
-export function MessageItem({ message }: { message: IThreadMessage }) {
+function MessageItemRow({ message }: { message: IThreadMessage }) {
   const role = roleLabel(message.authorKind);
   const isAgent = message.authorKind === "agent";
   if (isSystemNotice(message)) return <SystemNotice message={message} />;
@@ -101,3 +101,5 @@ export function MessageItem({ message }: { message: IThreadMessage }) {
     </article>
   );
 }
+
+export const MessageItem = React.memo(MessageItemRow);

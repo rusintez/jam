@@ -89,27 +89,63 @@ const escapeHtml = (value: string) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 
-const highlightCode = (code: string, rawLang: string) => {
+type IHighlightedCode = { html: string; label: string };
+
+const highlightCache = new Map<string, IHighlightedCode>();
+
+const rememberHighlight = (key: string, result: IHighlightedCode) => {
+  if (highlightCache.size >= 100) {
+    const oldest = highlightCache.keys().next().value;
+    if (oldest !== undefined) highlightCache.delete(oldest);
+  }
+  highlightCache.set(key, result);
+  return result;
+};
+
+const highlightExplicit = (code: string, language: string) => {
+  try {
+    return {
+      html: hljs.highlight(code, { language, ignoreIllegals: true }).value,
+      label: language,
+    };
+  } catch {
+    return null;
+  }
+};
+
+const highlightAuto = (code: string): IHighlightedCode | null => {
+  try {
+    const auto = hljs.highlightAuto(code);
+    return { html: auto.value, label: auto.language ?? "text" };
+  } catch {
+    return null;
+  }
+};
+
+const highlightCode = (code: string, rawLang: string): IHighlightedCode => {
+  const cacheKey = `${rawLang}\0${code}`;
+  const cached = highlightCache.get(cacheKey);
+  if (cached) return cached;
   const language = normalizeLanguage(rawLang);
-  if (language) {
-    try {
-      return {
-        html: hljs.highlight(code, { language, ignoreIllegals: true }).value,
-        label: language,
-      };
-    } catch {
-      // Fall back to escaped plain text.
-    }
-  }
-  if (!rawLang && code.length <= 20_000) {
-    try {
-      const auto = hljs.highlightAuto(code);
-      return { html: auto.value, label: auto.language ?? "text" };
-    } catch {
-      // Fall back to escaped plain text.
-    }
-  }
+  const explicit = language ? highlightExplicit(code, language) : null;
+  if (explicit) return rememberHighlight(cacheKey, explicit);
+  const auto = !rawLang && code.length <= 20_000 ? highlightAuto(code) : null;
+  if (auto) return rememberHighlight(cacheKey, auto);
   return { html: escapeHtml(code), label: rawLang || "text" };
+};
+
+const parseCache = new Map<string, IMarkdownBlock[]>();
+
+const parseMarkdownCached = (markdown: string) => {
+  const cached = parseCache.get(markdown);
+  if (cached) return cached;
+  const blocks = parseMarkdown(markdown);
+  if (parseCache.size >= 200) {
+    const oldest = parseCache.keys().next().value;
+    if (oldest !== undefined) parseCache.delete(oldest);
+  }
+  parseCache.set(markdown, blocks);
+  return blocks;
 };
 
 const TOKEN_PATTERN =
@@ -404,7 +440,7 @@ function BlockView({ block }: { block: IMarkdownBlock }) {
   return <TextBlockView block={block} />;
 }
 export function MarkdownBlocks({ markdown }: { markdown: string }) {
-  const blocks = React.useMemo(() => parseMarkdown(markdown), [markdown]);
+  const blocks = React.useMemo(() => parseMarkdownCached(markdown), [markdown]);
   return (
     <>
       {blocks.map((block, index) => (

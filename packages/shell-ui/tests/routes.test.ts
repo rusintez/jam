@@ -11,6 +11,7 @@ import {
   workspacePathForNav,
   workspaceSettingsPath,
   workspaceThreadPath,
+  threadPermalink,
 } from "../src/shell/engine/routes";
 
 describe("shell route builders", () => {
@@ -31,6 +32,10 @@ describe("shell route builders", () => {
       "/w/w1/threads/t1?studio=1",
     );
     assert.equal(workspaceThreadPath("w1", "t1"), "/w/w1/threads/t1");
+    assert.equal(
+      threadPermalink("https://breezy.zsx.app/", "w1", "t1"),
+      "https://breezy.zsx.app/w/w1/threads/t1",
+    );
   });
 });
 

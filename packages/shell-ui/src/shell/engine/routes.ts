@@ -51,6 +51,13 @@ export const workspaceThreadPath = (
   return query ? `${base}?${query}` : base;
 };
 
+export const threadPermalink = (
+  origin: string,
+  workspaceId: string,
+  threadId: string,
+) =>
+  `${origin.replace(/\/+$/, "")}${workspaceThreadPath(workspaceId, threadId)}`;
+
 export const workspacePathForNav = (workspaceId: string, nav: IShellNavItem) =>
   nav === "cos"
     ? workspaceCosPath(workspaceId)

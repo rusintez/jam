@@ -35,7 +35,7 @@ function RunHead({
   );
 }
 
-export function RunCard({
+function RunCardRow({
   run,
   onCancel,
 }: {
@@ -56,3 +56,5 @@ export function RunCard({
     </article>
   );
 }
+
+export const RunCard = React.memo(RunCardRow);

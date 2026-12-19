@@ -34,6 +34,7 @@ import type {
   ISendMessageInput,
   ISendMessageResult,
   IThreadEvent,
+  IThreadMessagePage,
   IThreadSnapshot,
   IThreadSummary,
   IUpdateResourceInput,
@@ -80,6 +81,10 @@ export type IShellTransport = {
   ): Promise<IWorkspaceSummary>;
   removeWorkspaceImage?(workspaceId: string): Promise<IWorkspaceSummary>;
   getThreadSnapshot(threadId: string, after?: number): Promise<IThreadSnapshot>;
+  getThreadMessages?(
+    threadId: string,
+    options?: { before?: number; limit?: number },
+  ): Promise<IThreadMessagePage>;
   sendMessage(
     threadId: string,
     input: ISendMessageInput,
