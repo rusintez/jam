@@ -133,6 +133,7 @@
   width: 100%;
   height: auto;
   justify-content: flex-start;
+  gap: 8px;
   padding: 6px 8px;
   border-color: transparent;
   background: transparent;
