@@ -15,7 +15,6 @@ import {
   SidebarFooter as SidebarFooterRoot,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -85,9 +84,6 @@ function SidebarNav({
   const capabilities = capabilitiesForWorkspace(me, state.home);
   return (
     <SidebarGroup className="shell-sidebar-nav-group">
-      <SidebarGroupLabel className="shell-sidebar-section-label">
-        Workspace
-      </SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu className="shell-sidebar-nav">
           {visibleNavItems(capabilities).map(item => {
