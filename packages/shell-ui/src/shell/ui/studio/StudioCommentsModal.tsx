@@ -91,14 +91,18 @@ const visibleCommentThreads = (
 function CommentThreadItem({
   props,
   thread,
+  focused,
+  selected,
 }: {
   props: IStudioCommentsModalProps;
   thread: ICommentThread;
+  focused: boolean;
+  selected: boolean;
 }) {
-  const focused = props.focusedThread !== null;
   return (
     <div
       className="shell-studio-comment-thread-wrap"
+      data-selected={selected ? "true" : undefined}
       onClick={() => props.onSelectComment(thread.root.id)}
     >
       <StudioCommentRow
@@ -134,10 +138,17 @@ function CommentsModalList(props: IStudioCommentsModalProps) {
       </p>
     );
   }
+  const focused = props.focusedThread !== null;
   return (
     <div className="shell-studio-comments-list">
       {threads.map(thread => (
-        <CommentThreadItem key={thread.root.id} props={props} thread={thread} />
+        <CommentThreadItem
+          key={thread.root.id}
+          props={props}
+          thread={thread}
+          focused={focused}
+          selected={focused || props.selectedCommentId === thread.root.id}
+        />
       ))}
     </div>
   );

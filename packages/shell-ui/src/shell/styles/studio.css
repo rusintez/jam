@@ -1085,14 +1085,16 @@ span.shell-studio-comment-resolve {
   display: flex;
   width: min(370px, calc(100% - 20px));
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: 0;
+  padding: 0;
   overflow: hidden;
-  border: 1px solid #2563eb;
-  border-radius: 16px;
-  background: #1b1b1b;
-  color: #f5f5f5;
-  box-shadow: 0 22px 54px rgb(0 0 0 / 48%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: var(--shell-thread-text);
+  line-height: var(--shell-thread-leading);
+  box-shadow: var(--shell-shadow);
 }
 
 .shell-studio-comments-modal[data-focused] {
@@ -1109,14 +1111,17 @@ span.shell-studio-comment-resolve {
   flex: none;
   align-items: center;
   gap: 8px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
 }
 
 .shell-studio-comments-modal-head h3 {
   flex: 1;
   margin: 0;
-  color: #f5f5f5;
-  font-size: calc(var(--shell-font-size) + 0.0625rem);
+  color: var(--foreground);
+  font-size: var(--shell-thread-text);
   font-weight: 600;
+  line-height: 1.35;
 }
 
 .shell-studio-comments-resolve-all {
@@ -1124,14 +1129,15 @@ span.shell-studio-comment-resolve {
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #e5e5e5;
+  color: var(--muted-foreground);
   font: inherit;
-  font-size: calc(var(--shell-font-size) - 0.125rem);
+  font-size: var(--shell-thread-caption);
   cursor: pointer;
 }
 
 .shell-studio-comments-resolve-all:hover:not(:disabled) {
-  background: rgb(255 255 255 / 10%);
+  background: var(--muted);
+  color: var(--foreground);
 }
 
 .shell-studio-comments-resolve-all:disabled {
@@ -1149,52 +1155,66 @@ span.shell-studio-comment-resolve {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #e5e5e5;
+  color: var(--muted-foreground);
   cursor: pointer;
 }
 
 .shell-studio-comments-close:hover {
-  background: rgb(255 255 255 / 10%);
+  background: var(--muted);
+  color: var(--foreground);
 }
 
 .shell-studio-comments-modal .shell-studio-agent-status {
-  border-color: rgb(255 255 255 / 8%);
-  background: #242424;
-  color: #a3a3a3;
+  flex: none;
+  margin: 10px 14px 0;
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
 }
 
 .shell-studio-comments-modal .shell-studio-agent-copy strong {
-  color: #f5f5f5;
+  color: var(--foreground);
 }
 
 .shell-studio-comments-modal .shell-studio-comments-list {
-  gap: 0;
-  padding-right: 0;
+  gap: 2px;
+  padding: 6px 6px 10px;
+  padding-right: 6px;
 }
 
 .shell-studio-comments-modal .shell-studio-comments-empty {
-  color: #a3a3a3;
+  padding: 18px 14px;
+  color: var(--muted-foreground);
+  font-size: var(--shell-thread-text-dense);
+  line-height: 1.5;
 }
 
 .shell-studio-comments-modal .shell-form-error {
-  color: #fca5a5;
+  margin: 10px 14px 0;
+  color: var(--destructive);
 }
 
 .shell-studio-comments-modal .shell-studio-comment-thread-wrap {
-  padding: 10px 0;
-  border-bottom: 1px solid rgb(255 255 255 / 8%);
+  padding: 10px 8px;
+  border: 0;
+  border-radius: var(--radius);
   cursor: pointer;
+  transition: background-color 120ms ease;
 }
 
-.shell-studio-comments-modal .shell-studio-comment-thread-wrap:last-child {
-  border-bottom: 0;
+.shell-studio-comments-modal .shell-studio-comment-thread-wrap:hover,
+.shell-studio-comments-modal
+  .shell-studio-comment-thread-wrap[data-selected="true"] {
+  background: var(--muted);
 }
 
 .shell-studio-comments-modal .shell-studio-comment {
+  gap: 6px;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
+  color: var(--foreground);
   box-shadow: none;
 }
 
@@ -1206,14 +1226,186 @@ span.shell-studio-comment-resolve {
   box-shadow: none;
 }
 
+.shell-studio-comments-modal .shell-studio-comment-head {
+  gap: 8px;
+}
+
+.shell-studio-comments-modal .shell-studio-comment-avatar {
+  width: 20px;
+  height: 20px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 9px;
+}
+
+.shell-studio-comments-modal
+  .shell-studio-comment[data-agent="true"]
+  .shell-studio-comment-avatar {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.shell-studio-comments-modal
+  .shell-studio-comment-avatar--agent[data-working="true"] {
+  width: auto;
+  height: auto;
+  background: transparent;
+}
+
+.shell-studio-comments-modal .shell-studio-thinking-dots i {
+  background: var(--muted-foreground);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-author,
+.shell-studio-comments-modal
+  .shell-studio-comment[data-agent="true"]
+  .shell-studio-comment-author {
+  color: var(--foreground);
+  font-size: var(--shell-thread-text-dense);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.shell-studio-comments-modal .shell-studio-comment-time {
+  color: var(--muted-foreground);
+  font-size: var(--shell-thread-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--shell-thread-caption-leading);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-resolve {
+  color: var(--muted-foreground);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-resolve:hover {
+  background: var(--secondary);
+  color: var(--foreground);
+}
+
+.shell-studio-comments-modal
+  .shell-studio-comment-resolve[data-resolved="true"] {
+  color: var(--project-green);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-target {
+  border-left-color: var(--border);
+  color: var(--muted-foreground);
+  font-size: var(--shell-thread-text-dense);
+  line-height: 1.4;
+}
+
+.shell-studio-comments-modal .shell-studio-comment-body {
+  color: var(--foreground);
+  font-size: var(--shell-thread-text);
+  line-height: var(--shell-thread-leading);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-mention {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.shell-studio-comments-modal .shell-studio-comment-working {
+  color: var(--foreground);
+  font-size: var(--shell-thread-text-dense);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-working-step {
+  color: var(--muted-foreground);
+  font-size: var(--shell-thread-caption);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-foot {
+  gap: 12px;
+}
+
+.shell-studio-comments-modal .shell-studio-comment-replies,
+.shell-studio-comments-modal .shell-studio-comment-reply-link {
+  min-height: 24px;
+  color: var(--muted-foreground);
+  font-size: var(--shell-thread-caption);
+  line-height: var(--shell-thread-caption-leading);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-replies:hover,
+.shell-studio-comments-modal .shell-studio-comment-reply-link:hover {
+  color: var(--foreground);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-replies-list {
+  gap: 8px;
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+
 .shell-studio-comments-modal .shell-studio-comment[data-variant="reply"] {
-  padding: 10px;
-  border: 1px solid rgb(255 255 255 / 8%);
-  border-radius: 12px;
-  background: #242424;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 
+.shell-studio-comments-modal .shell-studio-comment-reply {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--foreground) 4%, var(--background));
+}
+
+.shell-studio-comments-modal .shell-studio-comment-reply textarea {
+  border-color: var(--border);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-reply textarea::placeholder {
+  color: var(--muted-foreground);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-agent-toggle,
+.shell-studio-comments-modal
+  .shell-studio-comment-reply
+  .shell-studio-comment-agent-toggle {
+  color: var(--muted-foreground);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-agent-toggle input {
+  accent-color: var(--foreground);
+}
+
+.shell-studio-comments-modal .shell-studio-comment-agent-chip {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.shell-studio-comments-modal
+  .shell-studio-comment-popover-actions
+  [data-variant="ghost"] {
+  color: var(--muted-foreground);
+}
+
+.shell-studio-comments-modal
+  .shell-studio-comment-popover-actions
+  [data-variant="ghost"]:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.shell-studio-comments-modal
+  .shell-studio-comment-popover-actions
+  [data-variant="default"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.shell-studio-comments-modal
+  .shell-studio-comment-popover-actions
+  [data-variant="default"]:hover {
+  background: color-mix(in srgb, var(--foreground) 85%, var(--background));
+}
 .shell-studio-toggle[data-open=""] {
   background: var(--muted);
 }
