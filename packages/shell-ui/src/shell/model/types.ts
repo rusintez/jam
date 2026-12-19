@@ -23,7 +23,6 @@ export type IShellState = {
   sidebarCollapsed: boolean;
   sidebarWidth: number;
   contextOpen: boolean;
-  contextCollapsed: boolean;
   contextWidth: number;
   studioWidth: number;
   studioOpen: boolean;

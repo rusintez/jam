@@ -137,7 +137,10 @@ export function ThreadActions({
         data-open={state.studioOpen ? "" : undefined}
         aria-label="Toggle Studio"
         title="Studio"
-        onClick={() => api.toggleStudio()}
+        onClick={() => {
+          api.toggleStudio();
+          api.closeContext();
+        }}
       >
         <MonitorIcon size={14} aria-hidden="true" />
       </Button>

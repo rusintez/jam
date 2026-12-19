@@ -213,12 +213,3 @@ export const useShellSignOut = (transport: IShellTransport, api: ShellApi) =>
       api.setSignedOut();
     }
   }, [api, transport]);
-
-export const useContextPanelToggle = (api: ShellApi) =>
-  React.useCallback(() => {
-    const compact =
-      typeof globalThis.matchMedia === "function" &&
-      globalThis.matchMedia("(max-width: 1080px)").matches;
-    if (compact) api.toggleContext();
-    else api.toggleContextCollapsed();
-  }, [api]);

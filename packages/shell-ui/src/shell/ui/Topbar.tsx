@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/tooltip";
 import { shell } from "../shell";
 import { shellBreadcrumbs, type IShellBreadcrumb } from "../engine/breadcrumbs";
-import { useContextPanelToggle } from "./use-shell-actions";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -124,14 +123,17 @@ function TopbarBreadcrumbs({
   );
 }
 
-function ContextToggle({ api }: { api: ShellApi }) {
-  const toggleContext = useContextPanelToggle(api);
+function ContextToggle({ open, api }: { open: boolean; api: ShellApi }) {
   return (
     <Tooltip>
       <TooltipTrigger
         className="shell-context-toggle shell-header-icon-button"
+        data-open={open ? "" : undefined}
+        data-shell-context-toggle=""
         aria-label="Toggle thread context"
-        onClick={toggleContext}
+        aria-controls="shell-context-panel"
+        aria-expanded={open}
+        onClick={api.toggleContext}
       >
         <PanelRightIcon size={15} />
       </TooltipTrigger>
@@ -153,7 +155,7 @@ export function Topbar({ state, api }: { state: ShellState; api: ShellApi }) {
       <TopbarBreadcrumbs state={state} api={api} />
       {showThreadContext ? (
         <div className="shell-topbar-actions">
-          <ContextToggle api={api} />
+          <ContextToggle open={state.contextOpen} api={api} />
         </div>
       ) : null}
     </header>

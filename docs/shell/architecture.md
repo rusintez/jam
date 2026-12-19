@@ -16,7 +16,7 @@ contract for both packages; detailed frontend and backend designs live in
 │                          message/reconciliation, permissions, menus         │
 │  render/                 workspace/sidebar/thread/context slots              │
 │  ui/                     sidebar, inbox, CoS, Library stub, thread timeline, │
-│                          composer, context aside, invite dialog             │
+│                          composer, context overlay, invite dialog           │
 │  messages/               rich message part renderers                         │
 │  transport/              HTTP + WebSocket clients + fixture/local transport  │
 │  styles/                 plain CSS, mobile/viewport/PWA-ready tokens         │

@@ -460,8 +460,7 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   setSidebarWidth: (width: number) =>
     set({ sidebarWidth: clampSidebarWidth(width) }),
   toggleContext: () => toggleContext(get, set),
-  toggleContextCollapsed: () =>
-    set({ contextCollapsed: !get().contextCollapsed }),
+  closeContext: () => set({ contextOpen: false }),
   setContextWidth: (width: number) =>
     set({ contextWidth: clampContextWidth(width) }),
   setStudioWidth: (width: number) =>

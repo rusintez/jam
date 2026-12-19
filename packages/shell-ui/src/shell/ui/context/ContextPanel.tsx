@@ -22,8 +22,8 @@ import { ContextSandboxActions } from "./ContextSandboxActions";
 import { ContextLinkedResources } from "./ContextLinkedResources";
 import { ContextSchedules } from "./ContextSchedules";
 import type { IShellTransport } from "../../transport/types";
-import { useContextPanelToggle } from "../use-shell-actions";
 import { ThreadActions } from "../thread/ThreadActions";
+import { useContextPanelDismiss } from "./use-context-dismiss";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -296,13 +296,13 @@ export function ContextPanel({
 }) {
   const snapshot = state.snapshot;
   const me = state.me;
-  const toggleContext = useContextPanelToggle(api);
+  useContextPanelDismiss(api.closeContext);
   if (!snapshot || !me) return null;
   const capabilities = capabilitiesForAccount(me, state.home);
   const canLink = canLinkResourceUiStub(capabilities, snapshot.thread);
   return (
     <div className="shell-context-inner">
-      <ContextHeader state={state} api={api} onClose={toggleContext} />
+      <ContextHeader state={state} api={api} onClose={api.closeContext} />
       <ScrollArea className="shell-context-scroll">
         <ContextBody
           state={state}

@@ -52,9 +52,12 @@ logic tested, React/ui-sdk `.tsx`, plain CSS, no broad barrels.
 └───────────────────┴─────────────────────────────────────┴───────────────────┘
 ```
 
-Mobile: sidebar becomes a drawer; right context becomes a slide-over/sheet; the
-composer respects the visual viewport (`--board-vv-*` pattern adapted for
-shell) and 16px input font size.
+Thread context opens as a right-anchored overlay/dropdown below the topbar
+toggle, closed by default and dismissed by outside click, Escape, or Close; the
+main column and Studio keep the full width underneath. Mobile: sidebar becomes
+a drawer; context keeps the same overlay behavior and Studio becomes a
+slide-over/sheet; the composer respects the visual viewport (`--board-vv-*`
+pattern adapted for shell) and 16px input font size.
 
 ### 2.2 Principal vs member UI
 
@@ -77,7 +80,7 @@ shell) and 16px input font size.
 - Can read shared threads, follow live runs, and post in non-read-only shared
   threads. Cannot create/delete threads/projects, invite, link resources, or
   manage workspace.
-- Only sees resources explicitly linked into a shared thread (context aside).
+- Only sees resources explicitly linked into a shared thread (thread context overlay).
 
 Role/capability gating is both a UI projection and server-enforced. UI hiding
 is convenience only.
@@ -135,8 +138,9 @@ MessagePart =
 - Thread scroll behavior: stick to bottom for own sends/live streaming unless
   user scrolled up; show “new messages” jump; do not fight mobile keyboard.
 
-### 2.5 Right context aside
+### 2.5 Thread context overlay
 
+- Opens from the topbar toggle as a right-anchored overlay/dropdown below the topbar (closed by default) and can be resized while open; click outside, Escape, or Close dismisses it. Header holds invite/share/Studio actions.
 - Lists `thread_resource_links` (cards: icon/name/kind/status/access).
 - Principal can open link picker and manage access/tools per link; member sees
   only linked resources shared into this thread, read-only/inspect as allowed.
@@ -306,8 +310,8 @@ future explicit decision changes the styling stack.
 - Follow repo mobile guidance (`docs/mobile.md`): 36px+ touch targets, 16px
   inputs, pointer events not mouse-only, safe areas, visual viewport variables.
 - Sidebar: `position: fixed` overlay drawer on small screens with backdrop;
-  context aside slide-over/sheet; thread composer stays above keyboard; menu/
-  popover dismissal rules.
+  thread context overlay/dropdown; Studio slide-over on small screens; thread
+  composer stays above keyboard; menu/popover dismissal rules.
 - PWA (deferred): `manifest.webmanifest`, icons, theme color, service worker
   asset shell cache, IndexedDB snapshot/outbox keyed by workspace/user, clear on
   logout/switch, Web Push later for inbox/replies. Do not add service worker
@@ -653,7 +657,7 @@ packages/shell-ui/
 ## Topbar breadcrumbs + unified thread actions (2026-12-19)
 
 - The topbar holds the sidebar toggle followed by breadcrumbs (`workspace / project / thread` on threads, `workspace / section` elsewhere; `engine/breadcrumbs.ts`). On narrow screens only the current crumb remains.
-- The topbar holds breadcrumbs plus the context toggle; collaborator count/invite, permalink copy, and Studio toggle live in the thread context panel header. Read-only remains a topbar badge.
+- The topbar holds breadcrumbs plus the context toggle; collaborator count/invite, permalink copy, and Studio toggle live in the thread context panel header. Read-only remains a topbar badge. The context panel opens as a right-anchored overlay/dropdown below the topbar toggle rather than a layout column; outside click, Escape, or Close dismisses it, and the Studio action closes it when opening Studio.
 - The model selector moved from the topbar into the composer footer as a single icon-only shadcn Base dropdown beside the send button; its menu combines Model and Thinking level radio groups. Members see a read-only model badge there instead.
 - The old separate thread header row is gone, giving the timeline/plan more vertical space.
 

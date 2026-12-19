@@ -5,7 +5,7 @@ Responsive layout, touch/keyboard behavior, installability, caching, and push de
 ## Responsive behavior
 
 - **Sidebar:** drawer with backdrop under mobile widths; topbar shows sidebar toggle; closes on navigation/backdrop.
-- **Context aside / Studio panel:** slide-over/fixed overlays at `≤1080px`; desktop resizers (`sidebar`, `context`, `studio`) hidden on small layouts.
+- **Thread context / Studio panel:** thread context is a right-anchored overlay/dropdown below the topbar at every width; Studio becomes a fixed overlay at `≤1080px`; context/Studio resizers are hidden on small layouts.
 - **Thread view:** timeline uses full width; markdown tables scroll horizontally with natural widths; tool output scrolls within bounded height; composer remains above bottom safe-area/keyboard.
 - **Touch targets & inputs:** controls sized for touch (~36px composer actions); inputs use 16px font size to prevent iOS auto-zoom; icon-only actions carry `aria-label`/`title` tooltips.
 - **Safe areas:** topbar height/padding include `env(safe-area-inset-top)`; root/sidebar/context honor top/bottom/left/right insets; composer respects bottom inset; standalone iOS status bar style is `black` so content starts below the status bar/notch.

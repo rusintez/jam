@@ -228,13 +228,14 @@ function LayoutContext({
   ) => Promise<string | null>;
   onLinkSandbox: (sandboxId: string) => Promise<string | null>;
 }) {
-  const showContext =
-    (state.activeNav === "thread" || state.activeNav === "cos") &&
-    Boolean(state.snapshot);
-  if (!showContext) return null;
+  const isThreadView =
+    state.activeNav === "thread" || state.activeNav === "cos";
+  if (!isThreadView || !state.snapshot || !state.contextOpen) return null;
   return (
     <ShellContext
+      id="shell-context-panel"
       className="shell-context"
+      aria-label="Thread context"
       style={
         {
           "--shell-context-width": `${state.contextWidth}px`,

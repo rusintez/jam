@@ -16,7 +16,7 @@ Everything in `packages/shell-ui`: app boot, state, pure engine, transport, UI c
 - Identity/workspace: `me`, `activeWorkspaceId`, `loading`, `signedOut`, `error`.
 - Workspace home: `home` (workspace, projects, threads, inbox, resources, sandboxes, cosThreadId, capabilities).
 - Thread room: `activeNav` (`inbox | cos | library | drive | thread | settings`), `activeThreadId`, `snapshot` (thread, messages, runs, resourceLinks, presence, plan).
-- Layout/persistence: `sidebarOpen`, `sidebarCollapsed`, `sidebarWidth`, `contextOpen`, `contextCollapsed`, `contextWidth`, `studioWidth`.
+- Layout/persistence: `sidebarOpen`, `sidebarCollapsed`, `sidebarWidth`, `contextOpen` (thread context overlay/dropdown), `contextWidth`, `studioWidth`.
 - Studio/URL state: `studioOpen`, `studioArtifactId`, `commentsRevision`.
 - UI overlays/forms: `composer`, `inviteOpen`, `newThreadOpen`, `newWorkspaceOpen`, `teamRevision`.
 
@@ -83,7 +83,7 @@ Method groups exposed to UI:
 - **Inbox:** `InboxView`.
 - **Thread:** `ThreadView`, `ThreadActions`, `ThreadModelSelector`, `ThreadPlanCard`, `ThreadTimeline`, `ThreadTimelineRow`, `MessageItem`, `RunCard`, `ThreadComposer`, hooks `useFileUpload`, `useOlderMessages`, `useTimelineScroll`, `useTimelineVirtualizer`.
 - **Thread content:** `MessageParts`, `ActivityParts`, `Widgets`, `Test`-style cards, `approval-context`, `image-preview`, markdown parser/renderer/dialog, widget detection, project image preview.
-- **Context aside:** `ContextPanel`, `ContextLinkedResources`, `ContextChangedFiles` (File Tree), `ContextSandboxActions`, `ContextSchedules`, `context-capabilities`.
+- **Thread context overlay:** `ContextPanel`, `ContextLinkedResources`, `ContextChangedFiles` (File Tree), `ContextSandboxActions`, `ContextSchedules`, `context-capabilities`, `use-context-dismiss` (outside click/Escape).
 - **Library:** `LibraryView`, `LibraryCategories` (13 category grid), category views (`SitesCategoryView`, `SkillsCategoryView`, `SchedulesCategoryView`, `TeammatesCategoryView`, `ActivityCategoryView`), `ResourceDialog`, `SkillDialog`, `SiteDialogs`, `McpAccessSection`, workspace detail/components (`WorkspaceDetail`, `WorkspaceDesktopPanel`, `WorkspaceFilesPanel`, `WorkspaceMetrics`, `WorkspaceServicesPanel`, `NewSandboxDialog`, `NewAccountDialog`).
 - **Drive:** `DriveView`, `ArtifactCard`, `DriveDialogs`, `ArtifactDialogs`.
 - **Studio:** `StudioPanel`, `ArtifactStudio`, `StudioPreview`, `StudioPreviewToolbar`, `StudioPreviewStage`, `StudioCommentPopover`, `StudioCommentRow`, `StudioCommentsPanel`, `StudioAgentStatus`, `StyleGuideDialog`, `StyleGuideForm`, `StyleGuidePresets`, `useStudioData`, `use-preview-bridge`.

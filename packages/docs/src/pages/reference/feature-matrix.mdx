@@ -25,7 +25,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 
 ### Navigation & shell layout
 
-- [x] Desktop three-region layout: topbar, resizable sidebar, main, context aside, resizable Studio panel.
+- [x] Desktop layout: topbar, resizable sidebar, main, right-anchored resizable thread context overlay/dropdown, resizable Studio panel.
 - [x] Account switcher using the shadcn Team Switcher layout with image/icon, name + role, and manage actions.
 - [x] Sidebar primary nav visibility by role (Inbox; CoS/Library principal only; Drive scoped).
 - [x] Projects tree with create/edit/delete, persisted glyph + color, thread grouping, unfiled threads, read-only markers, collaborator avatars/overflow.
@@ -73,7 +73,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 - [x] Read-only thread view-only enforcement.
 - [x] Presence list online participants.
 
-### Context aside
+### Thread context overlay
 
 - [x] Linked resources section with link dialog/unlink controls (principal writable thread).
 - [x] Context token usage section.
@@ -82,7 +82,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 - [x] Thread schedules section.
 - [x] Online participants section.
 - [x] Read-only/member explanatory notes.
-- [x] Resizable width persisted; mobile slide-over.
+- [x] Resizable width persisted; right-anchored overlay/dropdown closed by default, dismissed on outside click/Escape/Close.
 
 ### Library & resources
 
@@ -121,7 +121,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 
 ### Mobile & PWA
 
-- [x] Drawer sidebar, overlay context/Studio on mobile; hide resizers.
+- [x] Drawer sidebar, right-anchored context overlay at every width, Studio overlay on mobile; hide context/Studio resizers at `≤1080px`.
 - [x] Visual viewport keyboard tracking (`--shell-vh`), keyboard-open state, safe-area insets, 16px inputs/touch targets.
 - [x] PWA manifest/icons, service worker cache/offline fallback/push handler, production-only registration.
 - [x] Per-build cache/version.json auto-reload polling with loop guard.

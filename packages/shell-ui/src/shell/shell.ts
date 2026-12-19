@@ -58,7 +58,6 @@ const initialState = (): IShellState => ({
   sidebarCollapsed: false,
   sidebarWidth: storedSidebarWidth(),
   contextOpen: false,
-  contextCollapsed: false,
   contextWidth: storedContextWidth(),
   studioWidth: storedStudioWidth(),
   studioOpen: false,
@@ -109,7 +108,6 @@ export const shell = definePrimitive({
     context: slot({
       attrs: state => ({
         "data-open": state.contextOpen ? "" : undefined,
-        "data-collapsed": state.contextCollapsed ? "" : undefined,
       }),
     }),
   }),
