@@ -180,7 +180,7 @@ beforeEach(async () => {
   }));
   Element.prototype.getAnimations = () => [];
   HTMLElement.prototype.scrollIntoView = vi.fn();
-  history.replaceState(null, "", "/w/w/threads/t?keep=1");
+  history.replaceState(null, "", "/a/w/threads/t?keep=1");
   root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () =>
     root.render(createElement<IShellAppProps>(ShellApp, { transport })),
@@ -267,7 +267,7 @@ it("does not substitute a different version for a missing preview", async () => 
   history.pushState(
     null,
     "",
-    "/w/w/threads/t?artifact=art-deck&studioVersion=ver-missing",
+    "/a/w/threads/t?artifact=art-deck&studioVersion=ver-missing",
   );
   await act(async () => {
     window.dispatchEvent(new PopStateEvent("popstate"));
@@ -287,6 +287,6 @@ it("rejects lookalike and malformed preview links and scopes publication to the 
     studioTargetFromUrl("https://preview.breezy.zsx.app/p/bad"),
     null,
   );
-  assert.equal(publicationThread("/w/w/cos", "w", "c"), "c");
-  assert.equal(publicationThread("/w/other/threads/t", "w"), null);
+  assert.equal(publicationThread("/a/w/cos", "w", "c"), "c");
+  assert.equal(publicationThread("/a/other/threads/t", "w"), null);
 });

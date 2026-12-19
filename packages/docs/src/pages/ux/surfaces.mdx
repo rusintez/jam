@@ -6,36 +6,36 @@ Every browser surface, layout region, route, dialog, and permission projection i
 
 Desktop is a three-column workspace shell with a top bar:
 
-| Region              | Contents                                                                                                            | Resizing                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Top bar             | Sidebar toggle, workspace/thread breadcrumb, invite/collaborator count, Studio toggle, permalink copy, profile menu | Fixed height including safe-area inset                                                 |
-| Left sidebar        | Workspace switcher, primary nav, projects, threads, New thread / New project controls                               | `240–480px`, default `272px`, persisted in `shell-sidebar-width`                       |
-| Main column         | Inbox, CoS, Library, Drive, Thread, or Workspace settings route                                                     | Flexible                                                                               |
-| Right context aside | Linked resources, context token usage, changed files, workspace actions, schedules, participants                    | `240–480px`, default `292px`, persisted in `shell-context-width`                       |
-| Studio panel        | Artifact preview, versions, devices, comments, style guide                                                          | `320–760px`, default `460px`, persisted in `shell-studio-width`; overlays at `≤1080px` |
+| Region              | Contents                                                                                                          | Resizing                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Top bar             | Sidebar toggle, account/thread breadcrumb, invite/collaborator count, Studio toggle, permalink copy, profile menu | Fixed height including safe-area inset                                                 |
+| Left sidebar        | Account switcher, primary nav, projects, threads, New thread / New project controls                               | `240–480px`, default `272px`, persisted in `shell-sidebar-width`                       |
+| Main column         | Inbox, CoS, Library, Drive, Thread, or Settings route                                                             | Flexible                                                                               |
+| Right context aside | Linked resources, context token usage, changed files, workspace actions, schedules, participants                  | `240–480px`, default `292px`, persisted in `shell-context-width`                       |
+| Studio panel        | Artifact preview, versions, devices, comments, style guide                                                        | `320–760px`, default `460px`, persisted in `shell-studio-width`; overlays at `≤1080px` |
 
 Mobile replaces the sidebar with a drawer and the context/Studio panels with slide-over sheets. See [Mobile & PWA](/ux/mobile-pwa).
 
 ## Routes
 
-| Route                               | UX surface            | Notes                                                        |
-| ----------------------------------- | --------------------- | ------------------------------------------------------------ |
-| `/invite/:token`                    | Invite acceptance     | Public preview; sign-in required to accept                   |
-| `/w/:workspaceId`                   | Workspace shell       | Index redirects to `inbox`; unknown paths fall back to inbox |
-| `/w/:workspaceId/inbox`             | Inbox                 | Derived recent-reply feed                                    |
-| `/w/:workspaceId/cos`               | Chief of Staff thread | Principal only; same timeline/composer UI                    |
-| `/w/:workspaceId/library`           | Library               | Principal only; category grid and resource views             |
-| `/w/:workspaceId/drive`             | Drive                 | Artifacts across accessible threads                          |
-| `/w/:workspaceId/settings`          | Workspace settings    | Principal only                                               |
-| `/w/:workspaceId/threads/:threadId` | Thread                | Chat, runs, plan, approvals, context, Studio                 |
-| `?studio=1`, `?artifact=<id>`       | Studio panel state    | URL-synced on thread routes                                  |
-| `/`, legacy `?workspace=&thread=`   | Redirect              | Resolves to canonical `/w/:workspaceId/...` route            |
+| Route                             | UX surface            | Notes                                                                    |
+| --------------------------------- | --------------------- | ------------------------------------------------------------------------ |
+| `/invite/:token`                  | Invite acceptance     | Public preview; sign-in required to accept                               |
+| `/a/:accountId`                   | Account shell         | Index redirects to `inbox`; unknown paths fall back to inbox             |
+| `/a/:accountId/inbox`             | Inbox                 | Derived recent-reply feed                                                |
+| `/a/:accountId/cos`               | Chief of Staff thread | Principal only; same timeline/composer UI                                |
+| `/a/:accountId/library`           | Library               | Principal only; category grid and resource views                         |
+| `/a/:accountId/drive`             | Drive                 | Artifacts across accessible threads                                      |
+| `/a/:accountId/settings`          | Settings              | Principal only                                                           |
+| `/a/:accountId/threads/:threadId` | Thread                | Chat, runs, plan, approvals, context, Studio                             |
+| `?studio=1`, `?artifact=<id>`     | Studio panel state    | URL-synced on thread routes                                              |
+| `/`, legacy `?workspace=&thread=` | Redirect              | Resolves to canonical `/a/:accountId/...` route; legacy `/w/*` redirects |
 
 Route parsing and builders live in `shell/engine/routes.ts`. Route → state sync and state → route navigation are handled by `ShellRoutes.tsx` and `createRoutedApi`.
 
 ## Sidebar & top bar
 
-- **Workspace switcher:** current workspace badge/image, personal vs team label, list of accessible workspaces with role hints, switch resets route scope and tears down old workspace/thread sockets/state. Principal gets Manage → New workspace, Workspace settings, and workspace image.
+- **Account switcher:** shadcn Team Switcher layout with current account logo/image, account name + `Principal` / `Member` role line, list of accessible accounts, switch resets route scope and tears down old workspace/thread sockets/state. Principal gets Manage → New account, Settings, and account image. Library **Workspaces** remain the runtime sandboxes.
 - **Primary navigation:**
   - **Inbox** — every user.
   - **CoS** — principal only (pinned workspace CoS thread).
@@ -71,9 +71,9 @@ Route parsing and builders live in `shell/engine/routes.ts`. Route → state syn
 | `InviteDialog`                               | Add existing workspace teammate or create/copy reusable invite link                                | Principal, writable non-read-only thread |
 | `InviteAccept`                               | Public invite preview, sign-in, email check, accept, open thread                                   | Any invite link                          |
 | `NewThreadDialog`                            | Create thread with project + sandbox selection                                                     | Principal                                |
-| `NewWorkspaceDialog`                         | Create workspace + default sandbox + CoS                                                           | Principal                                |
+| `NewAccountDialog`                           | Create workspace + default sandbox + CoS                                                           | Principal                                |
 | `NewSandboxDialog`                           | Create workspace runtime, optionally link to active thread                                         | Principal                                |
-| `ProjectDialogs`                             | Create/rename/delete project                                                                       | Principal                                |
+| `ProjectDialogs`                             | Create/edit/delete project (name, Lucide glyph, palette color)                                     | Principal                                |
 | `WorkspaceDialogs` / `DeleteWorkspaceDialog` | Rename/delete workspace with confirmation and last-workspace guard                                 | Principal                                |
 | `SessionsDialog`                             | List sessions `/me`, revoke one, revoke others                                                     | Any signed-in user                       |
 | `ResourceDialog`                             | Inspect/edit resource name/config JSON, link/unlink threads, delete; secrets are write-only/masked | Principal                                |
@@ -89,20 +89,20 @@ Route parsing and builders live in `shell/engine/routes.ts`. Route → state syn
 
 UI visibility is convenience only; server enforces the same rules.
 
-| Surface / action                                                | Principal                   | Member                                              |
-| --------------------------------------------------------------- | --------------------------- | --------------------------------------------------- |
-| Workspace switcher, workspace settings, create/delete workspace | Yes                         | No                                                  |
-| CoS, Library, Drive workspace scope, audit, MCP tokens          | Yes                         | No (Drive scoped to shared threads; no Library/CoS) |
-| Projects/threads create/rename/delete                           | Yes                         | No                                                  |
-| Invite/add/remove members, link/unlink resources                | Yes                         | No                                                  |
-| Read shared thread and watch live runs                          | Yes                         | Yes                                                 |
-| Post in writable shared thread, upload files                    | Yes                         | Yes                                                 |
-| Resolve approvals / approve plans                               | Yes                         | No (sees "Waiting for principal approval")          |
-| Resolve/reopen artifact comments                                | Principal or comment author | Author only                                         |
-| Create/edit workspace resources, skills, sites                  | Yes                         | No                                                  |
-| Read/update/delete own artifact                                 | Yes                         | Creator only                                        |
-| View read-only thread                                           | View only                   | View only                                           |
-| Stream artifacts/threads                                        | Yes                         | Shared-thread artifacts/sites only                  |
+| Surface / action                                       | Principal                   | Member                                              |
+| ------------------------------------------------------ | --------------------------- | --------------------------------------------------- |
+| Account switcher, Settings, create/delete account      | Yes                         | No                                                  |
+| CoS, Library, Drive workspace scope, audit, MCP tokens | Yes                         | No (Drive scoped to shared threads; no Library/CoS) |
+| Projects/threads create/rename/delete                  | Yes                         | No                                                  |
+| Invite/add/remove members, link/unlink resources       | Yes                         | No                                                  |
+| Read shared thread and watch live runs                 | Yes                         | Yes                                                 |
+| Post in writable shared thread, upload files           | Yes                         | Yes                                                 |
+| Resolve approvals / approve plans                      | Yes                         | No (sees "Waiting for principal approval")          |
+| Resolve/reopen artifact comments                       | Principal or comment author | Author only                                         |
+| Create/edit workspace resources, skills, sites         | Yes                         | No                                                  |
+| Read/update/delete own artifact                        | Yes                         | Creator only                                        |
+| View read-only thread                                  | View only                   | View only                                           |
+| Stream artifacts/threads                               | Yes                         | Shared-thread artifacts/sites only                  |
 
 ## Links
 

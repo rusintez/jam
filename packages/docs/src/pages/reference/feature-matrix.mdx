@@ -26,12 +26,12 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 ### Navigation & shell layout
 
 - [x] Desktop three-region layout: topbar, resizable sidebar, main, context aside, resizable Studio panel.
-- [x] Workspace switcher with workspace image/initial/role hints and manage actions.
+- [x] Account switcher using the shadcn Team Switcher layout with image/icon, name + role, and manage actions.
 - [x] Sidebar primary nav visibility by role (Inbox; CoS/Library principal only; Drive scoped).
-- [x] Projects tree with create/rename/delete, thread grouping, unfiled threads, read-only markers, collaborator avatars/overflow.
+- [x] Projects tree with create/edit/delete, persisted glyph + color, thread grouping, unfiled threads, read-only markers, collaborator avatars/overflow.
 - [x] New thread dialog with project picker and workspace runtime selection.
 - [x] Per-thread Studio toggle; thread permalink copy; collaborator/invite button.
-- [x] Declarative routes `/w/:workspaceId/...` and legacy deep-link redirects.
+- [x] Declarative routes `/a/:accountId/...` and legacy deep-link redirects.
 - [x] Studio URL state `?studio=1&artifact=<id>`.
 - [x] Persistent panel widths (`shell-sidebar-width`, `shell-context-width`, `shell-studio-width`).
 - [x] Live home updates via workspace/account WS for projects/threads/resources/invites/team/workspaces.

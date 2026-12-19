@@ -21,11 +21,11 @@ export const studioSearch = (search: string, target: IStudioTarget) => {
 
 export const publicationThread = (
   pathname: string,
-  workspaceId: string | null,
+  accountId: string | null,
   cosThreadId?: string | null,
 ) => {
   const route = parseShellRoute(pathname);
-  if (!route || route.workspaceId !== workspaceId) return null;
+  if (!route || route.accountId !== accountId) return null;
   return route.view === "cos" ? cosThreadId : route.threadId;
 };
 

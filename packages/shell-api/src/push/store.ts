@@ -185,7 +185,7 @@ export const notifyThreadAccess = async (
   await deliverPush(env, subscriptions.results, {
     title: `Added to “${input.thread.title}”`,
     body: `${input.actorName} gave you access to this thread in ${workspace?.name ?? "Shell"}.`,
-    url: `/w/${encodeURIComponent(input.thread.workspace_id)}/threads/${encodeURIComponent(input.thread.id)}`,
+    url: `/a/${encodeURIComponent(input.thread.workspace_id)}/threads/${encodeURIComponent(input.thread.id)}`,
     tag: `thread-access:${input.thread.id}`,
     threadId: input.thread.id,
     workspaceId: input.thread.workspace_id,
@@ -205,7 +205,7 @@ export const notifyThreadReply = async (
   await deliverPush(env, subscriptions, {
     title: thread.title,
     body,
-    url: `/w/${encodeURIComponent(thread.workspace_id)}/threads/${encodeURIComponent(thread.id)}`,
+    url: `/a/${encodeURIComponent(thread.workspace_id)}/threads/${encodeURIComponent(thread.id)}`,
     tag: `thread:${thread.id}`,
     threadId: thread.id,
     workspaceId: thread.workspace_id,
@@ -238,7 +238,7 @@ export const notifyApprovalRequested = async (
   await deliverPush(env, subscriptions.results, {
     title: `Approval needed: ${input.title}`,
     body: summaryLine(input.description, 160),
-    url: `/w/${encodeURIComponent(input.workspaceId)}/threads/${encodeURIComponent(input.threadId)}`,
+    url: `/a/${encodeURIComponent(input.workspaceId)}/threads/${encodeURIComponent(input.threadId)}`,
     tag: `approval:${input.approvalId}`,
     threadId: input.threadId,
     workspaceId: input.workspaceId,
@@ -270,7 +270,7 @@ export const notifyArtifactComment = async (
   await deliverPush(env, subscriptions, {
     title: `New comment on “${input.artifactTitle}”`,
     body,
-    url: `/w/${encodeURIComponent(input.workspaceId)}/threads/${encodeURIComponent(input.threadId)}?studio=1&artifact=${encodeURIComponent(input.artifactId)}`,
+    url: `/a/${encodeURIComponent(input.workspaceId)}/threads/${encodeURIComponent(input.threadId)}?studio=1&artifact=${encodeURIComponent(input.artifactId)}`,
     tag: `artifact-comment:${input.comment.id}`,
     threadId: input.threadId,
     workspaceId: input.workspaceId,

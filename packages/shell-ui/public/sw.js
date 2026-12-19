@@ -133,7 +133,7 @@ self.addEventListener("notificationclick", event => {
   const data = event.notification.data || {};
   const fallback =
     data.workspaceId && data.threadId
-      ? `/w/${encodeURIComponent(data.workspaceId)}/threads/${encodeURIComponent(data.threadId)}`
+      ? `/a/${encodeURIComponent(data.workspaceId)}/threads/${encodeURIComponent(data.threadId)}`
       : "/";
   const target = new URL(data.url || fallback, self.location.origin).href;
   event.waitUntil(

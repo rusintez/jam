@@ -33,21 +33,21 @@ Account entry, session/device controls, workspace administration, and invite flo
 - Accept (`POST /api/invites/:token/accept`) adds account member if new + `thread_members`, emits system notice/member joined, and shows success panel with **Open thread** deep link.
 - Invite create/revoke events stream on workspace WS; pending invite lists update live.
 
-## Workspace settings (`/w/:workspaceId/settings`)
+## Settings (`/a/:accountId/settings`)
 
 Principal-only; members see a principal-only notice. Linked from workspace switcher Manage menu.
 
-| Section             | Capabilities                                                                                                                                                                  |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Overview**        | Workspace slug, stats: projects, threads, sandboxes, team seats (`members / seatLimit`), pending invites                                                                      |
-| **Workspace name**  | Inline name edit + save; live switcher/top-bar update via workspace event; audit `workspace.renamed`                                                                          |
-| **Workspace image** | Preview/upload/remove image; PNG/JPEG/WebP/GIF ≤2 MB; shown in switcher trigger/menu; R2 stored; versioned `imageUrl`; audit `workspace.image_updated`/`image_removed`        |
-| **Default model**   | Workspace default model (DeepSeek V4.1 Flash / V4 Pro) and thinking level (filtered by model); new threads inherit; per-thread override; audit/events                         |
-| **Approval policy** | Select `destructive` (Destructive & external actions) or `all` (All mutations incl. shell & writes); applies to agent tool calls; audit/events                                |
-| **Team overview**   | Account members with roles and pending invites (email/link, thread, expiry)                                                                                                   |
-| **Danger zone**     | Delete workspace with confirmation; disabled if it is the last workspace; removes projects, threads, resources, files, sites, sandboxes, artifacts; members remain in account |
+| Section             | Capabilities                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**        | Workspace slug, stats: projects, threads, sandboxes, team seats (`members / seatLimit`), pending invites                                                                  |
+| **Account name**    | Inline name edit + save; live switcher/top-bar update via workspace event; audit `workspace.renamed`                                                                      |
+| **Account image**   | Preview/upload/remove image; PNG/JPEG/WebP/GIF ≤2 MB; shown in switcher trigger/menu; R2 stored; versioned `imageUrl`; audit `workspace.image_updated`/`image_removed`    |
+| **Default model**   | Account default model (DeepSeek V4.1 Flash / V4 Pro) and thinking level (filtered by model); new threads inherit; per-thread override; audit/events                       |
+| **Approval policy** | Select `destructive` (Destructive & external actions) or `all` (All mutations incl. shell & writes); applies to agent tool calls; audit/events                            |
+| **Team overview**   | Account members with roles and pending invites (email/link, thread, expiry)                                                                                               |
+| **Danger zone**     | Delete account with confirmation; disabled if it is the last account; removes projects, threads, resources, files, sites, sandboxes, artifacts; members remain in account |
 
-- Principal can also create workspace from switcher Manage → New workspace (`NewWorkspaceDialog`): name validation, provisioning default sandbox + CoS, navigate to new workspace.
+- Principal can also create workspace from switcher Manage → New account (`NewAccountDialog`): name validation, provisioning default sandbox + CoS, navigate to new workspace.
 - Workspace rename/create/delete/image/model/policy events stream on account/workspace WS so other sessions update live.
 
 ## Profile menu
@@ -65,12 +65,12 @@ Principal-only; members see a principal-only notice. Linked from workspace switc
   - Backed by `GET /api/shell/sessions`, `DELETE /api/shell/sessions/:sessionId`, `POST /api/shell/sessions/revoke-others`; session metadata migration 0014.
 - **Sign out.**
 
-## Workspace switcher
+## Account switcher
 
 - Lists all accessible workspaces (principal all account workspaces; member only workspaces with shared threads).
 - Shows workspace image/initial, name, personal vs team hint, role hint.
-- Principal Manage section: New workspace, Workspace settings.
-- Switching navigates to `/w/<id>/inbox`, resets workspace/thread sockets and cached workspace state, and updates document title/theme.
+- Principal Manage section: New account, Settings.
+- Switching navigates to `/a/<id>/inbox`, resets workspace/thread sockets and cached workspace state, and updates document title/theme.
 
 ## Related docs
 

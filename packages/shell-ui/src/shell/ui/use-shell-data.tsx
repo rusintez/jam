@@ -126,7 +126,7 @@ const useStudioPublication = (state: IShellViewState) => {
     if (event.type !== "message.created") return;
     const threadId = publicationThread(
       location.pathname,
-      state.activeWorkspaceId,
+      state.activeAccountId,
       state.home?.cosThreadId,
     );
     const target = publicationTarget(event, state.me?.user.id, threadId);
