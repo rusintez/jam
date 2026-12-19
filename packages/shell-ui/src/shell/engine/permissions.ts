@@ -17,7 +17,7 @@ const MEMBER_CAPABILITIES: ICapabilities = {
   linkResources: false,
 };
 
-export const capabilitiesForWorkspace = (
+export const capabilitiesForAccount = (
   me: IMeResponse | null | undefined,
   home: IWorkspaceHome | null | undefined,
 ): ICapabilities => {
@@ -28,7 +28,7 @@ export const capabilitiesForWorkspace = (
   return me.capabilities;
 };
 
-export const isWorkspacePrincipal = (
+export const isAccountPrincipal = (
   me: IMeResponse | null | undefined,
   home: IWorkspaceHome | null | undefined,
 ) => Boolean(me?.isPrincipal && home?.role === "principal");
@@ -58,5 +58,5 @@ export const canInviteToThreadUi = (
 ) =>
   capabilities.inviteToThread && thread.kind === "thread" && !thread.readOnly;
 
-export const canManageWorkspaceUi = (capabilities: ICapabilities) =>
+export const canManageAccountUi = (capabilities: ICapabilities) =>
   capabilities.manageWorkspace;

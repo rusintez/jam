@@ -113,7 +113,7 @@ function AuditStateMessage({
     <p className="shell-library-empty">
       {filtered
         ? "No activity matches these filters."
-        : "No activity recorded for this workspace yet."}
+        : "No activity recorded for this account yet."}
     </p>
   );
 }

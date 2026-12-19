@@ -34,7 +34,7 @@ history for architecture context.
 
 Shell is a multiplayer ChatGPT/Codex-like web workspace:
 
-- The **principal** (account owner) has a workspace switcher, Inbox, CoS,
+- The **principal** (account owner) has an account switcher, Inbox, CoS,
   Library, projects, and threads.
 - The **principal invites teammates (members) to individual threads**. Members
   never get CoS, Library, workspace management, or workspace-wide access. They
@@ -52,8 +52,8 @@ Shell is a multiplayer ChatGPT/Codex-like web workspace:
 - **Library** is the normal-person-friendly umbrella for resources (sites,
   skills, connectors, jam boards, designs, files, mailboxes, vaults/secrets,
   computers, future plugins). Resource implementation is deferred.
-- **Workspace switcher** distinguishes the principal's workspaces from shared
-  contexts; members only see workspaces containing threads shared with them.
+- **Account switcher** (UI; backed by workspace records) distinguishes the principal's accounts from shared
+  contexts; members only see accounts containing threads shared with them. Library **Workspaces** are the runtime sandboxes.
 - **PWA** conversion is planned later; architecture must keep offline/cache and
   installability viable, with workspace-scoped cache isolation.
 

@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { shell } from "../../shell";
 import type { IShellTransport } from "../../transport/types";
-import { capabilitiesForWorkspace } from "../../engine/permissions";
+import { capabilitiesForAccount } from "../../engine/permissions";
 import { groupThreads, type IThreadGroup } from "../../engine/threads";
 import { ThreadRow } from "./ThreadRow";
 import {
@@ -248,7 +248,7 @@ const projectActionsFor = (
     if (!transport?.createProject) return "Projects are unavailable";
     try {
       const project = await transport.createProject(workspaceId, { name });
-      api.applyWorkspaceEvent({ type: "project.created", project });
+      api.applyAccountEvent({ type: "project.created", project });
       return null;
     } catch (error) {
       return errorText(error);
@@ -260,7 +260,7 @@ const projectActionsFor = (
       const project = await transport.renameProject(workspaceId, projectId, {
         name,
       });
-      api.applyWorkspaceEvent({ type: "project.updated", project });
+      api.applyAccountEvent({ type: "project.updated", project });
       return null;
     } catch (error) {
       return errorText(error);
@@ -270,7 +270,7 @@ const projectActionsFor = (
     if (!transport?.deleteProject) return "Projects are unavailable";
     try {
       await transport.deleteProject(workspaceId, projectId);
-      api.applyWorkspaceEvent({ type: "project.deleted", projectId });
+      api.applyAccountEvent({ type: "project.deleted", projectId });
       return null;
     } catch (error) {
       return errorText(error);
@@ -407,7 +407,7 @@ export function ProjectList({
   const [dialog, setDialog] = React.useState<IProjectDialog>(null);
   const home = state.home;
   if (!home) return null;
-  const capabilities = capabilitiesForWorkspace(state.me, home);
+  const capabilities = capabilitiesForAccount(state.me, home);
   const { unfiled, projects } = groupThreads(home.projects, home.threads);
   return (
     <>

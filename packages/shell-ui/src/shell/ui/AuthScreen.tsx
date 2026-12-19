@@ -143,7 +143,7 @@ export function AuthScreen({ transport }: { transport: IShellTransport }) {
           </p>
         ) : null}
         <p className="shell-auth-note">
-          New here? Signing in with Google creates your workspace automatically.
+          New here? Signing in with Google creates your account automatically.
         </p>
       </section>
     </main>

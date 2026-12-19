@@ -10,12 +10,12 @@ export const AUDIT_CATEGORIES: IAuditCategory[] = [
   { value: "thread.", label: "Threads" },
   { value: "project.", label: "Projects" },
   { value: "resource.", label: "Resources" },
-  { value: "workspace.", label: "Workspaces" },
+  { value: "workspace.", label: "Accounts" },
   { value: "sandbox.", label: "Sandboxes" },
   { value: "file.", label: "Files" },
   { value: "invite.", label: "Invites" },
   { value: "approval.", label: "Approvals" },
-  { value: "account.", label: "Account" },
+  { value: "account.", label: "Account membership" },
 ];
 
 export const AUDIT_KIND_LABELS: Record<string, string> = {
@@ -58,12 +58,12 @@ export const AUDIT_KIND_LABELS: Record<string, string> = {
   "thread.plan_rejected": "Rejected plan",
   "thread.plan_step_updated": "Updated plan step",
   "thread.updated": "Updated thread",
-  "workspace.created": "Created workspace",
-  "workspace.deleted": "Deleted workspace",
-  "workspace.image_removed": "Removed workspace image",
-  "workspace.image_updated": "Updated workspace image",
-  "workspace.model_updated": "Updated workspace model",
-  "workspace.renamed": "Renamed workspace",
+  "workspace.created": "Created account",
+  "workspace.deleted": "Deleted account",
+  "workspace.image_removed": "Removed account image",
+  "workspace.image_updated": "Updated account image",
+  "workspace.model_updated": "Updated account model",
+  "workspace.renamed": "Renamed account",
 };
 
 export const auditLabel = (kind: string) => {

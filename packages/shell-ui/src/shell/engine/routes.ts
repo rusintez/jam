@@ -9,7 +9,7 @@ export type IShellRouteView =
   | "settings";
 
 export type IShellRoute = {
-  workspaceId: string;
+  accountId: string;
   view: IShellRouteView;
   threadId: string | null;
   studioOpen: boolean;
@@ -18,32 +18,31 @@ export type IShellRoute = {
 
 const enc = (value: string) => encodeURIComponent(value);
 
-export const workspaceInboxPath = (workspaceId: string) =>
-  `/w/${enc(workspaceId)}/inbox`;
+export const accountInboxPath = (accountId: string) =>
+  `/a/${enc(accountId)}/inbox`;
 
-export const workspaceCosPath = (workspaceId: string) =>
-  `/w/${enc(workspaceId)}/cos`;
+export const accountCosPath = (accountId: string) => `/a/${enc(accountId)}/cos`;
 
-export const workspaceLibraryPath = (workspaceId: string) =>
-  `/w/${enc(workspaceId)}/library`;
+export const accountLibraryPath = (accountId: string) =>
+  `/a/${enc(accountId)}/library`;
 
-export const workspaceDrivePath = (workspaceId: string) =>
-  `/w/${enc(workspaceId)}/drive`;
+export const accountDrivePath = (accountId: string) =>
+  `/a/${enc(accountId)}/drive`;
 
-export const workspaceSettingsPath = (workspaceId: string) =>
-  `/w/${enc(workspaceId)}/settings`;
+export const accountSettingsPath = (accountId: string) =>
+  `/a/${enc(accountId)}/settings`;
 
-export const workspaceSectionPath = (
-  workspaceId: string,
+export const accountSectionPath = (
+  accountId: string,
   nav: Exclude<IShellNavItem, "cos">,
-) => `/w/${enc(workspaceId)}/${nav}`;
+) => `/a/${enc(accountId)}/${nav}`;
 
-export const workspaceThreadPath = (
-  workspaceId: string,
+export const accountThreadPath = (
+  accountId: string,
   threadId: string,
   options?: { studio?: boolean; artifactId?: string | null },
 ) => {
-  const base = `/w/${enc(workspaceId)}/threads/${enc(threadId)}`;
+  const base = `/a/${enc(accountId)}/threads/${enc(threadId)}`;
   const params = new URLSearchParams();
   if (options?.artifactId) params.set("artifact", options.artifactId);
   else if (options?.studio) params.set("studio", "1");
@@ -53,15 +52,14 @@ export const workspaceThreadPath = (
 
 export const threadPermalink = (
   origin: string,
-  workspaceId: string,
+  accountId: string,
   threadId: string,
-) =>
-  `${origin.replace(/\/+$/, "")}${workspaceThreadPath(workspaceId, threadId)}`;
+) => `${origin.replace(/\/+$/, "")}${accountThreadPath(accountId, threadId)}`;
 
-export const workspacePathForNav = (workspaceId: string, nav: IShellNavItem) =>
+export const accountPathForNav = (accountId: string, nav: IShellNavItem) =>
   nav === "cos"
-    ? workspaceCosPath(workspaceId)
-    : workspaceSectionPath(workspaceId, nav);
+    ? accountCosPath(accountId)
+    : accountSectionPath(accountId, nav);
 
 const decodeSegments = (pathname: string) =>
   pathname
@@ -92,24 +90,24 @@ const SECTION_VIEWS: Record<string, IShellRouteView> = {
 };
 
 const parseSectionRoute = (
-  workspaceId: string,
+  accountId: string,
   parts: string[],
   search: string,
 ): IShellRoute | null => {
   const studio = studioFromSearch(search);
   const section = parts[2];
   if (!section) {
-    return { workspaceId, view: "inbox", threadId: null, ...studio };
+    return { accountId, view: "inbox", threadId: null, ...studio };
   }
   const view = SECTION_VIEWS[section];
   if (view) {
-    return { workspaceId, view, threadId: null, ...studio };
+    return { accountId, view, threadId: null, ...studio };
   }
   if (section === "cos") {
-    return { workspaceId, view: "cos", threadId: null, ...studio };
+    return { accountId, view: "cos", threadId: null, ...studio };
   }
   if (section === "threads" && parts[3]) {
-    return { workspaceId, view: "thread", threadId: parts[3], ...studio };
+    return { accountId, view: "thread", threadId: parts[3], ...studio };
   }
   return null;
 };
@@ -119,19 +117,20 @@ export const parseShellRoute = (
   search = "",
 ): IShellRoute | null => {
   const parts = decodeSegments(pathname);
-  if (parts[0] !== "w" || !parts[1]) return null;
+  if (parts[0] !== "a" || !parts[1]) return null;
   return parseSectionRoute(parts[1], parts, search);
 };
 export const legacyDeepLinkPath = (
   search: string,
-  fallbackWorkspaceId: string,
+  fallbackAccountId: string,
 ) => {
   const params = new URLSearchParams(search);
-  const workspaceId = params.get("workspace") || fallbackWorkspaceId;
+  const accountId =
+    params.get("account") || params.get("workspace") || fallbackAccountId;
   const threadId = params.get("thread");
   return threadId
-    ? workspaceThreadPath(workspaceId, threadId)
-    : workspaceInboxPath(workspaceId);
+    ? accountThreadPath(accountId, threadId)
+    : accountInboxPath(accountId);
 };
 
 export const removeStudioSearch = (search: string) => {

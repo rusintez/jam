@@ -289,7 +289,7 @@ export function ResourceThreadsSection({
         <span>{links.linked.size} linked</span>
       </div>
       {threads.length === 0 ? (
-        <p className="shell-settings-note">No threads in this workspace.</p>
+        <p className="shell-settings-note">No threads in this account.</p>
       ) : (
         <div className="shell-resource-thread-list">
           {threads.map(thread => (

@@ -37,7 +37,7 @@ type ShellApi = TypesOf<typeof shell>["api"];
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong";
 
-const useWorkspaceTeam = (
+const useAccountTeam = (
   transport: IShellTransport,
   workspaceId: string | undefined,
   revision = 0,
@@ -413,7 +413,7 @@ function ResourceCategoryFallback({
       category={descriptor}
       home={data.home}
       transport={data.transport}
-      onEvent={event => data.api.applyWorkspaceEvent(event)}
+      onEvent={event => data.api.applyAccountEvent(event)}
     />
   );
 }
@@ -471,7 +471,7 @@ const useLibraryFeed = (
   workspaceId: string | undefined,
   teamRevision: number,
 ) => {
-  const { team, loading: teamLoading } = useWorkspaceTeam(
+  const { team, loading: teamLoading } = useAccountTeam(
     transport,
     workspaceId,
     teamRevision,

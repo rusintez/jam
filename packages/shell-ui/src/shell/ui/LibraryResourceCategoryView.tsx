@@ -79,7 +79,7 @@ export function LibraryResourceCategoryView({
     return (
       <p className="shell-library-empty">
         No {category.label.toLowerCase()} yet. Ask CoS in a thread to add one to
-        this workspace.
+        this account.
       </p>
     );
   }

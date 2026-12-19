@@ -33,7 +33,7 @@ logic tested, React/ui-sdk `.tsx`, plain CSS, no broad barrels.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│ Workspace switcher ▾   [thread title / breadcrumb]        invite · account  │
+│ Account switcher ▾    [thread title / breadcrumb]        invite · account  │
 ├───────────────────┬─────────────────────────────────────┬───────────────────┤
 │ SIDEBAR           │ THREAD MAIN                         │ THREAD CONTEXT    │
 │                   │                                     │                   │
@@ -60,7 +60,7 @@ shell) and 16px input font size.
 
 **Principal** (account owner):
 
-- Workspace switcher lists all account workspaces plus account/billing/manage
+- Account switcher lists all accessible accounts (workspace records) plus account/billing/manage
   actions.
 - Sidebar shows **Inbox**, **CoS**, **Library**, projects, and all workspace
   threads.
@@ -69,7 +69,7 @@ shell) and 16px input font size.
 
 **Member** (invited teammate):
 
-- Workspace switcher lists only workspaces containing threads shared with
+- Account switcher lists only accounts containing threads shared with
   them; no account billing/workspace management.
 - Sidebar shows **Inbox** and a **Shared with me** thread list grouped by
   workspace/project; **CoS and Library are not rendered** and their endpoints
@@ -84,9 +84,9 @@ is convenience only.
 
 ### 2.3 Sidebar surfaces
 
-- **Workspace switcher** (top-left): current workspace name/badge, personal vs
+- **Account switcher** (top-left): current account name/badge, personal vs
   team/account label, list of accessible workspaces with role/principal hint,
-  switch action resets route scope `/w/:workspaceId/...` and destroys old
+  switch action resets route scope `/a/:accountId/...` and destroys old
   workspace/thread sockets/state; manage/account links principal-only.
 - **Inbox**: derived feed of recent replies across accessible threads,
   Gmail-style:
@@ -178,7 +178,7 @@ shell/
     workspace-events-slot.ts presence/inbox/sidebar invalidations
   ui/
     shell-layout.tsx       frame/grid/sidebar/main/context composition
-    sidebar/               workspace switcher, inbox, nav, projects/threads
+    sidebar/               account switcher, inbox, nav, projects/threads
     thread/                header, timeline, run blocks, composer
     context/               linked resources, link picker, inspector stub
     overlays/              invite, workspace menu, command/search later
@@ -342,7 +342,7 @@ packages/shell-ui/
 ## 7. Frontend implementation sequence (see plan.md)
 
 1. Shell primitive skeleton + fixture transport + shell layout (principal and
-   member views), workspace switcher/sidebar/thread/context placeholders.
+   member views), account switcher/sidebar/thread/context placeholders.
 2. Inbox/thread grouping/read-only/avatar overflow + pure engine tests.
 3. Thread timeline + message part renderers + mock streaming run + composer
    optimistic send.
@@ -540,10 +540,10 @@ packages/shell-ui/
 
 - Added `react-router-dom` to `@uikit/shell-ui`; `ShellApp` is wrapped in `BrowserRouter` with declarative `<Routes>` in `ShellApp.tsx`:
   - `/invite/:token` → InviteAccept
-  - `/w/:workspaceId` (shell layout) with child routes `inbox`, `cos`, `library`, `drive`, `threads/:threadId`; index redirects to `inbox`; unknown paths fall back to workspace inbox.
-  - `/` and other top-level paths redirect to `/w/<default-workspace>/inbox`; legacy notification links `/?workspace=...&thread=...` redirect to the canonical `/w/:workspaceId/threads/:threadId` URL.
-- `engine/routes.ts` has pure path builders/parsers (`workspaceThreadPath`, `parseShellRoute`, etc.); `actions.applyRoute` syncs URL route → shell state (`activeNav`, `activeThreadId`, `studioOpen`, `studioArtifactId`). UI navigation actions are wrapped in `ShellRoutes.createRoutedApi` so sidebar/workspace/thread/artifact/Studio navigation updates the URL; Studio open/artifact selection uses `?studio=1` / `?artifact=<id>`.
-- Native push notification URLs now point directly to `/w/<workspaceId>/threads/<threadId>`; service worker `notificationclick` resolves absolute URLs, focuses an existing Shell window or opens a new one, and stores workspace/thread metadata; SW cache bumped to `shell-pwa-v3`.
+  - `/a/:accountId` (shell layout; legacy `/w/:workspaceId` redirects to `/a/`) with child routes `inbox`, `cos`, `library`, `drive`, `threads/:threadId`; index redirects to `inbox`; unknown paths fall back to account inbox.
+  - `/` and other top-level paths redirect to `/a/<default-account>/inbox`; legacy notification links `/?workspace=...&thread=...` and `/?account=...&thread=...` redirect to the canonical `/a/:accountId/threads/:threadId` URL.
+- `engine/routes.ts` has pure path builders/parsers (`accountThreadPath`, `parseShellRoute`, etc.); `actions.applyRoute` syncs URL route → shell state (`activeNav`, `activeThreadId`, `studioOpen`, `studioArtifactId`). UI navigation actions are wrapped in `ShellRoutes.createRoutedApi` so sidebar/account/thread/artifact/Studio navigation updates the URL; Studio open/artifact selection uses `?studio=1` / `?artifact=<id>`.
+- Native push notification URLs now point directly to `/a/<accountId>/threads/<threadId>`; service worker `notificationclick` resolves absolute URLs, focuses an existing Shell window or opens a new one, and stores workspace/thread metadata; SW cache bumped to `shell-pwa-v3`.
 - Auth/bootstrap no longer parses/strips query deep links manually; AuthScreen OAuth `next` retains the canonical route path.
 
 ## Rich Markdown rendering: popup, download, tables, Mermaid, syntax highlighting (2026-12-17)
@@ -605,13 +605,13 @@ packages/shell-ui/
 
 ## First-class workspace management (2026-12-18)
 
-- Workspace switcher Manage section: **New workspace** (dialog; creates workspace + default sandbox + CoS thread and navigates there) and **Workspace settings** (`/w/:workspaceId/settings`).
-- Workspace settings page (principal only): Overview stats (projects, threads, sandboxes, seats, pending invites), inline rename with live switcher/top-bar update, Team overview (account members + pending invites), Danger zone delete with confirmation and last-workspace guard. Members see a principal-only notice.
-- Shell state tracks `newWorkspaceOpen` and route `settings`; shell actions add `setMe`, `addWorkspace`, `updateWorkspace`, `removeWorkspace`, and `openWorkspaceSettings`.
+- Account switcher Manage section: **New account** (dialog; creates account + default workspace + CoS thread and navigates there) and **Settings** (`/a/:accountId/settings`).
+- Account settings page (principal only): Overview stats (projects, threads, sandboxes, seats, pending invites), inline rename with live switcher/top-bar update, Team overview (account members + pending invites), Danger zone delete with confirmation and last-account guard. Members see a principal-only notice.
+- Shell state tracks `newAccountOpen` and route `settings`; shell actions add `setMe`, `addAccount`, `updateAccount`, `removeAccount`, and `openAccountSettings`.
 
 ## Workspace images (2026-12-18)
 
-- Workspace settings includes **Workspace image**: preview, upload (PNG/JPEG/WebP/GIF ≤2 MB), and remove. The image appears in the switcher trigger and workspace menu; updating it immediately updates shell state via `updateWorkspace`.
+- Account settings includes **Account image**: preview, upload (PNG/JPEG/WebP/GIF ≤2 MB), and remove. The image appears in the switcher trigger and account menu; updating it immediately updates shell state via `updateAccount`.
 
 ## PWA auto-reload on release (2026-12-18)
 
@@ -623,9 +623,9 @@ packages/shell-ui/
 
 - Sidebar project management: principal-only **New project** button, project header action menu (**Rename** / **Delete**) with `ProjectDialogs.tsx`, optimistic state updates through `api.applyWorkspaceEvent` (project.created/updated/deleted) + WS echoes.
 - Transport adds `createProject`/`renameProject`/`deleteProject`, `updateThread`/`deleteThread`, `revokeInvite`, and `subscribeAccount` (`/api/shell/account/ws`). `createThread` now applies the returned thread via workspace event instead of refetching home.
-- Live reducers/state: `applyWorkspaceEventToHome` handles `workspace.updated` and `resource.created/updated/deleted`; `teamRevision` bumps on `invite.created/revoked` and `team.changed`, refetching team overviews in workspace settings and Library; `workspace.deleted` removes the workspace from state; `workspace.updated` updates switcher/top-bar entries.
+- Live reducers/state: `applyAccountEventToHome` handles `workspace.updated` and `resource.created/updated/deleted`; `teamRevision` bumps on `invite.created/revoked` and `team.changed`, refetching team overviews in account settings and Library; `workspace.deleted` removes the account from state; `workspace.updated` updates switcher/top-bar entries.
 - `useAccountEvents` handles `account.refresh` by refetching `/me`; `useWorkspaceEvents` still refetches home only for `workspace.refresh` (sandbox invalidation). Open thread snapshots sync `thread.updated` from workspace events and fold `thread.resources.updated` into `resourceLinks`.
-- Verified UI live updates with API mutations: project create/rename/delete in sidebar, thread create/rename/delete + open header rename, workspace rename in topbar, invite row appear/disappear in workspace settings team overview, and Library connector resource create/delete.
+- Verified UI live updates with API mutations: project create/rename/delete in sidebar, thread create/rename/delete + open header rename, account rename in topbar, invite row appear/disappear in account settings team overview, and Library connector resource create/delete.
 
 ## Thread system notices (2026-12-18)
 
@@ -640,13 +640,13 @@ packages/shell-ui/
 
 ## Approval policy, resource editor, sessions (2026-12-19)
 
-- Workspace settings adds **Approval policy** select (Destructive & external vs All mutations incl. shell & writes) with saved state and live workspace updates.
+- Account settings adds **Approval policy** select (Destructive & external vs All mutations incl. shell & writes) with saved state and live account updates.
 - Library resource cards are buttons opening `ResourceDialog`: Details (name + JSON config, or write-only notice for secret/vault), Linked threads (Link/Unlink), and Remove resource (two-step confirm). Config masking is enforced server-side and verified in UI (no secret value in DOM).
 - Profile menu adds **Devices & sessions** dialog: lists active sessions with device labels, Current pill, per-device Revoke, and Sign out other devices. Refreshes after revoke; current-session revocation is intentionally via Sign out.
 
 ## Thread header + virtualized day-grouped timeline (2026-12-19)
 
-- Thread header actions: collaborator count and invite are one icon+count button (aria-label `Invite people (N in thread)`); Studio toggle is icon-only; new link-icon menu copies the canonical thread permalink (`origin + /w/:workspaceId/threads/:threadId`) with clipboard fallback (PWA has no address bar).
+- Thread header actions: collaborator count and invite are one icon+count button (aria-label `Invite people (N in thread)`); Studio toggle is icon-only; new link-icon menu copies the canonical thread permalink (`origin + /a/:accountId/threads/:threadId`) with clipboard fallback (PWA has no address bar).
 - Timeline uses `@ui-sdk/core` `createVirtualizer`: absolute rows with `measure()`, overscan 6, stable keys (`day:*`, `message:*`, `run:*`), memoized message/run rows, and markdown parse/highlight LRU caches. Only ~18-25 rows render for a 130-message thread.
 - Messages are grouped by local calendar day (`Today`, `Yesterday`, or localized date) with sticky date dividers; day headers are recalculated when older messages prepend.
 - Initial snapshot loads last 50 messages; scrolling near the top when not pinned fetches older pages via `GET /threads/:id/messages?before=` and restores the anchored message position (computed via virtualizer starts, skipping day headers). Pin-to-bottom sticks only while the user is near the bottom; prepending older messages does not jump to bottom.

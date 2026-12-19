@@ -257,7 +257,7 @@ export function SkillDialog({
       : "New skill";
   const description = readOnly
     ? `${skill?.source ?? "AI Hero"} · available to every thread automatically.`
-    : "Reusable instructions for Astra in this workspace.";
+    : "Reusable instructions for Astra in this account.";
   return (
     <Dialog
       open

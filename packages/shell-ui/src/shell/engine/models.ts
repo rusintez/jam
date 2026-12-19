@@ -71,25 +71,22 @@ export const modelOptionOf = (modelId: IModelId): IModelOption =>
 export const thinkingLabelOf = (level: IThinkingLevel): string =>
   THINKING_OPTIONS.find(option => option.id === level)?.label ?? level;
 
-const workspaceModelOf = (
-  workspace: Pick<IWorkspace, "defaultModelId" | "defaultThinkingLevel"> | null,
+const accountModelOf = (
+  account: Pick<IWorkspace, "defaultModelId" | "defaultThinkingLevel"> | null,
 ) => ({
-  modelId: workspace?.defaultModelId ?? DEFAULT_MODEL_ID,
+  modelId: account?.defaultModelId ?? DEFAULT_MODEL_ID,
   thinkingLevel:
-    workspace?.defaultThinkingLevel ??
-    (workspace?.defaultModelId === "deepseek-v4-pro"
+    account?.defaultThinkingLevel ??
+    (account?.defaultModelId === "deepseek-v4-pro"
       ? "high"
       : DEFAULT_THINKING_LEVEL),
 });
 
 export const effectiveModelSettings = (
   thread?: Pick<IThreadSummary, "modelId" | "thinkingLevel"> | null,
-  workspace?: Pick<
-    IWorkspace,
-    "defaultModelId" | "defaultThinkingLevel"
-  > | null,
+  account?: Pick<IWorkspace, "defaultModelId" | "defaultThinkingLevel"> | null,
 ) => {
-  const fallback = workspaceModelOf(workspace ?? null);
+  const fallback = accountModelOf(account ?? null);
   const modelId = thread?.modelId ?? fallback.modelId;
   const thinkingLevel = normalizeThinkingLevel(
     modelId,

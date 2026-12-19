@@ -16,10 +16,10 @@ type IImageActions = {
   remove: () => void;
 };
 
-const useWorkspaceImage = (
-  workspaceId: string,
+const useAccountImage = (
+  accountId: string,
   transport: IShellTransport,
-  onUpdated: (workspace: IWorkspaceSummary) => void,
+  onUpdated: (account: IWorkspaceSummary) => void,
 ): IImageActions => {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -44,8 +44,8 @@ const useWorkspaceImage = (
       return;
     }
     run(
-      transport.uploadWorkspaceImage(workspaceId, file),
-      "Could not update workspace image",
+      transport.uploadWorkspaceImage(accountId, file),
+      "Could not update account image",
     );
   };
   const remove = () => {
@@ -56,18 +56,18 @@ const useWorkspaceImage = (
       return;
     }
     run(
-      transport.removeWorkspaceImage(workspaceId),
-      "Could not remove workspace image",
+      transport.removeWorkspaceImage(accountId),
+      "Could not remove account image",
     );
   };
   return { busy, error, upload, remove };
 };
 
-function ImagePreview({ workspace }: { workspace: IWorkspace }) {
+function ImagePreview({ account }: { account: IWorkspace }) {
   return (
     <div className="shell-settings-image-preview">
-      {workspace.imageUrl ? (
-        <img src={workspace.imageUrl} alt={`${workspace.name} image`} />
+      {account.imageUrl ? (
+        <img src={account.imageUrl} alt={`${account.name} image`} />
       ) : (
         <Building2Icon size={28} aria-hidden="true" />
       )}
@@ -76,10 +76,10 @@ function ImagePreview({ workspace }: { workspace: IWorkspace }) {
 }
 
 function ImageControls({
-  workspace,
+  account,
   actions,
 }: {
-  workspace: IWorkspace;
+  account: IWorkspace;
   actions: IImageActions;
 }) {
   return (
@@ -90,7 +90,7 @@ function ImageControls({
         <input
           type="file"
           accept={ACCEPTED_TYPES}
-          aria-label="Upload workspace image"
+          aria-label="Upload account image"
           disabled={actions.busy}
           onChange={event => {
             const file = event.target.files?.[0];
@@ -99,37 +99,37 @@ function ImageControls({
           }}
         />
       </label>
-      {workspace.imageUrl ? (
+      {account.imageUrl ? (
         <Button disabled={actions.busy} onClick={actions.remove}>
           Remove image
         </Button>
       ) : null}
       <p className="shell-settings-note">
-        PNG, JPEG, WebP, or GIF, up to 2 MB. Shown in the workspace switcher.
+        PNG, JPEG, WebP, or GIF, up to 2 MB. Shown in the account switcher.
       </p>
     </div>
   );
 }
 
-export function WorkspaceImageSection({
-  workspace,
+export function AccountImageSection({
+  account,
   transport,
   onUpdated,
 }: {
-  workspace: IWorkspace;
+  account: IWorkspace;
   transport: IShellTransport;
-  onUpdated: (workspace: IWorkspaceSummary) => void;
+  onUpdated: (account: IWorkspaceSummary) => void;
 }) {
-  const actions = useWorkspaceImage(workspace.id, transport, onUpdated);
+  const actions = useAccountImage(account.id, transport, onUpdated);
   return (
     <section className="shell-settings-section">
       <div className="shell-settings-section-head">
-        <h2>Workspace image</h2>
+        <h2>Account image</h2>
         <span>Shown in the switcher and menu</span>
       </div>
       <div className="shell-settings-image-row">
-        <ImagePreview workspace={workspace} />
-        <ImageControls workspace={workspace} actions={actions} />
+        <ImagePreview account={account} />
+        <ImageControls account={account} actions={actions} />
       </div>
       {actions.error ? (
         <p className="shell-form-error" role="alert">

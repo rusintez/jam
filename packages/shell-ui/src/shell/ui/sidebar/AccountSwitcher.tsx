@@ -18,13 +18,13 @@ import {
   SettingsIcon,
 } from "lucide-react";
 
-const ACTION_NEW = "__new_workspace";
-const ACTION_SETTINGS = "__workspace_settings";
+const ACTION_NEW = "__new_account";
+const ACTION_SETTINGS = "__account_settings";
 
-function WorkspaceIcon({ imageUrl }: { imageUrl?: string | null }) {
+function AccountIcon({ imageUrl }: { imageUrl?: string | null }) {
   return imageUrl ? (
     <img
-      className="shell-workspace-image"
+      className="shell-account-image"
       src={imageUrl}
       alt=""
       aria-hidden="true"
@@ -34,13 +34,13 @@ function WorkspaceIcon({ imageUrl }: { imageUrl?: string | null }) {
   );
 }
 
-function WorkspaceTrigger({
-  currentName,
-  currentImageUrl,
+function AccountTrigger({
+  currentAccountName,
+  currentAccountImageUrl,
   ...props
 }: React.ComponentProps<typeof Button> & {
-  currentName: string;
-  currentImageUrl?: string | null;
+  currentAccountName: string;
+  currentAccountImageUrl?: string | null;
 }) {
   return (
     <Button
@@ -48,9 +48,9 @@ function WorkspaceTrigger({
       {...props}
       className="h-auto w-full justify-start gap-2 border-0 px-2 py-1.5 font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-background aria-expanded:font-semibold aria-expanded:text-foreground aria-expanded:shadow-sm data-popup-open:bg-background data-popup-open:font-semibold data-popup-open:text-foreground data-popup-open:shadow-sm"
     >
-      <WorkspaceIcon imageUrl={currentImageUrl} />
+      <AccountIcon imageUrl={currentAccountImageUrl} />
       <span className="min-w-0 flex-1 truncate text-left font-medium">
-        {currentName || "Workspace"}
+        {currentAccountName || "Account"}
       </span>
       <ChevronDownIcon
         className="size-3.5 shrink-0 text-muted-foreground"
@@ -60,28 +60,25 @@ function WorkspaceTrigger({
   );
 }
 
-function WorkspaceList({
-  workspaces,
-  currentId,
+function AccountList({
+  accounts,
+  currentAccountId,
   onAction,
 }: {
-  workspaces: readonly IWorkspaceSummary[];
-  currentId: string | null;
+  accounts: readonly IWorkspaceSummary[];
+  currentAccountId: string | null;
   onAction: (value: string) => void;
 }) {
   return (
     <DropdownMenuGroup>
-      <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
-      {workspaces.map(workspace => (
-        <DropdownMenuItem
-          key={workspace.id}
-          onClick={() => onAction(workspace.id)}
-        >
-          <WorkspaceIcon imageUrl={workspace.imageUrl} />
+      <DropdownMenuLabel>Accounts</DropdownMenuLabel>
+      {accounts.map(account => (
+        <DropdownMenuItem key={account.id} onClick={() => onAction(account.id)}>
+          <AccountIcon imageUrl={account.imageUrl} />
           <span className="min-w-0 flex-1 truncate font-medium">
-            {workspace.name}
+            {account.name}
           </span>
-          {workspace.id === currentId ? (
+          {account.id === currentAccountId ? (
             <CheckIcon className="ml-auto size-4" aria-hidden="true" />
           ) : null}
         </DropdownMenuItem>
@@ -90,7 +87,7 @@ function WorkspaceList({
   );
 }
 
-function WorkspaceMenuActions({
+function AccountMenuActions({
   onAction,
 }: {
   onAction: (value: string) => void;
@@ -102,7 +99,7 @@ function WorkspaceMenuActions({
         <DropdownMenuLabel>Manage</DropdownMenuLabel>
         <DropdownMenuItem onClick={() => onAction(ACTION_NEW)}>
           <PlusIcon className="size-4" />
-          New workspace
+          New account
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onAction(ACTION_SETTINGS)}>
           <SettingsIcon className="size-4" />
@@ -113,31 +110,31 @@ function WorkspaceMenuActions({
   );
 }
 
-function WorkspaceMenuContent({
-  workspaces,
-  currentId,
+function AccountMenuContent({
+  accounts,
+  currentAccountId,
   isPrincipal,
   onAction,
 }: {
-  workspaces: readonly IWorkspaceSummary[];
-  currentId: string | null;
+  accounts: readonly IWorkspaceSummary[];
+  currentAccountId: string | null;
   isPrincipal: boolean;
   onAction: (value: string) => void;
 }) {
   return (
     <DropdownMenuContent className="w-60" align="start" sideOffset={6}>
-      <WorkspaceList
-        workspaces={workspaces}
-        currentId={currentId}
+      <AccountList
+        accounts={accounts}
+        currentAccountId={currentAccountId}
         onAction={onAction}
       />
       {isPrincipal ? (
-        <WorkspaceMenuActions onAction={onAction} />
+        <AccountMenuActions onAction={onAction} />
       ) : (
         <>
           <DropdownMenuSeparator />
           <p className="px-1.5 py-1 text-xs leading-relaxed text-muted-foreground">
-            You only see workspaces with threads shared with you.
+            You only see accounts with threads shared with you.
           </p>
         </>
       )}
@@ -145,27 +142,27 @@ function WorkspaceMenuContent({
   );
 }
 
-export function WorkspaceSwitcher({
-  workspaces,
-  currentId,
-  currentName,
-  currentImageUrl,
+export function AccountSwitcher({
+  accounts,
+  currentAccountId,
+  currentAccountName,
+  currentAccountImageUrl,
   isPrincipal,
   onSelect,
   onSettings,
-  onNew,
+  onNewAccount,
 }: {
-  workspaces: readonly IWorkspaceSummary[];
-  currentId: string | null;
-  currentName: string;
-  currentImageUrl?: string | null;
+  accounts: readonly IWorkspaceSummary[];
+  currentAccountId: string | null;
+  currentAccountName: string;
+  currentAccountImageUrl?: string | null;
   isPrincipal: boolean;
-  onSelect: (workspaceId: string) => void;
+  onSelect: (accountId: string) => void;
   onSettings: () => void;
-  onNew: () => void;
+  onNewAccount: () => void;
 }) {
   const onAction = (value: string) => {
-    if (value === ACTION_NEW) return onNew();
+    if (value === ACTION_NEW) return onNewAccount();
     if (value === ACTION_SETTINGS) return onSettings();
     onSelect(value);
   };
@@ -173,15 +170,15 @@ export function WorkspaceSwitcher({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <WorkspaceTrigger
-            currentName={currentName}
-            currentImageUrl={currentImageUrl}
+          <AccountTrigger
+            currentAccountName={currentAccountName}
+            currentAccountImageUrl={currentAccountImageUrl}
           />
         }
       />
-      <WorkspaceMenuContent
-        workspaces={workspaces}
-        currentId={currentId}
+      <AccountMenuContent
+        accounts={accounts}
+        currentAccountId={currentAccountId}
         isPrincipal={isPrincipal}
         onAction={onAction}
       />

@@ -325,6 +325,7 @@ Acceptance:
 | 2026-12-19 | AI Elements M3.3 landed: Test Results parser (vitest/pytest/node:test), structured sandbox_exec result card with Raw output fallback, and parser tests                                                                                                                                                |
 | 2026-12-19 | Theme migration: dropped `@ui-sdk/core` CSS imports; native shadcn `:root`/`.dark` theme tokens in `tailwind-theme.css`; shell CSS renamed from `--ui-*` aliases to shadcn/shell tokens; Geist font vars moved into Tailwind theme                                                                    |
 | 2026-12-19 | AI Elements M3.4 landed: Stack Trace parser (V8/Python/sandbox envelope), structured sandbox_exec error card with copy/expand/raw fallback, and parser tests                                                                                                                                          |
+| 2026-12-19 | Renamed sidebar-level workspaces to Accounts across UI routes (`/a/:accountId`, legacy `/w` redirect), components, pages, state actions and copy; Library Workspaces remain the true sandboxes. Backend D1/API identifiers still use workspace internally.                                            |
 
 ## Open / deferred decisions
 

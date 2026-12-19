@@ -8,7 +8,7 @@ import type {
   IWorkspaceHome,
 } from "@uikit/shell-api/contracts";
 import {
-  applyWorkspaceEventToHome,
+  applyAccountEventToHome,
   updateThreadInHome,
 } from "../src/shell/engine/home";
 import {
@@ -136,22 +136,22 @@ describe("home workspace events", () => {
       lastSummary: "inbox",
       lastAuthorName: "Astra",
     };
-    const inboxed = applyWorkspaceEventToHome(base, {
+    const inboxed = applyAccountEventToHome(base, {
       type: "inbox.updated",
       row,
     });
     assert.equal(inboxed.inbox[0]?.lastSummary, "inbox");
-    const ignored = applyWorkspaceEventToHome(base, {
+    const ignored = applyAccountEventToHome(base, {
       type: "inbox.updated",
       row: { ...row, workspaceId: "w2" },
     });
     assert.equal(ignored, base);
-    const threaded = applyWorkspaceEventToHome(base, {
+    const threaded = applyAccountEventToHome(base, {
       type: "thread.updated",
       thread: thread({ title: "Via event" }),
     });
     assert.equal(threaded.threads[0]?.title, "Via event");
-    const presence = applyWorkspaceEventToHome(base, {
+    const presence = applyAccountEventToHome(base, {
       type: "presence.updated",
       presence: [],
     });
@@ -183,7 +183,7 @@ describe("deleted thread events", () => {
         },
       ],
     });
-    const after = applyWorkspaceEventToHome(base, {
+    const after = applyAccountEventToHome(base, {
       type: "thread.deleted",
       threadId: "t1",
     });

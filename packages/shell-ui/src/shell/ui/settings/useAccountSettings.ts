@@ -22,12 +22,12 @@ type ITeamState = {
   error: string;
 };
 
-export const useWorkspaceTeam = (
+export const useAccountTeam = (
   transport: IShellTransport,
-  workspaceId: string,
+  accountId: string,
   revision = 0,
 ) => {
-  const canFetch = Boolean(transport.getWorkspaceTeam && workspaceId);
+  const canFetch = Boolean(transport.getWorkspaceTeam && accountId);
   const [state, setState] = React.useState<ITeamState>({
     team: null,
     loading: canFetch,
@@ -35,12 +35,12 @@ export const useWorkspaceTeam = (
   });
   React.useEffect(() => {
     const requestRevision = revision;
-    if (!transport.getWorkspaceTeam || !workspaceId || requestRevision < 0) {
+    if (!transport.getWorkspaceTeam || !accountId || requestRevision < 0) {
       return;
     }
     let alive = true;
     void transport
-      .getWorkspaceTeam(workspaceId)
+      .getWorkspaceTeam(accountId)
       .then(team => {
         if (alive) setState({ team, loading: false, error: "" });
       })
@@ -56,11 +56,11 @@ export const useWorkspaceTeam = (
     return () => {
       alive = false;
     };
-  }, [revision, transport, workspaceId]);
+  }, [revision, transport, accountId]);
   return state;
 };
 
-export type IWorkspaceRenameForm = {
+export type IAccountRenameForm = {
   name: string;
   setName: (value: string) => void;
   error: string;
@@ -70,7 +70,7 @@ export type IWorkspaceRenameForm = {
   submit: () => void;
 };
 
-export type IWorkspaceApprovalForm = {
+export type IAccountApprovalForm = {
   policy: IApprovalPolicy;
   setPolicy: (value: IApprovalPolicy) => void;
   error: string;
@@ -80,11 +80,11 @@ export type IWorkspaceApprovalForm = {
   submit: () => void;
 };
 
-export const useWorkspaceApprovalPolicy = (
+export const useAccountApprovalPolicy = (
   workspace: IWorkspaceHome["workspace"],
   transport: IShellTransport,
   onUpdated: (workspace: IWorkspaceSummary) => void,
-): IWorkspaceApprovalForm => {
+): IAccountApprovalForm => {
   const current = workspace.approvalPolicy ?? "destructive";
   const [policy, setPolicyState] = React.useState<IApprovalPolicy>(current);
   const [error, setError] = React.useState("");
@@ -127,7 +127,7 @@ export const useWorkspaceApprovalPolicy = (
   };
 };
 
-export type IWorkspaceModelForm = {
+export type IAccountModelForm = {
   modelId: IModelId;
   thinkingLevel: IThinkingLevel;
   setModelId: (value: IModelId) => void;
@@ -139,8 +139,8 @@ export type IWorkspaceModelForm = {
   submit: () => void;
 };
 
-type IWorkspaceModelSave = {
-  workspaceId: string;
+type IAccountModelSave = {
+  accountId: string;
   transport: IShellTransport;
   modelId: IModelId;
   thinkingLevel: IThinkingLevel;
@@ -152,7 +152,7 @@ type IWorkspaceModelSave = {
   setBusy: (value: boolean) => void;
 };
 
-const saveWorkspaceModel = (input: IWorkspaceModelSave) => {
+const saveAccountModel = (input: IAccountModelSave) => {
   if (input.busy || !input.dirty) return;
   if (!input.transport.setWorkspaceModel) {
     input.setError("Default model settings are unavailable");
@@ -162,7 +162,7 @@ const saveWorkspaceModel = (input: IWorkspaceModelSave) => {
   input.setError("");
   input.setSaved(false);
   void input.transport
-    .setWorkspaceModel(input.workspaceId, {
+    .setWorkspaceModel(input.accountId, {
       modelId: input.modelId,
       thinkingLevel: input.thinkingLevel,
     })
@@ -177,7 +177,7 @@ const saveWorkspaceModel = (input: IWorkspaceModelSave) => {
     });
 };
 
-const markWorkspaceModelDirty = (
+const markAccountModelDirty = (
   setSaved: (value: boolean) => void,
   setError: (value: string) => void,
 ) => {
@@ -185,11 +185,11 @@ const markWorkspaceModelDirty = (
   setError("");
 };
 
-export const useWorkspaceModel = (
+export const useAccountModel = (
   workspace: IWorkspaceHome["workspace"],
   transport: IShellTransport,
   onUpdated: (workspace: IWorkspaceSummary) => void,
-): IWorkspaceModelForm => {
+): IAccountModelForm => {
   const current = effectiveModelSettings(null, workspace);
   const [modelId, setModelIdState] = React.useState<IModelId>(current.modelId);
   const [thinkingLevel, setThinkingLevelState] = React.useState<IThinkingLevel>(
@@ -201,8 +201,8 @@ export const useWorkspaceModel = (
   const dirty =
     modelId !== current.modelId || thinkingLevel !== current.thinkingLevel;
   const submit = () =>
-    saveWorkspaceModel({
-      workspaceId: workspace.id,
+    saveAccountModel({
+      accountId: workspace.id,
       transport,
       modelId,
       thinkingLevel,
@@ -216,11 +216,11 @@ export const useWorkspaceModel = (
   const setModelId = (value: IModelId) => {
     setModelIdState(value);
     setThinkingLevelState(level => normalizeThinkingLevel(value, level));
-    markWorkspaceModelDirty(setSaved, setError);
+    markAccountModelDirty(setSaved, setError);
   };
   const setThinkingLevel = (value: IThinkingLevel) => {
     setThinkingLevelState(value);
-    markWorkspaceModelDirty(setSaved, setError);
+    markAccountModelDirty(setSaved, setError);
   };
   return {
     modelId,
@@ -235,11 +235,11 @@ export const useWorkspaceModel = (
   };
 };
 
-export const useWorkspaceRename = (
+export const useAccountRename = (
   workspace: IWorkspaceHome["workspace"],
   transport: IShellTransport,
   onUpdated: (workspace: IWorkspaceSummary) => void,
-): IWorkspaceRenameForm => {
+): IAccountRenameForm => {
   const [name, setNameState] = React.useState(workspace.name);
   const [error, setError] = React.useState("");
   const [saved, setSaved] = React.useState(false);
@@ -262,7 +262,7 @@ export const useWorkspaceRename = (
         setBusy(false);
       })
       .catch(nextError => {
-        setError(errorText(nextError, "Could not rename workspace"));
+        setError(errorText(nextError, "Could not rename account"));
         setBusy(false);
       });
   };

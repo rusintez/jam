@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { CheckIcon, ChevronDownIcon, SparklesIcon } from "lucide-react";
 import { shell } from "../../shell";
 import type { IShellTransport } from "../../transport/types";
-import { capabilitiesForWorkspace } from "../../engine/permissions";
+import { capabilitiesForAccount } from "../../engine/permissions";
 import {
   effectiveModelSettings,
   MODEL_OPTIONS,
@@ -206,7 +206,7 @@ const useThreadModelPicker = (
     void transport
       .setThreadModel(threadId, next)
       .then(updated => {
-        api.applyWorkspaceEvent({ type: "thread.updated", thread: updated });
+        api.applyAccountEvent({ type: "thread.updated", thread: updated });
         setOpen(false);
       })
       .catch(cause => {
@@ -227,7 +227,7 @@ const canEditThreadModel = (
   Boolean(
     state.me &&
     state.home &&
-    capabilitiesForWorkspace(state.me, state.home).principal &&
+    capabilitiesForAccount(state.me, state.home).principal &&
     !thread.readOnly &&
     transport?.setThreadModel,
   );

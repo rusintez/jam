@@ -184,7 +184,7 @@ const applyHomeEntityEvent = (
   return applyResourceEvent(home, event);
 };
 
-export const applyWorkspaceEventToHome = (
+export const applyAccountEventToHome = (
   home: IWorkspaceHome,
   event: IWorkspaceEvent,
   viewer?: IHomeViewer,

@@ -25,7 +25,7 @@ import {
 import { shell } from "../../shell";
 import {
   canInviteToThreadUi,
-  capabilitiesForWorkspace,
+  capabilitiesForAccount,
 } from "../../engine/permissions";
 import { threadPermalink } from "../../engine/routes";
 import { copyText } from "../../engine/clipboard";
@@ -136,7 +136,7 @@ function ThreadActions({
   const thread = state.snapshot?.thread;
   const toggleContext = useContextPanelToggle(api);
   if (!me || !thread) return null;
-  const capabilities = capabilitiesForWorkspace(me, state.home);
+  const capabilities = capabilitiesForAccount(me, state.home);
   return (
     <div className="shell-thread-header-actions">
       <ThreadModelSelector state={state} api={api} transport={transport} />

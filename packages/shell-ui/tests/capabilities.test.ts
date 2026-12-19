@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
   canInviteToThreadUi,
-  canManageWorkspaceUi,
+  canManageAccountUi,
   canWriteThreadUi,
   visibleNavItems,
 } from "../src/shell/engine/permissions";
@@ -53,8 +53,8 @@ describe("shell UI permissions", () => {
       "drive",
     ]);
     assert.deepEqual(visibleNavItems(member), ["inbox", "drive"]);
-    assert.equal(canManageWorkspaceUi(principal), true);
-    assert.equal(canManageWorkspaceUi(member), false);
+    assert.equal(canManageAccountUi(principal), true);
+    assert.equal(canManageAccountUi(member), false);
   });
 
   it("allows writes only on editable accessible threads", () => {

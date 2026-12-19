@@ -13,10 +13,10 @@ import {
   legacyDeepLinkPath,
   parseShellRoute,
   removeStudioSearch,
-  workspaceInboxPath,
-  workspacePathForNav,
-  workspaceSettingsPath,
-  workspaceThreadPath,
+  accountInboxPath,
+  accountPathForNav,
+  accountSettingsPath,
+  accountThreadPath,
   type IShellRoute,
 } from "../engine/routes";
 import type { useShellController } from "./use-shell-controller";
@@ -27,7 +27,7 @@ import { InviteAccept } from "./InviteAccept";
 import { LibraryView } from "./LibraryView";
 import { ShellLayout } from "./ShellLayout";
 import { ShellViewContext, useShellView } from "./shell-view-context";
-import { WorkspaceSettingsView } from "./settings/WorkspaceSettingsView";
+import { AccountSettingsView } from "./settings/AccountSettingsView";
 import { ThreadView } from "./thread/ThreadView";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -56,7 +56,7 @@ function ShellLoading() {
   return (
     <div className="shell-empty-state">
       <span className="shell-spinner" aria-hidden="true" />
-      <p>Loading workspace…</p>
+      <p>Loading account…</p>
     </div>
   );
 }
@@ -110,23 +110,23 @@ const createRoutedApi = (
   navigate: NavigateFunction,
   location: Location,
 ): ShellApi => {
-  const workspaceId = state.activeWorkspaceId ?? state.home?.workspace.id ?? "";
+  const accountId = state.activeAccountId ?? state.home?.workspace.id ?? "";
   return {
     ...api,
     ...studioApi(state, navigate, location),
-    selectWorkspace: (id: string) => navigate(workspaceInboxPath(id)),
-    openWorkspaceSettings: () => {
-      if (workspaceId) navigate(workspaceSettingsPath(workspaceId));
+    selectAccount: (id: string) => navigate(accountInboxPath(id)),
+    openAccountSettings: () => {
+      if (accountId) navigate(accountSettingsPath(accountId));
     },
     selectNav: nav => {
-      if (workspaceId) navigate(workspacePathForNav(workspaceId, nav));
+      if (accountId) navigate(accountPathForNav(accountId, nav));
     },
     openThread: id => {
-      if (workspaceId) navigate(workspaceThreadPath(workspaceId, id));
+      if (accountId) navigate(accountThreadPath(accountId, id));
     },
     openArtifact: (threadId, artifactId) => {
-      if (!workspaceId) return;
-      navigate(workspaceThreadPath(workspaceId, threadId, { artifactId }));
+      if (!accountId) return;
+      navigate(accountThreadPath(accountId, threadId, { artifactId }));
     },
   };
 };
@@ -136,7 +136,7 @@ const routeMatches = (
   route: IShellRoute,
   threadId: string | null,
 ) =>
-  state.activeWorkspaceId === route.workspaceId &&
+  state.activeAccountId === route.accountId &&
   state.activeNav === route.view &&
   state.activeThreadId === threadId &&
   state.studioOpen === route.studioOpen &&
@@ -145,7 +145,7 @@ const routeMatches = (
 const useRouteSync = (
   controller: ShellController,
   state: ShellState,
-  workspaceId: string,
+  accountId: string,
 ) => {
   const { pathname, search } = useLocation();
   const parsed = React.useMemo(
@@ -155,13 +155,13 @@ const useRouteSync = (
   const route = React.useMemo<IShellRoute>(
     () =>
       parsed ?? {
-        workspaceId,
+        accountId,
         view: "inbox",
         threadId: null,
         studioOpen: false,
         studioArtifactId: null,
       },
-    [parsed, workspaceId],
+    [parsed, accountId],
   );
   const threadId =
     route.view === "cos" ? (state.home?.cosThreadId ?? null) : route.threadId;
@@ -174,18 +174,18 @@ const useRouteSync = (
   }, [controller.api, route, state, threadId]);
 };
 
-function WorkspaceShell({
+function AccountShell({
   controller,
   state,
-  workspaceId,
+  accountId,
 }: {
   controller: ShellController;
   state: ShellState;
-  workspaceId: string;
+  accountId: string;
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  useRouteSync(controller, state, workspaceId);
+  useRouteSync(controller, state, accountId);
   const api = createRoutedApi(controller.api, state, navigate, location);
   const view = {
     state,
@@ -205,7 +205,7 @@ function WorkspaceShell({
         onInvite={controller.onInvite}
         onSignOut={controller.onSignOut}
         onCreateThread={controller.onCreateThread}
-        onCreateWorkspace={controller.onCreateWorkspace}
+        onCreateAccount={controller.onCreateAccount}
         onCreateSandbox={controller.onCreateSandbox}
         onLinkSandbox={controller.onLinkSandbox}
       />
@@ -213,20 +213,16 @@ function WorkspaceShell({
   );
 }
 
-function WorkspaceGate({
+function AccountGate({
   controller,
   state,
 }: {
   controller: ShellController;
   state: ShellState;
 }) {
-  const { workspaceId = "" } = useParams();
+  const { accountId = "" } = useParams();
   return (
-    <WorkspaceShell
-      controller={controller}
-      state={state}
-      workspaceId={workspaceId}
-    />
+    <AccountShell controller={controller} state={state} accountId={accountId} />
   );
 }
 
@@ -236,15 +232,15 @@ export function ShellGate() {
   if (state.signedOut) {
     return <AuthScreen transport={controller.transport} />;
   }
-  return <WorkspaceGate controller={controller} state={state} />;
+  return <AccountGate controller={controller} state={state} />;
 }
 
 function RootRedirect({ state }: { state: ShellState }) {
   const location = useLocation();
-  const workspaceId = state.home?.workspace.id ?? "";
-  if (!workspaceId) return <ShellLoading />;
+  const accountId = state.home?.workspace.id ?? "";
+  if (!accountId) return <ShellLoading />;
   return (
-    <Navigate to={legacyDeepLinkPath(location.search, workspaceId)} replace />
+    <Navigate to={legacyDeepLinkPath(location.search, accountId)} replace />
   );
 }
 
@@ -316,10 +312,10 @@ export function LibraryRoute() {
   );
 }
 
-export function WorkspaceSettingsRoute() {
+export function AccountSettingsRoute() {
   const { state, api, transport } = useShellView();
   return (
-    <WorkspaceSettingsView
+    <AccountSettingsView
       key={state.home?.workspace.id ?? "none"}
       state={state}
       api={api}
@@ -328,7 +324,21 @@ export function WorkspaceSettingsRoute() {
   );
 }
 
-export function WorkspaceFallback() {
-  const { workspaceId = "" } = useParams();
-  return <Navigate to={workspaceInboxPath(workspaceId)} replace />;
+export function AccountFallback() {
+  const { accountId = "" } = useParams();
+  return <Navigate to={accountInboxPath(accountId)} replace />;
+}
+
+export function LegacyAccountRedirect() {
+  const location = useLocation();
+  return (
+    <Navigate
+      to={{
+        pathname: location.pathname.replace(/^\/w(?=\/|$)/, "/a"),
+        search: location.search,
+        hash: location.hash,
+      }}
+      replace
+    />
+  );
 }

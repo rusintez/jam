@@ -17,7 +17,7 @@ export const mergeThreadEvents = (
 export const lastThreadSeq = (events: readonly IThreadEvent[]) =>
   events.reduce((max, event) => Math.max(max, event.seq), 0);
 
-export const applyWorkspaceEvent = (
+export const applyAccountEvent = (
   rowUpdater: (event: IWorkspaceEvent) => void,
   event: IWorkspaceEvent,
 ) => {

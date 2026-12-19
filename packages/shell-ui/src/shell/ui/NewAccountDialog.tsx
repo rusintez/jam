@@ -11,7 +11,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PlusIcon, XIcon } from "lucide-react";
 
-type IWorkspaceForm = {
+type IAccountForm = {
   name: string;
   setName: (value: string) => void;
   error: string;
@@ -19,10 +19,10 @@ type IWorkspaceForm = {
   submit: () => void;
 };
 
-const useWorkspaceForm = (
+const useAccountForm = (
   onClose: () => void,
   onSubmit: (name: string) => Promise<string | null>,
-): IWorkspaceForm => {
+): IAccountForm => {
   const [name, setName] = React.useState("");
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -48,30 +48,30 @@ const useWorkspaceForm = (
   };
 };
 
-function DialogHeader() {
+function AccountDialogHeader() {
   return (
     <header className="shell-dialog-head">
       <div>
-        <DialogTitle className="shell-dialog-title">New workspace</DialogTitle>
+        <DialogTitle className="shell-dialog-title">New account</DialogTitle>
         <DialogDescription className="shell-dialog-description">
-          Creates a workspace with its own default sandbox and Chief of Staff
-          thread. Your account team can be invited to threads here.
+          Creates an account with its own default workspace and Chief of Staff
+          thread. Your team can be invited to threads here.
         </DialogDescription>
       </div>
-      <DialogClose aria-label="Close new workspace">
+      <DialogClose aria-label="Close new account">
         <XIcon size={15} />
       </DialogClose>
     </header>
   );
 }
 
-function WorkspaceFormFields({ form }: { form: IWorkspaceForm }) {
+function AccountFormFields({ form }: { form: IAccountForm }) {
   return (
     <>
       <Field data-invalid={Boolean(form.error) || undefined}>
-        <FieldLabel>Workspace name</FieldLabel>
+        <FieldLabel>Account name</FieldLabel>
         <Input
-          name="new-workspace-name"
+          name="new-account-name"
           autoFocus
           value={form.name}
           onChange={event => form.setName(event.currentTarget.value)}
@@ -93,7 +93,7 @@ function WorkspaceFormFields({ form }: { form: IWorkspaceForm }) {
             onClick={form.submit}
           >
             <PlusIcon size={14} aria-hidden="true" />
-            {form.busy ? "Creating…" : "Create workspace"}
+            {form.busy ? "Creating…" : "Create account"}
           </Button>
         </div>
       </div>
@@ -101,7 +101,7 @@ function WorkspaceFormFields({ form }: { form: IWorkspaceForm }) {
   );
 }
 
-export function NewWorkspaceDialog({
+export function NewAccountDialog({
   open,
   onClose,
   onSubmit,
@@ -110,7 +110,7 @@ export function NewWorkspaceDialog({
   onClose: () => void;
   onSubmit: (name: string) => Promise<string | null>;
 }) {
-  const form = useWorkspaceForm(onClose, onSubmit);
+  const form = useAccountForm(onClose, onSubmit);
   return (
     <Dialog
       open={open}
@@ -122,8 +122,8 @@ export function NewWorkspaceDialog({
         showCloseButton={false}
         className="shell-dialog shell-site-dialog"
       >
-        <DialogHeader />
-        <WorkspaceFormFields form={form} />
+        <AccountDialogHeader />
+        <AccountFormFields form={form} />
       </DialogContent>
     </Dialog>
   );

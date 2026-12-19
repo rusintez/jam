@@ -1,7 +1,7 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { shell } from "../../shell";
-import { capabilitiesForWorkspace } from "../../engine/permissions";
+import { capabilitiesForAccount } from "../../engine/permissions";
 import { ThreadHeader } from "./ThreadHeader";
 import { ThreadPlanCard } from "./ThreadPlanCard";
 import { ThreadTimeline } from "./ThreadTimeline";
@@ -26,7 +26,7 @@ const useThreadApprovalActions = (
   threadId: string,
 ): IApprovalActions => {
   const enabled =
-    capabilitiesForWorkspace(state.me, state.home).principal &&
+    capabilitiesForAccount(state.me, state.home).principal &&
     Boolean(transport?.resolveApproval) &&
     Boolean(threadId);
   return React.useMemo(

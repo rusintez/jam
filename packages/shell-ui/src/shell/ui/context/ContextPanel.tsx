@@ -15,7 +15,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { XIcon } from "lucide-react";
 import { shell } from "../../shell";
-import { capabilitiesForWorkspace } from "../../engine/permissions";
+import { capabilitiesForAccount } from "../../engine/permissions";
 import { canLinkResourceUiStub } from "./context-capabilities";
 import { ContextChangedFiles } from "./ContextChangedFiles";
 import { ContextSandboxActions } from "./ContextSandboxActions";
@@ -120,7 +120,7 @@ function ContextNotes({
       ) : null}
       {!principal ? (
         <div className="shell-context-note">
-          Member access — resources here are shared by the workspace principal.
+          Member access — resources here are shared by the account principal.
           Linking is unavailable.
         </div>
       ) : null}
@@ -137,7 +137,7 @@ function ContextMiddle({
 }: {
   state: ShellState;
   transport: IShellTransport;
-  capabilities: ReturnType<typeof capabilitiesForWorkspace>;
+  capabilities: ReturnType<typeof capabilitiesForAccount>;
   onCreateSandbox: (
     name: string,
     linkToThread: boolean,
@@ -175,7 +175,7 @@ type IContextBodyProps = {
   api: ShellApi;
   transport: IShellTransport;
   canLink: boolean;
-  capabilities: ReturnType<typeof capabilitiesForWorkspace>;
+  capabilities: ReturnType<typeof capabilitiesForAccount>;
   onCreateSandbox: (
     name: string,
     linkToThread: boolean,
@@ -284,7 +284,7 @@ export function ContextPanel({
   const me = state.me;
   const toggleContext = useContextPanelToggle(api);
   if (!snapshot || !me) return null;
-  const capabilities = capabilitiesForWorkspace(me, state.home);
+  const capabilities = capabilitiesForAccount(me, state.home);
   const canLink = canLinkResourceUiStub(capabilities, snapshot.thread);
   return (
     <div className="shell-context-inner">

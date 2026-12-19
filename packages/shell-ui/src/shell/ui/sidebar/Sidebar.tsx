@@ -51,12 +51,12 @@ import { useShellTheme } from "../theme";
 import { usePushNotifications } from "../usePushNotifications";
 import type { IShellTransport } from "../../transport/types";
 import {
-  capabilitiesForWorkspace,
+  capabilitiesForAccount,
   visibleNavItems,
 } from "../../engine/permissions";
 import { Avatar } from "../avatar";
 import { ProjectList } from "./Projects";
-import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
+import { AccountSwitcher } from "./AccountSwitcher";
 import { SessionsDialog } from "../SessionsDialog";
 import { PanelResizer } from "../panel-resizer";
 import {
@@ -86,7 +86,7 @@ function SidebarNav({
 }) {
   const me = state.me;
   if (!me) return null;
-  const capabilities = capabilitiesForWorkspace(me, state.home);
+  const capabilities = capabilitiesForAccount(me, state.home);
   return (
     <SidebarGroup className="shell-sidebar-nav-group gap-0 p-0">
       <SidebarGroupContent>
@@ -375,7 +375,7 @@ function SidebarProfileFooter({
   );
 }
 
-function SidebarWorkspaceHeader({
+function SidebarAccountHeader({
   state,
   api,
   isPrincipal,
@@ -389,15 +389,15 @@ function SidebarWorkspaceHeader({
   if (!me || !home) return null;
   return (
     <SidebarHeader className="shell-sidebar-header gap-0 p-0">
-      <WorkspaceSwitcher
-        workspaces={me.workspaces}
-        currentId={home.workspace.id}
-        currentName={home.workspace.name}
-        currentImageUrl={home.workspace.imageUrl}
+      <AccountSwitcher
+        accounts={me.workspaces}
+        currentAccountId={home.workspace.id}
+        currentAccountName={home.workspace.name}
+        currentAccountImageUrl={home.workspace.imageUrl}
         isPrincipal={isPrincipal}
-        onSelect={workspaceId => api.selectWorkspace(workspaceId)}
-        onSettings={() => api.openWorkspaceSettings()}
-        onNew={() => api.openNewWorkspace()}
+        onSelect={accountId => api.selectAccount(accountId)}
+        onSettings={() => api.openAccountSettings()}
+        onNewAccount={() => api.openNewAccount()}
       />
     </SidebarHeader>
   );
@@ -442,7 +442,7 @@ function SidebarMainContent({
       {!isPrincipal ? (
         <p className="shell-access-note" role="note">
           Member access — CoS, Library, invites, and resource linking are
-          unavailable in this workspace.
+          unavailable in this account.
         </p>
       ) : null}
       <SidebarProjects state={state} api={api} transport={transport} />
@@ -485,15 +485,11 @@ export function Sidebar({
   const me = state.me;
   const home = state.home;
   if (!me || !home) return null;
-  const capabilities = capabilitiesForWorkspace(me, home);
+  const capabilities = capabilitiesForAccount(me, home);
   const isPrincipal = capabilities.principal;
   return (
     <SidebarRoot collapsible="offcanvas" className="shell-sidebar-root">
-      <SidebarWorkspaceHeader
-        state={state}
-        api={api}
-        isPrincipal={isPrincipal}
-      />
+      <SidebarAccountHeader state={state} api={api} isPrincipal={isPrincipal} />
       <SidebarMainContent
         state={state}
         api={api}

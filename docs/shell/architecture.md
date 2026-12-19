@@ -81,18 +81,18 @@ contract for both packages; detailed frontend and backend designs live in
 
 Access matrix:
 
-| Capability                             | Principal                   | Member                              |
-| -------------------------------------- | --------------------------- | ----------------------------------- |
-| Account/billing/workspace settings     | yes                         | no                                  |
-| Workspace switcher                     | all account workspaces      | workspaces with shared threads only |
-| CoS                                    | yes                         | **never**                           |
-| Library / resource catalog             | yes                         | **never**                           |
-| Inbox                                  | all threads they can access | threads shared with them only       |
-| Projects/thread creation & deletion    | yes                         | no                                  |
-| Thread invite / resource linking       | yes                         | no                                  |
-| Shared thread messages (non-read-only) | yes                         | yes                                 |
-| Shared thread resources                | yes                         | only explicitly linked resources    |
-| Read-only threads                      | view-only                   | view-only                           |
+| Capability                             | Principal                   | Member                            |
+| -------------------------------------- | --------------------------- | --------------------------------- |
+| Account settings (workspace-scoped)    | yes                         | no                                |
+| Account switcher (UI workspaces)       | all accessible accounts     | accounts with shared threads only |
+| CoS                                    | yes                         | **never**                         |
+| Library / resource catalog             | yes                         | **never**                         |
+| Inbox                                  | all threads they can access | threads shared with them only     |
+| Projects/thread creation & deletion    | yes                         | no                                |
+| Thread invite / resource linking       | yes                         | no                                |
+| Shared thread messages (non-read-only) | yes                         | yes                               |
+| Shared thread resources                | yes                         | only explicitly linked resources  |
+| Read-only threads                      | view-only                   | view-only                         |
 
 ### 2.3 CoS
 

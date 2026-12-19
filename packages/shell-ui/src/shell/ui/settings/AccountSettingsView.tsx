@@ -7,22 +7,22 @@ import type {
 } from "@uikit/shell-api/contracts";
 import { shell } from "../../shell";
 import type { IShellTransport } from "../../transport/types";
-import { DeleteWorkspaceDialog } from "./DeleteWorkspaceDialog";
-import { WorkspaceImageSection } from "./WorkspaceImageSection";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
+import { AccountImageSection } from "./AccountImageSection";
 import {
-  WorkspaceApprovalSection,
-  WorkspaceDangerSection,
-  WorkspaceModelSection,
-  WorkspaceOverview,
-  WorkspaceRenameSection,
-  WorkspaceTeamSection,
-} from "./WorkspaceSettingsSections";
+  AccountApprovalSection,
+  AccountDangerSection,
+  AccountModelSection,
+  AccountOverview,
+  AccountRenameSection,
+  AccountTeamSection,
+} from "./AccountSettingsSections";
 import {
-  useWorkspaceApprovalPolicy,
-  useWorkspaceModel,
-  useWorkspaceRename,
-  useWorkspaceTeam,
-} from "./useWorkspaceSettings";
+  useAccountApprovalPolicy,
+  useAccountModel,
+  useAccountRename,
+  useAccountTeam,
+} from "./useAccountSettings";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -37,36 +37,36 @@ function SettingsNotAllowed() {
         <div>
           <p className="shell-eyebrow">Principal only</p>
           <h1>Settings</h1>
-          <span>Only the workspace principal can manage settings.</span>
+          <span>Only the account principal can manage settings.</span>
         </div>
       </header>
     </div>
   );
 }
 
-const useDeleteWorkspace = (
-  workspaceId: string,
+const useDeleteAccount = (
+  accountId: string,
   api: ShellApi,
   transport: IShellTransport,
 ) =>
   React.useCallback(async (): Promise<string | null> => {
-    if (!workspaceId || !transport.deleteWorkspace) {
-      return "Deleting workspaces is unavailable";
+    if (!accountId || !transport.deleteWorkspace) {
+      return "Deleting accounts is unavailable";
     }
     try {
-      await transport.deleteWorkspace(workspaceId);
+      await transport.deleteWorkspace(accountId);
       const nextMe = await transport.getMe();
-      api.removeWorkspace(workspaceId);
+      api.removeAccount(accountId);
       api.setMe(nextMe);
       const next =
-        nextMe.workspaces.find(workspace => workspace.role === "principal") ??
+        nextMe.workspaces.find(account => account.role === "principal") ??
         nextMe.workspaces[0];
-      if (next) api.selectWorkspace(next.id);
+      if (next) api.selectAccount(next.id);
       return null;
     } catch (error) {
-      return errorText(error, "Could not delete workspace");
+      return errorText(error, "Could not delete account");
     }
-  }, [api, transport, workspaceId]);
+  }, [api, transport, accountId]);
 
 function SettingsHeader() {
   return (
@@ -75,7 +75,7 @@ function SettingsHeader() {
         <p className="shell-eyebrow">Principal only</p>
         <h1>Settings</h1>
         <span>
-          Manage this workspace, review the team, and control its lifecycle.
+          Manage this account, review the team, and control its lifecycle.
         </span>
       </div>
     </header>
@@ -94,15 +94,15 @@ function SettingsDanger({
   transport: IShellTransport;
 }) {
   const [deleteOpen, setDeleteOpen] = React.useState(false);
-  const deleteCurrent = useDeleteWorkspace(home.workspace.id, api, transport);
+  const deleteCurrent = useDeleteAccount(home.workspace.id, api, transport);
   return (
     <>
-      <WorkspaceDangerSection
+      <AccountDangerSection
         disabled={!canDelete}
         onDelete={() => setDeleteOpen(true)}
       />
       {deleteOpen ? (
-        <DeleteWorkspaceDialog
+        <DeleteAccountDialog
           name={home.workspace.name}
           onClose={() => setDeleteOpen(false)}
           onConfirm={deleteCurrent}
@@ -113,48 +113,48 @@ function SettingsDanger({
 }
 
 function SettingsApproval({
-  workspace,
+  account,
   transport,
   api,
 }: {
-  workspace: IWorkspaceHome["workspace"];
+  account: IWorkspaceHome["workspace"];
   transport: IShellTransport;
   api: ShellApi;
 }) {
-  const approval = useWorkspaceApprovalPolicy(
-    workspace,
+  const approval = useAccountApprovalPolicy(
+    account,
     transport,
-    api.updateWorkspace,
+    api.updateAccount,
   );
-  return <WorkspaceApprovalSection form={approval} />;
+  return <AccountApprovalSection form={approval} />;
 }
 
 function SettingsModel({
-  workspace,
+  account,
   transport,
   api,
 }: {
-  workspace: IWorkspaceHome["workspace"];
+  account: IWorkspaceHome["workspace"];
   transport: IShellTransport;
   api: ShellApi;
 }) {
-  const model = useWorkspaceModel(workspace, transport, api.updateWorkspace);
-  return <WorkspaceModelSection form={model} />;
+  const model = useAccountModel(account, transport, api.updateAccount);
+  return <AccountModelSection form={model} />;
 }
 
 function SettingsPolicies({
-  workspace,
+  account,
   transport,
   api,
 }: {
-  workspace: IWorkspaceHome["workspace"];
+  account: IWorkspaceHome["workspace"];
   transport: IShellTransport;
   api: ShellApi;
 }) {
   return (
     <>
-      <SettingsApproval workspace={workspace} transport={transport} api={api} />
-      <SettingsModel workspace={workspace} transport={transport} api={api} />
+      <SettingsApproval account={account} transport={transport} api={api} />
+      <SettingsModel account={account} transport={transport} api={api} />
     </>
   );
 }
@@ -171,7 +171,7 @@ function SettingsIntro({
   return (
     <>
       <SettingsHeader />
-      <WorkspaceOverview
+      <AccountOverview
         home={home}
         team={team}
         seatLimit={me.account.seatLimit}
@@ -193,27 +193,20 @@ function SettingsContent({
   transport: IShellTransport;
   teamRevision: number;
 }) {
-  const team = useWorkspaceTeam(transport, home.workspace.id, teamRevision);
-  const rename = useWorkspaceRename(
-    home.workspace,
-    transport,
-    api.updateWorkspace,
-  );
+  const account = home.workspace;
+  const team = useAccountTeam(transport, account.id, teamRevision);
+  const rename = useAccountRename(account, transport, api.updateAccount);
   return (
     <div className="shell-settings-view">
       <SettingsIntro me={me} home={home} team={team.team} />
-      <WorkspaceImageSection
-        workspace={home.workspace}
+      <AccountImageSection
+        account={account}
         transport={transport}
-        onUpdated={api.updateWorkspace}
+        onUpdated={api.updateAccount}
       />
-      <WorkspaceRenameSection form={rename} />
-      <SettingsPolicies
-        workspace={home.workspace}
-        transport={transport}
-        api={api}
-      />
-      <WorkspaceTeamSection
+      <AccountRenameSection form={rename} />
+      <SettingsPolicies account={account} transport={transport} api={api} />
+      <AccountTeamSection
         team={team.team}
         loading={team.loading}
         error={team.error}
@@ -228,7 +221,7 @@ function SettingsContent({
   );
 }
 
-export function WorkspaceSettingsView({
+export function AccountSettingsView({
   state,
   api,
   transport,

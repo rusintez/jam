@@ -35,7 +35,7 @@ function ResourceHeader({
           {resource.name}
         </DialogTitle>
         <DialogDescription className="shell-dialog-description">
-          {resource.kind.replaceAll("_", " ")} resource in this workspace
+          {resource.kind.replaceAll("_", " ")} resource in this account
         </DialogDescription>
       </div>
       <DialogClose aria-label="Close resource" onClick={onClose}>

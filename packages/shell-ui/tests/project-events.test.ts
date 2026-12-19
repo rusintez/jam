@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IWorkspaceHome } from "@uikit/shell-api/contracts";
-import { applyWorkspaceEventToHome } from "../src/shell/engine/home";
+import { applyAccountEventToHome } from "../src/shell/engine/home";
 
 const home = (): IWorkspaceHome => ({
   workspace: {
@@ -26,19 +26,19 @@ const project = {
 
 describe("project workspace created/updated events", () => {
   it("adds and renames projects in home state without reload", () => {
-    const created = applyWorkspaceEventToHome(home(), {
+    const created = applyAccountEventToHome(home(), {
       type: "project.created",
       project,
     });
     assert.equal(created.projects.length, 1);
     assert.equal(created.projects[0]?.name, "Website");
-    const renamed = applyWorkspaceEventToHome(created, {
+    const renamed = applyAccountEventToHome(created, {
       type: "project.updated",
       project: { ...project, name: "Marketing site" },
     });
     assert.equal(renamed.projects[0]?.name, "Marketing site");
     assert.equal(
-      applyWorkspaceEventToHome(renamed, {
+      applyAccountEventToHome(renamed, {
         type: "project.created",
         project: { ...project, workspaceId: "other" },
       }),
@@ -69,14 +69,14 @@ describe("project workspace deleted events", () => {
         },
       ],
     };
-    const deleted = applyWorkspaceEventToHome(withThread, {
+    const deleted = applyAccountEventToHome(withThread, {
       type: "project.deleted",
       projectId: "p1",
     });
     assert.equal(deleted.projects.length, 0);
     assert.equal(deleted.threads[0]?.projectId, null);
     assert.equal(
-      applyWorkspaceEventToHome(deleted, { type: "workspace.refresh" }),
+      applyAccountEventToHome(deleted, { type: "workspace.refresh" }),
       deleted,
     );
   });
@@ -84,7 +84,7 @@ describe("project workspace deleted events", () => {
 
 describe("workspace and resource events", () => {
   it("updates the active workspace and resources live", () => {
-    const updated = applyWorkspaceEventToHome(home(), {
+    const updated = applyAccountEventToHome(home(), {
       type: "workspace.updated",
       workspace: {
         id: "w1",
@@ -107,23 +107,23 @@ describe("workspace and resource events", () => {
       ownerUserId: "u1",
       createdAt: 1,
     };
-    const created = applyWorkspaceEventToHome(updated, {
+    const created = applyAccountEventToHome(updated, {
       type: "resource.created",
       resource,
     });
     assert.equal(created.resources?.length, 1);
-    const renamed = applyWorkspaceEventToHome(created, {
+    const renamed = applyAccountEventToHome(created, {
       type: "resource.updated",
       resource: { ...resource, name: "CRM Pro" },
     });
     assert.equal(renamed.resources?.[0]?.name, "CRM Pro");
-    const removed = applyWorkspaceEventToHome(renamed, {
+    const removed = applyAccountEventToHome(renamed, {
       type: "resource.deleted",
       resourceId: "r1",
     });
     assert.equal(removed.resources?.length, 0);
     assert.equal(
-      applyWorkspaceEventToHome(removed, {
+      applyAccountEventToHome(removed, {
         type: "workspace.updated",
         workspace: { ...updated.workspace, id: "w2" },
       }),
@@ -158,13 +158,13 @@ describe("member sidebar thread visibility", () => {
       title: "Private",
       collaborators: [{ userId: "u1", name: "Alice" }],
     };
-    const withShared = applyWorkspaceEventToHome(
+    const withShared = applyAccountEventToHome(
       home(),
       { type: "thread.updated", thread: shared },
       member,
     );
     assert.equal(withShared.threads.length, 1);
-    const withHidden = applyWorkspaceEventToHome(
+    const withHidden = applyAccountEventToHome(
       withShared,
       { type: "thread.updated", thread: hidden },
       member,

@@ -64,7 +64,7 @@ const useMemberList = (
       })
       .catch(nextError => {
         if (!alive) return;
-        setError(errorMessage(nextError, "Could not load workspace members"));
+        setError(errorMessage(nextError, "Could not load account members"));
         setMembers([]);
       });
     return () => {
@@ -138,7 +138,7 @@ function InviteHeader() {
       <div>
         <DialogTitle className="shell-dialog-title">Invite people</DialogTitle>
         <DialogDescription className="shell-dialog-description">
-          Add teammates already in this workspace instantly, or copy a link that
+          Add teammates already in this account instantly, or copy a link that
           joins someone to this thread only.
         </DialogDescription>
       </div>
@@ -218,7 +218,7 @@ function InviteMemberRow({
   );
 }
 
-function WorkspaceMemberPicker({
+function AccountMemberPicker({
   form,
   threadId,
 }: {
@@ -228,7 +228,7 @@ function WorkspaceMemberPicker({
   return (
     <section className="shell-invite-members">
       <div className="shell-invite-section-head">
-        <strong>People in this workspace</strong>
+        <strong>People in this account</strong>
         <span>Instant access</span>
       </div>
       {form.addedName ? (
@@ -242,10 +242,10 @@ function WorkspaceMemberPicker({
         </p>
       ) : null}
       {form.members === null ? (
-        <p className="shell-invite-empty">Loading workspace teammates…</p>
+        <p className="shell-invite-empty">Loading account teammates…</p>
       ) : form.members.length === 0 ? (
         <p className="shell-invite-empty">
-          Everyone in this workspace already has access to this thread.
+          Everyone in this account already has access to this thread.
         </p>
       ) : (
         <div className="shell-invite-member-list">
@@ -309,7 +309,7 @@ function InviteBody({
   if (success) return <InviteSuccess inviteUrl={inviteUrl} />;
   return (
     <>
-      <WorkspaceMemberPicker form={members} threadId={threadId} />
+      <AccountMemberPicker form={members} threadId={threadId} />
       <div className="shell-invite-divider" />
       <section className="shell-invite-new">
         <div className="shell-invite-section-head">

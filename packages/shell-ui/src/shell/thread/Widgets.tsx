@@ -143,14 +143,14 @@ function TeamWidget({ widget }: { widget: ITeamWidget }) {
   return (
     <section
       className="shell-widget shell-team-widget"
-      aria-label={widget.title ?? "Workspace team"}
+      aria-label={widget.title ?? "Account team"}
     >
       <header className="shell-widget-head">
         <span className="shell-widget-glyph" aria-hidden="true">
           <UsersIcon size={18} />
         </span>
         <div className="shell-widget-copy">
-          <strong>{widget.title ?? "Workspace team"}</strong>
+          <strong>{widget.title ?? "Account team"}</strong>
           <span>{widget.subtitle ?? `${widget.members.length} people`}</span>
         </div>
       </header>

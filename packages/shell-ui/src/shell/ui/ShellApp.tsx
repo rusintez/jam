@@ -15,8 +15,9 @@ import {
   ShellGate,
   ShellStateProvider,
   ThreadRoute,
-  WorkspaceFallback,
-  WorkspaceSettingsRoute,
+  AccountFallback,
+  AccountSettingsRoute,
+  LegacyAccountRedirect,
 } from "./ShellRoutes";
 import type { IShellTransport } from "../transport/types";
 import "@fontsource-variable/geist";
@@ -42,18 +43,16 @@ function ShellAppRoutes({ transport }: { transport?: IShellTransport }) {
               <TooltipProvider delay={200}>
                 <Routes>
                   <Route path="/invite/:token" element={<InviteRoute />} />
-                  <Route path="/w/:workspaceId" element={<ShellGate />}>
+                  <Route path="/w/*" element={<LegacyAccountRedirect />} />
+                  <Route path="/a/:accountId" element={<ShellGate />}>
                     <Route index element={<Navigate to="inbox" replace />} />
                     <Route path="inbox" element={<InboxRoute />} />
                     <Route path="cos" element={<CosRoute />} />
                     <Route path="library" element={<LibraryRoute />} />
                     <Route path="drive" element={<DriveRoute />} />
-                    <Route
-                      path="settings"
-                      element={<WorkspaceSettingsRoute />}
-                    />
+                    <Route path="settings" element={<AccountSettingsRoute />} />
                     <Route path="threads/:threadId" element={<ThreadRoute />} />
-                    <Route path="*" element={<WorkspaceFallback />} />
+                    <Route path="*" element={<AccountFallback />} />
                   </Route>
                   <Route path="*" element={<RootGate />} />
                 </Routes>

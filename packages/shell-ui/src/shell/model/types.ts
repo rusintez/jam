@@ -16,7 +16,7 @@ export type IShellState = {
   me: IMeResponse | null;
   home: IWorkspaceHome | null;
   snapshot: IThreadSnapshot | null;
-  activeWorkspaceId: string | null;
+  activeAccountId: string | null;
   activeNav: IShellNav;
   activeThreadId: string | null;
   sidebarOpen: boolean;
@@ -33,7 +33,7 @@ export type IShellState = {
   composer: string;
   inviteOpen: boolean;
   newThreadOpen: boolean;
-  newWorkspaceOpen: boolean;
+  newAccountOpen: boolean;
   loading: boolean;
   signedOut: boolean;
   error: string | null;

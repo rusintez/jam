@@ -22,10 +22,10 @@ import {
 } from "../../engine/models";
 import { Avatar } from "../avatar";
 import type {
-  IWorkspaceApprovalForm,
-  IWorkspaceModelForm,
-  IWorkspaceRenameForm,
-} from "./useWorkspaceSettings";
+  IAccountApprovalForm,
+  IAccountModelForm,
+  IAccountRenameForm,
+} from "./useAccountSettings";
 
 const expiryText = (timestamp: number) => {
   try {
@@ -44,7 +44,7 @@ function StatCard({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function WorkspaceOverview({
+export function AccountOverview({
   home,
   team,
   seatLimit,
@@ -85,7 +85,7 @@ const APPROVAL_POLICY_ITEMS = [
   },
 ];
 
-function ApprovalPolicyField({ form }: { form: IWorkspaceApprovalForm }) {
+function ApprovalPolicyField({ form }: { form: IAccountApprovalForm }) {
   return (
     <div className="shell-settings-form">
       <Field>
@@ -122,16 +122,16 @@ function ApprovalPolicyField({ form }: { form: IWorkspaceApprovalForm }) {
   );
 }
 
-export function WorkspaceApprovalSection({
+export function AccountApprovalSection({
   form,
 }: {
-  form: IWorkspaceApprovalForm;
+  form: IAccountApprovalForm;
 }) {
   return (
     <section className="shell-settings-section">
       <div className="shell-settings-section-head">
         <h2>Approval policy</h2>
-        <span>Applies to agent tool calls in this workspace</span>
+        <span>Applies to agent tool calls in this account</span>
       </div>
       <ApprovalPolicyField form={form} />
       <p className="shell-settings-note">
@@ -158,7 +158,7 @@ const DEFAULT_MODEL_ITEMS = MODEL_OPTIONS.map(option => ({
   label: option.label,
 }));
 
-function ModelDefaultField({ form }: { form: IWorkspaceModelForm }) {
+function ModelDefaultField({ form }: { form: IAccountModelForm }) {
   return (
     <Field>
       <FieldLabel>Model</FieldLabel>
@@ -184,7 +184,7 @@ function ModelDefaultField({ form }: { form: IWorkspaceModelForm }) {
   );
 }
 
-function ThinkingDefaultField({ form }: { form: IWorkspaceModelForm }) {
+function ThinkingDefaultField({ form }: { form: IAccountModelForm }) {
   const items = THINKING_OPTIONS.filter(option =>
     thinkingLevelsFor(form.modelId).includes(option.id),
   ).map(option => ({ value: option.id, label: option.label }));
@@ -213,7 +213,7 @@ function ThinkingDefaultField({ form }: { form: IWorkspaceModelForm }) {
   );
 }
 
-export function WorkspaceModelSection({ form }: { form: IWorkspaceModelForm }) {
+export function AccountModelSection({ form }: { form: IAccountModelForm }) {
   return (
     <section className="shell-settings-section">
       <div className="shell-settings-section-head">
@@ -249,25 +249,21 @@ export function WorkspaceModelSection({ form }: { form: IWorkspaceModelForm }) {
   );
 }
 
-export function WorkspaceRenameSection({
-  form,
-}: {
-  form: IWorkspaceRenameForm;
-}) {
+export function AccountRenameSection({ form }: { form: IAccountRenameForm }) {
   return (
     <section className="shell-settings-section">
       <div className="shell-settings-section-head">
-        <h2>Workspace name</h2>
+        <h2>Account name</h2>
         <span>Shown in the switcher and top bar</span>
       </div>
       <div className="shell-settings-form">
         <Field data-invalid={Boolean(form.error) || undefined}>
           <FieldLabel>Name</FieldLabel>
           <Input
-            name="workspace-rename"
+            name="account-rename"
             value={form.name}
             onChange={event => form.setName(event.currentTarget.value)}
-            placeholder="Workspace name"
+            placeholder="Account name"
           />
         </Field>
         <Button
@@ -285,7 +281,7 @@ export function WorkspaceRenameSection({
       ) : null}
       {form.saved ? (
         <p className="shell-form-success" role="status">
-          Workspace name saved.
+          Account name saved.
         </p>
       ) : null}
     </section>
@@ -324,7 +320,7 @@ function InviteRow({ invite }: { invite: IWorkspaceTeam["invites"][number] }) {
   );
 }
 
-export function WorkspaceTeamSection({
+export function AccountTeamSection({
   team,
   loading,
   error,
@@ -337,7 +333,7 @@ export function WorkspaceTeamSection({
     <section className="shell-settings-section">
       <div className="shell-settings-section-head">
         <h2>Team overview</h2>
-        <span>Account team shared across workspaces</span>
+        <span>People who can be invited to threads</span>
       </div>
       {loading ? <p className="shell-settings-note">Loading team…</p> : null}
       {error ? (
@@ -369,7 +365,7 @@ export function WorkspaceTeamSection({
   );
 }
 
-export function WorkspaceDangerSection({
+export function AccountDangerSection({
   disabled,
   onDelete,
 }: {
@@ -382,18 +378,17 @@ export function WorkspaceDangerSection({
         <h2>Danger zone</h2>
       </div>
       <p className="shell-settings-note">
-        Deleting this workspace removes its projects, threads, Library
-        resources, files, sites, and sandboxes. Team members stay in the
-        account.
+        Deleting this account removes its projects, threads, Library resources,
+        files, sites, and sandboxes. Team members are not deleted.
       </p>
       {disabled ? (
         <p className="shell-settings-note">
-          You must keep at least one workspace.
+          You must keep at least one account.
         </p>
       ) : null}
       <div>
         <Button disabled={disabled} onClick={onDelete}>
-          Delete workspace
+          Delete account
         </Button>
       </div>
     </section>

@@ -3,7 +3,7 @@ import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type { IArtifactSummary } from "@uikit/shell-api/contracts";
 import { FileTextIcon, RefreshCwIcon, XIcon } from "lucide-react";
 import { shell } from "../../shell";
-import { capabilitiesForWorkspace } from "../../engine/permissions";
+import { capabilitiesForAccount } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import type { IThreadRun } from "@uikit/shell-api/contracts";
 import { activeRuns } from "../../engine/runs";
@@ -159,7 +159,7 @@ function StudioBody({
   if (!detail) {
     return <StudioLoading label="Loading preview…" />;
   }
-  const principal = capabilitiesForWorkspace(state.me, state.home).principal;
+  const principal = capabilitiesForAccount(state.me, state.home).principal;
   return (
     <ArtifactStudio
       key={detail.artifact.currentVersionId}
@@ -210,7 +210,7 @@ const styleGuideTarget = (state: ShellState) => {
     projectId,
     workspaceId,
     projectName: project?.name ?? "this project",
-    canEdit: capabilitiesForWorkspace(state.me, state.home).principal,
+    canEdit: capabilitiesForAccount(state.me, state.home).principal,
   };
 };
 

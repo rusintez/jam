@@ -156,7 +156,7 @@ describe("CoS starters", () => {
       starterSuggestions(snapshotOf({ thread: { kind: "cos" } }), homeOf()),
       [
         "What should I focus on today?",
-        "Summarize this workspace",
+        "Summarize this account",
         "Draft a plan for my week",
       ],
     );

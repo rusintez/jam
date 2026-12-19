@@ -68,7 +68,7 @@ const cosProjectStarter = (projects: IWorkspaceHome["projects"]) => {
   if (projects.length > 1) {
     return `What needs attention across my ${projects.length} projects?`;
   }
-  return "Summarize this workspace";
+  return "Summarize this account";
 };
 
 const cosInboxStarter = (inboxCount: number) =>
@@ -90,7 +90,7 @@ const cosStarters = (home?: IWorkspaceHome | null) => {
     cosProjectStarter(projects),
     cosResourceStarter(resources.length),
     "What should I focus on today?",
-    "Summarize this workspace",
+    "Summarize this account",
   ];
 };
 
@@ -104,13 +104,13 @@ export const starterSuggestions = (
   const project = home?.projects.find(
     item => item.id === snapshot.thread.projectId,
   );
-  const workspaceName = home?.workspace.name ?? "this workspace";
+  const accountName = home?.workspace.name ?? "this account";
   return uniqueLimit(
     [
       ...resourceStarters(snapshot.resourceLinks[0]),
       ...projectStarters(project),
       ...titleStarters(snapshot.thread.title),
-      `Summarize ${workspaceName}`,
+      `Summarize ${accountName}`,
       "What should I focus on today?",
       "Draft a plan for my project",
     ],
@@ -131,7 +131,7 @@ const followUpFromList = (
 ) => {
   if (!hasList && !mentionsPlan) return null;
   return mentionsPlan
-    ? `Turn that plan into action for ${projectName ?? "this workspace"}`
+    ? `Turn that plan into action for ${projectName ?? "this account"}`
     : "Turn that into a plan";
 };
 

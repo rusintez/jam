@@ -21,18 +21,18 @@ function DeleteHeader({
       <div>
         <DialogTitle className="shell-dialog-title">Delete {name}?</DialogTitle>
         <DialogDescription className="shell-dialog-description">
-          This deletes its projects, threads, Library resources, files, sites,
-          and sandboxes. This cannot be undone.
+          This deletes this account&apos;s projects, threads, Library resources,
+          files, sites, and sandboxes. This cannot be undone.
         </DialogDescription>
       </div>
-      <DialogClose aria-label="Close delete workspace" onClick={onClose}>
+      <DialogClose aria-label="Close delete account" onClick={onClose}>
         <XIcon size={15} />
       </DialogClose>
     </header>
   );
 }
 
-const useDeleteWorkspace = (
+const useDeleteAccount = (
   onClose: () => void,
   onConfirm: () => Promise<string | null>,
 ) => {
@@ -51,7 +51,7 @@ const useDeleteWorkspace = (
   return { busy, error, confirm };
 };
 
-export function DeleteWorkspaceDialog({
+export function DeleteAccountDialog({
   name,
   onClose,
   onConfirm,
@@ -60,7 +60,7 @@ export function DeleteWorkspaceDialog({
   onClose: () => void;
   onConfirm: () => Promise<string | null>;
 }) {
-  const { busy, error, confirm } = useDeleteWorkspace(onClose, onConfirm);
+  const { busy, error, confirm } = useDeleteAccount(onClose, onConfirm);
   return (
     <Dialog
       open
@@ -83,7 +83,7 @@ export function DeleteWorkspaceDialog({
           <div className="shell-skill-actions-right">
             <DialogClose>Cancel</DialogClose>
             <Button disabled={busy} onClick={confirm}>
-              {busy ? "Deleting…" : "Delete workspace"}
+              {busy ? "Deleting…" : "Delete account"}
             </Button>
           </div>
         </div>

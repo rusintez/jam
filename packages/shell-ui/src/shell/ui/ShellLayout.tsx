@@ -13,7 +13,7 @@ import {
   NewThreadDialog,
   type ICreateThreadFormInput,
 } from "./NewThreadDialog";
-import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
+import { NewAccountDialog } from "./NewAccountDialog";
 import { StudioPanel } from "./studio/StudioPanel";
 import { Sidebar } from "./sidebar/Sidebar";
 import { PanelResizer } from "./panel-resizer";
@@ -39,7 +39,7 @@ export type IShellLayoutProps = {
   onInvite: () => Promise<IInviteSubmitResult>;
   onSignOut: () => Promise<void>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
-  onCreateWorkspace: (name: string) => Promise<string | null>;
+  onCreateAccount: (name: string) => Promise<string | null>;
   onCreateSandbox: (
     name: string,
     linkToThread: boolean,
@@ -51,7 +51,7 @@ function MainLoading() {
   return (
     <div className="shell-empty-state">
       <span className="shell-spinner" aria-hidden="true" />
-      <p>Loading workspace…</p>
+      <p>Loading account…</p>
     </div>
   );
 }
@@ -153,22 +153,22 @@ function NewThreadOverlay({
   );
 }
 
-function NewWorkspaceOverlay({
+function NewAccountOverlay({
   state,
   api,
-  onCreateWorkspace,
+  onCreateAccount,
 }: {
   state: ShellState;
   api: ShellApi;
-  onCreateWorkspace: (name: string) => Promise<string | null>;
+  onCreateAccount: (name: string) => Promise<string | null>;
 }) {
   if (!state.me?.isPrincipal) return null;
   return (
-    <NewWorkspaceDialog
-      key={`new-workspace-${state.newWorkspaceOpen ? "open" : "closed"}`}
-      open={state.newWorkspaceOpen}
-      onClose={() => api.closeNewWorkspace()}
-      onSubmit={onCreateWorkspace}
+    <NewAccountDialog
+      key={`new-account-${state.newAccountOpen ? "open" : "closed"}`}
+      open={state.newAccountOpen}
+      onClose={() => api.closeNewAccount()}
+      onSubmit={onCreateAccount}
     />
   );
 }
@@ -179,14 +179,14 @@ function ShellOverlays({
   transport,
   onInvite,
   onCreateThread,
-  onCreateWorkspace,
+  onCreateAccount,
 }: {
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
   onInvite: () => Promise<IInviteSubmitResult>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
-  onCreateWorkspace: (name: string) => Promise<string | null>;
+  onCreateAccount: (name: string) => Promise<string | null>;
 }) {
   return (
     <>
@@ -201,10 +201,10 @@ function ShellOverlays({
         api={api}
         onCreateThread={onCreateThread}
       />
-      <NewWorkspaceOverlay
+      <NewAccountOverlay
         state={state}
         api={api}
-        onCreateWorkspace={onCreateWorkspace}
+        onCreateAccount={onCreateAccount}
       />
       {state.error ? (
         <ErrorToast error={state.error} onDismiss={() => api.setError(null)} />
@@ -344,7 +344,7 @@ export function ShellLayout(props: IShellLayoutProps) {
         transport={props.transport}
         onInvite={onInvite}
         onCreateThread={props.onCreateThread}
-        onCreateWorkspace={props.onCreateWorkspace}
+        onCreateAccount={props.onCreateAccount}
       />
     </>
   );

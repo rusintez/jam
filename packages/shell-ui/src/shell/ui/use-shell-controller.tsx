@@ -4,20 +4,20 @@ import { useNavigate } from "react-router-dom";
 import { shell } from "../shell";
 import type { IShellTransport } from "../transport/types";
 import {
-  useAccountEvents,
+  useMeEvents,
   useBootstrapShell,
   useShellUiEffects,
   useShellViewport,
   useThreadSnapshot,
-  useWorkspaceEvents,
-  useWorkspaceHome,
+  useAccountEvents,
+  useAccountHome,
 } from "./use-shell-data";
 import { createHttpTransport } from "../transport/http";
 import {
   useShellCancelRun,
   useShellCreateSandbox,
   useShellCreateThread,
-  useShellCreateWorkspace,
+  useShellCreateAccount,
   useShellInvite,
   useShellLinkSandbox,
   useShellSend,
@@ -36,14 +36,14 @@ export const useShellController = (provided?: IShellTransport) => {
   useShellUiEffects(viewState);
   useShellViewport();
   useBootstrapShell(transport, api);
-  useAccountEvents(transport, api);
-  useWorkspaceHome(
+  useMeEvents(transport, api);
+  useAccountHome(
     transport,
     api,
-    viewState.activeWorkspaceId,
+    viewState.activeAccountId,
     viewState.home?.workspace.id ?? null,
   );
-  useWorkspaceEvents(transport, api, viewState.activeWorkspaceId);
+  useAccountEvents(transport, api, viewState.activeAccountId);
   useThreadSnapshot(transport, api, viewState);
   const onSend = useShellSend(transport, api, handle);
   const onCancelRun = useShellCancelRun(transport, api);
@@ -51,7 +51,7 @@ export const useShellController = (provided?: IShellTransport) => {
   const onCreateThread = useShellCreateThread(transport, api, handle, path =>
     navigate(path),
   );
-  const onCreateWorkspace = useShellCreateWorkspace(transport, api, path =>
+  const onCreateAccount = useShellCreateAccount(transport, api, path =>
     navigate(path),
   );
   const onCreateSandbox = useShellCreateSandbox(transport, api, handle);
@@ -66,7 +66,7 @@ export const useShellController = (provided?: IShellTransport) => {
     onInvite,
     onSignOut,
     onCreateThread,
-    onCreateWorkspace,
+    onCreateAccount,
     onCreateSandbox,
     onLinkSandbox,
   };

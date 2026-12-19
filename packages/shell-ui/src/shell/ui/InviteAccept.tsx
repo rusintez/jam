@@ -328,7 +328,7 @@ function AcceptedPanel({ accepted }: { accepted: IInviteAcceptResult }) {
           className="shell-auth-button"
           onClick={() =>
             globalThis.location.assign(
-              `/?workspace=${encodeURIComponent(accepted.workspaceId)}&thread=${encodeURIComponent(accepted.threadId)}`,
+              `/?account=${encodeURIComponent(accepted.workspaceId)}&thread=${encodeURIComponent(accepted.threadId)}`,
             )
           }
         >

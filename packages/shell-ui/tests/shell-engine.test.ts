@@ -7,9 +7,9 @@ import type {
   IWorkspaceSummary,
 } from "@uikit/shell-api/contracts";
 import {
-  resolveWorkspace,
-  shouldResetWorkspace,
-} from "../src/shell/engine/workspaces";
+  resolveAccount,
+  shouldResetAccount,
+} from "../src/shell/engine/accounts";
 import {
   sortInbox,
   summaryLine,
@@ -74,19 +74,19 @@ describe("workspace selection", () => {
       workspace("shared", "member"),
       workspace("own", "principal"),
     ];
-    assert.equal(resolveWorkspace(workspaces, "shared")?.id, "shared");
-    assert.equal(resolveWorkspace(workspaces, "missing")?.id, "own");
+    assert.equal(resolveAccount(workspaces, "shared")?.id, "shared");
+    assert.equal(resolveAccount(workspaces, "missing")?.id, "own");
     assert.equal(
-      resolveWorkspace([workspace("shared", "member")], null)?.id,
+      resolveAccount([workspace("shared", "member")], null)?.id,
       "shared",
     );
-    assert.equal(resolveWorkspace([], "own"), null);
+    assert.equal(resolveAccount([], "own"), null);
   });
 
   it("detects workspace switches", () => {
-    assert.equal(shouldResetWorkspace("a", "b"), true);
-    assert.equal(shouldResetWorkspace("a", "a"), false);
-    assert.equal(shouldResetWorkspace(null, null), false);
+    assert.equal(shouldResetAccount("a", "b"), true);
+    assert.equal(shouldResetAccount("a", "a"), false);
+    assert.equal(shouldResetAccount(null, null), false);
   });
 });
 

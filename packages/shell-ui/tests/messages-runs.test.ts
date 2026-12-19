@@ -13,7 +13,7 @@ import {
 } from "../src/shell/engine/messages";
 import { activeRuns, applyRunEvent } from "../src/shell/engine/runs";
 import {
-  applyWorkspaceEvent,
+  applyAccountEvent,
   lastThreadSeq,
   mergeThreadEvents,
   shouldApplyThreadEvent,
@@ -317,7 +317,7 @@ describe("system notice detection", () => {
 describe("workspace event forwarding", () => {
   it("forwards workspace events to an updater", () => {
     let seen: unknown = null;
-    applyWorkspaceEvent(
+    applyAccountEvent(
       event => {
         seen = event;
       },

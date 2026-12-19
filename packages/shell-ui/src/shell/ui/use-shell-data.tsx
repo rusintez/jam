@@ -9,7 +9,7 @@ import {
 } from "../engine/studio-preview";
 import type { TypesOf } from "@ui-sdk/core";
 import { shell } from "../shell";
-import { resolveWorkspace } from "../engine/workspaces";
+import { resolveAccount } from "../engine/accounts";
 import { authStatusOf } from "../transport/http";
 import type { IShellTransport } from "../transport/types";
 import { SIDEBAR_WIDTH_STORAGE_KEY } from "../engine/sidebar";
@@ -37,9 +37,9 @@ const loadShell = async (
   isAlive: () => boolean,
 ) => {
   const me = await transport.getMe();
-  const workspace = resolveWorkspace(me.workspaces, null);
-  if (!workspace) throw new Error("No accessible workspace");
-  const home = await transport.listWorkspace(workspace.id);
+  const account = resolveAccount(me.workspaces, null);
+  if (!account) throw new Error("No accessible account");
+  const home = await transport.listWorkspace(account.id);
   if (!isAlive()) return;
   api.hydrate({ me, home });
 };
@@ -61,19 +61,19 @@ export const useBootstrapShell = (
   }, [api, transport]);
 };
 
-export const useWorkspaceHome = (
+export const useAccountHome = (
   transport: IShellTransport,
   api: ShellApi,
-  requestedWorkspaceId: string | null,
-  currentWorkspaceId: string | null,
+  requestedAccountId: string | null,
+  currentAccountId: string | null,
 ) => {
   React.useEffect(() => {
-    if (!requestedWorkspaceId || requestedWorkspaceId === currentWorkspaceId) {
+    if (!requestedAccountId || requestedAccountId === currentAccountId) {
       return;
     }
     let alive = true;
     void transport
-      .listWorkspace(requestedWorkspaceId)
+      .listWorkspace(requestedAccountId)
       .then(home => {
         if (alive) api.setHome(home);
       })
@@ -83,10 +83,10 @@ export const useWorkspaceHome = (
     return () => {
       alive = false;
     };
-  }, [api, currentWorkspaceId, requestedWorkspaceId, transport]);
+  }, [api, currentAccountId, requestedAccountId, transport]);
 };
 
-export const useAccountEvents = (transport: IShellTransport, api: ShellApi) => {
+export const useMeEvents = (transport: IShellTransport, api: ShellApi) => {
   React.useEffect(() => {
     if (!transport.subscribeAccount) return;
     return transport.subscribeAccount(event => {
@@ -99,24 +99,24 @@ export const useAccountEvents = (transport: IShellTransport, api: ShellApi) => {
   }, [api, transport]);
 };
 
-export const useWorkspaceEvents = (
+export const useAccountEvents = (
   transport: IShellTransport,
   api: ShellApi,
-  workspaceId: string | null,
+  accountId: string | null,
 ) => {
   React.useEffect(() => {
-    if (!workspaceId) return;
-    return transport.subscribeWorkspace(workspaceId, event => {
+    if (!accountId) return;
+    return transport.subscribeWorkspace(accountId, event => {
       if (event.type === "workspace.refresh") {
         void transport
-          .listWorkspace(workspaceId)
+          .listWorkspace(accountId)
           .then(home => api.setHome(home))
           .catch(() => undefined);
         return;
       }
-      api.applyWorkspaceEvent(event);
+      api.applyAccountEvent(event);
     });
-  }, [api, transport, workspaceId]);
+  }, [api, transport, accountId]);
 };
 
 const useStudioPublication = (state: IShellViewState) => {

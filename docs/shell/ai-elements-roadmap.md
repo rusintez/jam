@@ -197,7 +197,7 @@ and event model instead of adopting the AI SDK transport.
   principal checks, workspace/thread events and audit entries.
 - Ported AI Elements **Model Selector** (Command + Dialog, local provider
   badges instead of external model logos) and added a header selector with
-  live thread updates, plus a Default model section in Workspace settings.
+  live thread updates, plus a Default model section in Account settings.
 - Added model helpers/types/tests and a missing layout fix for two-field
   settings selects.
 

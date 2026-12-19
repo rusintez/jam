@@ -9,8 +9,8 @@ import type {
 import {
   canInviteToThreadUi,
   canWriteThreadUi,
-  capabilitiesForWorkspace,
-  isWorkspacePrincipal,
+  capabilitiesForAccount,
+  isAccountPrincipal,
   visibleNavItems,
 } from "../src/shell/engine/permissions";
 
@@ -61,23 +61,20 @@ const thread: IThreadSummary = {
   createdAt: 1,
 };
 
-describe("workspace-scoped capabilities", () => {
-  it("drops principal capabilities in a member workspace", () => {
-    assert.equal(
-      capabilitiesForWorkspace(me, home("principal")).principal,
-      true,
-    );
-    const member = capabilitiesForWorkspace(me, home("member"));
+describe("account-scoped capabilities", () => {
+  it("drops principal capabilities in a member account", () => {
+    assert.equal(capabilitiesForAccount(me, home("principal")).principal, true);
+    const member = capabilitiesForAccount(me, home("member"));
     assert.equal(member.principal, false);
     assert.deepEqual(visibleNavItems(member), ["inbox", "drive"]);
     assert.equal(canInviteToThreadUi(thread, member), false);
     assert.equal(canWriteThreadUi(thread, member), true);
-    assert.equal(isWorkspacePrincipal(me, home("principal")), true);
-    assert.equal(isWorkspacePrincipal(me, home("member")), false);
+    assert.equal(isAccountPrincipal(me, home("principal")), true);
+    assert.equal(isAccountPrincipal(me, home("member")), false);
     assert.equal(
-      capabilitiesForWorkspace(null, home("principal")).principal,
+      capabilitiesForAccount(null, home("principal")).principal,
       false,
     );
-    assert.equal(capabilitiesForWorkspace(me, null).principal, false);
+    assert.equal(capabilitiesForAccount(me, null).principal, false);
   });
 });

@@ -4,7 +4,7 @@ import type { ISendMessageInput } from "@uikit/shell-api/contracts";
 import type { ICreateThreadFormInput } from "./NewThreadDialog";
 import { shell } from "../shell";
 import { createOptimisticMessage } from "../engine/messages";
-import { workspaceInboxPath, workspaceThreadPath } from "../engine/routes";
+import { accountInboxPath, accountThreadPath } from "../engine/routes";
 import type { IShellTransport } from "../transport/types";
 import type { IShellState } from "../model/types";
 
@@ -55,7 +55,7 @@ export const useShellSend = (
 const afterSandboxCreated = async (
   transport: IShellTransport,
   api: ShellApi,
-  workspaceId: string,
+  accountId: string,
   threadId: string | null,
   sandboxId: string,
   linkToThread: boolean,
@@ -64,7 +64,7 @@ const afterSandboxCreated = async (
   if (targetThread && transport.linkSandboxToThread) {
     await transport.linkSandboxToThread(targetThread, sandboxId);
   }
-  api.setHome(await transport.listWorkspace(workspaceId));
+  api.setHome(await transport.listWorkspace(accountId));
   if (targetThread) {
     api.setSnapshot(await transport.getThreadSnapshot(targetThread));
   }
@@ -77,15 +77,15 @@ export const useShellCreateSandbox = (
 ) =>
   React.useCallback(
     async (name: string, linkToThread: boolean) => {
-      const workspaceId = handle.state.activeWorkspaceId;
-      if (!workspaceId) return "No active workspace";
+      const accountId = handle.state.activeAccountId;
+      if (!accountId) return "No active account";
       if (!transport.createSandbox) return "Workspaces are unavailable";
       try {
-        const sandbox = await transport.createSandbox(workspaceId, name);
+        const sandbox = await transport.createSandbox(accountId, name);
         await afterSandboxCreated(
           transport,
           api,
-          workspaceId,
+          accountId,
           handle.state.activeThreadId,
           sandbox.id,
           linkToThread,
@@ -137,19 +137,19 @@ export const useShellCreateThread = (
 ) =>
   React.useCallback(
     async (input: ICreateThreadFormInput) => {
-      const workspaceId = handle.state.activeWorkspaceId;
-      if (!workspaceId) return "No active workspace";
+      const accountId = handle.state.activeAccountId;
+      if (!accountId) return "No active account";
       if (!transport.createThread) return "Creating threads is unavailable";
       try {
         const thread = await transport.createThread({
-          workspaceId,
+          workspaceId: accountId,
           projectId: input.projectId,
           title: input.title,
           sandboxIds: input.sandboxIds,
         });
-        api.applyWorkspaceEvent({ type: "thread.updated", thread });
+        api.applyAccountEvent({ type: "thread.updated", thread });
         api.closeNewThread();
-        if (navigate) navigate(workspaceThreadPath(workspaceId, thread.id));
+        if (navigate) navigate(accountThreadPath(accountId, thread.id));
         else api.openThread(thread.id);
         return null;
       } catch (error) {
@@ -159,21 +159,20 @@ export const useShellCreateThread = (
     [api, handle, navigate, transport],
   );
 
-export const useShellCreateWorkspace = (
+export const useShellCreateAccount = (
   transport: IShellTransport,
   api: ShellApi,
   navigate?: (path: string) => void,
 ) =>
   React.useCallback(
     async (name: string): Promise<string | null> => {
-      if (!transport.createWorkspace)
-        return "Creating workspaces is unavailable";
+      if (!transport.createWorkspace) return "Creating accounts is unavailable";
       try {
-        const workspace = await transport.createWorkspace({ name });
+        const account = await transport.createWorkspace({ name });
         const me = await transport.getMe();
         api.setMe(me);
-        if (navigate) navigate(workspaceInboxPath(workspace.id));
-        else api.selectWorkspace(workspace.id);
+        if (navigate) navigate(accountInboxPath(account.id));
+        else api.selectAccount(account.id);
         return null;
       } catch (error) {
         return errorText(error);

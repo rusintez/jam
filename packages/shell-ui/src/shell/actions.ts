@@ -7,7 +7,7 @@ import type {
   IWorkspaceHome,
   IWorkspaceSummary,
 } from "@uikit/shell-api/contracts";
-import { applyWorkspaceEventToHome } from "./engine/home";
+import { applyAccountEventToHome } from "./engine/home";
 import {
   addOptimisticToSnapshot,
   applyThreadEventToSnapshot,
@@ -27,14 +27,14 @@ const hydrateShell = (set: IShellSet, input: IShellHydrateInput) => {
   set({
     me: input.me,
     home: input.home,
-    activeWorkspaceId: input.home.workspace.id,
+    activeAccountId: input.home.workspace.id,
     activeNav: "inbox",
     activeThreadId: null,
     snapshot: null,
     composer: "",
     inviteOpen: false,
     newThreadOpen: false,
-    newWorkspaceOpen: false,
+    newAccountOpen: false,
     sidebarOpen: false,
     contextOpen: false,
     studioOpen: false,
@@ -51,13 +51,13 @@ const markSignedOut = (set: IShellSet) => {
     me: null,
     home: null,
     snapshot: null,
-    activeWorkspaceId: null,
+    activeAccountId: null,
     activeNav: "inbox",
     activeThreadId: null,
     composer: "",
     inviteOpen: false,
     newThreadOpen: false,
-    newWorkspaceOpen: false,
+    newAccountOpen: false,
     sidebarOpen: false,
     contextOpen: false,
     studioOpen: false,
@@ -68,14 +68,14 @@ const markSignedOut = (set: IShellSet) => {
   });
 };
 
-const selectShellWorkspace = (
+const selectShellAccount = (
   get: IShellGet,
   set: IShellSet,
-  workspaceId: string,
+  accountId: string,
 ) => {
-  if (get().home?.workspace.id === workspaceId) return;
+  if (get().home?.workspace.id === accountId) return;
   set({
-    activeWorkspaceId: workspaceId,
+    activeAccountId: accountId,
     activeNav: "inbox",
     activeThreadId: null,
     snapshot: null,
@@ -156,8 +156,8 @@ const applyShellRoute = (
   const current = get();
   if (!current.me) return;
   const patch: Partial<IShellState> = {};
-  if (current.activeWorkspaceId !== route.workspaceId) {
-    patch.activeWorkspaceId = route.workspaceId;
+  if (current.activeAccountId !== route.accountId) {
+    patch.activeAccountId = route.accountId;
   }
   if (current.activeNav !== route.view) {
     patch.activeNav = route.view;
@@ -196,7 +196,7 @@ const applyShellThreadEvent = (
   const home = get().home;
   const nextHome =
     next.thread !== snapshot.thread && home
-      ? applyWorkspaceEventToHome(home, {
+      ? applyAccountEventToHome(home, {
           type: "thread.updated",
           thread: next.thread,
         })
@@ -215,7 +215,7 @@ const applyShellThreadEvent = (
   set({ snapshot: next, home: nextHome });
 };
 
-const applyWorkspaceEventToSnapshot = (
+const applyAccountEventToSnapshot = (
   snapshot: IThreadSnapshot | null,
   event: IWorkspaceEvent,
 ) => {
@@ -235,7 +235,7 @@ const applyWorkspaceEventToSnapshot = (
   return snapshot;
 };
 
-const applyWorkspaceEventToAccount = (
+const applyAccountListEvent = (
   get: IShellGet,
   set: IShellSet,
   event: IWorkspaceEvent,
@@ -270,7 +270,7 @@ const applyWorkspaceEventToAccount = (
     });
   }
   if (event.type === "workspace.deleted") {
-    apiRemoveWorkspace(get, set, event.workspaceId);
+    apiRemoveAccount(get, set, event.workspaceId);
   }
   if (
     event.type === "invite.created" ||
@@ -281,10 +281,10 @@ const applyWorkspaceEventToAccount = (
   }
 };
 
-const apiRemoveWorkspace = (
+const apiRemoveAccount = (
   get: IShellGet,
   set: IShellSet,
-  workspaceId: string,
+  accountId: string,
 ) => {
   const me = get().me;
   const home = get().home;
@@ -292,27 +292,27 @@ const apiRemoveWorkspace = (
     me: me
       ? {
           ...me,
-          workspaces: me.workspaces.filter(item => item.id !== workspaceId),
+          workspaces: me.workspaces.filter(item => item.id !== accountId),
         }
       : null,
-    home: home?.workspace.id === workspaceId ? null : home,
+    home: home?.workspace.id === accountId ? null : home,
   });
 };
 
-const applyShellWorkspaceEvent = (
+const applyShellAccountEvent = (
   get: IShellGet,
   set: IShellSet,
   event: IWorkspaceEvent,
 ) => {
   const home = get().home;
   if (!home) return;
-  applyWorkspaceEventToAccount(get, set, event);
-  const next = applyWorkspaceEventToHome(home, event, {
+  applyAccountListEvent(get, set, event);
+  const next = applyAccountEventToHome(home, event, {
     userId: get().me?.user.id ?? "",
     isPrincipal: home.role === "principal",
   });
   const snapshot = get().snapshot;
-  const nextSnapshot = applyWorkspaceEventToSnapshot(snapshot, event);
+  const nextSnapshot = applyAccountEventToSnapshot(snapshot, event);
   if (next !== home || nextSnapshot !== snapshot) {
     set({
       ...(next !== home ? { home: next } : {}),
@@ -361,7 +361,7 @@ const toggleContext = (get: IShellGet, set: IShellSet) => {
   set({ contextOpen: !get().contextOpen });
 };
 
-const nextWorkspaceHome = (
+const nextAccountHome = (
   home: IWorkspaceHome | null,
   workspace: IWorkspaceSummary,
 ) => {
@@ -380,14 +380,14 @@ const nextWorkspaceHome = (
   };
 };
 
-const createWorkspaceActions = (get: IShellGet, set: IShellSet) => ({
+const createAccountActions = (get: IShellGet, set: IShellSet) => ({
   setMe: (me: IMeResponse) => set({ me }),
-  addWorkspace: (workspace: IWorkspaceSummary) => {
+  addAccount: (account: IWorkspaceSummary) => {
     const me = get().me;
     if (!me) return;
-    set({ me: { ...me, workspaces: [...me.workspaces, workspace] } });
+    set({ me: { ...me, workspaces: [...me.workspaces, account] } });
   },
-  updateWorkspace: (workspace: IWorkspaceSummary) => {
+  updateAccount: (account: IWorkspaceSummary) => {
     const me = get().me;
     const home = get().home;
     set({
@@ -395,29 +395,29 @@ const createWorkspaceActions = (get: IShellGet, set: IShellSet) => ({
         ? {
             ...me,
             workspaces: me.workspaces.map(item =>
-              item.id === workspace.id ? workspace : item,
+              item.id === account.id ? account : item,
             ),
           }
         : null,
-      home: nextWorkspaceHome(home, workspace),
+      home: nextAccountHome(home, account),
     });
   },
-  removeWorkspace: (workspaceId: string) => {
+  removeAccount: (accountId: string) => {
     const me = get().me;
     const home = get().home;
     set({
       me: me
         ? {
             ...me,
-            workspaces: me.workspaces.filter(item => item.id !== workspaceId),
+            workspaces: me.workspaces.filter(item => item.id !== accountId),
           }
         : null,
-      home: home?.workspace.id === workspaceId ? null : home,
+      home: home?.workspace.id === accountId ? null : home,
     });
   },
 });
 
-const openWorkspaceSettings = (set: IShellSet) =>
+const openAccountSettings = (set: IShellSet) =>
   set({
     activeNav: "settings",
     activeThreadId: null,
@@ -426,7 +426,7 @@ const openWorkspaceSettings = (set: IShellSet) =>
   });
 
 export const createShellActions = (get: IShellGet, set: IShellSet) => ({
-  ...createWorkspaceActions(get, set),
+  ...createAccountActions(get, set),
   hydrate: (input: IShellHydrateInput) => hydrateShell(set, input),
   setHome: (home: IShellState["home"]) => set({ home, loading: false }),
   markInboxRead: (threadId: string, through: number) =>
@@ -437,8 +437,7 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   setError: (error: string | null) => set({ error, loading: false }),
   setSignedOut: () => markSignedOut(set),
   applyRoute: (route: IShellRoute) => applyShellRoute(get, set, route),
-  selectWorkspace: (workspaceId: string) =>
-    selectShellWorkspace(get, set, workspaceId),
+  selectAccount: (accountId: string) => selectShellAccount(get, set, accountId),
   selectNav: (nav: IShellNavItem) => selectShellNav(get, set, nav),
   openThread: (threadId: string) => openShellThread(set, threadId),
   openArtifact: (threadId: string, artifactId: string) =>
@@ -449,8 +448,8 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
     set({ studioArtifactId: artifactId }),
   applyThreadEvent: (event: IThreadEvent) =>
     applyShellThreadEvent(get, set, event),
-  applyWorkspaceEvent: (event: IWorkspaceEvent) =>
-    applyShellWorkspaceEvent(get, set, event),
+  applyAccountEvent: (event: IWorkspaceEvent) =>
+    applyShellAccountEvent(get, set, event),
   addOptimisticMessage: (message: IThreadMessage) =>
     addOptimistic(get, set, message),
   removeMessage: (messageId: string) => removeMessage(get, set, messageId),
@@ -471,7 +470,7 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   closeInvite: () => set({ inviteOpen: false }),
   openNewThread: () => set({ newThreadOpen: true, sidebarOpen: false }),
   closeNewThread: () => set({ newThreadOpen: false }),
-  openNewWorkspace: () => set({ newWorkspaceOpen: true, sidebarOpen: false }),
-  closeNewWorkspace: () => set({ newWorkspaceOpen: false }),
-  openWorkspaceSettings: () => openWorkspaceSettings(set),
+  openNewAccount: () => set({ newAccountOpen: true, sidebarOpen: false }),
+  closeNewAccount: () => set({ newAccountOpen: false }),
+  openAccountSettings: () => openAccountSettings(set),
 });
