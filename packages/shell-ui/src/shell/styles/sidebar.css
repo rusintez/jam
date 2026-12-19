@@ -91,12 +91,6 @@
   padding: 0;
 }
 
-.shell-sidebar-section-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
 .shell-sidebar-add-button {
   width: 30px;
   height: 30px;

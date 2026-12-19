@@ -16,6 +16,7 @@ import {
 import {
   ChevronDownIcon,
   FolderPlusIcon,
+  MessageSquarePlusIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
@@ -110,6 +111,55 @@ function ThreadRows({
   );
 }
 
+function ThreadsCreateMenu({
+  api,
+  principal,
+  canCreateThread,
+  onNewProject,
+}: {
+  api: ShellApi;
+  principal: boolean;
+  canCreateThread: boolean;
+  onNewProject: () => void;
+}) {
+  if (!principal && !canCreateThread) return null;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shell-sidebar-add-button"
+            aria-label="Create"
+            title="Create"
+          >
+            <PlusIcon className="size-4" aria-hidden="true" />
+          </Button>
+        }
+      />
+      <DropdownMenuContent
+        className="w-40 [--radius:0.5rem]"
+        align="end"
+        sideOffset={4}
+      >
+        {canCreateThread ? (
+          <DropdownMenuItem onClick={() => api.openNewThread()}>
+            <MessageSquarePlusIcon className="size-4" />
+            New thread
+          </DropdownMenuItem>
+        ) : null}
+        {principal ? (
+          <DropdownMenuItem onClick={onNewProject}>
+            <FolderPlusIcon className="size-4" />
+            New project
+          </DropdownMenuItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function ProjectSectionHead({
   api,
   principal,
@@ -124,28 +174,12 @@ function ProjectSectionHead({
   return (
     <div className="shell-sidebar-section-head">
       <span className="shell-sidebar-section-label">Threads</span>
-      <div className="shell-sidebar-section-actions">
-        {canCreateThread ? (
-          <Button
-            className="shell-sidebar-add-button"
-            aria-label="New thread"
-            title="New thread"
-            onClick={() => api.openNewThread()}
-          >
-            <PlusIcon size={14} aria-hidden="true" />
-          </Button>
-        ) : null}
-        {principal ? (
-          <Button
-            className="shell-sidebar-add-button"
-            aria-label="New project"
-            title="New project"
-            onClick={onNewProject}
-          >
-            <FolderPlusIcon size={14} aria-hidden="true" />
-          </Button>
-        ) : null}
-      </div>
+      <ThreadsCreateMenu
+        api={api}
+        principal={principal}
+        canCreateThread={canCreateThread}
+        onNewProject={onNewProject}
+      />
     </div>
   );
 }
