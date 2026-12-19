@@ -804,10 +804,11 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 - **Migration 0009_project_style_guides.sql:** `project_style_guides(project_id PK, workspace_id, name default 'DESIGN.md', content, updated_by, created_at, updated_at)`.
 - **API:**
   - `GET /api/shell/workspaces/:workspaceId/projects/:projectId/style-guide` (any workspace member).
+  - `GET /api/shell/workspaces/:workspaceId/style-guides` (principal; lists configured project guides for Library).
   - `PUT /.../style-guide` (principal; body `{name?, content}`), `DELETE /.../style-guide` (principal); audited `project.style_guide_updated/cleared`.
 - **Agent context:** ThreadAgent has a dynamic `project-style-guide` prompt section rendered per generation via `getStyleGuideForThread` + `renderProjectStyleGuidePrompt`, injecting the active project's DESIGN.md into every thread (including CoS) in that project, taking precedence over generic design defaults.
 - **Agent tool:** `set_style_guide` lets the principal/CoS create or update a project's DESIGN.md (defaults to current thread's project; optional `projectId` lets CoS set any workspace project's guide; principal only); output updates next turn.
-- **UI:** Studio panel header gets a document icon button when the current thread is in a project; opens `StyleGuideDialog` (Name + DESIGN.md markdown editor/placeholder, Save/Clear; read-only for members). No Breezy design-system preset catalog imported yet (Breezy has ~143 bundled `design-systems/<id>/DESIGN.md` files that can be added as presets next).
+- **UI:** Removed from the Studio header; **Library → Style guides** lists projects and opens `StyleGuideDialog`, and thread context **Assets** shows the project `DESIGN.md` row when present (Name + DESIGN.md markdown editor/placeholder, Save/Clear; read-only for members).
 
 ## 20. Sites: expose sandbox ports at <slug>.breezy.zsx.app (2026-12-16)
 

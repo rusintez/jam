@@ -46,6 +46,7 @@ import {
   type IProject,
   type IProjectCreateInput,
   type IProjectStyleGuideInput,
+  type IProjectStyleGuideList,
   type IProjectUpdateInput,
   type IProjectStyleGuideResponse,
   type IRemoveThreadMemberResult,
@@ -555,6 +556,10 @@ const createHttpStyleGuide = (requestJson: Requester) => ({
   getProjectStyleGuide: (workspaceId: string, projectId: string) =>
     requestJson<IProjectStyleGuideResponse>(
       `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/projects/${encodeURIComponent(projectId)}/style-guide`,
+    ),
+  listProjectStyleGuides: (workspaceId: string) =>
+    requestJson<IProjectStyleGuideList>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/style-guides`,
     ),
   setProjectStyleGuide: (
     workspaceId: string,

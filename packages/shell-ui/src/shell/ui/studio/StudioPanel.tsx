@@ -1,111 +1,16 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import type { IArtifactSummary } from "@uikit/shell-api/contracts";
-import { FileTextIcon, RefreshCwIcon, XIcon } from "lucide-react";
+import type { IArtifactSummary, IThreadRun } from "@uikit/shell-api/contracts";
 import { shell } from "../../shell";
 import { capabilitiesForAccount } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
-import type { IThreadRun } from "@uikit/shell-api/contracts";
 import { activeRuns } from "../../engine/runs";
 import { ArtifactStudio } from "./ArtifactStudio";
-import { StyleGuideDialog } from "./StyleGuideDialog";
+import { StudioHeader } from "./StudioHeader";
 import { useArtifactDetail, useThreadArtifacts } from "./useStudioData";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
-
-function StudioHeadTools({
-  onRefresh,
-  onClose,
-  onStyleGuide,
-}: {
-  onRefresh: () => void;
-  onClose: () => void;
-  onStyleGuide?: () => void;
-}) {
-  return (
-    <div className="shell-studio-head-tools">
-      {onStyleGuide ? (
-        <button
-          type="button"
-          className="shell-studio-tool"
-          onClick={onStyleGuide}
-          aria-label="Project style guide"
-          title="Project style guide (DESIGN.md)"
-        >
-          <FileTextIcon size={14} aria-hidden="true" />
-        </button>
-      ) : null}
-      <button
-        type="button"
-        className="shell-studio-tool"
-        onClick={onRefresh}
-        aria-label="Refresh Studio"
-        title="Refresh"
-      >
-        <RefreshCwIcon size={14} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        className="shell-studio-tool"
-        onClick={onClose}
-        aria-label="Close Studio"
-        title="Close Studio"
-      >
-        <XIcon size={14} aria-hidden="true" />
-      </button>
-    </div>
-  );
-}
-
-function StudioHeader({
-  artifacts,
-  selectedId,
-  onSelect,
-  onRefresh,
-  onClose,
-  hasProject,
-  onStyleGuide,
-}: {
-  artifacts: readonly IArtifactSummary[];
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-  onRefresh: () => void;
-  onClose: () => void;
-  hasProject: boolean;
-  onStyleGuide: () => void;
-}) {
-  return (
-    <header className="shell-studio-head">
-      <div className="shell-studio-title">
-        <p className="shell-eyebrow">Studio</p>
-        <h2>Artifacts</h2>
-      </div>
-      <select
-        className="shell-studio-artifact-select"
-        aria-label="Choose artifact"
-        value={selectedId ?? ""}
-        onChange={event => onSelect(event.target.value)}
-      >
-        {!selectedId && artifacts.length > 0 ? (
-          <option value="" disabled>
-            Choose artifact
-          </option>
-        ) : null}
-        {artifacts.map(artifact => (
-          <option key={artifact.id} value={artifact.id}>
-            {artifact.title}
-          </option>
-        ))}
-      </select>
-      <StudioHeadTools
-        onRefresh={onRefresh}
-        onClose={onClose}
-        onStyleGuide={hasProject ? onStyleGuide : undefined}
-      />
-    </header>
-  );
-}
 
 function StudioEmpty({ onRefresh }: { onRefresh: () => void }) {
   return (
@@ -131,33 +36,57 @@ function StudioLoading({ label }: { label: string }) {
   );
 }
 
-type IStudioBodyProps = {
+function StudioFallback({
+  onClose,
+  error,
+  children,
+}: {
+  onClose: () => void;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <StudioHeader onClose={onClose} />
+      {error ? (
+        <p className="shell-form-error shell-studio-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {children}
+    </>
+  );
+}
+
+type IStudioDetailProps = {
   state: ShellState;
   transport: IShellTransport;
-  artifacts: IArtifactSummary[] | null;
-  selectedId: string | null;
+  selectedId: string;
   refreshKey: number | string;
   agentRun: IThreadRun | null;
+  error?: string;
   onRefresh: () => void;
+  onClose: () => void;
 };
 
-function StudioBody({
+function StudioDetail({
   state,
   transport,
-  artifacts,
   selectedId,
   refreshKey,
   agentRun,
+  error,
   onRefresh,
-}: IStudioBodyProps) {
+  onClose,
+}: IStudioDetailProps) {
   const detailState = useArtifactDetail(transport, selectedId, refreshKey);
-  if (artifacts === null) return <StudioLoading label="Loading Studio…" />;
-  if (artifacts.length === 0) return <StudioEmpty onRefresh={onRefresh} />;
-  if (!selectedId)
-    return <p role="status">Preview unavailable in this thread.</p>;
   const detail = detailState.detail;
   if (!detail) {
-    return <StudioLoading label="Loading preview…" />;
+    return (
+      <StudioFallback onClose={onClose} error={error}>
+        <StudioLoading label="Loading preview…" />
+      </StudioFallback>
+    );
   }
   const principal = capabilitiesForAccount(state.me, state.home).principal;
   return (
@@ -168,11 +97,71 @@ function StudioBody({
       principal={principal}
       meId={state.me?.user.id ?? ""}
       agentRun={agentRun}
+      error={error}
+      onClose={onClose}
       onStopRun={() => stopAgentRun(transport, agentRun)}
       onChanged={updated => {
         onRefresh();
         detailState.refresh(updated);
       }}
+    />
+  );
+}
+
+type IStudioBodyProps = {
+  state: ShellState;
+  transport: IShellTransport;
+  artifacts: IArtifactSummary[] | null;
+  selectedId: string | null;
+  refreshKey: number | string;
+  agentRun: IThreadRun | null;
+  error?: string;
+  onRefresh: () => void;
+  onClose: () => void;
+};
+
+function StudioBody({
+  state,
+  transport,
+  artifacts,
+  selectedId,
+  refreshKey,
+  agentRun,
+  error,
+  onRefresh,
+  onClose,
+}: IStudioBodyProps) {
+  if (artifacts === null) {
+    return (
+      <StudioFallback onClose={onClose} error={error}>
+        <StudioLoading label="Loading Studio…" />
+      </StudioFallback>
+    );
+  }
+  if (artifacts.length === 0) {
+    return (
+      <StudioFallback onClose={onClose} error={error}>
+        <StudioEmpty onRefresh={onRefresh} />
+      </StudioFallback>
+    );
+  }
+  if (!selectedId) {
+    return (
+      <StudioFallback onClose={onClose} error={error}>
+        <p role="status">Preview unavailable in this thread.</p>
+      </StudioFallback>
+    );
+  }
+  return (
+    <StudioDetail
+      state={state}
+      transport={transport}
+      selectedId={selectedId}
+      refreshKey={refreshKey}
+      agentRun={agentRun}
+      error={error}
+      onRefresh={onRefresh}
+      onClose={onClose}
     />
   );
 }
@@ -201,45 +190,6 @@ const newestActiveRun = (state: ShellState): IThreadRun | null => {
   return runs ? (activeRuns(runs).at(-1) ?? null) : null;
 };
 
-const styleGuideTarget = (state: ShellState) => {
-  const projectId = state.snapshot?.thread.projectId;
-  const workspaceId = state.home?.workspace.id;
-  if (!projectId || !workspaceId) return null;
-  const project = state.home?.projects.find(item => item.id === projectId);
-  return {
-    projectId,
-    workspaceId,
-    projectName: project?.name ?? "this project",
-    canEdit: capabilitiesForAccount(state.me, state.home).principal,
-  };
-};
-
-function StyleGuideModal({
-  open,
-  onClose,
-  state,
-  transport,
-}: {
-  open: boolean;
-  onClose: () => void;
-  state: ShellState;
-  transport: IShellTransport;
-}) {
-  if (!open) return null;
-  const target = styleGuideTarget(state);
-  if (!target) return null;
-  return (
-    <StyleGuideDialog
-      transport={transport}
-      workspaceId={target.workspaceId}
-      projectId={target.projectId}
-      projectName={target.projectName}
-      canEdit={target.canEdit}
-      onClose={onClose}
-    />
-  );
-}
-
 type IStudioPanelProps = {
   state: ShellState;
   api: ShellApi;
@@ -249,7 +199,6 @@ type IStudioPanelProps = {
 export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
   const snapshot = state.snapshot;
   const refreshKey = studioRefreshKey(state);
-  const [styleOpen, setStyleOpen] = React.useState(false);
   const artifactsState = useThreadArtifacts(
     transport,
     studioThreadId(state),
@@ -263,20 +212,6 @@ export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
   if (!snapshot) return null;
   return (
     <div className="shell-studio-panel">
-      <StudioHeader
-        artifacts={artifactsState.artifacts ?? []}
-        selectedId={selectedId}
-        onSelect={id => api.selectStudioArtifact(id)}
-        onRefresh={artifactsState.refresh}
-        onClose={() => api.closeStudio()}
-        hasProject={Boolean(snapshot.thread.projectId)}
-        onStyleGuide={() => setStyleOpen(true)}
-      />
-      {artifactsState.error ? (
-        <p className="shell-form-error" role="alert">
-          {artifactsState.error}
-        </p>
-      ) : null}
       <StudioBody
         key={selectedId}
         state={state}
@@ -285,13 +220,9 @@ export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
         selectedId={selectedId}
         refreshKey={refreshKey}
         agentRun={agentRun}
+        error={artifactsState.error}
         onRefresh={artifactsState.refresh}
-      />
-      <StyleGuideModal
-        open={styleOpen}
-        onClose={() => setStyleOpen(false)}
-        state={state}
-        transport={transport}
+        onClose={() => api.closeStudio()}
       />
     </div>
   );

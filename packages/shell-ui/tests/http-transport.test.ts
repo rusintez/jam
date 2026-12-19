@@ -424,6 +424,16 @@ describe("http transport artifact requests", () => {
 });
 
 describe("http transport style guide requests", () => {
+  it("lists workspace project style guides", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.listProjectStyleGuides?.("w1");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]!.url, "/api/shell/workspaces/w1/style-guides");
+    assert.equal(calls[0]!.init!.credentials, "include");
+  });
+
   it("gets, saves, and clears project style guides", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];
     installFetch(calls);

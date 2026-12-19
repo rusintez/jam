@@ -23,3 +23,8 @@ export const zProjectStyleGuideResponse = z.object({
 export type IProjectStyleGuideResponse = z.infer<
   typeof zProjectStyleGuideResponse
 >;
+
+export const zProjectStyleGuideList = z.object({
+  styleGuides: z.array(zProjectStyleGuide),
+});
+export type IProjectStyleGuideList = z.infer<typeof zProjectStyleGuideList>;

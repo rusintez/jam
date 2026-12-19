@@ -4,7 +4,7 @@ Resource management, workspace environments, artifacts, and visual review.
 
 ## Library
 
-Principal-only hub reached from the sidebar. Root shows a 13-tile category grid («All resources») plus the **Agent access (MCP)** section.
+Principal-only hub reached from the sidebar. Root shows a 14-tile category grid («All resources») plus the **Agent access (MCP)** section.
 
 ### Category tiles
 
@@ -14,6 +14,7 @@ Principal-only hub reached from the sidebar. Root shows a 13-tile category grid 
 | **Teammates**        | Workspace team members                    | Members, roles, pending invites, seat info                      |
 | **Activity**         | —                                         | Workspace audit events with filters and pagination              |
 | **Schedules**        | Workspace schedule fan-out                | Thread/CoS schedules and cancel actions                         |
+| **Style guides**     | Workspace project style guides            | Project DESIGN.md cards (configured or not) + editor dialog     |
 | **Skills**           | `/workspaces/:id/skills` + built-ins      | Custom skills CRUD + 27 read-only AI Hero built-ins             |
 | **Connectors**       | Resources kind `connector`                | Resource cards + detail dialog                                  |
 | **Files**            | Resources kind `file`                     | Resource cards + detail dialog                                  |
@@ -97,9 +98,8 @@ Select a live preview URL or artifact card to open the version it links to. Ever
 ### Panel shell & preview
 
 - Resizable on desktop via `PanelResizer` on the left edge; width persisted in `shell-studio-width` (`320–760px`, default `460px`). Fixed overlay at `≤1080px`; resizer hidden.
-- Artifact selector lists thread artifacts; refresh/close controls; artifact stale/loading/empty states.
-- Version selector (Latest label, version number, file count).
-- Device presets: **Desktop / Tablet / Mobile** stage widths; reloads preview and requests fresh metrics.
+- Single unified top bar matching the thread topbar height (52px desktop, 50px <=820px): version selector, device presets (**Desktop / Tablet / Mobile**), comment toggle/menu, preview reload, open in new tab, and Close.
+- No separate preview toolbar row, Studio/Artifacts title, artifact selector dropdown, header refresh icon, or Studio style-guide icon; artifact stale/loading/empty states remain.
 - Sandboxed iframe loads isolated preview origin (`preview.breezy.zsx.app/p/<artifact>/<version>/...`) with `allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads`; open preview in new tab; reload preview.
 - Preview service injects a scroll/resize bridge script into HTML previews; `usePreviewBridge` listens for `shell-preview:metrics` messages from the iframe and tracks scroll/viewport dimensions.
 
@@ -114,20 +114,20 @@ Select a live preview URL or artifact card to open the version it links to. Ever
 - Comments open in a closeable `All comments` overlay anchored to the right of the Studio viewport (replacing the removed bottom drawer). The overlay lists every thread with avatar/author/relative time/body/resolve check/`N reply`/`Reply`; selecting a thread expands replies inline under the root card, and `Resolve all` resolves actionable open root comments.
 - When you pin a paragraph or heading, check the quote in the composer. Breezy receives the pinned text with your comment and follow-up replies. If the composer says no text was selected, name the element in your comment. Older pins may only have coordinates.
 - Asking “What does this mean?” requests an explanation. To request an edit, describe the change you want.
-- Click or tap outside a card, thread, list, or composer to dismiss it, including in the Studio toolbar or surrounding app. The first tap leaves links in the preview alone.
+- Click or tap outside a card, thread, list, or composer to dismiss it, including in the Studio top bar or surrounding app. The first tap leaves links in the preview alone.
 - Click the checkmark on a thread to resolve it and remove its card and pin from the canvas. To restore the pin, open `All comments` and click the green checkmark on the resolved thread. Its replies stay with it.
 - Pins and floating cards disappear as they reach a sticky or fixed header in a scrolled preview. Scroll back to reveal them again.
 - If you dismiss a draft by tapping outside, open Reply on the same thread or place a new pin on the same version to recover your text. Cancel or Escape in the editor discards it. Drafts last only while Studio stays open on the artifact.
 - Clicking `Reply` on a floating comment card opens a closeable single-thread `Comment thread` overlay with only that thread and its reply composer open; clicking the reply count opens that thread with replies expanded instead of the full All comments list.
-- The Studio toolbar comment icon toggles canvas comment placement directly; its down-chevron menu offers `Show all comments N`, `Hide/Show comment pins`, and `Resolve all comments`.
+- The Studio topbar comment icon toggles canvas comment placement directly; its down-chevron menu offers `Show all comments N`, `Hide/Show comment pins`, and `Resolve all comments`.
 - Creating a comment sends Web Push to thread recipients except author with a Studio deep link `?studio=1&artifact=<id>`; artifact comment events stream live over thread WS and reload detail/list via `commentsRevision`.
 - Dark new-comment/reply composers show an `@Breezy` mention chip while auto-send is active and a persisted `Send to Breezy` checkbox; checking it sends `sendToAgent: true` (server auto-tags `@Breezy`). Typing `@Breezy`/`@Astra`/`@Claude` also triggers the agent even when unchecked.
 - Agent-triggered Studio comments create an agent reply in the same comment thread with an orange thinking-dot avatar and `Working…` progress (plus current step), then the final response or failure text; selecting the thread expands replies automatically. An animated `Thinking…` pill with Stop overlays the preview while a run is active, and `StudioAgentStatus` appears in the All comments overlay.
 
 ### Project style guide
 
-- Studio header shows a style-guide button when the current thread belongs to a project.
-- `StyleGuideDialog`: Name field + `DESIGN.md` markdown editor; principal can Save/Clear, members read-only.
+- **Library → Style guides** lists one card per project (`DESIGN.md`, Configured/Not set); opening a card shows `StyleGuideDialog` (Name + `DESIGN.md` markdown editor; principal can Save/Clear, members read-only).
+- Thread context **Assets** shows a `DESIGN.md` row when the thread's project has a style guide; clicking opens the same dialog.
 - Searchable category-grouped design-system preset picker with 138 bundled `DESIGN.md` presets (Attribution embedded in `public/design-system-presets.json`), prefill editor.
 - Guide stored per project, injected into ThreadAgent prompt for every thread in that project; agent tool `set_style_guide` can update it.
 

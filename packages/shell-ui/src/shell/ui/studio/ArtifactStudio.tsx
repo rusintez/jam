@@ -10,7 +10,9 @@ import type {
 import type { IShellTransport } from "../../transport/types";
 import { StudioDrafts } from "./StudioCommentComposer";
 import { StudioCommentsModal } from "./StudioCommentsModal";
+import { StudioHeader } from "./StudioHeader";
 import { StudioPreview } from "./StudioPreview";
+import { StudioPreviewToolbar, type IDevice } from "./StudioPreviewToolbar";
 import {
   useStudioComments,
   type IStudioCommentsState,
@@ -23,6 +25,8 @@ type IArtifactStudioProps = {
   meId: string;
   agentRun: IThreadRun | null;
   onStopRun?: () => void;
+  error?: string;
+  onClose: () => void;
   onChanged: (updated?: IArtifactComment) => void;
 };
 
@@ -132,6 +136,60 @@ function StudioModalLayer({
   );
 }
 
+function UnavailableVersion({
+  onClose,
+  onShowLatest,
+}: {
+  onClose: () => void;
+  onShowLatest: () => void;
+}) {
+  return (
+    <>
+      <StudioHeader onClose={onClose} />
+      <div className="shell-studio-empty">
+        <p>This preview version is unavailable.</p>
+        <button type="button" onClick={onShowLatest}>
+          Show latest version
+        </button>
+      </div>
+    </>
+  );
+}
+
+function ArtifactPreviewSurface({
+  props,
+  comments,
+  version,
+  submitDraft,
+  device,
+  frameNonce,
+}: {
+  props: IArtifactStudioProps;
+  comments: IStudioCommentsState;
+  version: IArtifactVersion | null;
+  submitDraft: (body: string, sendToAgent: boolean) => Promise<void>;
+  device: IDevice;
+  frameNonce: number;
+}) {
+  return (
+    <div className="shell-studio-artifact">
+      <StudioPreview
+        detail={props.detail}
+        version={version}
+        onSubmitDraft={submitDraft}
+        comments={comments}
+        principal={props.principal}
+        meId={props.meId}
+        agentRun={props.agentRun}
+        onStopRun={props.onStopRun}
+        device={device}
+        frameNonce={frameNonce}
+      />
+      <StudioModalLayer props={props} comments={comments} version={version} />
+    </div>
+  );
+}
+
 export function ArtifactStudio(props: IArtifactStudioProps) {
   const comments = useStudioComments(
     props.detail.artifact.id,
@@ -144,36 +202,41 @@ export function ArtifactStudio(props: IArtifactStudioProps) {
   const studio = useStudioVersion(props, comments);
   useCommentDismissal(comments);
   const [drafts] = React.useState(() => new Map<string, string>());
+  const [device, setDevice] = React.useState<IDevice>("desktop");
+  const [frameNonce, setFrameNonce] = React.useState(0);
   if (studio.version === undefined) {
     return (
-      <div className="shell-studio-empty">
-        <p>This preview version is unavailable.</p>
-        <button type="button" onClick={() => studio.selectVersion(null)}>
-          Show latest version
-        </button>
-      </div>
+      <UnavailableVersion
+        onClose={props.onClose}
+        onShowLatest={() => studio.selectVersion(null)}
+      />
     );
   }
   return (
     <StudioDrafts value={{ drafts, versionId: studio.version?.id }}>
-      <div className="shell-studio-artifact">
-        <StudioPreview
-          detail={props.detail}
-          version={studio.version}
-          onVersion={studio.selectVersion}
-          onSubmitDraft={studio.submitDraft}
-          comments={comments}
-          principal={props.principal}
-          meId={props.meId}
-          agentRun={props.agentRun}
-          onStopRun={props.onStopRun}
-        />
-        <StudioModalLayer
-          props={props}
-          comments={comments}
-          version={studio.version}
-        />
-      </div>
+      <StudioPreviewToolbar
+        detail={props.detail}
+        version={studio.version}
+        device={device}
+        comments={comments}
+        onVersion={studio.selectVersion}
+        onDevice={setDevice}
+        onRefresh={() => setFrameNonce(value => value + 1)}
+        onClose={props.onClose}
+      />
+      {props.error ? (
+        <p className="shell-form-error shell-studio-error" role="alert">
+          {props.error}
+        </p>
+      ) : null}
+      <ArtifactPreviewSurface
+        props={props}
+        comments={comments}
+        version={studio.version}
+        submitDraft={studio.submitDraft}
+        device={device}
+        frameNonce={frameNonce}
+      />
     </StudioDrafts>
   );
 }

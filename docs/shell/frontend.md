@@ -484,7 +484,7 @@ packages/shell-ui/
 ## Drive + Studio foundation (2026-12-16)
 
 - New sidebar **Drive** nav item for principals and members (API scopes member view to shared threads). `DriveView`: search, kind filters (All/Sites/Decks/Docs/Designs/Boards/Files/Other), artifact cards with source thread, creator, version count, comment counts, external preview link; clicking a card opens the thread and Studio panel for that artifact. Artifact kind is `site` (website/landing page/web app), `deck` (slides/presentation), `doc` (document/brief/report/spec), `design` (visual design/mockup/prototype), `board` (mood board), `file`, or `other`; `publish_artifact` accepts `kind` explicitly and falls back to title/path/HTML classification.
-- **Studio panel** (right-side; fixed overlay ≤1080px): artifact selector, refresh/close, version select, device presets (desktop/tablet/mobile), preview reload/open external, sandboxed iframe of the isolated preview URL.
+- **Studio panel** (right-side; fixed overlay ≤1080px): unified 52px topbar matching the thread topbar (version select, device presets, comment control, preview reload/open external, close), sandboxed iframe of the isolated preview URL.
 - **Viewport comments:** comment mode overlays the preview; clicking places an `{x,y}` percent anchor and opens the composer; pins render on the preview; comment list supports replies, resolve/reopen (author or principal), and updates via `artifact.comments`.
 - **Opening a preview** — A fresh `message.created` event with an agent artifact for the signed-in requester opens the right-hand Studio panel in the active thread. Loading history or replaying an event leaves the panel alone. Preview links and artifact cards set `artifact` and `studioVersion` in the thread URL. Every artifact card opens Studio, including cards without a preview URL (selected by artifact id). Markdown attachment cards also open Studio: the first click promotes the `.md` file into a `doc` artifact so it renders as HTML and supports the same viewport comments. The iframe loads the version from the thread’s authorized artifact data. Ordinary external links keep their normal behavior.
 - Thread header has a **Studio** toggle button. Agent tool `publish_artifact` appends an artifact message card and preview URL in the thread; Studio refreshes with thread messages.
@@ -511,7 +511,8 @@ packages/shell-ui/
 
 ## Project DESIGN.md style guide UI (2026-12-16)
 
-- Studio header shows a **Project style guide** icon button when the current thread belongs to a project; opens a dialog with Name + `DESIGN.md` markdown textarea, loaded from `GET projects/:id/style-guide`; principal can Save/Clear, members read-only.
+- Project style guides live in **Library → Style guides** and, when present for the thread's project, as a `DESIGN.md` row in the thread context **Assets** section. Both open `StyleGuideDialog` (Name + `DESIGN.md` markdown textarea, loaded from `GET projects/:id/style-guide`; principal can Save/Clear, members read-only).
+- Library lists one card per project (configured or not) and reads configured guides from `GET /workspaces/:id/style-guides`; thread context only shows the row when the project has a style guide.
 - Dialog copy explains the guide is stored as DESIGN.md and injected into Astra for every thread in the project.
 
 ## Library Sites (2026-12-16)
@@ -661,6 +662,11 @@ packages/shell-ui/
 - The topbar holds breadcrumbs plus the context toggle; the minimal thread context header holds a direct copy-thread-link icon and Close, while participant management lives in the context Participants section. Read-only remains a topbar badge. The context panel opens as a right-anchored overlay/dropdown below the topbar toggle rather than a layout column; outside click, Escape, or Close dismisses it. Studio opens from Assets rows (and artifact links), not a context-header toggle.
 - The model selector moved from the topbar into the composer footer as a single icon-only shadcn Base dropdown beside the send button; its menu combines Model and Thinking level radio groups. Members see a read-only model badge there instead.
 - The old separate thread header row is gone, giving the timeline/plan more vertical space.
+
+## Studio topbar + style guide relocation (2026-12-19)
+
+- Studio panel now has one unified 52px top bar matching the thread topbar height (50px under 820px): version selector, device presets, comment control, preview reload, open-in-new-tab, and Close. The separate `.shell-studio-toolbar` row, `Studio / Artifacts` title, artifact dropdown, header refresh button, and style-guide icon are removed.
+- Project `DESIGN.md` guides moved out of Studio: Library gains a **Style guides** category (project cards open the editor, configured or not), and thread context Assets shows a `DESIGN.md` row when the thread's project has a guide.
 
 ## Virtualized day-grouped timeline (2026-12-19)
 

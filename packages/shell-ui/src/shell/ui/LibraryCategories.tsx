@@ -1,5 +1,6 @@
 import * as React from "react";
 import type {
+  IProjectStyleGuide,
   IResourceKind,
   ISite,
   ISkill,
@@ -29,6 +30,7 @@ export type LibraryCategoryKey =
   | "teammates"
   | "activity"
   | "schedules"
+  | "styleGuides"
   | "skills"
   | "connectors"
   | "files"
@@ -51,6 +53,7 @@ export type ILibraryContext = {
   home: IWorkspaceHome;
   team: IWorkspaceTeam | null;
   schedules: IWorkspaceSchedule[] | null;
+  styleGuides?: IProjectStyleGuide[] | null;
   skills: ISkill[] | null;
   sites?: ISite[] | null;
 };
@@ -79,6 +82,12 @@ export const LIBRARY_CATEGORIES: ILibraryCategory[] = [
     label: "Schedules",
     description: "Reminders and recurring prompts",
     icon: CalendarClockIcon,
+  },
+  {
+    key: "styleGuides",
+    label: "Style guides",
+    description: "Project DESIGN.md standards",
+    icon: FileTextIcon,
   },
   {
     key: "skills",
@@ -160,6 +169,7 @@ const specialCounts = (context: ILibraryContext) => ({
   workspaces: context.home.sandboxes.length,
   teammates: countOf(context.team?.members),
   schedules: countOf(context.schedules),
+  styleGuides: countOf(context.styleGuides),
   skills: countOf(context.skills),
   sites: countOf(context.sites),
 });

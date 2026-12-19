@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import {
   zProjectStyleGuideInput,
+  zProjectStyleGuideList,
   zProjectStyleGuideResponse,
 } from "../contracts";
 import { getWorkspaceAccess } from "../db/workspaces";
@@ -8,6 +9,7 @@ import type { AppEnv } from "../env";
 import {
   deleteProjectStyleGuide,
   getProjectStyleGuide,
+  listProjectStyleGuides,
   setProjectStyleGuide,
   styleGuideAudit,
 } from "../style-guides/service";
@@ -34,6 +36,20 @@ const requireProject = async (
   if (!project) return null;
   return access;
 };
+
+styleGuides.get("/workspaces/:workspaceId/style-guides", async c => {
+  const workspaceId = c.req.param("workspaceId");
+  const access = await getWorkspaceAccess(
+    c.env.DB,
+    c.get("userId"),
+    workspaceId,
+  );
+  if (!access || access.role !== "principal") {
+    return c.json({ error: "Forbidden" }, 403);
+  }
+  const guides = await listProjectStyleGuides(c.env, workspaceId);
+  return c.json(zProjectStyleGuideList.parse({ styleGuides: guides }));
+});
 
 styleGuides.get(
   "/workspaces/:workspaceId/projects/:projectId/style-guide",

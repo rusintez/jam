@@ -1,6 +1,7 @@
 import * as React from "react";
 import type {
   IArtifactSummary,
+  IProjectStyleGuide,
   IResourceKind,
   ISite,
   IThreadResourceLink,
@@ -88,6 +89,35 @@ function ArtifactRow({
   );
 }
 
+function StyleGuideRow({
+  guide,
+  onOpen,
+}: {
+  guide: IProjectStyleGuide;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="shell-context-row shell-context-asset shell-context-asset-button"
+      onClick={onOpen}
+    >
+      <span className="shell-context-row-icon" aria-hidden="true">
+        <FileTextIcon size={15} />
+      </span>
+      <span className="shell-context-row-copy">
+        <strong>{guide.name}</strong>
+        <span>Project style guide</span>
+      </span>
+      <ChevronRightIcon
+        className="shell-context-row-trailing"
+        size={14}
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
 function SiteRow({ site }: { site: ISite }) {
   const host = site.url.replace(/^https?:\/\//, "");
   return (
@@ -129,18 +159,25 @@ function LinkedResourceRow({ link }: { link: IThreadResourceLink }) {
 }
 
 export function AssetRows({
+  styleGuide,
   artifacts,
   sites,
   resources,
   onOpenArtifact,
+  onOpenStyleGuide,
 }: {
+  styleGuide: IProjectStyleGuide | null;
   artifacts: readonly IArtifactSummary[];
   sites: readonly ISite[];
   resources: readonly IThreadResourceLink[];
   onOpenArtifact: (artifactId: string) => void;
+  onOpenStyleGuide: () => void;
 }) {
   return (
     <div className="shell-context-list">
+      {styleGuide ? (
+        <StyleGuideRow guide={styleGuide} onOpen={onOpenStyleGuide} />
+      ) : null}
       {artifacts.map(artifact => (
         <ArtifactRow
           key={`artifact-${artifact.id}`}

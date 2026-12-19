@@ -105,6 +105,7 @@ function StudioFixture() {
     agentRun: null,
     meId: "user",
     principal: true,
+    onClose: () => {},
     onChanged: state.refresh,
   });
 }

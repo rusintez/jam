@@ -12,7 +12,7 @@ Desktop is a workspace shell with a persistent sidebar, main column, and top bar
 | Left sidebar           | Account switcher, primary nav, projects, threads, New thread / New project controls          | `240–480px`, default `272px`, persisted in `shell-sidebar-width`                                                                                               |
 | Main column            | Inbox, CoS, Library, Drive, Thread, or Settings route                                        | Flexible; not squeezed by context or Studio on desktop                                                                                                         |
 | Thread context overlay | Stats, participants, linked workspaces, thread assets, schedules when present, changed files | Opened from the topbar toggle, closed by default; `240–480px`, default `292px`, persisted in `shell-context-width`; dismiss on outside click, Escape, or Close |
-| Studio panel           | Artifact preview, versions, devices, comments, style guide                                   | `320–760px`, default `460px`, persisted in `shell-studio-width`; fixed overlay at `≤1080px`                                                                    |
+| Studio panel           | Artifact preview, versions, devices, comments                                                | `320–760px`, default `460px`, persisted in `shell-studio-width`; fixed overlay at `≤1080px`; 52px topbar aligns with thread topbar (50px mobile)               |
 
 Mobile replaces the sidebar with a drawer; thread context uses the same right-anchored overlay below the topbar and Studio becomes a fixed slide-over. See [Mobile & PWA](/ux/mobile-pwa).
 
@@ -61,29 +61,29 @@ Route parsing and builders live in `shell/engine/routes.ts`. Route → state syn
 - **Timeline:** day-grouped virtualized message list with sticky date dividers, lazy older-message pagination, single active run card, live run/thought/tool parts, approval cards, plan cards, artifacts, files, widgets, schedules, and system notices.
 - **Composer:** auto-resizing message input, Enter-to-send / Shift+Enter-newline, attach file, send/stop states, single icon-only model/thinking dropdown in the input footer (shadcn Base Model Selector pattern), suggestions, read-only/composer-hidden states. Details in [Threads, chat & agent runs](/ux/threads).
 - **Thread context overlay:** minimal header with direct copy-thread-link icon and Close; sections for AI Elements Context usage (no heading), Participants (collaborator list, `+` invite, `...` remove), Workspaces (linked runtime list, `+` link/create, `...` remove), Assets (thread Drive artifacts, live sites, linked resources; artifacts open Studio), Schedules when present, Changed files, and read-only/member notes. Panel sizes to content up to the viewport bottom and scrolls internally when lists grow; context dropdowns stay under their triggers and clamp/scroll. Counts are hidden; no Studio icon in the header. Opened from the topbar toggle; clicking outside, pressing Escape, or clicking Close dismisses it. Details in [shell-ui frontend](/layers/shell-ui).
-- **Studio panel:** opened from Assets rows, artifact cards, or comment links; shows preview, versions, devices, viewport comments, and project style guide. Details in [Library, Drive & Studio](/ux/library-drive-studio).
+- **Studio panel:** opened from Assets rows, artifact cards, or comment links; shows a unified topbar (version, devices, comments, reload, open, close) and preview/viewport comments. Project DESIGN.md style guides live in Library Style guides and thread context Assets when present. Details in [Library, Drive & Studio](/ux/library-drive-studio).
 
 ## Dialogs, overlays & feedback
 
-| Surface                                      | Purpose                                                                                            | Access                                   |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `AuthScreen`                                 | Google sign-in (dev-local button outside production)                                               | Signed-out                               |
-| `InviteDialog`                               | Add existing workspace teammate or create/copy reusable invite link                                | Principal, writable non-read-only thread |
-| `InviteAccept`                               | Public invite preview, sign-in, email check, accept, open thread                                   | Any invite link                          |
-| `NewThreadDialog`                            | Create thread with project + sandbox selection                                                     | Principal                                |
-| `NewAccountDialog`                           | Create workspace + default sandbox + CoS                                                           | Principal                                |
-| `NewSandboxDialog`                           | Create workspace runtime, optionally link to active thread                                         | Principal                                |
-| `ProjectDialogs`                             | Create/edit/delete project (name, Lucide glyph, palette color)                                     | Principal                                |
-| `WorkspaceDialogs` / `DeleteWorkspaceDialog` | Rename/delete workspace with confirmation and last-workspace guard                                 | Principal                                |
-| `SessionsDialog`                             | List sessions `/me`, revoke one, revoke others                                                     | Any signed-in user                       |
-| `ResourceDialog`                             | Inspect/edit resource name/config JSON, link/unlink threads, delete; secrets are write-only/masked | Principal                                |
-| `SkillDialog`                                | Create/edit/delete custom skill; built-ins read-only                                               | Principal                                |
-| `SiteDialogs`                                | Edit site title/slug/host; remove site in-app confirmation                                         | Principal                                |
-| `ArtifactDialogs` / `DriveDialogs`           | Rename/delete artifacts                                                                            | Principal or creator                     |
-| `StyleGuideDialog`                           | Edit/clear project `DESIGN.md`, pick from 138 presets                                              | Principal edits; members read            |
-| `StudioCommentPopover`                       | Floating composer next to clicked preview point; Escape cancels, Cmd/Ctrl+Enter submits            | Thread participants                      |
-| Error toast                                  | Dismissible shell error banner for mutations/upload/push failures                                  | Global                                   |
-| Empty/loading states                         | Spinners, skeletons, empty preview/drive/library/thread states                                     | Global                                   |
+| Surface                                      | Purpose                                                                                                  | Access                                   |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `AuthScreen`                                 | Google sign-in (dev-local button outside production)                                                     | Signed-out                               |
+| `InviteDialog`                               | Add existing workspace teammate or create/copy reusable invite link                                      | Principal, writable non-read-only thread |
+| `InviteAccept`                               | Public invite preview, sign-in, email check, accept, open thread                                         | Any invite link                          |
+| `NewThreadDialog`                            | Create thread with project + sandbox selection                                                           | Principal                                |
+| `NewAccountDialog`                           | Create workspace + default sandbox + CoS                                                                 | Principal                                |
+| `NewSandboxDialog`                           | Create workspace runtime, optionally link to active thread                                               | Principal                                |
+| `ProjectDialogs`                             | Create/edit/delete project (name, Lucide glyph, palette color)                                           | Principal                                |
+| `WorkspaceDialogs` / `DeleteWorkspaceDialog` | Rename/delete workspace with confirmation and last-workspace guard                                       | Principal                                |
+| `SessionsDialog`                             | List sessions `/me`, revoke one, revoke others                                                           | Any signed-in user                       |
+| `ResourceDialog`                             | Inspect/edit resource name/config JSON, link/unlink threads, delete; secrets are write-only/masked       | Principal                                |
+| `SkillDialog`                                | Create/edit/delete custom skill; built-ins read-only                                                     | Principal                                |
+| `SiteDialogs`                                | Edit site title/slug/host; remove site in-app confirmation                                               | Principal                                |
+| `ArtifactDialogs` / `DriveDialogs`           | Rename/delete artifacts                                                                                  | Principal or creator                     |
+| `StyleGuideDialog`                           | Edit/clear project `DESIGN.md` from Library Style guides or thread context Assets, pick from 138 presets | Principal edits; members read            |
+| `StudioCommentPopover`                       | Floating composer next to clicked preview point; Escape cancels, Cmd/Ctrl+Enter submits                  | Thread participants                      |
+| Error toast                                  | Dismissible shell error banner for mutations/upload/push failures                                        | Global                                   |
+| Empty/loading states                         | Spinners, skeletons, empty preview/drive/library/thread states                                           | Global                                   |
 
 ## Permission projection
 

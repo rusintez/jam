@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { IStudioCommentsState } from "./useStudioComments";
 import { StudioCommentMenu } from "./StudioCommentMenu";
+import { StudioHeader } from "./StudioHeader";
 
 export type IDevice = "desktop" | "tablet" | "mobile";
 
@@ -124,14 +125,16 @@ export function StudioPreviewToolbar({
   onVersion,
   onDevice,
   onRefresh,
+  onClose,
 }: IPreviewToolsProps & {
   detail: IArtifactDetail;
   device: IDevice;
   onVersion: (versionId: string) => void;
   onDevice: (device: IDevice) => void;
+  onClose: () => void;
 }) {
   return (
-    <div className="shell-studio-toolbar">
+    <StudioHeader onClose={onClose}>
       <VersionSelect detail={detail} version={version} onVersion={onVersion} />
       <DeviceButtons device={device} onDevice={onDevice} />
       <PreviewTools
@@ -139,6 +142,6 @@ export function StudioPreviewToolbar({
         comments={comments}
         onRefresh={onRefresh}
       />
-    </div>
+    </StudioHeader>
   );
 }

@@ -206,44 +206,20 @@
 
 .shell-studio-head {
   display: flex;
+  height: 52px;
   flex: none;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 0 10px;
   border-bottom: 1px solid var(--border);
 }
 
-.shell-studio-title {
-  min-width: 0;
-  flex: none;
+.shell-studio-head > .shell-studio-close:first-child {
+  margin-left: auto;
 }
 
-.shell-studio-title .shell-eyebrow {
-  margin: 0;
-}
-
-.shell-studio-title h2 {
-  margin: 0;
-  font-size: var(--shell-font-size);
-  font-weight: 600;
-}
-
-.shell-studio-artifact-select {
-  min-width: 0;
-  flex: 1;
-  height: 30px;
-  padding: 0 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
-  color: var(--foreground);
-  font-size: calc(var(--shell-font-size) - 0.125rem);
-}
-
-.shell-studio-head-tools {
-  display: inline-flex;
-  flex: none;
-  gap: 4px;
+.shell-studio-error {
+  padding: 8px 12px;
 }
 
 .shell-studio-tool {
@@ -302,29 +278,17 @@
   flex-direction: column;
 }
 
-.shell-studio-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--border);
-}
-
 .shell-studio-devices,
 .shell-studio-tools {
   display: inline-flex;
+  flex: none;
   gap: 2px;
-  margin-left: auto;
-}
-
-.shell-studio-tools {
-  margin-left: 0;
 }
 
 .shell-studio-select {
   min-width: 0;
   height: 28px;
-  max-width: 190px;
+  flex: 1 1 80px;
   padding: 0 6px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1349,6 +1313,10 @@ span.shell-studio-comment-resolve {
 }
 
 @media (max-width: 820px) {
+  .shell-studio-head {
+    height: 50px;
+  }
+
   .shell-drive-view {
     padding: 18px 14px 32px;
   }

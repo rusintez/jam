@@ -34,6 +34,19 @@ export const getProjectStyleGuide = async (
   return row ? toGuide(row) : null;
 };
 
+export const listProjectStyleGuides = async (
+  env: Env,
+  workspaceId: string,
+): Promise<IProjectStyleGuide[]> => {
+  const rows = await env.DB.prepare(
+    `SELECT * FROM project_style_guides
+     WHERE workspace_id = ? ORDER BY updated_at DESC`,
+  )
+    .bind(workspaceId)
+    .all<IStyleGuideRow>();
+  return rows.results.map(toGuide);
+};
+
 export const getStyleGuideForThread = async (env: Env, threadId: string) => {
   const row = await env.DB.prepare(
     `SELECT g.* FROM project_style_guides g

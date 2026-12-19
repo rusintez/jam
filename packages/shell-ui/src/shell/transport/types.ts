@@ -11,6 +11,7 @@ import type {
   IArtifactRenameInput,
   IFileArtifactResult,
   IProjectStyleGuideInput,
+  IProjectStyleGuideList,
   IProjectStyleGuideResponse,
   IResource,
   IResourceDetail,
@@ -241,6 +242,7 @@ export type IShellTransport = {
     workspaceId: string,
     projectId: string,
   ): Promise<IProjectStyleGuideResponse>;
+  listProjectStyleGuides?(workspaceId: string): Promise<IProjectStyleGuideList>;
   setProjectStyleGuide?(
     workspaceId: string,
     projectId: string,

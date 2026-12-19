@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type {
+  IProjectStyleGuide,
   ISite,
   ISkill,
   IWorkspaceHome,
@@ -22,6 +23,7 @@ import { NewSandboxDialog } from "./NewSandboxDialog";
 import { SchedulesCategoryView } from "./SchedulesCategoryView";
 import { SitesCategoryView } from "./SitesCategoryView";
 import { SkillsCategoryView } from "./SkillsCategoryView";
+import { StyleGuidesCategoryView } from "./StyleGuidesCategoryView";
 import { TeammatesCategoryView } from "./TeammatesCategoryView";
 import { ActivityCategoryView } from "./audit/ActivityCategoryView";
 import { WorkspaceCard, NewWorkspaceCard } from "./WorkspaceCard";
@@ -105,6 +107,27 @@ const useWorkspaceSkills = (
   return { skills, loading: skills === null, refresh };
 };
 
+const useWorkspaceStyleGuides = (
+  transport: IShellTransport,
+  workspaceId: string | undefined,
+) => {
+  const [styleGuides, setStyleGuides] = React.useState<
+    IProjectStyleGuide[] | null
+  >(null);
+  const refresh = React.useCallback(() => {
+    if (!workspaceId) return;
+    const list = transport.listProjectStyleGuides;
+    const request = list
+      ? list(workspaceId).then(next => next.styleGuides)
+      : Promise.resolve([]);
+    void request.then(setStyleGuides).catch(() => setStyleGuides([]));
+  }, [transport, workspaceId]);
+  React.useEffect(() => {
+    refresh();
+  }, [refresh]);
+  return { styleGuides, loading: styleGuides === null, refresh };
+};
+
 const useWorkspaceSites = (
   transport: IShellTransport,
   workspaceId: string | undefined,
@@ -147,6 +170,7 @@ function LibraryLanding({
   home,
   team,
   schedules,
+  styleGuides,
   skills,
   sites,
   transport,
@@ -155,6 +179,7 @@ function LibraryLanding({
   home: IWorkspaceHome;
   team: IWorkspaceTeam | null;
   schedules: IWorkspaceSchedule[] | null;
+  styleGuides: IProjectStyleGuide[] | null;
   skills: ISkill[] | null;
   sites: ISite[] | null;
   transport: IShellTransport;
@@ -163,7 +188,7 @@ function LibraryLanding({
   return (
     <>
       <LibraryCategoryGrid
-        context={{ home, team, schedules, skills, sites }}
+        context={{ home, team, schedules, styleGuides, skills, sites }}
         onOpen={onOpen}
       />
       <McpAccessSection transport={transport} />
@@ -313,11 +338,14 @@ type ILibraryData = {
   teamLoading: boolean;
   schedules: IWorkspaceSchedule[] | null;
   schedulesLoading: boolean;
+  styleGuides: IProjectStyleGuide[] | null;
+  styleGuidesLoading: boolean;
   skills: ISkill[] | null;
   skillsLoading: boolean;
   sites: ISite[] | null;
   sitesLoading: boolean;
   onRefreshSites: () => void;
+  onRefreshStyleGuides: () => void;
   onCancelSchedule: (schedule: IWorkspaceSchedule) => Promise<void>;
   onRefreshSkills: () => void;
   onOpenCategory: (key: LibraryCategoryKey) => void;
@@ -342,6 +370,19 @@ function ActivityContent({ data }: { data: ILibraryData }) {
       workspaceId={data.home.workspace.id}
       team={data.team}
       onOpenThread={data.onOpenThread}
+    />
+  );
+}
+
+function StyleGuidesContent({ data }: { data: ILibraryData }) {
+  return (
+    <StyleGuidesCategoryView
+      home={data.home}
+      guides={data.styleGuides}
+      loading={data.styleGuidesLoading}
+      transport={data.transport}
+      canEdit={data.home.role === "principal"}
+      onRefresh={data.onRefreshStyleGuides}
     />
   );
 }
@@ -385,6 +426,7 @@ function CategoryContent({
       />
     );
   }
+  if (category === "styleGuides") return <StyleGuidesContent data={data} />;
   if (category === "skills") return <SkillsContent data={data} />;
   if (category === "sites") {
     return (
@@ -434,6 +476,7 @@ function LibraryCategoryPage({
     home: data.home,
     team: data.team,
     schedules: data.schedules,
+    styleGuides: data.styleGuides,
     skills: data.skills,
     sites: data.sites,
   };
@@ -457,6 +500,7 @@ function LibraryLandingPage({ data }: { data: ILibraryData }) {
         home={data.home}
         team={data.team}
         schedules={data.schedules}
+        styleGuides={data.styleGuides}
         skills={data.skills}
         sites={data.sites}
         transport={data.transport}
@@ -465,6 +509,26 @@ function LibraryLandingPage({ data }: { data: ILibraryData }) {
     </>
   );
 }
+
+const useCancelWorkspaceSchedule = (
+  transport: IShellTransport,
+  workspaceId: string | undefined,
+  refreshSchedules: () => void,
+) =>
+  React.useCallback(
+    async (schedule: IWorkspaceSchedule) => {
+      if (!workspaceId || !transport.cancelWorkspaceSchedule) {
+        throw new Error("Cancelling schedules is unavailable");
+      }
+      await transport.cancelWorkspaceSchedule(
+        workspaceId,
+        schedule.id,
+        schedule.threadId,
+      );
+      refreshSchedules();
+    },
+    [refreshSchedules, transport, workspaceId],
+  );
 
 const useLibraryFeed = (
   transport: IShellTransport,
@@ -482,32 +546,31 @@ const useLibraryFeed = (
     refresh: refreshSchedules,
   } = useWorkspaceSchedules(transport, workspaceId);
   const {
+    styleGuides,
+    loading: styleGuidesLoading,
+    refresh: refreshStyleGuides,
+  } = useWorkspaceStyleGuides(transport, workspaceId);
+  const {
     skills,
     loading: skillsLoading,
     refresh: refreshSkills,
   } = useWorkspaceSkills(transport, workspaceId);
-  const cancelSchedule = React.useCallback(
-    async (schedule: IWorkspaceSchedule) => {
-      if (!workspaceId || !transport.cancelWorkspaceSchedule) {
-        throw new Error("Cancelling schedules is unavailable");
-      }
-      await transport.cancelWorkspaceSchedule(
-        workspaceId,
-        schedule.id,
-        schedule.threadId,
-      );
-      refreshSchedules();
-    },
-    [refreshSchedules, transport, workspaceId],
+  const cancelSchedule = useCancelWorkspaceSchedule(
+    transport,
+    workspaceId,
+    refreshSchedules,
   );
   return {
     team,
     teamLoading,
     schedules,
     schedulesLoading,
+    styleGuides,
+    styleGuidesLoading,
     skills,
     skillsLoading,
     refreshSchedules,
+    refreshStyleGuides,
     refreshSkills,
     cancelSchedule,
   };
@@ -585,6 +648,38 @@ function LibraryBody({
   return <LibraryContent data={data} actions={actions} />;
 }
 
+const buildLibraryData = (input: {
+  home: IWorkspaceHome;
+  api: ShellApi;
+  transport: IShellTransport;
+  selection: ReturnType<typeof useLibrarySelection>;
+  feed: ReturnType<typeof useLibraryFeed>;
+  sitesFeed: ReturnType<typeof useWorkspaceSites>;
+  refreshSkills: () => void;
+  onOpenCategory: (key: LibraryCategoryKey) => void;
+}): ILibraryData => ({
+  home: input.home,
+  api: input.api,
+  team: input.feed.team,
+  teamLoading: input.feed.teamLoading,
+  schedules: input.feed.schedules,
+  schedulesLoading: input.feed.schedulesLoading,
+  styleGuides: input.feed.styleGuides,
+  styleGuidesLoading: input.feed.styleGuidesLoading,
+  skills: input.feed.skills,
+  skillsLoading: input.feed.skillsLoading,
+  sites: input.sitesFeed.sites,
+  sitesLoading: input.sitesFeed.loading,
+  onRefreshSites: input.sitesFeed.refresh,
+  onRefreshStyleGuides: input.feed.refreshStyleGuides,
+  onCancelSchedule: input.feed.cancelSchedule,
+  onRefreshSkills: input.refreshSkills,
+  onOpenCategory: input.onOpenCategory,
+  onOpenThread: input.api.openThread,
+  transport: input.transport,
+  selection: input.selection,
+});
+
 function LibraryReady({
   home,
   api,
@@ -609,28 +704,20 @@ function LibraryReady({
   const openCategory = (key: LibraryCategoryKey) => {
     selection.setCategory(key);
     if (key === "schedules") feed.refreshSchedules();
+    if (key === "styleGuides") feed.refreshStyleGuides();
     if (key === "skills") refreshSkills();
     if (key === "sites") sitesFeed.refresh();
   };
-  const data: ILibraryData = {
+  const data = buildLibraryData({
     home,
     api,
-    team: feed.team,
-    teamLoading: feed.teamLoading,
-    schedules: feed.schedules,
-    schedulesLoading: feed.schedulesLoading,
-    skills: feed.skills,
-    skillsLoading: feed.skillsLoading,
-    sites: sitesFeed.sites,
-    sitesLoading: sitesFeed.loading,
-    onRefreshSites: sitesFeed.refresh,
-    onCancelSchedule: feed.cancelSchedule,
-    onRefreshSkills: refreshSkills,
-    onOpenCategory: openCategory,
-    onOpenThread: api.openThread,
     transport,
     selection,
-  };
+    feed,
+    sitesFeed,
+    refreshSkills,
+    onOpenCategory: openCategory,
+  });
   return <LibraryBody data={data} actions={categoryActionsFor(selection)} />;
 }
 
