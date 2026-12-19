@@ -53,6 +53,9 @@ const applyOtherEvent = (
   if (event.type === "presence.updated") {
     return { ...snapshot, seq: event.seq, presence: event.presence };
   }
+  if (event.type === "plan.updated") {
+    return { ...snapshot, seq: event.seq, plan: event.plan };
+  }
   return {
     ...snapshot,
     seq: event.seq,

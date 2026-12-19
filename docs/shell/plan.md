@@ -305,6 +305,7 @@ Acceptance:
 | 2026-12-19 | AI Elements M1.2 landed: Message primitives and PromptInput subset wired into thread messages/composer; provider-independent adaptations preserve virtualization, widgets, uploads and mobile keyboard behavior; Conversation/Chat remain deferred                                                    |
 | 2026-12-19 | AI Elements M2.2 landed: run token usage captured from pi-ai assistant usage, persisted optionally on runs, broadcast live, and rendered with AI Elements Context in the context panel                                                                                                                |
 | 2026-12-19 | AI Elements M2.3 landed: workspace/thread model + thinking-level settings persisted, ThreadAgent configures per-run model, header Model Selector and workspace default controls added with audit/events                                                                                               |
+| 2026-12-19 | AI Elements M2.4 landed: persistent thread plans with principal-gated propose_plan approval, update_plan_step progress, plan.updated events/audit, and AI Elements Plan/Task/Queue UI                                                                                                                 |
 
 ## Open / deferred decisions
 

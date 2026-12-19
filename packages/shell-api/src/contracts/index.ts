@@ -5,6 +5,7 @@ export * from "./files";
 export * from "./mcp";
 export * from "./push";
 export * from "./messages";
+export * from "./plan";
 export * from "./resources";
 export * from "./schedules";
 export * from "./style-guides";

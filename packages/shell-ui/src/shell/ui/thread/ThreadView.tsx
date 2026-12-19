@@ -3,6 +3,7 @@ import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { shell } from "../../shell";
 import { capabilitiesForWorkspace } from "../../engine/permissions";
 import { ThreadHeader } from "./ThreadHeader";
+import { ThreadPlanCard } from "./ThreadPlanCard";
 import { ThreadTimeline } from "./ThreadTimeline";
 import { ThreadComposer } from "./ThreadComposer";
 import type { IShellTransport } from "../../transport/types";
@@ -77,6 +78,7 @@ export function ThreadView({
     <ApprovalActionsContext.Provider value={approvalActions}>
       <div className="shell-thread-view">
         <ThreadHeader state={state} api={api} transport={transport} />
+        <ThreadPlanCard plan={snapshot.plan} />
         <ThreadTimeline
           key={snapshot.thread.id}
           snapshot={snapshot}

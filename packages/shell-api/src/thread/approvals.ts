@@ -105,6 +105,12 @@ const APPROVAL_POLICIES: Record<string, IApprovalToolPolicy> = {
     title: "Delete sandbox file",
     description: "Deletes files from a workspace sandbox.",
   },
+  propose_plan: {
+    risk: "write",
+    title: "Approve plan",
+    description:
+      "Activates the proposed multi-step plan for this thread before the agent continues.",
+  },
 };
 
 const READ_ONLY_TOOLS: Record<string, true> = {
@@ -131,6 +137,7 @@ const READ_ONLY_TOOLS: Record<string, true> = {
   read_skill_resource: true,
   schedule_list: true,
   show_widget: true,
+  update_plan_step: true,
 };
 
 export const approvalPolicyFor = (
@@ -345,6 +352,7 @@ export const mergeApprovalPartsIntoRuns = (
 ): IThreadRun[] => {
   const byRun = new Map<string, IApprovalPart[]>();
   for (const record of records) {
+    if (record.toolName === "propose_plan") continue;
     const parts = byRun.get(record.runId) ?? [];
     parts.push(approvalPartOf(record));
     byRun.set(record.runId, parts);

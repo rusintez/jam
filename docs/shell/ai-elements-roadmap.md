@@ -95,6 +95,27 @@ and event model instead of adopting the AI SDK transport.
   with input/output/reasoning/cache breakdown, model and cost; hidden when no
   usage exists yet. Old runs remain valid because the field is optional.
 
+### M2.4 — completed
+
+- Added persistent per-thread plans (`thread_plans`, migration `0017`):
+  `IThreadPlan`/`IPlanStep` contracts with proposed/active/completed/rejected/
+  cancelled states and optional `plan` on thread snapshots + `plan.updated`
+  thread events.
+- Added agent tools:
+  - `propose_plan(explanation?, steps[])`: always principal-gated through the
+    durable approval signal; creates a proposed plan before sleeping, activates
+    on approval, marks rejected/cancelled on denial/expiry/cancellation.
+  - `update_plan_step(stepId, status)`: updates active plan progress
+    (pending/in_progress/completed), completes the plan when all steps finish.
+- Added plan audit events (`thread.plan_proposed`, `thread.plan_approved`,
+  `thread.plan_rejected`, `thread.plan_step_updated`), workspace/thread cleanup
+  and system prompt guidance.
+- Ported AI Elements **Plan**, **Task** and **Queue** (+ shadcn `Card`) and
+  added a thread plan card: proposed plans render as Plan with principal-only
+  Approve/Deny; active/completed plans render as Task with Queue step
+  indicators; plan approvals do not duplicate the generic approval card.
+- Added plan reducer/helper tests and backend plan contract/approval tests.
+
 ### M2.3 — completed
 
 - Added workspace default and per-thread model/thinking overrides:

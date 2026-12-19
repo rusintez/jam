@@ -33,8 +33,10 @@ import type {
   ISchedule,
   IScheduleInput,
   IScheduledJobPayload,
+  IPlanStep,
   IThreadEvent,
   IThreadMessage,
+  IThreadPlan,
   IThreadSnapshot,
   IWorkspaceEvent,
 } from "../contracts";
@@ -43,6 +45,7 @@ import {
   zArtifactComment,
   zScheduleInput,
   zThreadResourceLink,
+  zUpdatePlanStepInput,
 } from "../contracts";
 import {
   APPROVAL_TTL_MS,
@@ -132,6 +135,15 @@ import { createSite, removeSite } from "../sites/service";
 import { findSiteForThread, listSites } from "../sites/store";
 import { sitesSkillSource } from "../skills/sites";
 import { createWidgetToolRegistration } from "../widgets/tools";
+import { createPlanToolRegistrations } from "./plan-tools";
+import {
+  activatePlan,
+  createProposedPlan,
+  getThreadPlan,
+  parseProposePlanInput,
+  settlePlanApproval,
+  updatePlanStep,
+} from "./plan";
 import { loadThreadSkills, renderThreadSkillsPrompt } from "./skills";
 import {
   appendEvent,
@@ -193,6 +205,12 @@ type IRunOutcomeResult = {
   reason?: string;
   text?: string;
 };
+
+const WEB_CITATIONS_PROMPT =
+  "When you rely on web_search or web_fetch results, cite the source inline as a markdown link [title](url) so the UI can attach source previews. Never invent URLs.";
+
+const PLAN_MODE_PROMPT =
+  "For non-trivial multi-step tasks or when the user asks for a plan, call propose_plan with concise steps; the principal must approve it before you start. While executing an approved plan, call update_plan_step to mark steps in_progress and completed. Do not call propose_plan for simple single-step replies.";
 
 const staleRunOutcome = (result: IRunOutcomeResult) => {
   if (result.status === "done")
@@ -315,8 +333,12 @@ export class ThreadAgent extends DurableObject<Env> {
       { key: "preamble", render: () => sandboxSystemPrompt(), tag: false },
       {
         key: "web-citations",
-        render: () =>
-          "When you rely on web_search or web_fetch results, cite the source inline as a markdown link [title](url) so the UI can attach source previews. Never invent URLs.",
+        render: () => WEB_CITATIONS_PROMPT,
+        tag: false,
+      },
+      {
+        key: "plan-mode",
+        render: () => PLAN_MODE_PROMPT,
         tag: false,
       },
       {
@@ -405,6 +427,10 @@ export class ThreadAgent extends DurableObject<Env> {
         list: () => this.listSitesTool(),
         remove: id => this.removeSiteTool(id),
       }),
+      ...createPlanToolRegistrations({
+        propose: args => this.proposePlanTool(args),
+        updateStep: args => this.updatePlanStepTool(args),
+      }),
       this.attachFileTool(),
       webSearchTool({
         source: createShellWebSearchSource(this.env.AI),
@@ -485,6 +511,12 @@ export class ThreadAgent extends DurableObject<Env> {
     api: HookApi,
     context: Context,
   ) {
+    if (
+      call.name === "propose_plan" &&
+      !parseProposePlanInput(call.arguments)
+    ) {
+      return { block: "Plan proposal must include 1-20 steps with titles" };
+    }
     const policy = await this.approvalPolicyForTool(call.name);
     if (!policy) return undefined;
     const signalKey = await approvalArgsKey(call.name, call.arguments);
@@ -506,6 +538,9 @@ export class ThreadAgent extends DurableObject<Env> {
       policy,
       expiresAt: until,
     });
+    if (call.name === "propose_plan") {
+      await this.preparePlanApproval(call.arguments, approvalId);
+    }
     return { sleep: { signals: [ApprovalSignal.key(signalKey)], until } };
   }
 
@@ -1018,12 +1053,14 @@ export class ThreadAgent extends DurableObject<Env> {
       reason: null,
     };
     insertApprovalRecord(this.sql, record);
-    this.broadcast(
-      appendEvent(this.sql, "run.approval_requested", {
-        runId,
-        part: approvalPartOf(record),
-      }),
-    );
+    if (input.toolName !== "propose_plan") {
+      this.broadcast(
+        appendEvent(this.sql, "run.approval_requested", {
+          runId,
+          part: approvalPartOf(record),
+        }),
+      );
+    }
     this.ctx.waitUntil(this.pushApprovalRequest(record));
     return record;
   }
@@ -1093,12 +1130,7 @@ export class ThreadAgent extends DurableObject<Env> {
       reason,
     });
     if (!updated) return null;
-    this.broadcast(
-      appendEvent(this.sql, "run.approval_resolved", {
-        runId: updated.runId,
-        part: approvalPartOf(updated),
-      }),
-    );
+    this.publishApprovalResolution(updated);
     if (updated.status === "expired" || updated.status === "cancelled") {
       this.ctx.waitUntil(
         this.auditApproval(
@@ -1113,10 +1145,130 @@ export class ThreadAgent extends DurableObject<Env> {
     return updated;
   }
 
+  private publishApprovalResolution(updated: IApprovalRecord) {
+    if (updated.toolName === "propose_plan") {
+      if (updated.status !== "pending") {
+        this.ctx.waitUntil(
+          this.settlePlanApprovalState(updated.approvalId, updated.status),
+        );
+      }
+      return;
+    }
+    this.broadcast(
+      appendEvent(this.sql, "run.approval_resolved", {
+        runId: updated.runId,
+        part: approvalPartOf(updated),
+      }),
+    );
+  }
+
   private cancelPendingApprovals(runId: string, reason: string) {
     for (const record of pendingApprovalRecordsForRun(this.sql, runId)) {
       this.settleApproval(record.approvalId, "cancelled", null, reason);
     }
+  }
+
+  private emitPlan(plan: IThreadPlan) {
+    this.broadcast(appendEvent(this.sql, "plan.updated", { plan }));
+  }
+
+  private async auditPlan(kind: string, data: Record<string, unknown>) {
+    try {
+      const thread = await getThreadById(this.env.DB, this.threadId);
+      if (!thread) return;
+      const workspace = await this.env.DB.prepare(
+        "SELECT account_id FROM workspaces WHERE id = ?",
+      )
+        .bind(thread.workspace_id)
+        .first<{ account_id: string }>();
+      const actor = (await this.env.DB.prepare(
+        "SELECT id, email, name, picture FROM users WHERE id = ?",
+      )
+        .bind(this.activeActor.id)
+        .first<IMcpActor>()) ?? {
+        id: this.activeActor.id,
+        email: "",
+        name: this.activeActor.name,
+        picture: null,
+      };
+      await writeAudit(this.env, actor, {
+        workspaceId: thread.workspace_id,
+        accountId: workspace?.account_id ?? null,
+        threadId: thread.id,
+        kind,
+        data,
+      });
+    } catch (error) {
+      console.error("plan audit failed", error);
+    }
+  }
+
+  private async preparePlanApproval(args: unknown, approvalId: string) {
+    const input = parseProposePlanInput(args);
+    if (!input) return;
+    const existing = await getThreadPlan(this.env, this.threadId);
+    if (existing?.approvalId === approvalId && existing.status === "proposed") {
+      return;
+    }
+    const plan = await createProposedPlan(this.env, {
+      threadId: this.threadId,
+      approvalId,
+      plan: input,
+      createdBy: this.activeActor.id,
+    });
+    this.emitPlan(plan);
+    await this.auditPlan("thread.plan_proposed", {
+      planId: plan.id,
+      approvalId,
+      steps: plan.steps.length,
+    });
+  }
+
+  private async settlePlanApprovalState(
+    approvalId: string,
+    status: "approved" | "denied" | "expired" | "cancelled",
+  ) {
+    const result = await settlePlanApproval(this.env, approvalId, status);
+    if (!result) return;
+    if (result.changed) this.emitPlan(result.plan);
+    await this.auditPlan(
+      status === "approved" ? "thread.plan_approved" : "thread.plan_rejected",
+      { planId: result.plan.id, approvalId, status },
+    );
+  }
+
+  private async proposePlanTool(args: unknown): Promise<IThreadPlan> {
+    const input = parseProposePlanInput(args);
+    if (!input) throw new Error("Plan must include 1-20 steps with titles");
+    const existing = await getThreadPlan(this.env, this.threadId);
+    const reuse =
+      existing?.status === "active" || existing?.status === "proposed";
+    const { plan, changed } = await activatePlan(this.env, {
+      threadId: this.threadId,
+      plan: reuse ? null : input,
+      createdBy: this.activeActor.id,
+    });
+    if (changed) this.emitPlan(plan);
+    return plan;
+  }
+
+  private async updatePlanStepTool(
+    args: unknown,
+  ): Promise<{ plan: IThreadPlan; step: IPlanStep }> {
+    const parsed = zUpdatePlanStepInput.safeParse(args);
+    if (!parsed.success) throw new Error("Invalid plan step update");
+    const result = await updatePlanStep(this.env, {
+      threadId: this.threadId,
+      ...parsed.data,
+    });
+    this.emitPlan(result.plan);
+    await this.auditPlan("thread.plan_step_updated", {
+      planId: result.plan.id,
+      stepId: result.step.id,
+      status: result.step.status,
+      planStatus: result.plan.status,
+    });
+    return result;
   }
 
   private get sql() {
@@ -1257,6 +1409,7 @@ export class ThreadAgent extends DurableObject<Env> {
           color: "#18181b",
         },
       ],
+      plan: (await getThreadPlan(this.env, threadId)) ?? undefined,
     };
     return Response.json(snapshot);
   }

@@ -455,6 +455,9 @@ const deleteWorkspaceRows = async (db: D1Database, workspaceId: string) => {
     db
       .prepare(`DELETE FROM thread_members WHERE thread_id IN (${inThreads})`)
       .bind(workspaceId),
+    db
+      .prepare(`DELETE FROM thread_plans WHERE thread_id IN (${inThreads})`)
+      .bind(workspaceId),
     db.prepare("DELETE FROM threads WHERE workspace_id = ?").bind(workspaceId),
     db.prepare("DELETE FROM projects WHERE workspace_id = ?").bind(workspaceId),
     db

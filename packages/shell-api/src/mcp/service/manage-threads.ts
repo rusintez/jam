@@ -233,6 +233,9 @@ export const deleteThread = async (
     env.DB.prepare("DELETE FROM thread_members WHERE thread_id = ?").bind(
       threadId,
     ),
+    env.DB.prepare("DELETE FROM thread_plans WHERE thread_id = ?").bind(
+      threadId,
+    ),
     env.DB.prepare("DELETE FROM threads WHERE id = ?").bind(threadId),
   ]);
   await notifyWorkspace(env, access.thread.workspace_id, {

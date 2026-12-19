@@ -10,6 +10,7 @@ import {
   zTokenUsage,
   zToolPart,
 } from "./messages";
+import { zThreadPlan } from "./plan";
 import { zInboxRow, zProject, zThreadSummary, zWorkspace } from "./threads";
 import { zResource, zThreadResourceLink } from "./resources";
 import { zArtifactComment } from "./artifacts";
@@ -40,6 +41,7 @@ export const zThreadSnapshot = z.object({
   runs: z.array(zThreadRun),
   resourceLinks: z.array(zThreadResourceLink),
   presence: z.array(zPresenceUser),
+  plan: zThreadPlan.optional(),
 });
 export type IThreadSnapshot = z.infer<typeof zThreadSnapshot>;
 
@@ -171,6 +173,11 @@ export const zThreadEvent = z.discriminatedUnion("type", [
     ...eventBase,
     type: z.literal("thread.resources.updated"),
     resourceLinks: z.array(zThreadResourceLink),
+  }),
+  z.object({
+    ...eventBase,
+    type: z.literal("plan.updated"),
+    plan: zThreadPlan,
   }),
 ]);
 export type IThreadEvent = z.infer<typeof zThreadEvent>;
