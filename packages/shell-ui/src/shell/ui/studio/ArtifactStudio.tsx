@@ -73,12 +73,11 @@ const useCommentDismissal = ({
   active,
   dismiss,
   commentMode,
-  menuOpen,
 }: IStudioCommentsState) => {
   React.useEffect(() => {
     if (!active) return;
     const onOutside = (event: Event) => {
-      if (commentMode || menuOpen) return;
+      if (commentMode) return;
       if (
         event.target instanceof Element &&
         event.target.closest("[data-studio-comment-surface]")
@@ -100,7 +99,7 @@ const useCommentDismissal = ({
       document.removeEventListener("pointerdown", onOutside, true);
       document.removeEventListener("click", onOutside, true);
     };
-  }, [active, dismiss, commentMode, menuOpen]);
+  }, [active, dismiss, commentMode]);
 };
 
 function StudioModalLayer({

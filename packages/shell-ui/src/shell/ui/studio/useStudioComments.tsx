@@ -14,7 +14,7 @@ export type IStudioFocusedThread = {
 };
 
 type ICommentView =
-  | { kind: "menu" | "placement" }
+  | { kind: "placement" }
   | { kind: "draft"; draft: ICommentDraft }
   | { kind: "bubble"; commentId: string }
   | { kind: "thread"; thread: IStudioFocusedThread }
@@ -125,12 +125,10 @@ const useCommentSelection = (threads: readonly ICommentThread[]) => {
     pinsVisible,
     dismiss,
     active: view !== null,
-    menuOpen: kind === "menu",
     commentMode: kind === "placement",
     draft: view?.kind === "draft" ? view.draft : null,
     bubbleVisible: kind === "bubble",
     modalOpen: kind === "all" || kind === "thread",
-    toggleMenu: () => setView(kind === "menu" ? null : { kind: "menu" }),
     toggleCommentMode: () =>
       setView(kind === "placement" ? null : { kind: "placement" }),
     placeComment: (draft: ICommentDraft) => setView({ kind: "draft", draft }),

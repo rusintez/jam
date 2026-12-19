@@ -124,7 +124,7 @@ function DeviceDropdown({
         render={
           <button
             type="button"
-            className="shell-studio-tool shell-studio-device-trigger"
+            className="shell-studio-tool shell-studio-menu-trigger shell-studio-device-trigger"
             aria-label={`Preview device: ${current.label}`}
             title={`Preview device: ${current.label}`}
           >

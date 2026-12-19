@@ -204,7 +204,7 @@ describe("Studio comment resolution", () => {
     assert.equal(document.querySelector(".shell-studio-dismiss"), null);
     assert.equal(document.querySelectorAll(pin).length, 1);
     find(secondPin);
-    click('[aria-label="Comment options"]');
+    click('[aria-label="Comment actions"]');
     click("[role=menuitem]");
     assert.match(find(modal).textContent, /First comment/);
     click(".shell-studio-comment-replies");
@@ -291,13 +291,14 @@ describe("Studio comment editors", () => {
   });
 
   it("uses a fallback for unbridged previews and cancels placement on a pin click", () => {
-    click('[aria-label="Add viewport comment"]');
+    click('[aria-label="Comment actions"]');
+    click('[aria-label="Add comment"]');
     find(".shell-studio-comment-layer");
     click(pin);
     assert.equal(document.querySelector(".shell-studio-comment-layer"), null);
     click(".shell-studio-dismiss");
     assert.equal(document.querySelector(bubble), null);
-    click('[aria-label="Comment options"]');
+    click('[aria-label="Comment actions"]');
     click("[role=menuitem]");
     assert.equal(find(modal).getAttribute("aria-label"), "All comments");
     click(".shell-studio-stage-wrap");

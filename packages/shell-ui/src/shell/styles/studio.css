@@ -286,16 +286,23 @@
   gap: 2px;
 }
 
-.shell-studio-device-trigger {
+.shell-studio-menu-trigger {
   width: auto;
   min-width: 28px;
-  margin-left: auto;
   gap: 1px;
   padding: 0 4px;
 }
 
+.shell-studio-device-trigger {
+  margin-left: auto;
+}
+
 .shell-studio-device-menu {
   min-width: 140px;
+}
+
+.shell-studio-comment-actions-menu {
+  min-width: 200px;
 }
 
 .shell-studio-select {
@@ -1067,68 +1074,6 @@ span.shell-studio-comment-resolve {
 
 .shell-studio-comment-reply textarea::placeholder {
   color: #8f8f8f;
-}
-
-.shell-studio-comment-menu {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 1px;
-}
-
-.shell-studio-comment-menu-toggle {
-  width: 20px;
-  margin-left: -3px;
-  border-radius: 6px;
-}
-
-.shell-studio-comment-menu-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 40;
-  display: flex;
-  min-width: 230px;
-  flex-direction: column;
-  gap: 2px;
-  padding: 5px;
-  border: 1px solid rgb(255 255 255 / 10%);
-  border-radius: 12px;
-  background: #2a2a2a;
-  box-shadow: 0 16px 36px rgb(0 0 0 / 40%);
-}
-
-.shell-studio-comment-menu-item {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #f5f5f5;
-  font: inherit;
-  font-size: calc(var(--shell-font-size) - 0.0625rem);
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.shell-studio-comment-menu-item:hover:not(:disabled),
-.shell-studio-comment-menu-item[data-active] {
-  background: rgb(255 255 255 / 10%);
-}
-
-.shell-studio-comment-menu-item:disabled {
-  color: #777;
-  cursor: default;
-}
-
-.shell-studio-comment-menu-count {
-  color: #bdbdbd;
-  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-studio-comments-modal {

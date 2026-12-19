@@ -98,7 +98,7 @@ Select a live preview URL or artifact card to open the version it links to. Ever
 ### Panel shell & preview
 
 - Resizable on desktop via `PanelResizer` on the left edge; width persisted in `shell-studio-width` (`320–760px`, default `460px`). Fixed overlay at `≤1080px`; resizer hidden.
-- Single unified top bar matching the thread topbar height (52px desktop, 50px <=820px): version selector, device dropdown (**Desktop / Tablet / Mobile** icons), comment toggle/menu, open in new tab, and Close.
+- Single unified top bar matching the thread topbar height (52px desktop, 50px <=820px): version selector, device dropdown (**Desktop / Tablet / Mobile** icons), comment actions dropdown, open in new tab, and Close.
 - No separate preview toolbar row, Studio/Artifacts title, artifact selector dropdown, header refresh icon, manual preview reload, or Studio style-guide icon; artifact stale/loading/empty states remain.
 - Sandboxed iframe loads isolated preview origin (`preview.breezy.zsx.app/p/<artifact>/<version>/...`) with `allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads`; open preview in new tab. New versions and version selection auto-reload the iframe.
 - Preview service injects a scroll/resize bridge script into HTML previews; `usePreviewBridge` listens for `shell-preview:metrics` messages from the iframe and tracks scroll/viewport dimensions.
@@ -119,7 +119,7 @@ Select a live preview URL or artifact card to open the version it links to. Ever
 - Pins and floating cards disappear as they reach a sticky or fixed header in a scrolled preview. Scroll back to reveal them again.
 - If you dismiss a draft by tapping outside, open Reply on the same thread or place a new pin on the same version to recover your text. Cancel or Escape in the editor discards it. Drafts last only while Studio stays open on the artifact.
 - Clicking `Reply` on a floating comment card opens a closeable single-thread `Comment thread` overlay with only that thread and its reply composer open; clicking the reply count opens that thread with replies expanded instead of the full All comments list.
-- The Studio topbar comment icon toggles canvas comment placement directly; its down-chevron menu offers `Show all comments N`, `Hide/Show comment pins`, and `Resolve all comments`.
+- The Studio topbar comment-actions dropdown (comment+ icon + chevron) offers icon actions: `Add comment` (toggles placement mode), `Comment pins` (toggle), `All comments` with count, and `Resolve all comments`.
 - Creating a comment sends Web Push to thread recipients except author with a Studio deep link `?studio=1&artifact=<id>`; artifact comment events stream live over thread WS and reload detail/list via `commentsRevision`.
 - Dark new-comment/reply composers show an `@Breezy` mention chip while auto-send is active and a persisted `Send to Breezy` checkbox; checking it sends `sendToAgent: true` (server auto-tags `@Breezy`). Typing `@Breezy`/`@Claude` (legacy `@Astra` accepted) also triggers the agent even when unchecked.
 - Agent-triggered Studio comments create an agent reply in the same comment thread with an orange thinking-dot avatar and `Working…` progress (plus current step), then the final response or failure text; selecting the thread expands replies automatically. An animated `Thinking…` pill with Stop overlays the preview while a run is active, and `StudioAgentStatus` appears in the All comments overlay.
