@@ -10,6 +10,13 @@ import {
   SmartphoneIcon,
   TabletIcon,
 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { IStudioCommentsState } from "./useStudioComments";
 import { StudioCommentMenu } from "./StudioCommentMenu";
 import { StudioHeader } from "./StudioHeader";
@@ -35,19 +42,33 @@ function VersionSelect({
   version: IArtifactVersion | null;
   onVersion: (versionId: string) => void;
 }) {
+  const items = detail.versions.map((item, index) => ({
+    value: item.id,
+    label: `v${detail.versions.length - index}`,
+  }));
   return (
-    <select
-      className="shell-studio-select"
-      aria-label="Artifact version"
-      value={version?.id ?? ""}
-      onChange={event => onVersion(event.target.value)}
+    <Select
+      items={items}
+      value={version?.id ?? null}
+      onValueChange={value => {
+        if (value) onVersion(value);
+      }}
     >
-      {detail.versions.map((item, index) => (
-        <option key={item.id} value={item.id}>
-          v{detail.versions.length - index}
-        </option>
-      ))}
-    </select>
+      <SelectTrigger
+        size="sm"
+        className="shell-studio-select"
+        aria-label="Artifact version"
+      >
+        <SelectValue placeholder="Version" />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map(item => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
