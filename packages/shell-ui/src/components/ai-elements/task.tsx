@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cn } from "cn";
-import { ChevronDownIcon, SearchIcon } from "lucide-react";
+import { ChevronDownIcon, ListTodoIcon } from "lucide-react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -59,7 +59,7 @@ export const TaskTrigger = ({
   >
     {children ?? (
       <>
-        <SearchIcon className="ai-task-icon" size={16} aria-hidden="true" />
+        <ListTodoIcon className="ai-task-icon" size={16} aria-hidden="true" />
         <p>{title}</p>
         <ChevronDownIcon
           className="ai-task-chevron"

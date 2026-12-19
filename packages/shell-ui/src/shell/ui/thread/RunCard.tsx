@@ -37,7 +37,11 @@ function RunHead({
         )}
       </div>
       {active ? <span className="shell-run-dots" aria-hidden="true" /> : null}
-      {active && onCancel ? <Button onClick={onCancel}>Stop</Button> : null}
+      {active && onCancel ? (
+        <Button size="sm" variant="outline" onClick={onCancel}>
+          Stop
+        </Button>
+      ) : null}
     </div>
   );
 }

@@ -10,13 +10,6 @@ import { Avatar } from "../avatar";
 import { MessageParts } from "../../thread/MessageParts";
 import { isSystemNotice } from "../../engine/messages";
 
-const roleLabel = (kind: IThreadMessage["authorKind"]) => {
-  if (kind === "agent") return "AI";
-  if (kind === "system") return "Scheduled";
-  if (kind === "imported") return "Imported";
-  return null;
-};
-
 const timeText = (timestamp: number) => {
   try {
     return new Intl.DateTimeFormat(undefined, {
@@ -69,55 +62,35 @@ function MessageBody({ message }: { message: IThreadMessage }) {
   );
 }
 
-function ScheduledMessage({ message }: { message: IThreadMessage }) {
+function MessageMeta({ message }: { message: IThreadMessage }) {
   return (
-    <article
-      className="shell-message shell-message-scheduled"
-      data-author="system"
-    >
-      <div className="shell-message-avatar">
-        <span className="shell-scheduled-glyph" aria-hidden="true">
-          <CalendarClockIcon size={15} />
+    <div className="shell-message-meta">
+      <Avatar
+        name={message.authorName}
+        picture={message.authorPicture}
+        agent={message.authorKind === "agent"}
+        small
+      />
+      <strong>{message.authorName}</strong>
+      {message.authorKind === "system" ? (
+        <span className="shell-message-tag">
+          <CalendarClockIcon size={12} aria-hidden="true" />
+          Scheduled
         </span>
-      </div>
-      <div className="shell-message-body">
-        <div className="shell-message-meta">
-          <strong>{message.authorName}</strong>
-          <span className="shell-pill">Scheduled</span>
-          <time dateTime={new Date(message.createdAt).toISOString()}>
-            {timeText(message.createdAt)}
-          </time>
-        </div>
-        <MessageBody message={message} />
-      </div>
-    </article>
+      ) : null}
+      <time dateTime={new Date(message.createdAt).toISOString()}>
+        {timeText(message.createdAt)}
+      </time>
+    </div>
   );
 }
 
 function MessageItemRow({ message }: { message: IThreadMessage }) {
-  const role = roleLabel(message.authorKind);
-  const isAgent = message.authorKind === "agent";
   if (isSystemNotice(message)) return <SystemNotice message={message} />;
-  if (message.authorKind === "system") {
-    return <ScheduledMessage message={message} />;
-  }
   return (
     <article className="shell-message" data-author={message.authorKind}>
-      <div className="shell-message-avatar">
-        <Avatar
-          name={message.authorName}
-          picture={message.authorPicture}
-          agent={isAgent}
-        />
-      </div>
       <div className="shell-message-body">
-        <div className="shell-message-meta">
-          <strong>{message.authorName}</strong>
-          {role ? <span className="shell-pill">{role}</span> : null}
-          <time dateTime={new Date(message.createdAt).toISOString()}>
-            {timeText(message.createdAt)}
-          </time>
-        </div>
+        <MessageMeta message={message} />
         <MessageBody message={message} />
       </div>
     </article>

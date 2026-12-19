@@ -63,12 +63,8 @@
     padding: 16px 12px 8px;
   }
 
-  .shell-message {
-    gap: 8px;
-  }
-
-  .shell-message-parts {
-    padding: 9px 10px;
+  .shell-message[data-author="user"] .shell-message-body {
+    max-width: 88%;
   }
 
   .shell-tool-code {

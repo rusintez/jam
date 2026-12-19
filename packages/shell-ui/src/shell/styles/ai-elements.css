@@ -79,7 +79,7 @@
 }
 
 .shell-tool-details {
-  padding: 8px 9px;
+  padding: 4px 0 2px 22px;
   gap: 8px;
 }
 
@@ -916,10 +916,10 @@
 .ai-plan-card {
   padding: 0;
   gap: 0;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -928,7 +928,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px;
+  padding: 2px 0;
 }
 
 .shell-plan-heading {
@@ -943,9 +943,7 @@
   align-items: center;
   gap: 4px;
   color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.1875rem);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .ai-plan-trigger {
@@ -972,14 +970,14 @@
 }
 
 .ai-plan-content {
-  padding: 0 12px;
+  padding: 0;
 }
 
 .shell-plan-steps {
   display: flex;
   max-height: 240px;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 2px 0;
   overflow-y: auto;
@@ -994,15 +992,13 @@
 
 .shell-plan-step-number {
   display: inline-flex;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 18px;
   flex: none;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: 999px;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: calc(var(--shell-font-size) - 0.25rem);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1030,9 +1026,9 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--border);
-  background: color-mix(in srgb, var(--foreground) 3%, transparent);
+  padding: 8px 0 0;
+  border-top: 0;
+  background: transparent;
 }
 
 .shell-plan-wait {
@@ -1042,16 +1038,16 @@
 
 .shell-plan-error {
   margin: 0;
-  padding: 0 12px 10px;
+  padding: 4px 0 0;
   color: var(--destructive);
   font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-plan-active {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .shell-plan-task-trigger {
@@ -1059,6 +1055,7 @@
 }
 
 .shell-plan-task-content .ai-task-content-inner {
+  border-left-width: 1px;
   border-left-color: var(--border);
 }
 
@@ -1090,7 +1087,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 4px 2px;
+  padding: 2px 0;
 }
 
 .shell-plan-queue-body {
@@ -1101,10 +1098,14 @@
 }
 
 .shell-plan-step-badge {
+  height: auto;
   flex: none;
-  height: 18px;
-  padding: 0 6px;
-  font-size: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
+  font-weight: 400;
 }
 
 @media (max-width: 640px) {

@@ -816,24 +816,6 @@
   font-size: calc(var(--shell-font-size) - 0.25rem);
 }
 
-.shell-message-scheduled .shell-message-parts {
-  padding: 10px 12px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  background: var(--muted);
-}
-
-.shell-scheduled-glyph {
-  display: inline-flex;
-  width: 30px;
-  height: 30px;
-  align-items: center;
-  justify-content: center;
-  border: 1px dashed var(--border);
-  border-radius: 999px;
-  color: var(--muted-foreground);
-}
-
 .shell-skills-view {
   max-width: 880px;
   margin: 0 auto;

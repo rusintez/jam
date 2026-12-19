@@ -23,7 +23,7 @@ import {
   type IToolState,
 } from "@/components/ai-elements/tool";
 import type { IMessagePart } from "@uikit/shell-api/contracts";
-import { ChevronDownIcon, SparklesIcon } from "lucide-react";
+import { BrainIcon, ChevronDownIcon } from "lucide-react";
 import { friendlyThought, friendlyToolLabel } from "../engine/friendly";
 
 export type IActivityPart = Extract<IMessagePart, { type: "thought" | "tool" }>;
@@ -53,7 +53,7 @@ export function ThoughtPart({
     >
       <ReasoningTrigger className="shell-activity-trigger">
         <span className="shell-activity-icon" aria-hidden="true">
-          <SparklesIcon size={14} />
+          <BrainIcon size={14} />
         </span>
         <span className="shell-activity-label">
           <span>{label.title}</span>

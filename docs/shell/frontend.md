@@ -644,6 +644,11 @@ packages/shell-ui/
 - Library resource cards are buttons opening `ResourceDialog`: Details (name + JSON config, or write-only notice for secret/vault), Linked threads (Link/Unlink), and Remove resource (two-step confirm). Config masking is enforced server-side and verified in UI (no secret value in DOM).
 - Profile menu adds **Devices & sessions** dialog: lists active sessions with device labels, Current pill, per-device Revoke, and Sign out other devices. Refreshes after revoke; current-session revocation is intentionally via Sign out.
 
+## Minimal thread styling (2026-12-19)
+
+- Thread turns follow the minimal shadcn AI Elements composition: user messages are right-aligned muted bubbles; assistant messages, run cards, and system notices are borderless plain content; each message keeps a small inline avatar in its meta row for multiplayer identity; chain-of-thought, reasoning, tool, and plan rows use compact borderless trace-like headers with subtle indented content; removed the legacy boxed/bordered thread-card styling.
+- Attention stays on content and muted metadata instead of nested card borders, muted fills, and status pills.
+
 ## Topbar breadcrumbs + unified thread actions (2026-12-19)
 
 - The topbar holds the sidebar toggle followed by breadcrumbs (`workspace / project / thread` on threads, `workspace / section` elsewhere; `engine/breadcrumbs.ts`). On narrow screens only the current crumb remains.

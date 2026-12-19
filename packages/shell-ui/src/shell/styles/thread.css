@@ -98,13 +98,24 @@
 .shell-message {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+}
+
+.shell-message[data-author="user"] {
+  justify-content: flex-end;
 }
 
 .shell-message-body {
   min-width: 0;
   flex: 1;
   overflow-wrap: anywhere;
+}
+
+.shell-message[data-author="user"] .shell-message-body {
+  display: flex;
+  max-width: 78%;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 .shell-message-ai {
@@ -114,30 +125,68 @@
 }
 
 .shell-message-content {
-  width: 100%;
+  width: auto;
   max-width: 100%;
   min-width: 0;
   gap: 0;
   overflow: visible;
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: 0;
   background: transparent;
   color: var(--foreground);
   font-size: inherit;
+}
+
+.shell-message:not([data-author="user"]) .shell-message-content {
+  width: 100%;
+}
+
+.shell-message[data-author="user"] .shell-message-content {
+  width: auto;
+  margin-left: auto;
+  padding: 8px 12px;
+  border-radius: 18px;
+  background: var(--secondary);
 }
 
 .shell-message-meta {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
+}
+
+.shell-message-meta .shell-avatar--small {
+  width: 20px;
+  height: 20px;
+}
+
+.shell-message-meta .shell-avatar-fallback {
+  font-size: 9px;
+}
+
+.shell-message-meta strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.shell-message[data-author="user"] .shell-message-meta {
+  justify-content: flex-end;
+}
+
+.shell-message-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: inherit;
 }
 
 .shell-message-meta time {
-  margin-left: auto;
   color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.125rem);
+  font-size: inherit;
   font-variant-numeric: tabular-nums;
 }
 
@@ -159,10 +208,10 @@
   align-items: flex-start;
   gap: 8px;
   margin: 2px 0;
-  padding: 6px 10px;
-  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--muted) 45%, transparent);
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--muted-foreground);
   font-size: calc(var(--shell-font-size) - 0.0625rem);
   line-height: 1.45;
@@ -188,23 +237,6 @@
   opacity: 0.8;
 }
 
-.shell-message[data-author="user"] .shell-message-content,
-.shell-message[data-author="agent"] .shell-message-content,
-.shell-message[data-author="imported"] .shell-message-content {
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
-}
-
-.shell-message[data-author="user"] .shell-message-content {
-  background: var(--muted);
-}
-
-.shell-message[data-author="imported"] .shell-message-content {
-  border-style: dashed;
-}
-
 .shell-progress {
   display: flex;
   flex-direction: column;
@@ -220,9 +252,9 @@
 }
 
 .shell-progress-track {
-  height: 4px;
+  height: 2px;
   overflow: hidden;
-  border-radius: var(--radius);
+  border-radius: 999px;
   background: var(--muted);
 }
 

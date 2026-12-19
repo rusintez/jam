@@ -1,5 +1,4 @@
 import * as React from "react";
-import { Badge } from "@/components/ui/badge";
 import {
   Collapsible,
   CollapsibleContent,
@@ -30,7 +29,7 @@ export function Tool({
 }: React.ComponentProps<typeof Collapsible>) {
   return (
     <Collapsible
-      className={cn("group not-prose mb-4 w-full rounded-md border", className)}
+      className={cn("group not-prose w-full", className)}
       {...props}
     />
   );
@@ -71,20 +70,20 @@ export function ToolHeader({
   return (
     <CollapsibleTrigger
       className={cn(
-        "flex w-full items-center justify-between gap-4 p-3",
+        "flex w-full items-center gap-2 text-muted-foreground text-sm transition-colors hover:text-foreground",
         className,
       )}
       {...props}
     >
-      <div className="flex min-w-0 items-center gap-2">
-        <WrenchIcon className="size-4 shrink-0 text-muted-foreground" />
-        <span className="truncate font-medium text-sm">{title}</span>
-        <Badge className="gap-1.5 rounded-full text-xs" variant="secondary">
-          {statusIcons[state]}
-          {statusLabels[state]}
-        </Badge>
-      </div>
-      <ChevronDownIcon className="ai-tool-chevron size-4 shrink-0 text-muted-foreground transition-transform" />
+      <WrenchIcon className="size-4 shrink-0" />
+      <span className="min-w-0 flex-1 truncate font-normal text-left">
+        {title}
+      </span>
+      <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs">
+        {statusIcons[state]}
+        {statusLabels[state]}
+      </span>
+      <ChevronDownIcon className="ai-tool-chevron size-4 shrink-0 transition-transform" />
     </CollapsibleTrigger>
   );
 }
@@ -96,7 +95,7 @@ export function ToolContent({
   return (
     <CollapsibleContent
       className={cn(
-        "space-y-4 p-4 text-popover-foreground outline-none",
+        "space-y-3 text-popover-foreground outline-none",
         className,
       )}
       {...props}
@@ -121,9 +120,7 @@ export function ToolInput({
   if (!text) return null;
   return (
     <div className={cn("space-y-2 overflow-hidden", className)} {...props}>
-      <h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-        Parameters
-      </h4>
+      <h4 className="font-medium text-muted-foreground text-xs">Parameters</h4>
       <pre className="ai-tool-pre">{text}</pre>
     </div>
   );
@@ -143,7 +140,7 @@ export function ToolOutput({
   const isError = Boolean(errorText);
   return (
     <div className={cn("space-y-2", className)} {...props}>
-      <h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+      <h4 className="font-medium text-muted-foreground text-xs">
         {isError ? "Error" : "Result"}
       </h4>
       <pre

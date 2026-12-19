@@ -1,10 +1,11 @@
 .shell-activity {
   min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
-  font-size: calc(var(--shell-font-size) - 0.125rem);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: var(--shell-font-size);
 }
 
 .shell-activity [data-slot="collapsible-trigger"] {
@@ -12,23 +13,25 @@
   width: 100%;
   min-width: 0;
   align-items: center;
-  gap: 7px;
-  padding: 7px 9px;
+  gap: 8px;
+  padding: 2px 0;
   border: 0;
   background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
+  transition: color 120ms ease;
 }
 
 .shell-activity [data-slot="collapsible-trigger"]:hover {
-  background: var(--muted);
+  background: transparent;
+  color: var(--foreground);
 }
 
 .shell-activity-icon {
   display: inline-flex;
   flex: none;
-  color: var(--muted-foreground);
+  color: inherit;
 }
 
 .shell-activity-label {
@@ -91,8 +94,8 @@
 }
 
 .shell-activity-panel {
-  padding: 8px 9px;
-  border-top: 1px solid var(--border);
+  padding: 4px 0 2px 22px;
+  border-top: 0;
   color: var(--muted-foreground);
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -104,7 +107,7 @@
 }
 
 .shell-tool-details {
-  border-top: 1px solid var(--border);
+  border-top: 0;
 }
 
 .shell-tool-code {
@@ -113,7 +116,7 @@
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  padding: 7px 9px;
+  padding: 6px 0;
   overflow: auto;
   color: var(--muted-foreground);
   font-size: calc(var(--shell-font-size) - 0.125rem);
@@ -144,15 +147,15 @@
 
 .shell-tool-empty {
   margin: 0;
-  padding: 7px 9px;
+  padding: 4px 0;
   color: var(--muted-foreground);
 }
 
 .shell-approval-card {
-  padding: 9px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--muted);
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .shell-approval-head {
@@ -302,10 +305,10 @@ a.shell-artifact-card:hover .shell-artifact-open {
 }
 
 .shell-run-card {
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .shell-run-head {
@@ -450,9 +453,9 @@ button.shell-file-main:hover strong {
   flex: none;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--background);
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--muted);
 }
 
 .shell-file-copy {
@@ -503,24 +506,23 @@ button.shell-file-main:hover strong {
 }
 
 .shell-activity-group {
-  background: var(--muted);
-}
-
-.shell-activity-group > [data-slot="collapsible-trigger"] {
   background: transparent;
 }
 
 .shell-activity-group-panel {
-  border-top: 1px solid var(--border);
+  border-top: 0;
+  padding: 4px 0 0 22px;
 }
 
 .shell-activity-steps {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 7px;
+  gap: 6px;
+  margin-left: 6px;
+  padding: 2px 0 0 12px;
+  border-left: 1px solid var(--border);
 }
 
 .shell-activity-steps > .shell-activity {
-  background: var(--background);
+  background: transparent;
 }
