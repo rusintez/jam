@@ -1,9 +1,10 @@
 import type { Env } from "../env";
 import { authOrigin } from "../mcp/service/core";
+import type { IThreadFileRow } from "./store";
 
 export const FILE_URL_MARKER = "shell-file:";
-export const FILE_URL_WINDOW_SECONDS = 60 * 60;
-export const FILE_URL_MIN_VALID_SECONDS = 5 * 60;
+export const FILE_URL_TTL_SECONDS = 7 * 24 * 60 * 60;
+const FILE_URL_RENEW_MARGIN_MS = 5 * 60 * 1000;
 
 const secretOf = (env: Env) =>
   env.SESSION_SECRET ?? "shell-file-url-dev-secret";
@@ -36,10 +37,7 @@ export const signFileReadUrl = async (
   fileId: string,
   now = Date.now(),
 ) => {
-  const nowSeconds = Math.floor(now / 1000);
-  const bucket = Math.floor(nowSeconds / FILE_URL_WINDOW_SECONDS);
-  const exp =
-    (bucket + 1) * FILE_URL_WINDOW_SECONDS + FILE_URL_MIN_VALID_SECONDS;
+  const exp = Math.floor(now / 1000) + FILE_URL_TTL_SECONDS;
   const signature = await crypto.subtle.sign(
     "HMAC",
     await hmacKey(env),
@@ -47,6 +45,34 @@ export const signFileReadUrl = async (
   );
   const sig = bytesToB64Url(new Uint8Array(signature));
   return `${authOrigin(env)}/api/public/files/${encodeURIComponent(fileId)}?exp=${exp}&sig=${sig}`;
+};
+
+export const ensureFileDownloadUrl = async (
+  env: Env,
+  row: IThreadFileRow,
+  options: { force?: boolean; now?: number } = {},
+) => {
+  const now = options.now ?? Date.now();
+  if (
+    !options.force &&
+    row.download_url &&
+    row.download_url_expires_at &&
+    row.download_url_expires_at - now > FILE_URL_RENEW_MARGIN_MS
+  ) {
+    return {
+      url: row.download_url,
+      expiresAt: row.download_url_expires_at,
+      renewed: false,
+    };
+  }
+  const url = await signFileReadUrl(env, row.id, now);
+  const expiresAt = now + FILE_URL_TTL_SECONDS * 1000;
+  await env.DB.prepare(
+    "UPDATE thread_files SET download_url = ?, download_url_expires_at = ? WHERE id = ?",
+  )
+    .bind(url, expiresAt, row.id)
+    .run();
+  return { url, expiresAt, renewed: true };
 };
 
 export const verifyFileReadSignature = async (

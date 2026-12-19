@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zArtifactAnchor, zResourceKind } from "../contracts";
+import { renewThreadDownloadUrls } from "../files/renew";
 import {
   createArtifactCommentTool,
   deleteArtifactTool,
@@ -142,6 +143,19 @@ export const shellManageTools: IShellToolDefinition[] = [
         ctx.actor,
         resolveWorkspaceId(ctx, args.workspaceId),
       ),
+  }),
+  defineTool({
+    name: "renew_download_url",
+    title: "Renew attachment download URL",
+    description:
+      "Force fresh short-lived download URLs for attachments in a thread (or one fileId) when a model needs to re-fetch them.",
+    replay: "unsafe",
+    inputSchema: z.object({
+      threadId: z.string().min(1),
+      fileId: z.string().min(1).optional(),
+    }),
+    execute: (ctx, args) =>
+      renewThreadDownloadUrls(ctx.env, ctx.actor.id, args),
   }),
   defineTool({
     name: "create_thread",

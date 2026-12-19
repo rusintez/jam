@@ -1,5 +1,5 @@
 import type { Env } from "../env";
-import { signFileReadUrl, FILE_URL_MARKER } from "../files/public-url";
+import { ensureFileDownloadUrl, FILE_URL_MARKER } from "../files/public-url";
 import { getThreadFile } from "../files/store";
 
 const MARKER_SEGMENT = `;base64,${FILE_URL_MARKER}`;
@@ -32,13 +32,15 @@ const signedUrlsFor = async (
   env: Env,
   threadId: string,
   fileIds: ReadonlySet<string>,
+  now: number,
 ) => {
   const urls = new Map<string, string>();
   await Promise.all(
     [...fileIds].map(async fileId => {
       const row = await getThreadFile(env, fileId).catch(() => null);
       if (!row || row.thread_id !== threadId) return;
-      urls.set(fileId, await signFileReadUrl(env, fileId));
+      const { url } = await ensureFileDownloadUrl(env, row, { now });
+      urls.set(fileId, url);
     }),
   );
   return urls;
@@ -83,10 +85,11 @@ export const rewriteProviderPayload = async (
   env: Env,
   threadId: string,
   payload: unknown,
+  now = Date.now(),
 ) => {
   const fileIds = new Set<string>();
   collectFileIds(payload, fileIds);
   if (fileIds.size === 0) return payload;
-  const urls = await signedUrlsFor(env, threadId, fileIds);
+  const urls = await signedUrlsFor(env, threadId, fileIds, now);
   return rewriteValue(payload, urls);
 };
