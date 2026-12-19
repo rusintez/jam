@@ -174,20 +174,43 @@
   color: var(--muted-foreground);
 }
 
-.shell-readonly-mark svg,
-.shell-thread-row-people svg {
+.shell-readonly-mark svg {
   width: 12px;
   height: 12px;
 }
 
-.shell-thread-row-people {
+.shell-thread-status {
   display: inline-flex;
+  width: 12px;
+  height: 12px;
   flex: none;
   align-items: center;
-  gap: 3px;
-  color: var(--muted-foreground);
-  font-size: 0.6875rem;
-  font-variant-numeric: tabular-nums;
+  justify-content: center;
+}
+
+.shell-thread-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--muted-foreground);
+}
+
+.shell-thread-status[data-status="approval"] .shell-thread-status-dot {
+  background: #f59e0b;
+}
+
+.shell-thread-status[data-status="unread"] .shell-thread-status-dot {
+  background: #3b82f6;
+}
+
+.shell-thread-status-spinner {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid
+    color-mix(in srgb, var(--muted-foreground) 35%, transparent);
+  border-top-color: var(--foreground);
+  border-radius: 999px;
+  animation: shell-spin 0.8s linear infinite;
 }
 
 .shell-sidebar-footer {

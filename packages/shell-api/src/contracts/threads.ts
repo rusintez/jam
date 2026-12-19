@@ -11,6 +11,8 @@ import { zResource, zSandboxSummary } from "./resources";
 
 export const zThreadKind = z.enum(["thread", "cos"]);
 export type IThreadKind = z.infer<typeof zThreadKind>;
+export const zThreadAgentStatus = z.enum(["working", "approval"]);
+export type IThreadAgentStatus = z.infer<typeof zThreadAgentStatus>;
 
 export const zCollaborator = z.object({
   userId: z.string().min(1),
@@ -26,6 +28,7 @@ export const zThreadSummary = z.object({
   kind: zThreadKind,
   title: z.string(),
   readOnly: z.boolean(),
+  agentStatus: zThreadAgentStatus.nullable().optional(),
   createdBy: z.string().min(1),
   lastMessageAt: zTimestamp.nullable(),
   lastSummary: z.string().nullable(),

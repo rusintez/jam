@@ -73,6 +73,7 @@ import {
   getResourceLinks,
   getThreadById,
   getThreadSummary,
+  updateThreadAgentStatus,
   updateThreadSummary,
 } from "../db/threads";
 import {
@@ -280,6 +281,7 @@ export class ThreadAgent extends DurableObject<Env> {
   private toolsInstalled = false;
   private activeActor = { id: "u-unknown", name: "Teammate" };
   private activePrincipal = false;
+  private activitySync: Promise<void> = Promise.resolve();
 
   readonly harness = new PiHarness({
     agentName: "ShellThread",
@@ -1085,7 +1087,36 @@ export class ThreadAgent extends DurableObject<Env> {
       );
     }
     this.ctx.waitUntil(this.pushApprovalRequest(record));
+    this.ctx.waitUntil(this.syncAgentStatus());
     return record;
+  }
+
+  private syncAgentStatus() {
+    const publish = this.publishAgentStatus.bind(this);
+    this.activitySync = this.activitySync.then(publish, publish);
+    return this.activitySync;
+  }
+
+  private async publishAgentStatus() {
+    const status = listApprovalRecords(this.sql).some(
+      record => record.status === "pending",
+    )
+      ? "approval"
+      : listRuns(this.sql).some(
+            run => run.status === "running" || run.status === "queued",
+          )
+        ? "working"
+        : null;
+    const summary = await updateThreadAgentStatus(
+      this.env.DB,
+      this.threadId,
+      status,
+    );
+    if (!summary) return;
+    await notifyWorkspace(this.env, summary.workspaceId, {
+      type: "thread.updated",
+      thread: summary,
+    });
   }
 
   private async pushApprovalRequest(record: IApprovalRecord) {
@@ -1154,6 +1185,7 @@ export class ThreadAgent extends DurableObject<Env> {
     });
     if (!updated) return null;
     this.publishApprovalResolution(updated);
+    this.ctx.waitUntil(this.syncAgentStatus());
     if (updated.status === "expired" || updated.status === "cancelled") {
       this.ctx.waitUntil(
         this.auditApproval(
@@ -1372,6 +1404,7 @@ export class ThreadAgent extends DurableObject<Env> {
         }),
       );
     }
+    this.ctx.waitUntil(this.syncAgentStatus());
   }
 
   private async reconcileRuns() {
@@ -1494,6 +1527,9 @@ export class ThreadAgent extends DurableObject<Env> {
       userInput,
       resolveModel: () => this.resolveModelSettings(),
       broadcast: event => this.broadcast(event),
+      onActivityChange: () => {
+        this.ctx.waitUntil(this.syncAgentStatus());
+      },
       commitSummary: msg => this.notifySummary(thread, msg),
       submitOptions: options?.submitOptions,
       commentReply: options?.commentReply,
@@ -1508,6 +1544,7 @@ export class ThreadAgent extends DurableObject<Env> {
           error: failureMessage,
         }),
       ).catch(() => undefined);
+      this.ctx.waitUntil(this.syncAgentStatus());
     });
     this.ctx.waitUntil(task);
     return runId;

@@ -42,6 +42,7 @@ export type IPiTurnHost = {
   userInput: UserMessage["content"];
   resolveModel: () => Promise<IModelRunSettings>;
   broadcast: (event: IThreadEvent) => void;
+  onActivityChange?: () => void;
   commitSummary: (message: IThreadMessage) => Promise<void>;
   submitOptions?: Pick<PiSubmitOptions, "entry" | "onAbort">;
   commentReply?: ICommentRunHooks;
@@ -143,6 +144,7 @@ const finishRun = (
       ...(usage ? { usage } : {}),
     }),
   );
+  host.onActivityChange?.();
 };
 
 const liveDocOf = (docs: Readonly<Record<string, unknown>>) =>
@@ -191,6 +193,7 @@ const ensureRun = (host: IPiTurnHost): IThreadRun => {
       startedAt: run.startedAt,
     }),
   );
+  host.onActivityChange?.();
   return run;
 };
 

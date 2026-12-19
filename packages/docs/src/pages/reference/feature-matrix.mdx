@@ -28,7 +28,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 - [x] Desktop layout: topbar, resizable sidebar, main, right-anchored resizable thread context overlay/dropdown, resizable Studio panel.
 - [x] Account switcher using the shadcn Team Switcher layout with image/icon, name + role, and manage actions.
 - [x] Sidebar primary nav visibility by role (Inbox; CoS/Library principal only; Drive scoped).
-- [x] Projects tree with create/edit/delete, persisted glyph + color, thread grouping, unfiled threads, read-only markers, collaborator avatars/overflow.
+- [x] Projects tree with create/edit/delete, persisted glyph + color, thread grouping, unfiled threads, read-only markers, live thread status (working spinner, approval/elicitation orange dot, unread Breezy blue dot).
 - [x] New thread dialog with project picker and workspace runtime selection.
 - [x] Studio opens from Assets rows/artifact links; direct copy-thread-link icon in the thread context header.
 - [x] Declarative routes `/a/:accountId/...` and legacy deep-link redirects.
@@ -164,7 +164,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 
 ## Storage & operations capabilities
 
-- [x] D1 migrations `0001`–`0017` covering users/sessions/accounts/workspaces/projects/threads/invites/resources/computers/audit/oauth/mcp/files/push/desktops/artifacts/comments/style guides/sites/portals/approval policy/sessions/download URLs/model settings/plans.
+- [x] D1 migrations `0001`–`0020` covering users/sessions/accounts/workspaces/projects/threads/invites/resources/computers/audit/oauth/mcp/files/push/desktops/artifacts/comments/style guides/sites/portals/approval policy/sessions/download URLs/model settings/plans/inbox reads/project appearance/thread agent status.
 - [x] R2 prefixes for thread files/artifacts/workspace images; workspace deletion cleanup.
 - [x] Wrangler bindings/routes/secrets model and production domains.
 - [x] Local dev commands, local migrations, remote migrations, deploy script.

@@ -5,6 +5,7 @@ import type {
   ICollaborator,
   IInboxRow,
   IProject,
+  IThreadAgentStatus,
   IThreadSummary,
   IUser,
   IWorkspace,
@@ -75,7 +76,13 @@ export type IThreadRow = {
   created_at: number;
   model_id?: string | null;
   thinking_level?: string | null;
+  agent_status?: string | null;
 };
+
+export const parseThreadAgentStatus = (
+  value: string | null | undefined,
+): IThreadAgentStatus | null =>
+  value === "working" || value === "approval" ? value : null;
 
 export const toUser = (row: IUserRow): IUser => ({
   id: row.id,
@@ -114,6 +121,7 @@ export const toThreadSummary = (
 ): IThreadSummary => {
   const modelId = parseModelId(row.model_id);
   const thinkingLevel = parseThinkingLevel(row.thinking_level);
+  const agentStatus = parseThreadAgentStatus(row.agent_status);
   return {
     id: row.id,
     workspaceId: row.workspace_id,
@@ -121,6 +129,7 @@ export const toThreadSummary = (
     kind: row.kind,
     title: row.title,
     readOnly: Boolean(row.read_only),
+    ...(agentStatus ? { agentStatus } : {}),
     createdBy: row.created_by,
     lastMessageAt: row.last_message_at,
     lastSummary: row.last_summary,

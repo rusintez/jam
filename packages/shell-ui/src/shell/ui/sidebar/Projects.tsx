@@ -26,7 +26,11 @@ import {
 import { shell } from "../../shell";
 import type { IShellTransport } from "../../transport/types";
 import { capabilitiesForAccount } from "../../engine/permissions";
-import { groupThreads, type IThreadGroup } from "../../engine/threads";
+import {
+  groupThreads,
+  threadSidebarStatus,
+  type IThreadGroup,
+} from "../../engine/threads";
 import { ThreadRow } from "./ThreadRow";
 import {
   DeleteProjectDialog,
@@ -113,6 +117,7 @@ function ThreadRows({
           active={
             state.activeNav === "thread" && state.activeThreadId === thread.id
           }
+          status={threadSidebarStatus(state.home, thread)}
           onOpen={() => api.openThread(thread.id)}
         />
       ))}

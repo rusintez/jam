@@ -1,5 +1,6 @@
 import type {
   ICollaborator,
+  IThreadAgentStatus,
   IThreadResourceLink,
   IThreadSummary,
 } from "../contracts";
@@ -184,6 +185,18 @@ export const updateThreadSummary = async (
       patch.lastAuthorName,
       threadId,
     )
+    .run();
+  return getThreadSummary(db, threadId);
+};
+
+export const updateThreadAgentStatus = async (
+  db: D1Database,
+  threadId: string,
+  agentStatus: IThreadAgentStatus | null,
+): Promise<IThreadSummary | null> => {
+  await db
+    .prepare("UPDATE threads SET agent_status = ? WHERE id = ?")
+    .bind(agentStatus, threadId)
     .run();
   return getThreadSummary(db, threadId);
 };

@@ -1,15 +1,24 @@
 import * as React from "react";
 import { SidebarMenuButton } from "@/components/ui/sidebar";
 import type { IThreadSummary } from "@uikit/shell-api/contracts";
-import { LockIcon, UsersIcon } from "lucide-react";
+import { LockIcon } from "lucide-react";
+import type { IThreadSidebarStatus } from "../../engine/threads";
+
+const STATUS_LABEL: Record<IThreadSidebarStatus, string> = {
+  working: "Breezy is working",
+  approval: "Waiting for approval",
+  unread: "New reply from Breezy",
+};
 
 export function ThreadRow({
   thread,
   active,
+  status,
   onOpen,
 }: {
   thread: IThreadSummary;
   active: boolean;
+  status: IThreadSidebarStatus | null;
   onOpen: () => void;
 }) {
   return (
@@ -26,14 +35,21 @@ export function ThreadRow({
             <LockIcon size={12} aria-hidden="true" />
           </span>
         ) : null}
-        {thread.collaborators.length > 1 ? (
+        {status ? (
           <span
-            className="shell-thread-row-people"
-            aria-label={`${thread.collaborators.length} collaborators`}
-            title={`${thread.collaborators.length} collaborators`}
+            className="shell-thread-status"
+            data-status={status}
+            aria-label={STATUS_LABEL[status]}
+            title={STATUS_LABEL[status]}
           >
-            <UsersIcon size={12} aria-hidden="true" />
-            <span>{thread.collaborators.length}</span>
+            {status === "working" ? (
+              <span
+                className="shell-thread-status-spinner"
+                aria-hidden="true"
+              />
+            ) : (
+              <span className="shell-thread-status-dot" aria-hidden="true" />
+            )}
           </span>
         ) : null}
       </span>

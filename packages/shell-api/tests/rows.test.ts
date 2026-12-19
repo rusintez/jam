@@ -36,10 +36,12 @@ describe("shell row conversions", () => {
         last_summary: "Hi",
         last_author_name: "Ada",
         created_at: 1,
+        agent_status: "approval",
       },
       [],
     );
     assert.equal(summary.readOnly, false);
+    assert.equal(summary.agentStatus, "approval");
     assert.equal(toInboxRow(summary)?.lastSummary, "Hi");
     assert.equal(toInboxRow({ ...summary, lastMessageAt: null }), null);
     assert.equal(capabilitiesFor(true).cos, true);

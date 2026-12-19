@@ -104,9 +104,11 @@ is convenience only.
 - **Library**: principal-only sidebar entry; first pass can show a placeholder
   or minimal resource list shell; resource management deferred.
 - **Projects / threads**: projects are lightweight named groups; thread rows
-  show name, read-only indicator (icon/badge + title/aria label), collaborator
-  avatars with overflow (`+N`), active state. Member view uses shared threads
-  only, grouped by project if present.
+  show name, read-only indicator (icon/badge + title/aria label), active state,
+  and a live thread status indicator instead of participant count: spinner when
+  Breezy is working, orange dot for pending approval/elicitation, blue dot for
+  an unread Breezy reply. Member view uses shared threads only, grouped by
+  project if present.
 
 ### 2.4 Thread main
 

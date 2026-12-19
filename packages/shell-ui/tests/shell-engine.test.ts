@@ -4,6 +4,7 @@ import type {
   IInboxRow,
   IProject,
   IThreadSummary,
+  IWorkspaceHome,
   IWorkspaceSummary,
 } from "@uikit/shell-api/contracts";
 import {
@@ -18,6 +19,7 @@ import {
 import {
   avatarOverflow,
   groupThreads,
+  threadSidebarStatus,
   threadsForRole,
 } from "../src/shell/engine/threads";
 
@@ -68,6 +70,18 @@ const inbox = (threadId: string, lastMessageAt: number): IInboxRow => ({
   lastMessageAt,
   lastSummary: `summary ${threadId}`,
   lastAuthorName: "Ada",
+});
+
+const home = (patch: Partial<IWorkspaceHome> = {}): IWorkspaceHome => ({
+  workspace: { id: "w1", accountId: "a1", name: "W", slug: "w" },
+  role: "principal",
+  cosThreadId: null,
+  projects: [],
+  threads: [],
+  inbox: [],
+  inboxReadThrough: {},
+  sandboxes: [],
+  ...patch,
 });
 
 describe("workspace selection", () => {
@@ -142,6 +156,49 @@ describe("thread selectors", () => {
     assert.deepEqual(
       buckets.unfiled.map(t => t.id),
       ["c", "d"],
+    );
+  });
+});
+
+describe("thread sidebar status", () => {
+  it("prioritizes approval, then working, then unread agent replies", () => {
+    const baseHome = home({
+      inboxReadThrough: { t1: 50 },
+    });
+    assert.equal(
+      threadSidebarStatus(baseHome, thread("t1", { agentStatus: "approval" })),
+      "approval",
+    );
+    assert.equal(
+      threadSidebarStatus(baseHome, thread("t1", { agentStatus: "working" })),
+      "working",
+    );
+    assert.equal(
+      threadSidebarStatus(
+        baseHome,
+        thread("t1", {
+          lastMessageAt: 100,
+          lastAuthorName: "Breezy",
+        }),
+      ),
+      "unread",
+    );
+    assert.equal(
+      threadSidebarStatus(baseHome, thread("t1", { lastMessageAt: 100 })),
+      null,
+    );
+  });
+
+  it("clears unread once the agent reply is read", () => {
+    assert.equal(
+      threadSidebarStatus(
+        home({ inboxReadThrough: { t1: 100 } }),
+        thread("t1", {
+          lastMessageAt: 100,
+          lastAuthorName: "Breezy",
+        }),
+      ),
+      null,
     );
   });
 });
