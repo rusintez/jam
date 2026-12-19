@@ -6,6 +6,7 @@ import { LockIcon } from "lucide-react";
 import { shell } from "../shell";
 import { inboxTime, inboxUnread, sortInbox } from "../engine/inbox";
 import { Avatar } from "./avatar";
+import { useIncrementalList } from "./useIncrementalList";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -79,8 +80,9 @@ export function InboxView({
 }) {
   const now = useInboxClock();
   const home = state.home;
+  const rows = home ? sortInbox(home.inbox) : [];
+  const { visibleCount, sentinelRef } = useIncrementalList(rows.length, 16);
   if (!home) return null;
-  const rows = sortInbox(home.inbox);
   return (
     <div className="shell-inbox-view">
       <div className="shell-inbox-list">
@@ -89,7 +91,7 @@ export function InboxView({
             <p>No replies yet.</p>
           </div>
         ) : null}
-        {rows.map(row => (
+        {rows.slice(0, visibleCount).map(row => (
           <InboxRow
             key={row.threadId}
             row={row}
@@ -98,6 +100,13 @@ export function InboxView({
             onOpen={() => api.openThread(row.threadId)}
           />
         ))}
+        {visibleCount < rows.length ? (
+          <div
+            ref={sentinelRef}
+            className="shell-infinite-sentinel"
+            aria-hidden="true"
+          />
+        ) : null}
       </div>
     </div>
   );

@@ -16,6 +16,8 @@ Desktop is a workspace shell with a persistent sidebar, main column, and top bar
 
 Mobile replaces the sidebar with a drawer; thread context uses the same right-anchored overlay below the topbar and Studio becomes a fixed slide-over. See [Mobile & PWA](/ux/mobile-pwa).
 
+- **Performance HUD:** `stats.js` renders the FPS panel fixed below the top-right corner (click to cycle FPS/MS panels). Sidebar thread groups and Inbox use incremental infinite rendering: initial 12/16 rows, then one row per animation frame as an intersection sentinel approaches.
+
 ## Routes
 
 | Route                             | UX surface            | Notes                                                                    |

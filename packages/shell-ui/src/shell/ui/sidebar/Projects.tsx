@@ -39,6 +39,7 @@ import {
   type IProjectDraft,
 } from "./ProjectDialogs";
 import { ProjectGlyph } from "../ProjectGlyph";
+import { useIncrementalList } from "../useIncrementalList";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -108,9 +109,18 @@ function ThreadRows({
   api: ShellApi;
   className: string;
 }) {
+  const activeIndex = threads.findIndex(
+    thread =>
+      state.activeNav === "thread" && state.activeThreadId === thread.id,
+  );
+  const { visibleCount, sentinelRef } = useIncrementalList(
+    threads.length,
+    12,
+    activeIndex >= 0 ? activeIndex + 1 : 0,
+  );
   return (
     <div className={className}>
-      {threads.map(thread => (
+      {threads.slice(0, visibleCount).map(thread => (
         <ThreadRow
           key={thread.id}
           thread={thread}
@@ -121,6 +131,13 @@ function ThreadRows({
           onOpen={() => api.openThread(thread.id)}
         />
       ))}
+      {visibleCount < threads.length ? (
+        <div
+          ref={sentinelRef}
+          className="shell-infinite-sentinel"
+          aria-hidden="true"
+        />
+      ) : null}
     </div>
   );
 }

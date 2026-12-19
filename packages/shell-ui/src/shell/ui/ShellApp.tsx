@@ -2,6 +2,7 @@ import * as React from "react";
 import { usePart } from "@ui-sdk/react/primitive";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PerfStats } from "./PerfStats";
 import { ThemeProvider } from "./theme";
 import { useShellController } from "./use-shell-controller";
 import {
@@ -40,6 +41,7 @@ function ShellAppRoutes({ transport }: { transport?: IShellTransport }) {
         <ShellControllerContext.Provider value={controller}>
           <ShellStateProvider value={current}>
             <ThemeProvider>
+              <PerfStats />
               <TooltipProvider delay={200}>
                 <Routes>
                   <Route path="/invite/:token" element={<InviteRoute />} />

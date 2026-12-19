@@ -33,6 +33,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.18.7",
+    "stats.js": "^0.17.0",
     "zod": "^4.1.12"
   },
   "devDependencies": {
@@ -40,6 +41,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/stats.js": "^0.17.4",
     "@vitejs/plugin-react": "^5.1.0",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^27.0.0",

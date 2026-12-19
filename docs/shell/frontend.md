@@ -109,6 +109,12 @@ is convenience only.
   Breezy is working, orange dot for pending approval/elicitation, blue dot for
   an unread Breezy reply. Member view uses shared threads only, grouped by
   project if present.
+- **Incremental lists:** sidebar project thread groups and Inbox mount an
+  initial window (12/16 rows) and reveal one additional row per animation frame
+  while an `IntersectionObserver` sentinel is near the viewport; the active
+  deep-linked thread is always included.
+- **Perf HUD:** `PerfStats` mounts mrdoob `stats.js` in the top-right below the
+  topbar (80×48, default FPS panel; click cycles panels).
 
 ### 2.4 Thread main
 
