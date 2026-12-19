@@ -17,6 +17,7 @@ import {
   ToolPart,
   type IActivityPart,
 } from "./ActivityParts";
+import { ImagePreviewDialog } from "./image-preview";
 import { MarkdownDialog, MarkdownDocument } from "./markdown";
 import { WidgetView } from "./Widgets";
 import { detectWeatherWidget } from "./widget-detect";
@@ -248,6 +249,38 @@ const RegularFilePart = ({ part }: IPartProps<"file">) => (
   </div>
 );
 
+const ImageFilePart = ({ part }: IPartProps<"file">) => {
+  const [open, setOpen] = React.useState(false);
+  const url = fileUrlOf(part.id);
+  return (
+    <>
+      <div className="shell-file-card">
+        <FileSummary part={part} />
+        <div className="shell-file-actions">
+          <Button
+            className="shell-file-download"
+            onClick={() => setOpen(true)}
+            aria-label={`Preview ${part.name}`}
+            title="Preview"
+          >
+            <EyeIcon size={14} aria-hidden="true" />
+          </Button>
+          <DownloadFileLink part={part} />
+        </div>
+      </div>
+      {open ? (
+        <ImagePreviewDialog
+          name={part.name}
+          subtitle={`Image preview · ${formatBytes(part.size)}`}
+          src={`${url}?inline=1`}
+          downloadUrl={url}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  );
+};
+
 const useMarkdownFilePreview = (fileId: string) => {
   const [markdown, setMarkdown] = React.useState<string | null>(null);
   const [error, setError] = React.useState("");
@@ -312,6 +345,8 @@ const MarkdownFilePart = ({ part }: IPartProps<"file">) => {
 const FilePart = ({ part }: IPartProps<"file">) =>
   isMarkdownFile(part) ? (
     <MarkdownFilePart part={part} />
+  ) : part.mime.toLowerCase().startsWith("image/") ? (
+    <ImageFilePart part={part} />
   ) : (
     <RegularFilePart part={part} />
   );
