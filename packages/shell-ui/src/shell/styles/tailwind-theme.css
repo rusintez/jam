@@ -95,6 +95,12 @@
   --spacing: 0.25rem;
 }
 
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+}
+
 .dark {
   color-scheme: dark;
   --background: oklch(0.145 0 0);
