@@ -19,10 +19,14 @@ Dialog, DropdownMenu, Select, Collapsible, ScrollArea, Avatar, Separator and
 Tooltip use the shadcn components. `AlertDialog`, `Badge`, `Spinner`, `Empty`
 and `Kbd` are ported and available for the follow-up migrations below.
 
-`ui-sdk` CSS remains loaded because it defines the `--ui-*` theme tokens and
-some base layer rules; shadcn tokens map to those variables in
-`tailwind-theme.css`. Tailwind preflight sits below the `ui-sdk` layer and
-Tailwind utilities sit above it.
+The shell now uses the **native shadcn theme** in `tailwind-theme.css`
+(`:root` + `.dark` semantic tokens, Tailwind `@theme inline` mappings,
+Geist font variables, shell radius/typography/overlay/shadow tokens). The
+`@ui-sdk/core` CSS theme (`layer.css`/`web.css`) is no longer loaded; the
+remaining `@ui-sdk/core` JS is state/primitives only. Shell CSS consumes the
+shadcn tokens directly (`--background`, `--foreground`, `--muted`,
+`--border`, `--radius`, `--font-sans`, etc.). Tailwind preflight sits in the
+`base` layer with utilities above it.
 
 ## AI Elements inventory and Shell mapping
 

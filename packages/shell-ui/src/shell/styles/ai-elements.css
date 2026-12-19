@@ -2,9 +2,9 @@
   display: inline-block;
   background: linear-gradient(
     90deg,
-    var(--ui-muted-foreground) 0%,
-    var(--ui-foreground) 50%,
-    var(--ui-muted-foreground) 100%
+    var(--muted-foreground) 0%,
+    var(--foreground) 50%,
+    var(--muted-foreground) 100%
   );
   background-size: 250% 100%;
   background-clip: text;
@@ -50,11 +50,11 @@
   margin: 0;
   padding: 8px 10px;
   overflow: auto;
-  border-radius: var(--ui-radius);
-  background: color-mix(in srgb, var(--ui-background) 70%, transparent);
-  color: var(--ui-muted-foreground);
-  font-family: var(--ui-font-mono);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--background) 70%, transparent);
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -62,8 +62,8 @@
 }
 
 .ai-terminal {
-  font-family: var(--ui-font-mono);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  font-family: var(--font-mono);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
 }
 
 .shell-activity {
@@ -84,7 +84,7 @@
 }
 
 .shell-tool-details > .ai-terminal {
-  border-radius: var(--ui-radius);
+  border-radius: var(--radius);
 }
 
 .shell-approval-card {
@@ -95,7 +95,7 @@
 }
 
 .shell-approval-card .shell-approval-title {
-  color: var(--ui-foreground);
+  color: var(--foreground);
 }
 
 .shell-approval-description {
@@ -122,7 +122,7 @@
 .shell-followups .ai-suggestions button {
   height: 28px;
   padding: 0 11px;
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 @media (max-width: 640px) {
@@ -134,8 +134,8 @@
 
 .ai-sources {
   margin-top: 10px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .ai-sources-trigger {
@@ -145,13 +145,13 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
   font: inherit;
   cursor: pointer;
 }
 
 .ai-sources-trigger:hover {
-  color: var(--ui-foreground);
+  color: var(--foreground);
 }
 
 .ai-sources-chevron {
@@ -175,12 +175,12 @@
   max-width: 100%;
   align-items: center;
   gap: 6px;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
   text-decoration: none;
 }
 
 .ai-source:hover {
-  color: var(--ui-foreground);
+  color: var(--foreground);
   text-decoration: underline;
 }
 
@@ -201,7 +201,7 @@
 }
 
 .ai-inline-citation:hover .ai-inline-citation-text {
-  color: var(--ui-foreground);
+  color: var(--foreground);
 }
 
 .ai-inline-citation-badge {
@@ -221,14 +221,14 @@
 
 .ai-inline-citation-source h4 {
   margin: 0 0 4px;
-  font-size: var(--ui-font-size);
+  font-size: var(--shell-font-size);
   line-height: 1.35;
 }
 
 .ai-inline-citation-source p {
   margin: 0;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   line-height: 1.45;
 }
 
@@ -236,8 +236,8 @@
   display: block;
   margin-top: 6px;
   overflow: hidden;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -245,8 +245,8 @@
 .ai-inline-citation-quote {
   margin: 8px 0 0;
   padding-left: 8px;
-  border-left: 2px solid var(--ui-border);
-  color: var(--ui-muted-foreground);
+  border-left: 2px solid var(--border);
+  color: var(--muted-foreground);
   font-style: italic;
 }
 
@@ -272,10 +272,10 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
-  color: var(--ui-muted-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--muted-foreground);
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -303,15 +303,15 @@
   gap: 5px;
   padding: 0 7px;
   border: 0;
-  border-radius: var(--ui-radius);
+  border-radius: var(--radius);
   background: transparent;
-  color: var(--ui-foreground);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  color: var(--foreground);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
   white-space: nowrap;
 }
 
 .shell-model-trigger:hover {
-  background: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
 .shell-model-trigger-label {
@@ -320,11 +320,11 @@
 
 .shell-model-trigger-thinking,
 .shell-model-badge > span:last-child {
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-model-badge {
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-model-option {
@@ -336,8 +336,8 @@
 }
 
 .shell-model-option-description {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
 }
 
 .shell-model-check {
@@ -347,9 +347,9 @@
 .shell-model-error {
   margin: 0;
   padding: 8px 12px 10px;
-  border-top: 1px solid var(--ui-border);
-  color: var(--ui-destructive);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  border-top: 1px solid var(--border);
+  color: var(--destructive);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 @media (max-width: 640px) {
@@ -361,7 +361,7 @@
 .ai-task,
 .ai-queue,
 .ai-plan-card {
-  color: var(--ui-foreground);
+  color: var(--foreground);
 }
 
 .ai-task-trigger,
@@ -374,7 +374,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -383,13 +383,13 @@
 .ai-task-trigger:hover,
 .ai-queue-section-trigger:hover,
 .ai-plan-trigger:hover {
-  color: var(--ui-foreground);
+  color: var(--foreground);
 }
 
 .ai-task-trigger p {
   margin: 0;
   flex: 1;
-  font-size: var(--ui-font-size);
+  font-size: var(--shell-font-size);
 }
 
 .ai-task-icon,
@@ -418,7 +418,7 @@
   gap: 8px;
   margin-top: 10px;
   padding-left: 12px;
-  border-left: 2px solid var(--ui-border);
+  border-left: 2px solid var(--border);
 }
 
 .ai-queue {
@@ -426,16 +426,16 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
 }
 
 .ai-queue-section-trigger {
   justify-content: space-between;
   padding: 4px 6px;
-  border-radius: var(--ui-radius);
-  background: color-mix(in srgb, var(--ui-foreground) 4%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
 }
 
 .ai-queue-section-label {
@@ -460,12 +460,12 @@
   align-items: flex-start;
   gap: 8px;
   padding: 5px 6px;
-  border-radius: var(--ui-radius);
+  border-radius: var(--radius);
   list-style: none;
 }
 
 .ai-queue-item:hover {
-  background: color-mix(in srgb, var(--ui-foreground) 5%, transparent);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 
 .ai-queue-indicator {
@@ -474,32 +474,32 @@
   height: 9px;
   margin-top: 4px;
   flex: none;
-  border: 1px solid var(--ui-muted-foreground);
+  border: 1px solid var(--muted-foreground);
   border-radius: 999px;
 }
 
 .ai-queue-indicator[data-completed="true"] {
-  border-color: color-mix(in srgb, var(--ui-muted-foreground) 30%, transparent);
-  background: color-mix(in srgb, var(--ui-muted-foreground) 18%, transparent);
+  border-color: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+  background: color-mix(in srgb, var(--muted-foreground) 18%, transparent);
 }
 
 .ai-queue-content {
   flex: 1;
   min-width: 0;
-  color: var(--ui-muted-foreground);
-  font-size: var(--ui-font-size);
+  color: var(--muted-foreground);
+  font-size: var(--shell-font-size);
 }
 
 .ai-queue-content[data-completed="true"],
 .ai-queue-description[data-completed="true"] {
-  color: color-mix(in srgb, var(--ui-muted-foreground) 55%, transparent);
+  color: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
   text-decoration: line-through;
 }
 
 .ai-queue-description {
   margin-top: 2px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .ai-queue-actions {
@@ -512,7 +512,7 @@
   height: 24px;
   padding: 0;
   opacity: 0;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .ai-queue-item:hover .ai-queue-action {
@@ -529,8 +529,8 @@
 .ai-queue-image {
   width: 32px;
   height: 32px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   object-fit: cover;
 }
 
@@ -540,10 +540,10 @@
   align-items: center;
   gap: 4px;
   padding: 2px 6px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-thread-plan {
@@ -554,14 +554,14 @@
 }
 
 .shell-test-results {
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .ai-test-results {
   overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
 }
 
 .ai-test-header {
@@ -570,7 +570,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--border);
 }
 
 .ai-test-summary {
@@ -586,8 +586,8 @@
 }
 
 .ai-test-badge-failed {
-  background: color-mix(in srgb, var(--ui-destructive) 14%, transparent);
-  color: var(--ui-destructive);
+  background: color-mix(in srgb, var(--destructive) 14%, transparent);
+  color: var(--destructive);
 }
 
 .ai-test-badge-skipped {
@@ -597,12 +597,12 @@
 
 .ai-test-duration,
 .shell-test-framework {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
 }
 
 .shell-test-framework {
-  font-family: var(--ui-font-mono);
+  font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -625,7 +625,7 @@
   height: 6px;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--ui-muted);
+  background: var(--muted);
 }
 
 .ai-test-progress-passed {
@@ -633,20 +633,20 @@
 }
 
 .ai-test-progress-failed {
-  background: var(--ui-destructive);
+  background: var(--destructive);
 }
 
 .ai-test-progress-label {
   display: flex;
   justify-content: space-between;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
 }
 
 .ai-test-suite {
   overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .ai-test-suite-head {
@@ -665,16 +665,16 @@
   padding: 6px 8px;
   border: 0;
   background: transparent;
-  color: var(--ui-foreground);
+  color: var(--foreground);
   font: inherit;
-  font-family: var(--ui-font-mono);
+  font-family: var(--font-mono);
   text-align: left;
   cursor: pointer;
 }
 
 .ai-test-chevron {
   flex: none;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
   transition: transform 140ms ease;
 }
 
@@ -688,7 +688,7 @@
   align-items: center;
   gap: 6px;
   padding-right: 8px;
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
 }
 
 .ai-test-suite-stats [data-status="passed"] {
@@ -696,7 +696,7 @@
 }
 
 .ai-test-suite-stats [data-status="failed"] {
-  color: var(--ui-destructive);
+  color: var(--destructive);
 }
 
 .ai-test-suite-stats [data-status="skipped"] {
@@ -704,11 +704,11 @@
 }
 
 .ai-test-suite-content {
-  border-top: 1px solid var(--ui-border);
+  border-top: 1px solid var(--border);
 }
 
 .shell-test-case + .shell-test-case {
-  border-top: 1px solid color-mix(in srgb, var(--ui-border) 60%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
 }
 
 .ai-test {
@@ -729,7 +729,7 @@
 }
 
 .ai-test-status-icon[data-status="failed"] {
-  color: var(--ui-destructive);
+  color: var(--destructive);
 }
 
 .ai-test-status-icon[data-status="skipped"] {
@@ -754,32 +754,32 @@
 
 .ai-test-time {
   flex: none;
-  color: var(--ui-muted-foreground);
-  font-family: var(--ui-font-mono);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
 }
 
 .ai-test-error {
   margin: 0 8px 6px;
   padding: 6px 8px;
-  border-radius: var(--ui-radius);
-  background: color-mix(in srgb, var(--ui-destructive) 8%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--destructive) 8%, transparent);
 }
 
 .ai-test-error-message {
   margin: 0;
-  color: var(--ui-destructive);
-  font-family: var(--ui-font-mono);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  color: var(--destructive);
+  font-family: var(--font-mono);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .ai-test-error-stack {
   margin: 4px 0 0;
-  color: var(--ui-destructive);
-  font-family: var(--ui-font-mono);
-  font-size: calc(var(--ui-font-size) - 0.3125rem);
+  color: var(--destructive);
+  font-family: var(--font-mono);
+  font-size: calc(var(--shell-font-size) - 0.3125rem);
   white-space: pre-wrap;
 }
 
@@ -789,8 +789,8 @@
 
 .shell-test-raw summary {
   padding: 4px 0;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
   cursor: pointer;
 }
 
@@ -800,11 +800,11 @@
 
 .ai-file-tree {
   overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-background);
-  font-family: var(--ui-font-mono);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  font-family: var(--font-mono);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
 }
 
 .ai-file-tree-body {
@@ -817,12 +817,12 @@
   align-items: center;
   gap: 4px;
   padding: 3px 4px;
-  border-radius: var(--ui-radius);
+  border-radius: var(--radius);
 }
 
 .ai-file-tree-row:hover,
 .ai-file-tree-row[data-selected="true"] {
-  background: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
 .ai-file-tree-file {
@@ -859,7 +859,7 @@
 .ai-file-tree-icon {
   display: inline-flex;
   flex: none;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .ai-file-tree-name {
@@ -877,7 +877,7 @@
 .ai-file-tree-children {
   margin-left: 10px;
   padding-left: 8px;
-  border-left: 1px solid var(--ui-border);
+  border-left: 1px solid var(--border);
 }
 
 .ai-file-tree-actions {
@@ -898,8 +898,8 @@
 }
 
 .shell-changes-run-label {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -907,8 +907,8 @@
 .shell-changed-file-badge {
   height: 15px;
   padding: 0 4px;
-  border-radius: var(--ui-radius);
-  font-family: var(--ui-font-mono);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
   font-size: 9px;
 }
 
@@ -943,12 +943,12 @@
   min-height: 0;
   margin: 0;
   padding: 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
-  color: var(--ui-foreground);
-  font-family: var(--ui-font-mono);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
@@ -958,9 +958,9 @@
   padding: 0;
   gap: 0;
   overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
   box-shadow: none;
 }
 
@@ -983,8 +983,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -994,11 +994,11 @@
   height: 24px;
   justify-content: center;
   padding: 0;
-  border-radius: var(--ui-radius);
+  border-radius: var(--radius);
 }
 
 .ai-plan-trigger:hover {
-  background: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
 .ai-plan-trigger[data-panel-open] svg {
@@ -1007,8 +1007,8 @@
 
 .ai-plan-description {
   margin: 0;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   line-height: 1.45;
 }
 
@@ -1040,9 +1040,9 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -1055,14 +1055,14 @@
 }
 
 .shell-plan-step-copy strong {
-  font-size: var(--ui-font-size);
+  font-size: var(--shell-font-size);
   font-weight: 500;
 }
 
 .shell-plan-step-copy p {
   margin: 0;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   line-height: 1.4;
 }
 
@@ -1072,27 +1072,27 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 10px 12px;
-  border-top: 1px solid var(--ui-border);
-  background: color-mix(in srgb, var(--ui-foreground) 3%, transparent);
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
 }
 
 .shell-plan-wait {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-plan-error {
   margin: 0;
   padding: 0 12px 10px;
-  color: var(--ui-destructive);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--destructive);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-plan-active {
   padding: 8px 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
 }
 
 .shell-plan-task-trigger {
@@ -1100,7 +1100,7 @@
 }
 
 .shell-plan-task-content .ai-task-content-inner {
-  border-left-color: var(--ui-border);
+  border-left-color: var(--border);
 }
 
 .shell-plan-task-meta {
@@ -1113,8 +1113,8 @@
 .shell-plan-task-meta p,
 .shell-plan-explanation {
   margin: 0;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   line-height: 1.4;
 }
 

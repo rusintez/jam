@@ -41,16 +41,16 @@ html.dark {
   justify-content: center;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: var(--ui-radius);
+  border-radius: var(--radius);
   background: transparent;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
   cursor: pointer;
 }
 
 .shell-markdown-action:hover {
-  border-color: var(--ui-border);
-  background: var(--ui-muted);
-  color: var(--ui-foreground);
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--foreground);
 }
 
 .shell-markdown-toolbar + .shell-markdown {
@@ -75,20 +75,20 @@ html.dark {
 }
 
 .shell-markdown h2 {
-  font-size: calc(var(--ui-font-size) + 0.35rem);
+  font-size: calc(var(--shell-font-size) + 0.35rem);
 }
 
 .shell-markdown h3 {
-  font-size: calc(var(--ui-font-size) + 0.125rem);
+  font-size: calc(var(--shell-font-size) + 0.125rem);
 }
 
 .shell-markdown h4,
 .shell-markdown h5 {
-  font-size: var(--ui-font-size);
+  font-size: var(--shell-font-size);
 }
 
 .shell-markdown a {
-  color: var(--ui-foreground);
+  color: var(--foreground);
   text-decoration: underline;
   text-underline-offset: 2px;
   word-break: break-word;
@@ -96,9 +96,9 @@ html.dark {
 
 .shell-markdown :not(pre) > code {
   padding: 1px 4px;
-  border: 1px solid var(--ui-border);
-  border-radius: calc(var(--ui-radius) - 2px);
-  background: var(--ui-muted);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--muted);
   font-size: 0.92em;
   overflow-wrap: anywhere;
 }
@@ -112,7 +112,7 @@ html.dark {
 .shell-md-bullet > span:first-child {
   position: absolute;
   left: 0;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-md-bullet {
@@ -124,7 +124,7 @@ html.dark {
 }
 
 .shell-md-bullet[data-checked="false"] > span:first-child {
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-md-bullet-body {
@@ -134,24 +134,24 @@ html.dark {
 .shell-md-quote {
   margin: 0;
   padding: 2px 0 2px 10px;
-  border-left: 3px solid var(--ui-border);
-  color: var(--ui-muted-foreground);
+  border-left: 3px solid var(--border);
+  color: var(--muted-foreground);
 }
 
 .shell-md-hr {
   width: 100%;
   margin: 2px 0;
   border: 0;
-  border-top: 1px solid var(--ui-border);
+  border-top: 1px solid var(--border);
 }
 
 .shell-md-table-wrap {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
@@ -161,20 +161,20 @@ html.dark {
   width: max-content;
   min-width: 100%;
   border-collapse: collapse;
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-md-table th,
 .shell-md-table td {
   padding: 7px 10px;
-  border-bottom: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--border);
   vertical-align: top;
   text-align: left;
   white-space: nowrap;
 }
 
 .shell-md-table th {
-  background: var(--ui-muted);
+  background: var(--muted);
   font-weight: 600;
 }
 
@@ -183,15 +183,15 @@ html.dark {
 }
 
 .shell-md-table tbody tr:hover td {
-  background: color-mix(in srgb, var(--ui-muted) 55%, transparent);
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
 }
 
 .shell-md-code {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
 }
 
 .shell-md-code-head {
@@ -200,10 +200,10 @@ html.dark {
   justify-content: space-between;
   gap: 8px;
   padding: 4px 6px 4px 10px;
-  border-bottom: 1px solid var(--ui-border);
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.3125rem);
-  font-family: var(--ui-font-mono);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.3125rem);
+  font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -216,16 +216,16 @@ html.dark {
   justify-content: center;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: calc(var(--ui-radius) - 1px);
+  border-radius: calc(var(--radius) - 1px);
   background: transparent;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
   cursor: pointer;
 }
 
 .shell-md-copy:hover {
-  border-color: var(--ui-border);
-  background: var(--ui-background);
-  color: var(--ui-foreground);
+  border-color: var(--border);
+  background: var(--background);
+  color: var(--foreground);
 }
 
 .shell-md-code pre {
@@ -233,8 +233,8 @@ html.dark {
   margin: 0;
   padding: 10px 12px;
   overflow: auto;
-  color: var(--ui-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   line-height: 1.5;
   overscroll-behavior: contain;
 }
@@ -243,7 +243,7 @@ html.dark {
   padding: 0;
   border: 0;
   background: transparent;
-  font-family: var(--ui-font-mono);
+  font-family: var(--font-mono);
   white-space: pre;
 }
 
@@ -304,18 +304,18 @@ html.dark {
 }
 
 .hljs-deletion {
-  color: var(--ui-destructive);
+  color: var(--destructive);
 }
 
 .shell-md-mermaid {
   max-width: 100%;
   padding: 10px;
   overflow-x: auto;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-background);
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   text-align: center;
   overscroll-behavior: contain;
 }
@@ -327,7 +327,7 @@ html.dark {
 
 .shell-md-mermaid[data-status="error"] {
   text-align: left;
-  color: var(--ui-destructive);
+  color: var(--destructive);
 }
 
 .shell-md-mermaid[data-status="error"] p {
@@ -338,8 +338,8 @@ html.dark {
   max-height: 220px;
   margin: 0;
   overflow: auto;
-  color: var(--ui-muted-foreground);
-  font-family: var(--ui-font-mono);
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
   white-space: pre-wrap;
 }
 
@@ -355,7 +355,7 @@ html.dark {
   flex: none;
   align-items: center;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--border);
 }
 
 .shell-markdown-head-title {
@@ -367,7 +367,7 @@ html.dark {
 
 .shell-markdown-head-title > svg {
   flex: none;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-markdown-head-title > div {
@@ -405,7 +405,7 @@ html.dark {
 }
 
 .shell-markdown-dialog-body .shell-markdown {
-  font-size: calc(var(--ui-font-size) + 0.0625rem);
+  font-size: calc(var(--shell-font-size) + 0.0625rem);
 }
 
 .shell-file-actions {

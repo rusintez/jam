@@ -12,7 +12,7 @@
   flex: none;
   align-items: center;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--border);
 }
 
 .shell-image-head-title {
@@ -34,8 +34,8 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: var(--ui-radius);
-  background: color-mix(in srgb, var(--ui-foreground) 5%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
   cursor: grab;
   touch-action: none;
   overscroll-behavior: contain;
@@ -66,7 +66,7 @@
   align-items: center;
   justify-content: center;
   margin: 0;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-image-controls {
@@ -77,9 +77,9 @@
   align-items: center;
   gap: 2px;
   padding: 4px;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ui-background) 92%, transparent);
+  background: color-mix(in srgb, var(--background) 92%, transparent);
   box-shadow: 0 6px 20px color-mix(in srgb, black 18%, transparent);
   backdrop-filter: blur(10px);
   transform: translateX(-50%);
@@ -101,7 +101,7 @@
   min-width: 70px;
   gap: 5px;
   padding: 0 9px;
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   font-variant-numeric: tabular-nums;
 }
 

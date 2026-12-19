@@ -1,9 +1,9 @@
 .shell-widget {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--ui-border);
-  border-radius: calc(var(--ui-radius) + 2px);
-  background: var(--ui-background);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 2px);
+  background: var(--background);
 }
 
 .shell-widget-head {
@@ -20,9 +20,9 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
 }
 
 .shell-widget-copy {
@@ -33,12 +33,12 @@
 }
 
 .shell-widget-copy strong {
-  font-size: calc(var(--ui-font-size) + 0.0625rem);
+  font-size: calc(var(--shell-font-size) + 0.0625rem);
 }
 
 .shell-widget-copy span {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
 }
 
 /* Weather */
@@ -132,7 +132,7 @@
 .shell-weather-temp {
   display: flex;
   align-items: baseline;
-  font-size: calc(var(--ui-font-size) + 2rem);
+  font-size: calc(var(--shell-font-size) + 2rem);
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -141,7 +141,7 @@
 
 .shell-weather-temp span {
   margin-left: 2px;
-  font-size: calc(var(--ui-font-size) + 0.35rem);
+  font-size: calc(var(--shell-font-size) + 0.35rem);
   font-weight: 500;
   opacity: 0.85;
 }
@@ -158,18 +158,18 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   opacity: 0.85;
 }
 
 .shell-weather-copy strong {
-  font-size: calc(var(--ui-font-size) + 0.25rem);
+  font-size: calc(var(--shell-font-size) + 0.25rem);
   font-weight: 600;
 }
 
 .shell-weather-copy p {
   margin: 2px 0 0;
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
   line-height: 1.4;
   opacity: 0.82;
 }
@@ -189,7 +189,7 @@
   border: 1px solid rgb(255 255 255 / 20%);
   border-radius: 999px;
   background: rgb(255 255 255 / 10%);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
   font-weight: 500;
 }
 
@@ -207,9 +207,9 @@
   align-items: center;
   gap: 9px;
   padding: 8px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
 }
 
 .shell-team-avatar-wrap {
@@ -227,9 +227,9 @@
   height: 14px;
   align-items: center;
   justify-content: center;
-  border: 2px solid var(--ui-background);
+  border: 2px solid var(--background);
   border-radius: 999px;
-  background: var(--ui-background);
+  background: var(--background);
 }
 
 .shell-team-status-shape {
@@ -237,7 +237,7 @@
   width: 8px;
   height: 8px;
   flex: none;
-  background: var(--ui-muted-foreground);
+  background: var(--muted-foreground);
 }
 
 .shell-team-status-shape[data-status="online"] {
@@ -257,7 +257,7 @@
 }
 
 .shell-team-status-shape[data-status="offline"] {
-  border: 1.5px solid var(--ui-muted-foreground);
+  border: 1.5px solid var(--muted-foreground);
   border-radius: 999px;
   background: transparent;
 }
@@ -271,15 +271,15 @@
 
 .shell-team-member-copy strong {
   overflow: hidden;
-  font-size: calc(var(--ui-font-size) - 0.0625rem);
+  font-size: calc(var(--shell-font-size) - 0.0625rem);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .shell-team-member-copy span {
   overflow: hidden;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -289,8 +289,8 @@
   flex-wrap: wrap;
   gap: 10px;
   padding: 0 12px 11px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
 }
 
 .shell-team-legend-item {
@@ -312,15 +312,15 @@
   align-items: center;
   gap: 9px;
   padding: 9px 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
-  color: var(--ui-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--foreground);
   text-decoration: none;
 }
 
 .shell-site-widget-row:hover {
-  border-color: var(--ui-foreground);
+  border-color: var(--foreground);
 }
 
 .shell-site-widget-status {
@@ -332,11 +332,11 @@
 }
 
 .shell-site-widget-status[data-status="stopped"] {
-  background: var(--ui-muted-foreground);
+  background: var(--muted-foreground);
 }
 
 .shell-site-widget-status[data-status="unknown"] {
-  border: 1.5px solid var(--ui-muted-foreground);
+  border: 1.5px solid var(--muted-foreground);
   background: transparent;
 }
 
@@ -356,8 +356,8 @@
 
 .shell-site-widget-copy span {
   overflow: hidden;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -374,7 +374,7 @@
   }
 
   .shell-weather-temp {
-    font-size: calc(var(--ui-font-size) + 1.5rem);
+    font-size: calc(var(--shell-font-size) + 1.5rem);
   }
 
   .shell-weather-copy {

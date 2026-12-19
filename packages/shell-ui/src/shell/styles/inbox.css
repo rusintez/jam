@@ -15,18 +15,18 @@
 
 .shell-page-header h1 {
   margin: 0 0 4px;
-  font-size: calc(var(--ui-font-size) + 0.75rem);
+  font-size: calc(var(--shell-font-size) + 0.75rem);
   font-weight: 600;
 }
 
 .shell-page-header > div > span {
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-eyebrow {
   margin: 0 0 4px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-inbox-title {
@@ -123,6 +123,8 @@
 .shell-inbox-thread {
   min-width: 0;
   flex: 1;
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-inbox-row[data-unread="true"] .shell-inbox-author,
@@ -134,7 +136,7 @@
   flex: none;
   margin-left: auto;
   color: var(--muted-foreground);
-  font-size: 0.875em;
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   font-variant-numeric: tabular-nums;
 }
 
@@ -156,9 +158,9 @@
   flex-direction: column;
   gap: 4px;
   padding: 14px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
 }
 
 .shell-library-glyph {
@@ -175,7 +177,7 @@
 }
 
 .shell-library-card-button:hover {
-  border-color: color-mix(in srgb, var(--ui-foreground) 24%, var(--ui-border));
+  border-color: color-mix(in srgb, var(--foreground) 24%, var(--border));
 }
 
 .shell-resource-dialog {
@@ -190,22 +192,22 @@
   min-height: 150px;
   resize: vertical;
   padding: 9px 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-background);
-  color: var(--ui-foreground);
-  font-family: var(--ui-font-mono);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
 }
 
 .shell-resource-masked {
   margin: 0;
   padding: 9px 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-resource-thread-list {
@@ -222,8 +224,8 @@
   justify-content: space-between;
   gap: 10px;
   padding: 8px 10px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .shell-resource-thread-row span {
@@ -242,32 +244,32 @@
 }
 
 .shell-resource-thread-row .shell-session-meta {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
   overflow: visible;
   white-space: normal;
 }
 
 .shell-library-card > span:last-child {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-soon-badge {
   padding: 2px 8px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   white-space: nowrap;
 }
 
 .shell-library-note {
   max-width: 880px;
   margin: 16px auto 0;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-library-actions {
@@ -291,13 +293,13 @@
 
 .shell-library-section-head h2 {
   margin: 0;
-  font-size: calc(var(--ui-font-size) + 0.125rem);
+  font-size: calc(var(--shell-font-size) + 0.125rem);
   font-weight: 600;
 }
 
 .shell-library-section-head span {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-library-section .shell-library-grid {
@@ -311,14 +313,14 @@
 }
 
 .shell-sandbox-card-status {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-library-empty {
   margin: 0;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-mcp-created {
@@ -326,9 +328,9 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
 }
 
 .shell-mcp-copy {
@@ -340,8 +342,8 @@
 .shell-mcp-copy input {
   min-width: 0;
   flex: 1;
-  font-family: var(--ui-font-mono);
-  font-size: calc(var(--ui-font-size) - 0.0625rem);
+  font-family: var(--font-mono);
+  font-size: calc(var(--shell-font-size) - 0.0625rem);
 }
 
 .shell-mcp-list {
@@ -355,8 +357,8 @@
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .shell-mcp-row-copy {
@@ -368,8 +370,8 @@
 }
 
 .shell-mcp-row-copy span {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-site-card {
@@ -380,19 +382,19 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 
 .shell-site-url:hover {
-  color: var(--ui-foreground);
+  color: var(--foreground);
 }
 
 .shell-site-meta {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
 }
 
 .shell-site-actions {
@@ -409,18 +411,18 @@
   padding: 2px 0;
   border: 0;
   background: transparent;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
   cursor: pointer;
 }
 
 .shell-site-action:hover {
-  color: var(--ui-foreground);
+  color: var(--foreground);
 }
 
 .shell-field-hint {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
 }
 
 .shell-site-dialog {
@@ -446,32 +448,32 @@
 }
 
 .shell-invite-section-head strong {
-  font-size: calc(var(--ui-font-size) - 0.0625rem);
+  font-size: calc(var(--shell-font-size) - 0.0625rem);
 }
 
 .shell-invite-section-head span {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
 }
 
 .shell-invite-empty,
 .shell-invite-added {
   margin: 0;
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-invite-empty {
   padding: 10px;
-  border: 1px dashed var(--ui-border);
-  border-radius: var(--ui-radius);
-  color: var(--ui-muted-foreground);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
 }
 
 .shell-invite-added {
   padding: 6px 8px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
 }
 
 .shell-invite-member-list {
@@ -488,9 +490,9 @@
   align-items: center;
   gap: 8px;
   padding: 7px 8px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
 }
 
 .shell-invite-member-copy {
@@ -509,13 +511,13 @@
 }
 
 .shell-invite-member-copy span {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.25rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.25rem);
 }
 
 .shell-invite-divider {
   height: 1px;
-  background: var(--ui-border);
+  background: var(--border);
 }
 
 @media (max-width: 640px) {

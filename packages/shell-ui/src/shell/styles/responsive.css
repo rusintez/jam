@@ -15,7 +15,7 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
     transform: translateX(105%);
     transition: transform 180ms ease;
-    box-shadow: var(--ui-shadow);
+    box-shadow: var(--shell-shadow);
   }
 
   .shell-context[data-open] {

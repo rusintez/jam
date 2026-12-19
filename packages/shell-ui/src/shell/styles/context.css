@@ -6,8 +6,8 @@
   flex-direction: column;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  border-left: 1px solid var(--ui-border);
-  background: var(--ui-background);
+  border-left: 1px solid var(--border);
+  background: var(--background);
 }
 
 .shell-context-inner {
@@ -23,18 +23,18 @@
   justify-content: space-between;
   gap: 10px;
   padding: 12px;
-  border-bottom: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--border);
 }
 
 .shell-context-head h2 {
   margin: 0 0 2px;
-  font-size: var(--ui-font-size);
+  font-size: var(--shell-font-size);
   font-weight: 600;
 }
 
 .shell-context-head span {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-context-scroll {
@@ -60,7 +60,7 @@
 
 .shell-context-usage-footer {
   padding-top: 8px;
-  border-top: 1px solid var(--ui-border);
+  border-top: 1px solid var(--border);
   background: transparent;
 }
 
@@ -77,8 +77,8 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-context-section-head h3 {
@@ -97,9 +97,9 @@
   align-items: flex-start;
   gap: 8px;
   padding: 8px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
 }
 
 .shell-resource-glyph {
@@ -115,8 +115,8 @@
 }
 
 .shell-resource-copy > span {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   text-transform: capitalize;
 }
 
@@ -128,8 +128,8 @@
 }
 
 .shell-resource-access span {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-link-resource-button {
@@ -147,14 +147,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-presence-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--ui-foreground) !important;
+  background: var(--foreground) !important;
 }
 
 .shell-presence-row .shell-pill {
@@ -164,10 +164,10 @@
 .shell-context-note {
   margin-top: 16px;
   padding: 8px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-available-sandboxes {
@@ -182,9 +182,9 @@
   align-items: center;
   gap: 8px;
   padding: 7px 8px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
 }
 
 .shell-available-sandbox .shell-resource-copy {
@@ -202,6 +202,6 @@
 
 .shell-context-copy {
   margin: 0 0 8px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }

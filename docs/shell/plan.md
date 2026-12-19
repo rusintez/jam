@@ -277,10 +277,11 @@ Acceptance:
 4. **No core AI SDK/Chat SDK/`@cloudflare/ai-chat` runtime** unless a new
    recorded decision changes it. Keep custom HTTP+WebSocket shell transport
    and pi-durable/agents backend.
-5. **UI stack:** `@ui-sdk/core` remains for shell state/composition primitives
-   and `--ui-*` theme tokens; rendered controls use source-owned shadcn Base
-   (`base-nova`, Base UI + Tailwind v4) components in `shell-ui`. No Radix
-   runtime; AI Elements are source-copied compositions (see
+5. **UI stack:** `@ui-sdk/core`/`@ui-sdk/react` remain for state/composition
+   primitives only; rendered controls and theme use source-owned shadcn Base
+   (`base-nova`, Base UI + Tailwind v4) in `shell-ui`. Theme is native shadcn
+   CSS variables (`:root` + `.dark`), no `@ui-sdk/core` CSS. No Radix runtime;
+   AI Elements are source-copied compositions (see
    [ai-elements-roadmap.md](ai-elements-roadmap.md)).
 6. **No secrets in prompts/messages/browser/logs**; secret injection only
    server-side. No client trust for identity/role; Worker authz + DO re-check.
@@ -322,6 +323,7 @@ Acceptance:
 | 2026-12-19 | Studio groups replies before filtering canvas pins by root status. It applies the saved comment as soon as the update succeeds and refreshes the artifact in the background.                                                                                                                          |
 | 2026-12-19 | Capture preview text and selector at placement in the existing anchor JSON. Preserve the root target for replies. Treat other open comments as context and request clarification for ambiguous pins.                                                                                                  |
 | 2026-12-19 | AI Elements M3.3 landed: Test Results parser (vitest/pytest/node:test), structured sandbox_exec result card with Raw output fallback, and parser tests                                                                                                                                                |
+| 2026-12-19 | Theme migration: dropped `@ui-sdk/core` CSS imports; native shadcn `:root`/`.dark` theme tokens in `tailwind-theme.css`; shell CSS renamed from `--ui-*` aliases to shadcn/shell tokens; Geist font vars moved into Tailwind theme                                                                    |
 
 ## Open / deferred decisions
 

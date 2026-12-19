@@ -16,16 +16,16 @@ logic tested, React/ui-sdk `.tsx`, plain CSS, no broad barrels.
   `packages/api-client` in this phase.
 - Allowed shared dependency: browser-safe `@uikit/shell-api/contracts` types and
   Zod schemas (pure TS; no `cloudflare:workers` imports).
-- UI stack: React 19, `@ui-sdk/core`, `@ui-sdk/react`, `@ui-sdk/core/layer.css` +
-  `@ui-sdk/core/web.css` default component styles, and layout-only shell CSS
-  using `--ui-*` tokens. Use ui-sdk default component styling and variants
-  (`data-variant="solid"` etc.) rather than reskinning parts; ThemeProvider
-  sets `color-scheme` for light/dark/system so default light-dark tokens follow
-  it. Geist variable fonts (`@fontsource-variable/geist`, `geist-mono`) and
-  `lucide-react` icons. No Tailwind,
-  Radix, AI SDK, Chat SDK, or `@cloudflare/ai-chat` runtime by default.
-- AI Elements/shadcn components are design reference inspiration for
-  presentational chat patterns only; interactions should use ui-sdk parts.
+- UI stack: React 19, `@ui-sdk/core` + `@ui-sdk/react` for state/composition
+  primitives only; rendered controls are source-owned shadcn Base (`base-nova`,
+  Base UI + Tailwind v4) components in `shell-ui`. Theme is the native shadcn
+  CSS-variable theme (`:root` + `.dark` in `shell/styles/tailwind-theme.css`);
+  shell layout CSS uses those tokens directly. Geist variable fonts
+  (`@fontsource-variable/geist`, `geist-mono`) and `lucide-react` icons.
+  No `@ui-sdk/core` CSS, Radix, AI SDK, Chat SDK, or `@cloudflare/ai-chat`
+  runtime by default.
+- AI Elements/shadcn compositions are source-copied into `shell-ui` and
+  adapted to Base UI + shell CSS tokens.
 
 ## 2. Product surfaces
 

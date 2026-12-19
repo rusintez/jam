@@ -12,8 +12,8 @@
   align-items: center;
   gap: 8px;
   padding: env(safe-area-inset-top, 0px) 12px 0;
-  border-bottom: 1px solid var(--ui-border);
-  background: var(--ui-background);
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
 }
 
 .shell-topbar-title {
@@ -37,10 +37,10 @@
 
 .shell-topbar-readonly {
   padding: 1px 6px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-topbar-actions {

@@ -3,7 +3,7 @@
   height: 100%;
   min-height: 0;
   flex-direction: column;
-  background: var(--ui-background);
+  background: var(--background);
 }
 
 .shell-thread-header {
@@ -14,7 +14,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 20px;
-  border-bottom: 1px solid var(--ui-border);
+  border-bottom: 1px solid var(--border);
 }
 
 .shell-thread-heading {
@@ -27,7 +27,7 @@
 .shell-thread-heading h1 {
   overflow: hidden;
   margin: 0;
-  font-size: calc(var(--ui-font-size) + 0.25rem);
+  font-size: calc(var(--shell-font-size) + 0.25rem);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -39,11 +39,11 @@
   gap: 4px;
   flex: none;
   padding: 1px 6px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-thread-header-actions {
@@ -57,8 +57,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   font-variant-numeric: tabular-nums;
 }
 
@@ -111,8 +111,8 @@
   align-items: center;
   gap: 10px;
   padding: 6px 0;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
   font-weight: 500;
   letter-spacing: 0.01em;
 }
@@ -121,7 +121,7 @@
 .shell-day-divider::after {
   height: 1px;
   flex: 1;
-  background: var(--ui-border);
+  background: var(--border);
   content: "";
 }
 
@@ -144,24 +144,24 @@
 
 .shell-timeline-status span {
   padding: 3px 9px;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--ui-background);
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
   transform: translateY(-2px);
 }
 
 .shell-empty-thread {
   padding: 40px 16px;
   text-align: center;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-empty-thread h2 {
   margin: 0 0 4px;
-  color: var(--ui-foreground);
-  font-size: calc(var(--ui-font-size) + 0.5rem);
+  color: var(--foreground);
+  font-size: calc(var(--shell-font-size) + 0.5rem);
 }
 
 .shell-empty-thread p {
@@ -194,9 +194,9 @@
   overflow: visible;
   padding: 0;
   border: 0;
-  border-radius: var(--ui-radius);
+  border-radius: var(--radius);
   background: transparent;
-  color: var(--ui-foreground);
+  color: var(--foreground);
   font-size: inherit;
 }
 
@@ -209,8 +209,8 @@
 
 .shell-message-meta time {
   margin-left: auto;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   font-variant-numeric: tabular-nums;
 }
 
@@ -233,11 +233,11 @@
   gap: 8px;
   margin: 2px 0;
   padding: 6px 10px;
-  border: 1px solid color-mix(in srgb, var(--ui-border) 65%, transparent);
-  border-radius: var(--ui-radius);
-  background: color-mix(in srgb, var(--ui-muted) 45%, transparent);
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.0625rem);
+  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.0625rem);
   line-height: 1.45;
 }
 
@@ -256,7 +256,7 @@
 
 .shell-system-notice time {
   flex: none;
-  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
@@ -265,13 +265,13 @@
 .shell-message[data-author="agent"] .shell-message-content,
 .shell-message[data-author="imported"] .shell-message-content {
   padding: 10px 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
 }
 
 .shell-message[data-author="user"] .shell-message-content {
-  background: var(--ui-muted);
+  background: var(--muted);
 }
 
 .shell-message[data-author="imported"] .shell-message-content {
@@ -282,8 +282,8 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-progress-label {
@@ -295,12 +295,12 @@
 .shell-progress-track {
   height: 4px;
   overflow: hidden;
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
+  border-radius: var(--radius);
+  background: var(--muted);
 }
 
 .shell-progress-bar {
   height: 100%;
-  background: var(--ui-foreground);
+  background: var(--foreground);
   transition: width 180ms ease;
 }

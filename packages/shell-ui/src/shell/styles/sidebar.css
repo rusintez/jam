@@ -27,22 +27,22 @@
 }
 
 [data-slot="sheet-overlay"] {
-  background: var(--ui-overlay);
+  background: var(--overlay);
 }
 
 [data-slot="sidebar"][data-mobile="true"] {
   width: min(310px, 88vw);
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
-  color: var(--ui-foreground);
-  font-family: var(--ui-font-sans);
-  font-size: var(--ui-font-size);
-  line-height: var(--ui-line-height);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--shell-font-size);
+  line-height: var(--shell-line-height);
 }
 
 .shell-sidebar-root,
 .shell-sidebar-content [data-sidebar="group-content"] {
-  font-size: var(--ui-font-size);
+  font-size: var(--shell-font-size);
 }
 
 .shell-sidebar-header {
@@ -74,7 +74,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: var(--ui-radius);
+  border-radius: var(--radius);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -94,7 +94,7 @@
 
 [data-slot="dropdown-menu-trigger"].shell-workspace-trigger:hover,
 [data-slot="dropdown-menu-trigger"].shell-workspace-trigger[data-open] {
-  background: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
 .shell-workspace-label {
@@ -111,13 +111,13 @@
 }
 
 .shell-workspace-label span {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-workspace-chevron {
   margin-left: auto;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-workspace-menu {
@@ -133,23 +133,23 @@
 }
 
 .shell-workspace-menu-copy span {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-menu-note {
   margin: 0;
   padding: 6px 8px 2px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   line-height: 1.4;
 }
 
 .shell-access-note {
   margin: 0;
   padding: 0 8px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   line-height: 1.45;
 }
 
@@ -166,25 +166,25 @@
   gap: 8px;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--ui-radius);
+  border-radius: var(--radius);
   background: transparent;
-  color: var(--ui-foreground);
-  font-size: var(--ui-font-size);
+  color: var(--foreground);
+  font-size: var(--shell-font-size);
   font-weight: 500;
 }
 
 .shell-nav-item:hover {
-  background: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
 .shell-nav-item[aria-current="page"] {
-  background: var(--ui-background);
+  background: var(--background);
 }
 
 .shell-nav-count {
   margin-left: auto;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-projects {
@@ -198,8 +198,8 @@
   min-height: 28px;
   justify-content: space-between;
   padding: 0 8px;
-  color: var(--ui-foreground);
-  font-size: var(--ui-font-size);
+  color: var(--foreground);
+  font-size: var(--shell-font-size);
   font-weight: 600;
   text-align: left;
 }
@@ -225,20 +225,20 @@
   justify-content: flex-start;
   padding: 7px 8px;
   border: 0;
-  border-radius: var(--ui-radius);
+  border-radius: var(--radius);
   background: transparent;
-  color: var(--ui-foreground);
+  color: var(--foreground);
   font-weight: 400;
   text-align: left;
   white-space: normal;
 }
 
 [data-slot="button"].shell-thread-row:hover {
-  background: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
 [data-slot="button"].shell-thread-row[aria-current="page"] {
-  background: var(--ui-background);
+  background: var(--background);
 }
 
 .shell-thread-row-top {
@@ -261,7 +261,7 @@
 .shell-readonly-mark {
   display: inline-flex;
   flex: none;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-thread-row-people {
@@ -269,8 +269,8 @@
   flex: none;
   align-items: center;
   gap: 3px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
   font-variant-numeric: tabular-nums;
 }
 
@@ -288,7 +288,7 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: var(--ui-radius);
+  border-radius: var(--radius);
 }
 
 [data-slot="dropdown-menu-trigger"].shell-profile-trigger {
@@ -303,12 +303,12 @@
 
 [data-slot="dropdown-menu-trigger"].shell-profile-trigger:hover,
 [data-slot="dropdown-menu-trigger"].shell-profile-trigger[data-open] {
-  background: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
 .shell-profile-switch {
   margin-left: auto;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-profile-menu {
@@ -328,8 +328,8 @@
 }
 
 .shell-profile-copy span {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-profile-check {
@@ -344,8 +344,8 @@
 }
 
 .shell-sidebar-user span {
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-new-thread-button {
@@ -385,22 +385,22 @@
   justify-content: center;
   padding: 0;
   border: 0;
-  border-radius: var(--ui-radius);
+  border-radius: var(--radius);
   background: transparent;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-project-menu-trigger:hover,
 .shell-project-menu-trigger[data-open] {
-  background: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
-  color: var(--ui-foreground);
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
 }
 
 .shell-workspace-image {
   width: 22px;
   height: 22px;
   flex: none;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--border);
   border-radius: 6px;
   object-fit: cover;
 }

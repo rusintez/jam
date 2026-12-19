@@ -1,5 +1,5 @@
 .shell-dialog {
-  padding: calc(var(--ui-spacing) * 6);
+  padding: calc(var(--spacing) * 6);
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -7,7 +7,7 @@
 
 [data-slot="dialog-overlay"],
 [data-slot="alert-dialog-overlay"] {
-  background: var(--ui-overlay);
+  background: var(--overlay);
   backdrop-filter: none;
 }
 
@@ -20,8 +20,8 @@
 
 .shell-form-error {
   margin: 0;
-  color: var(--ui-destructive);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--destructive);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-modal-actions {
@@ -41,8 +41,8 @@
   align-items: flex-start;
   gap: 8px;
   padding: 8px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -63,6 +63,6 @@
 .shell-sandbox-option-meta,
 .shell-form-hint {
   margin: 0;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }

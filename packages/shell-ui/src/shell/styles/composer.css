@@ -6,9 +6,9 @@
   gap: 2px;
   margin: 8px auto 12px;
   padding: 4px;
-  border: 1px solid var(--ui-border);
+  border: 1px solid var(--border);
   border-radius: 24px;
-  background: color-mix(in srgb, var(--ui-foreground) 5%, var(--ui-background));
+  background: color-mix(in srgb, var(--foreground) 5%, var(--background));
   box-shadow: 0 1px 2px color-mix(in srgb, black 6%, transparent);
   transition:
     border-color 120ms ease,
@@ -16,8 +16,8 @@
 }
 
 .shell-composer:focus-within {
-  border-color: color-mix(in srgb, var(--ui-foreground) 24%, var(--ui-border));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-foreground) 7%, transparent);
+  border-color: color-mix(in srgb, var(--foreground) 24%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--foreground) 7%, transparent);
 }
 
 .shell-composer .ai-prompt-header,
@@ -45,36 +45,36 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
   box-shadow: none;
 }
 
 .shell-composer > button:hover:not(:disabled),
 .shell-composer > [data-slot="button"]:hover:not(:disabled),
 .shell-composer .shell-composer-button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ui-foreground) 8%, transparent);
-  color: var(--ui-foreground);
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  color: var(--foreground);
 }
 
 .shell-composer > button:focus-visible,
 .shell-composer > [data-slot="button"]:focus-visible,
 .shell-composer .shell-composer-button:focus-visible {
-  outline: 2px solid var(--ui-ring-border);
+  outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
 
 .shell-composer > button[data-variant="default"],
 .shell-composer > [data-slot="button"][data-variant="default"],
 .shell-composer .shell-composer-button[data-variant="default"] {
-  background: var(--ui-foreground);
-  color: var(--ui-background);
+  background: var(--foreground);
+  color: var(--background);
 }
 
 .shell-composer > button[data-variant="default"]:disabled,
 .shell-composer > [data-slot="button"][data-variant="default"]:disabled,
 .shell-composer .shell-composer-button[data-variant="default"]:disabled {
-  background: color-mix(in srgb, var(--ui-foreground) 10%, transparent);
-  color: var(--ui-muted-foreground);
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+  color: var(--muted-foreground);
   opacity: 1;
 }
 
@@ -93,7 +93,7 @@
   border-radius: 0;
   outline: none;
   background: transparent;
-  color: var(--ui-foreground);
+  color: var(--foreground);
   font: inherit;
   line-height: 1.45;
   resize: none;
@@ -101,7 +101,7 @@
 }
 
 .shell-composer-input::placeholder {
-  color: var(--ui-muted-foreground);
+  color: var(--muted-foreground);
 }
 
 .shell-composer-input:focus-visible {
@@ -113,8 +113,8 @@
   width: 100%;
   margin-top: -6px;
   padding: 0 12px;
-  color: var(--ui-muted-foreground);
-  font-size: calc(var(--ui-font-size) - 0.125rem);
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
 }
 
 .shell-readonly-banner {
@@ -125,10 +125,10 @@
   gap: 8px;
   margin: 8px auto 16px;
   padding: 10px 12px;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-muted);
-  color: var(--ui-muted-foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--muted-foreground);
 }
 
 .shell-readonly-banner div {
@@ -138,7 +138,7 @@
 }
 
 .shell-readonly-banner strong {
-  color: var(--ui-foreground);
+  color: var(--foreground);
 }
 
 .shell-composer-wrap {
