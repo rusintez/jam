@@ -23,6 +23,7 @@ import {
   type ISendMessageResult,
   type IThreadEvent,
   type IThreadMessagePage,
+  type IThreadModelInput,
   type IThreadSnapshot,
   type IThreadSummary,
   type IUpdateResourceInput,
@@ -33,6 +34,7 @@ import {
   type IWorkspaceDesktopState,
   type IWorkspaceEvent,
   type IWorkspaceFiles,
+  type IWorkspaceModelInput,
   type IArtifactComment,
   type IArtifactCommentInput,
   type IArtifactCommentUpdate,
@@ -217,6 +219,15 @@ const createHttpWorkspaceAdmin = (baseUrl: string) => {
           body: JSON.stringify({ approvalPolicy }),
         },
       ),
+    setWorkspaceModel: (workspaceId: string, input: IWorkspaceModelInput) =>
+      requestJson<IWorkspaceSummary>(
+        `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/model`,
+        {
+          method: "PATCH",
+          headers: jsonHeaders,
+          body: JSON.stringify(input),
+        },
+      ),
     deleteWorkspace: async (workspaceId: string) => {
       await requestJson(
         `/api/shell/workspaces/${encodeURIComponent(workspaceId)}`,
@@ -330,6 +341,11 @@ const createHttpThreadMutations = (baseUrl: string) => {
     updateThread: (threadId: string, input: IUpdateThreadInput) =>
       requestJson<IThreadSummary>(
         `/api/shell/threads/${encodeURIComponent(threadId)}`,
+        { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
+      ),
+    setThreadModel: (threadId: string, input: IThreadModelInput) =>
+      requestJson<IThreadSummary>(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/model`,
         { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
       ),
     deleteThread: async (threadId: string) => {

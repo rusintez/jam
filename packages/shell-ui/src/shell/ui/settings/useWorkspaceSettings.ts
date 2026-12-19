@@ -1,10 +1,16 @@
 import * as React from "react";
 import type {
   IApprovalPolicy,
+  IModelId,
+  IThinkingLevel,
   IWorkspaceHome,
   IWorkspaceSummary,
   IWorkspaceTeam,
 } from "@uikit/shell-api/contracts";
+import {
+  effectiveModelSettings,
+  normalizeThinkingLevel,
+} from "../../engine/models";
 import type { IShellTransport } from "../../transport/types";
 
 const errorText = (error: unknown, fallback: string) =>
@@ -117,6 +123,114 @@ export const useWorkspaceApprovalPolicy = (
     saved,
     busy,
     dirty: policy !== current,
+    submit,
+  };
+};
+
+export type IWorkspaceModelForm = {
+  modelId: IModelId;
+  thinkingLevel: IThinkingLevel;
+  setModelId: (value: IModelId) => void;
+  setThinkingLevel: (value: IThinkingLevel) => void;
+  error: string;
+  saved: boolean;
+  busy: boolean;
+  dirty: boolean;
+  submit: () => void;
+};
+
+type IWorkspaceModelSave = {
+  workspaceId: string;
+  transport: IShellTransport;
+  modelId: IModelId;
+  thinkingLevel: IThinkingLevel;
+  busy: boolean;
+  dirty: boolean;
+  onUpdated: (workspace: IWorkspaceSummary) => void;
+  setError: (value: string) => void;
+  setSaved: (value: boolean) => void;
+  setBusy: (value: boolean) => void;
+};
+
+const saveWorkspaceModel = (input: IWorkspaceModelSave) => {
+  if (input.busy || !input.dirty) return;
+  if (!input.transport.setWorkspaceModel) {
+    input.setError("Default model settings are unavailable");
+    return;
+  }
+  input.setBusy(true);
+  input.setError("");
+  input.setSaved(false);
+  void input.transport
+    .setWorkspaceModel(input.workspaceId, {
+      modelId: input.modelId,
+      thinkingLevel: input.thinkingLevel,
+    })
+    .then(updated => {
+      input.onUpdated(updated);
+      input.setSaved(true);
+      input.setBusy(false);
+    })
+    .catch(cause => {
+      input.setError(errorText(cause, "Could not save default model"));
+      input.setBusy(false);
+    });
+};
+
+const markWorkspaceModelDirty = (
+  setSaved: (value: boolean) => void,
+  setError: (value: string) => void,
+) => {
+  setSaved(false);
+  setError("");
+};
+
+export const useWorkspaceModel = (
+  workspace: IWorkspaceHome["workspace"],
+  transport: IShellTransport,
+  onUpdated: (workspace: IWorkspaceSummary) => void,
+): IWorkspaceModelForm => {
+  const current = effectiveModelSettings(null, workspace);
+  const [modelId, setModelIdState] = React.useState<IModelId>(current.modelId);
+  const [thinkingLevel, setThinkingLevelState] = React.useState<IThinkingLevel>(
+    current.thinkingLevel,
+  );
+  const [error, setError] = React.useState("");
+  const [saved, setSaved] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const dirty =
+    modelId !== current.modelId || thinkingLevel !== current.thinkingLevel;
+  const submit = () =>
+    saveWorkspaceModel({
+      workspaceId: workspace.id,
+      transport,
+      modelId,
+      thinkingLevel,
+      busy,
+      dirty,
+      onUpdated,
+      setError,
+      setSaved,
+      setBusy,
+    });
+  const setModelId = (value: IModelId) => {
+    setModelIdState(value);
+    setThinkingLevelState(level => normalizeThinkingLevel(value, level));
+    markWorkspaceModelDirty(setSaved, setError);
+  };
+  const setThinkingLevel = (value: IThinkingLevel) => {
+    setThinkingLevelState(value);
+    markWorkspaceModelDirty(setSaved, setError);
+  };
+  return {
+    modelId,
+    thinkingLevel,
+    setModelId,
+    setThinkingLevel,
+    error,
+    saved,
+    busy,
+    dirty,
     submit,
   };
 };

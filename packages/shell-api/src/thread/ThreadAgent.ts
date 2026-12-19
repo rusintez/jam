@@ -80,11 +80,18 @@ import { cosSystemPrompt, createCosToolRegistrations } from "../mcp/cos";
 import { writeAudit, type IMcpActor } from "../mcp/service/core";
 import { notifyWorkspace } from "../workspace/notify";
 import { createDeepSeekModels } from "./models";
+import {
+  DEFAULT_MODEL_ID,
+  DEFAULT_THINKING_LEVEL,
+  normalizeThinkingLevel,
+  parseModelId,
+  parseThinkingLevel,
+  type IModelRunSettings,
+} from "../model-settings";
 import { contentFromParts } from "./content";
 import { MAX_TURNS_PER_RUN } from "./limits";
 import { rewriteProviderPayload } from "./provider-payload";
 import { runPiTurn } from "./pi-turn";
-import type { IModelInfo } from "./pi-parts";
 import {
   createSandboxToolRegistrations,
   sandboxSystemPrompt,
@@ -201,6 +208,37 @@ const staleRunOutcome = (result: IRunOutcomeResult) => {
   };
 };
 
+type IModelThreadFields = {
+  model_id?: string | null;
+  thinking_level?: string | null;
+};
+
+type IModelWorkspaceFields = {
+  default_model_id?: string | null;
+  default_thinking_level?: string | null;
+};
+
+const pickModelId = (
+  thread: IModelThreadFields | null,
+  workspace: IModelWorkspaceFields | null,
+  fallback: IModelRunSettings["modelId"],
+) =>
+  parseModelId(thread?.model_id) ??
+  parseModelId(workspace?.default_model_id) ??
+  fallback;
+
+const pickThinkingLevel = (
+  thread: IModelThreadFields | null,
+  workspace: IModelWorkspaceFields | null,
+  modelId: IModelRunSettings["modelId"],
+) =>
+  normalizeThinkingLevel(
+    modelId,
+    parseThinkingLevel(thread?.thinking_level) ??
+      parseThinkingLevel(workspace?.default_thinking_level) ??
+      DEFAULT_THINKING_LEVEL,
+  );
+
 export class ThreadAgent extends DurableObject<Env> {
   private readonly models = createDeepSeekModels(this.env.DEEPSEEK_API_KEY);
   private readonly registry = createRegistry();
@@ -230,24 +268,38 @@ export class ThreadAgent extends DurableObject<Env> {
     defaults: {
       model: {
         provider: "deepseek",
-        id: this.modelId(),
+        id: this.envModelId(),
       },
-      thinkingLevel: "low",
+      thinkingLevel: DEFAULT_THINKING_LEVEL,
       maxTurns: MAX_TURNS_PER_RUN,
     },
   });
 
-  private modelId() {
-    return this.env.DEEPSEEK_MODEL === "deepseek-v4-pro"
-      ? "deepseek-v4-pro"
-      : "deepseek-flash";
+  private envModelId() {
+    return parseModelId(this.env.DEEPSEEK_MODEL) ?? DEFAULT_MODEL_ID;
   }
 
-  private modelInfo(): IModelInfo {
-    const id = this.modelId();
+  private async workspaceModelRow(workspaceId: string | undefined) {
+    if (!workspaceId) return null;
+    return this.env.DB.prepare(
+      "SELECT default_model_id, default_thinking_level FROM workspaces WHERE id = ?",
+    )
+      .bind(workspaceId)
+      .first<{
+        default_model_id: string | null;
+        default_thinking_level: string | null;
+      }>();
+  }
+
+  private async resolveModelSettings(): Promise<IModelRunSettings> {
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    const workspace = await this.workspaceModelRow(thread?.workspace_id);
+    const modelId = pickModelId(thread, workspace, this.envModelId());
     return {
-      id,
-      contextWindow: this.models.getModel("deepseek", id)?.contextWindow ?? 0,
+      modelId,
+      thinkingLevel: pickThinkingLevel(thread, workspace, modelId),
+      contextWindow:
+        this.models.getModel("deepseek", modelId)?.contextWindow ?? 0,
     };
   }
 
@@ -1263,7 +1315,7 @@ export class ThreadAgent extends DurableObject<Env> {
       requestId,
       userMessageId: message.id,
       userInput,
-      modelInfo: this.modelInfo(),
+      resolveModel: () => this.resolveModelSettings(),
       broadcast: event => this.broadcast(event),
       commitSummary: msg => this.notifySummary(thread, msg),
       submitOptions: options?.submitOptions,

@@ -1,4 +1,5 @@
-import type { IThreadSummary } from "../../contracts";
+import type { IModelId, IThinkingLevel, IThreadSummary } from "../../contracts";
+import { thinkingLevelsFor } from "../../model-settings";
 import type { AppEnv } from "../../env";
 import type { Env } from "../../env";
 import { getThreadSummary } from "../../db/threads";
@@ -172,6 +173,44 @@ export const updateThread = async (
     threadId: input.threadId,
     kind: "thread.updated",
     data: { title, projectId, readOnly },
+  });
+  return summary;
+};
+
+export const setThreadModel = async (
+  env: Env,
+  actor: IMcpActor,
+  input: {
+    threadId: string;
+    modelId: IModelId;
+    thinkingLevel: IThinkingLevel;
+  },
+): Promise<IThreadSummary> => {
+  const access = await requireThread(env, actor, input.threadId);
+  ensureThreadPrincipal(access);
+  if (!thinkingLevelsFor(input.modelId).includes(input.thinkingLevel)) {
+    throw new Error("DeepSeek V4 Pro supports high or max thinking level");
+  }
+  await env.DB.prepare(
+    "UPDATE threads SET model_id = ?, thinking_level = ? WHERE id = ?",
+  )
+    .bind(input.modelId, input.thinkingLevel, input.threadId)
+    .run();
+  const summary = await getThreadSummary(env.DB, input.threadId);
+  if (!summary) throw new Error("Thread not found");
+  await notifyWorkspace(env, access.thread.workspace_id, {
+    type: "thread.updated",
+    thread: summary,
+  });
+  await writeAudit(env, actor, {
+    workspaceId: access.thread.workspace_id,
+    accountId: access.workspace.account_id,
+    threadId: input.threadId,
+    kind: "thread.model_updated",
+    data: {
+      modelId: input.modelId,
+      thinkingLevel: input.thinkingLevel,
+    },
   });
   return summary;
 };

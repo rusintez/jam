@@ -3,6 +3,7 @@ import {
   zCreateWorkspaceInput,
   zRenameWorkspaceInput,
   zWorkspaceApprovalPolicyInput,
+  zWorkspaceModelInput,
 } from "../contracts";
 import type { AppEnv } from "../env";
 import { ShellServiceError } from "../mcp/service/core";
@@ -14,6 +15,7 @@ import {
   renameWorkspace,
   setWorkspaceApprovalPolicy,
   setWorkspaceImage,
+  setWorkspaceModel,
 } from "../workspaces/management";
 
 const workspaces = new Hono<AppEnv>();
@@ -67,6 +69,25 @@ workspaces.patch("/workspaces/:workspaceId", async c => {
         c.get("user"),
         c.req.param("workspaceId") ?? "",
         parsed.data.name,
+      ),
+    );
+  } catch (error) {
+    return fail(c, error);
+  }
+});
+
+workspaces.patch("/workspaces/:workspaceId/model", async c => {
+  try {
+    const parsed = zWorkspaceModelInput.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) return c.json({ error: "Invalid model" }, 400);
+    return c.json(
+      await setWorkspaceModel(
+        c.env,
+        c.get("user"),
+        c.req.param("workspaceId") ?? "",
+        parsed.data,
       ),
     );
   } catch (error) {

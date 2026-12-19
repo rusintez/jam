@@ -1235,6 +1235,17 @@
   flex: 1;
 }
 
+.shell-settings-model-form [data-slot="select-trigger"] {
+  width: 100%;
+}
+
+@media (min-width: 561px) {
+  .shell-settings-model-form > [data-slot="field"] {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+}
+
 .shell-form-success {
   margin: 0;
   color: var(--ui-foreground);

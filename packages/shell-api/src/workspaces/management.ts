@@ -1,13 +1,22 @@
 import type {
   IApprovalPolicy,
+  IModelId,
+  IThinkingLevel,
   IWorkspace,
   IWorkspaceSummary,
 } from "../contracts";
+import {
+  normalizeThinkingLevel,
+  parseModelId,
+  parseThinkingLevel,
+  thinkingLevelsFor,
+} from "../model-settings";
 import { provisionWorkspaceForAccount } from "../accounts/provision";
 import {
   parseApprovalPolicy,
   toWorkspace,
   workspaceImageUrl,
+  type IWorkspaceRow,
 } from "../db/rows";
 import type { Env } from "../env";
 import {
@@ -80,6 +89,15 @@ const announceWorkspaceUpdate = async (
   await notifyAccount(env, accountId, { type: "account.refresh" });
 };
 
+const modelDefaultsOf = (row: IWorkspaceRow) => {
+  const defaultModelId = parseModelId(row.default_model_id);
+  const defaultThinkingLevel = parseThinkingLevel(row.default_thinking_level);
+  return {
+    ...(defaultModelId ? { defaultModelId } : {}),
+    ...(defaultThinkingLevel ? { defaultThinkingLevel } : {}),
+  };
+};
+
 const summaryOf = (input: {
   id: string;
   accountId: string;
@@ -87,6 +105,8 @@ const summaryOf = (input: {
   slug: string;
   imageUrl?: string | null;
   approvalPolicy?: IApprovalPolicy;
+  defaultModelId?: IModelId;
+  defaultThinkingLevel?: IThinkingLevel;
 }): IWorkspaceSummary => ({
   id: input.id,
   accountId: input.accountId,
@@ -95,6 +115,10 @@ const summaryOf = (input: {
   role: "principal",
   imageUrl: input.imageUrl ?? null,
   approvalPolicy: input.approvalPolicy ?? "destructive",
+  ...(input.defaultModelId ? { defaultModelId: input.defaultModelId } : {}),
+  ...(input.defaultThinkingLevel
+    ? { defaultThinkingLevel: input.defaultThinkingLevel }
+    : {}),
 });
 
 export const createWorkspace = async (
@@ -163,6 +187,55 @@ export const renameWorkspace = async (
     slug: access.workspace.slug,
     imageUrl: workspaceImageUrl(access.workspace),
     approvalPolicy: parseApprovalPolicy(access.workspace.approval_policy),
+    ...modelDefaultsOf(access.workspace),
+  });
+};
+export const setWorkspaceModel = async (
+  env: Env,
+  actor: IMcpActor,
+  workspaceId: string,
+  input: { modelId: IModelId; thinkingLevel: IThinkingLevel },
+): Promise<IWorkspaceSummary> => {
+  const access = await requireWorkspace(env, actor, workspaceId);
+  ensurePrincipal(access);
+  if (!thinkingLevelsFor(input.modelId).includes(input.thinkingLevel)) {
+    fail("DeepSeek V4 Pro supports high or max thinking level", 400);
+  }
+  const thinkingLevel = normalizeThinkingLevel(
+    input.modelId,
+    input.thinkingLevel,
+  );
+  await env.DB.prepare(
+    "UPDATE workspaces SET default_model_id = ?, default_thinking_level = ? WHERE id = ?",
+  )
+    .bind(input.modelId, thinkingLevel, workspaceId)
+    .run();
+  const workspace = toWorkspace({
+    ...access.workspace,
+    default_model_id: input.modelId,
+    default_thinking_level: thinkingLevel,
+  });
+  await announceWorkspaceUpdate(
+    env,
+    workspaceId,
+    access.workspace.account_id,
+    workspace,
+  );
+  await writeAudit(env, actor, {
+    workspaceId,
+    accountId: access.workspace.account_id,
+    kind: "workspace.model_updated",
+    data: { workspaceId, modelId: input.modelId, thinkingLevel },
+  });
+  return summaryOf({
+    id: workspaceId,
+    accountId: access.workspace.account_id,
+    name: access.workspace.name,
+    slug: access.workspace.slug,
+    imageUrl: workspaceImageUrl(access.workspace),
+    approvalPolicy: parseApprovalPolicy(access.workspace.approval_policy),
+    defaultModelId: input.modelId,
+    defaultThinkingLevel: thinkingLevel,
   });
 };
 
@@ -204,6 +277,7 @@ export const setWorkspaceApprovalPolicy = async (
     slug: access.workspace.slug,
     imageUrl: workspaceImageUrl(access.workspace),
     approvalPolicy,
+    ...modelDefaultsOf(access.workspace),
   });
 };
 
@@ -269,9 +343,9 @@ export const setWorkspaceImage = async (
     slug: access.workspace.slug,
     imageUrl: workspace.imageUrl,
     approvalPolicy: parseApprovalPolicy(access.workspace.approval_policy),
+    ...modelDefaultsOf(access.workspace),
   });
 };
-
 export const clearWorkspaceImage = async (
   env: Env,
   actor: IMcpActor,
@@ -309,9 +383,9 @@ export const clearWorkspaceImage = async (
     slug: access.workspace.slug,
     imageUrl: null,
     approvalPolicy: parseApprovalPolicy(access.workspace.approval_policy),
+    ...modelDefaultsOf(access.workspace),
   });
 };
-
 export const getWorkspaceImage = async (
   env: Env,
   actor: IMcpActor,

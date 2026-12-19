@@ -17,13 +17,9 @@ import type { IThreadRow } from "../db/rows";
 import type { Env } from "../env";
 import { loadPiMessages } from "./context";
 import type { PiSubmitOptions } from "agents/harness/pi";
+import type { IModelRunSettings } from "../model-settings";
 import { MAX_TURNS_PER_RUN } from "./limits";
-import {
-  activeToolName,
-  partsFrom,
-  usageFrom,
-  type IModelInfo,
-} from "./pi-parts";
+import { activeToolName, partsFrom, usageFrom } from "./pi-parts";
 import {
   createRunMessageState,
   syncRunMessage,
@@ -40,7 +36,7 @@ export type IPiTurnHost = {
   requestId: string;
   userMessageId: string;
   userInput: UserMessage["content"];
-  modelInfo: IModelInfo;
+  resolveModel: () => Promise<IModelRunSettings>;
   broadcast: (event: IThreadEvent) => void;
   commitSummary: (message: IThreadMessage) => Promise<void>;
   submitOptions?: Pick<PiSubmitOptions, "entry" | "onAbort">;
@@ -233,12 +229,28 @@ const watchView = (
   );
 };
 
+const configureModel = async (
+  harness: PiHarness,
+  settings: IModelRunSettings,
+) => {
+  const root = harness.session();
+  const conversation = await harness.conversation(root.id);
+  await conversation.configure(
+    {
+      model: { provider: "deepseek", modelId: settings.modelId },
+      thinkingLevel: settings.thinkingLevel,
+    },
+    BACKGROUND_CONTEXT,
+  );
+};
+
 const executeSession = async (
   host: IPiTurnHost,
   harness: PiHarness,
   run: IThreadRun,
   messageState: IRunMessageState,
   progress: { last: string },
+  settings: IModelRunSettings,
 ) => {
   const session = harness.session();
   const baseline = (await session.messages()).at(-1)?.id ?? (0 as EntryId);
@@ -267,7 +279,10 @@ const executeSession = async (
       progress,
       true,
     );
-    const usage = usageFrom(entries, undefined, host.modelInfo);
+    const usage = usageFrom(entries, undefined, {
+      id: settings.modelId,
+      contextWindow: settings.contextWindow,
+    });
     await finishResult(host, run, result, messageState, usage);
   } catch (error) {
     await watch.stop().catch(() => undefined);
@@ -281,11 +296,13 @@ const executeSession = async (
 };
 
 export const runPiTurn = async (host: IPiTurnHost) => {
+  const settings = await host.resolveModel();
   const run = ensureRun(host);
   const messageState = createRunMessageState();
   const progress = { last: "" };
   const harness = host.harness();
   await seedRoot(host, harness);
   await enforceTurnLimit(harness);
-  await executeSession(host, harness, run, messageState, progress);
+  await configureModel(harness, settings);
+  await executeSession(host, harness, run, messageState, progress, settings);
 };

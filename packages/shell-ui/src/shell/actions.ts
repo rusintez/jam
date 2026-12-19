@@ -4,6 +4,7 @@ import type {
   IThreadMessage,
   IThreadSnapshot,
   IWorkspaceEvent,
+  IWorkspaceHome,
   IWorkspaceSummary,
 } from "@uikit/shell-api/contracts";
 import { applyWorkspaceEventToHome } from "./engine/home";
@@ -250,6 +251,18 @@ const applyWorkspaceEventToAccount = (
                 ...item,
                 name: event.workspace.name,
                 imageUrl: event.workspace.imageUrl ?? null,
+                ...(event.workspace.approvalPolicy
+                  ? { approvalPolicy: event.workspace.approvalPolicy }
+                  : {}),
+                ...(event.workspace.defaultModelId
+                  ? { defaultModelId: event.workspace.defaultModelId }
+                  : {}),
+                ...(event.workspace.defaultThinkingLevel
+                  ? {
+                      defaultThinkingLevel:
+                        event.workspace.defaultThinkingLevel,
+                    }
+                  : {}),
               }
             : item,
         ),
@@ -332,6 +345,25 @@ const toggleContext = (get: IShellGet, set: IShellSet) => {
   set({ contextOpen: !get().contextOpen });
 };
 
+const nextWorkspaceHome = (
+  home: IWorkspaceHome | null,
+  workspace: IWorkspaceSummary,
+) => {
+  if (!home || home.workspace.id !== workspace.id) return home;
+  return {
+    ...home,
+    workspace: {
+      ...home.workspace,
+      name: workspace.name,
+      imageUrl: workspace.imageUrl ?? null,
+      approvalPolicy: workspace.approvalPolicy ?? home.workspace.approvalPolicy,
+      defaultModelId: workspace.defaultModelId ?? home.workspace.defaultModelId,
+      defaultThinkingLevel:
+        workspace.defaultThinkingLevel ?? home.workspace.defaultThinkingLevel,
+    },
+  };
+};
+
 const createWorkspaceActions = (get: IShellGet, set: IShellSet) => ({
   setMe: (me: IMeResponse) => set({ me }),
   addWorkspace: (workspace: IWorkspaceSummary) => {
@@ -351,19 +383,7 @@ const createWorkspaceActions = (get: IShellGet, set: IShellSet) => ({
             ),
           }
         : null,
-      home:
-        home && home.workspace.id === workspace.id
-          ? {
-              ...home,
-              workspace: {
-                ...home.workspace,
-                name: workspace.name,
-                imageUrl: workspace.imageUrl ?? null,
-                approvalPolicy:
-                  workspace.approvalPolicy ?? home.workspace.approvalPolicy,
-              },
-            }
-          : home,
+      home: nextWorkspaceHome(home, workspace),
     });
   },
   removeWorkspace: (workspaceId: string) => {

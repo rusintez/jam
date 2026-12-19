@@ -16,6 +16,12 @@ export type IAccountMemberRole = z.infer<typeof zAccountMemberRole>;
 export const zApprovalPolicy = z.enum(["destructive", "all"]);
 export type IApprovalPolicy = z.infer<typeof zApprovalPolicy>;
 
+export const zModelId = z.enum(["deepseek-flash", "deepseek-v4-pro"]);
+export type IModelId = z.infer<typeof zModelId>;
+
+export const zThinkingLevel = z.enum(["low", "high", "max"]);
+export type IThinkingLevel = z.infer<typeof zThinkingLevel>;
+
 export const zAccount = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -32,6 +38,8 @@ export const zWorkspaceSummary = z.object({
   role: zAccountMemberRole,
   imageUrl: z.string().min(1).nullable().optional(),
   approvalPolicy: zApprovalPolicy.optional(),
+  defaultModelId: zModelId.optional(),
+  defaultThinkingLevel: zThinkingLevel.optional(),
 });
 export type IWorkspaceSummary = z.infer<typeof zWorkspaceSummary>;
 

@@ -7,6 +7,7 @@ import {
   zInviteInput,
   zLinkSandboxInput,
   zSendMessageInput,
+  zThreadModelInput,
   zUpdateThreadInput,
 } from "../contracts";
 import {
@@ -35,6 +36,7 @@ import { linkResourceToThread } from "../mcp/service/manage-library";
 import {
   createThread,
   deleteThread,
+  setThreadModel,
   updateThread,
 } from "../mcp/service/manage-threads";
 import {
@@ -216,6 +218,23 @@ shell.patch("/threads/:threadId", async c => {
     return c.json(
       await updateThread(c.env, c.get("user"), {
         threadId: c.req.param("threadId"),
+        ...parsed.data,
+      }),
+    );
+  } catch (error) {
+    return failService(c, error);
+  }
+});
+
+shell.patch("/threads/:threadId/model", async c => {
+  const parsed = zThreadModelInput.safeParse(
+    await c.req.json().catch(() => null),
+  );
+  if (!parsed.success) return c.json({ error: "Invalid model" }, 400);
+  try {
+    return c.json(
+      await setThreadModel(c.env, c.get("user"), {
+        threadId: c.req.param("threadId") ?? "",
         ...parsed.data,
       }),
     );

@@ -9,6 +9,7 @@ import type {
   IUser,
   IWorkspace,
 } from "../contracts";
+import { parseModelId, parseThinkingLevel } from "../model-settings";
 
 export type IUserRow = {
   id: string;
@@ -33,6 +34,8 @@ export type IWorkspaceRow = {
   image_key?: string | null;
   image_updated_at?: number | null;
   approval_policy?: string | null;
+  default_model_id?: string | null;
+  default_thinking_level?: string | null;
 };
 
 export const parseApprovalPolicy = (
@@ -67,6 +70,8 @@ export type IThreadRow = {
   last_summary: string | null;
   last_author_name: string | null;
   created_at: number;
+  model_id?: string | null;
+  thinking_level?: string | null;
 };
 
 export const toUser = (row: IUserRow): IUser => ({
@@ -83,32 +88,44 @@ export const toProject = (row: IProjectRow): IProject => ({
   createdAt: row.created_at,
 });
 
-export const toWorkspace = (row: IWorkspaceRow): IWorkspace => ({
-  id: row.id,
-  accountId: row.account_id,
-  name: row.name,
-  slug: row.slug,
-  imageUrl: workspaceImageUrl(row),
-  approvalPolicy: parseApprovalPolicy(row.approval_policy),
-});
+export const toWorkspace = (row: IWorkspaceRow): IWorkspace => {
+  const defaultModelId = parseModelId(row.default_model_id);
+  const defaultThinkingLevel = parseThinkingLevel(row.default_thinking_level);
+  return {
+    id: row.id,
+    accountId: row.account_id,
+    name: row.name,
+    slug: row.slug,
+    imageUrl: workspaceImageUrl(row),
+    approvalPolicy: parseApprovalPolicy(row.approval_policy),
+    ...(defaultModelId ? { defaultModelId } : {}),
+    ...(defaultThinkingLevel ? { defaultThinkingLevel } : {}),
+  };
+};
 
 export const toThreadSummary = (
   row: IThreadRow,
   collaborators: ICollaborator[],
-): IThreadSummary => ({
-  id: row.id,
-  workspaceId: row.workspace_id,
-  projectId: row.project_id,
-  kind: row.kind,
-  title: row.title,
-  readOnly: Boolean(row.read_only),
-  createdBy: row.created_by,
-  lastMessageAt: row.last_message_at,
-  lastSummary: row.last_summary,
-  lastAuthorName: row.last_author_name,
-  collaborators,
-  createdAt: row.created_at,
-});
+): IThreadSummary => {
+  const modelId = parseModelId(row.model_id);
+  const thinkingLevel = parseThinkingLevel(row.thinking_level);
+  return {
+    id: row.id,
+    workspaceId: row.workspace_id,
+    projectId: row.project_id,
+    kind: row.kind,
+    title: row.title,
+    readOnly: Boolean(row.read_only),
+    createdBy: row.created_by,
+    lastMessageAt: row.last_message_at,
+    lastSummary: row.last_summary,
+    lastAuthorName: row.last_author_name,
+    collaborators,
+    createdAt: row.created_at,
+    ...(modelId ? { modelId } : {}),
+    ...(thinkingLevel ? { thinkingLevel } : {}),
+  };
+};
 
 export const toInboxRow = (thread: IThreadSummary): IInboxRow | null => {
   if (thread.lastMessageAt === null) return null;

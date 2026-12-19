@@ -12,12 +12,14 @@ import { WorkspaceImageSection } from "./WorkspaceImageSection";
 import {
   WorkspaceApprovalSection,
   WorkspaceDangerSection,
+  WorkspaceModelSection,
   WorkspaceOverview,
   WorkspaceRenameSection,
   WorkspaceTeamSection,
 } from "./WorkspaceSettingsSections";
 import {
   useWorkspaceApprovalPolicy,
+  useWorkspaceModel,
   useWorkspaceRename,
   useWorkspaceTeam,
 } from "./useWorkspaceSettings";
@@ -129,6 +131,36 @@ function SettingsApproval({
   return <WorkspaceApprovalSection form={approval} />;
 }
 
+function SettingsModel({
+  workspace,
+  transport,
+  api,
+}: {
+  workspace: IWorkspaceHome["workspace"];
+  transport: IShellTransport;
+  api: ShellApi;
+}) {
+  const model = useWorkspaceModel(workspace, transport, api.updateWorkspace);
+  return <WorkspaceModelSection form={model} />;
+}
+
+function SettingsPolicies({
+  workspace,
+  transport,
+  api,
+}: {
+  workspace: IWorkspaceHome["workspace"];
+  transport: IShellTransport;
+  api: ShellApi;
+}) {
+  return (
+    <>
+      <SettingsApproval workspace={workspace} transport={transport} api={api} />
+      <SettingsModel workspace={workspace} transport={transport} api={api} />
+    </>
+  );
+}
+
 function SettingsIntro({
   me,
   home,
@@ -178,7 +210,7 @@ function SettingsContent({
         onUpdated={api.updateWorkspace}
       />
       <WorkspaceRenameSection form={rename} />
-      <SettingsApproval
+      <SettingsPolicies
         workspace={home.workspace}
         transport={transport}
         api={api}

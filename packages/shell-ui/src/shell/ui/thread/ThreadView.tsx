@@ -76,7 +76,7 @@ export function ThreadView({
   return (
     <ApprovalActionsContext.Provider value={approvalActions}>
       <div className="shell-thread-view">
-        <ThreadHeader state={state} api={api} />
+        <ThreadHeader state={state} api={api} transport={transport} />
         <ThreadTimeline
           key={snapshot.thread.id}
           snapshot={snapshot}

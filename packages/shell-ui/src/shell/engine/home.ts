@@ -173,6 +173,11 @@ const applyHomeEntityEvent = (
         imageUrl: event.workspace.imageUrl ?? null,
         approvalPolicy:
           event.workspace.approvalPolicy ?? home.workspace.approvalPolicy,
+        defaultModelId:
+          event.workspace.defaultModelId ?? home.workspace.defaultModelId,
+        defaultThinkingLevel:
+          event.workspace.defaultThinkingLevel ??
+          home.workspace.defaultThinkingLevel,
       },
     };
   }

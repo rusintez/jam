@@ -52,11 +52,13 @@ export const AUDIT_KIND_LABELS: Record<string, string> = {
   "thread.message_sent": "Sent thread message",
   "thread.resource_linked": "Linked resource to thread",
   "thread.resource_unlinked": "Unlinked resource from thread",
+  "thread.model_updated": "Updated thread model",
   "thread.updated": "Updated thread",
   "workspace.created": "Created workspace",
   "workspace.deleted": "Deleted workspace",
   "workspace.image_removed": "Removed workspace image",
   "workspace.image_updated": "Updated workspace image",
+  "workspace.model_updated": "Updated workspace model",
   "workspace.renamed": "Renamed workspace",
 };
 

@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { zInviteKind } from "./auth";
-import { zAccountMemberRole, zApprovalPolicy, zTimestamp } from "./tenancy";
+import {
+  zAccountMemberRole,
+  zApprovalPolicy,
+  zModelId,
+  zThinkingLevel,
+  zTimestamp,
+} from "./tenancy";
 import { zResource, zSandboxSummary } from "./resources";
 
 export const zThreadKind = z.enum(["thread", "cos"]);
@@ -26,6 +32,8 @@ export const zThreadSummary = z.object({
   lastAuthorName: z.string().nullable(),
   collaborators: z.array(zCollaborator),
   createdAt: zTimestamp,
+  modelId: zModelId.optional(),
+  thinkingLevel: zThinkingLevel.optional(),
 });
 export type IThreadSummary = z.infer<typeof zThreadSummary>;
 
@@ -60,6 +68,8 @@ export const zWorkspace = z.object({
   slug: z.string().min(1),
   imageUrl: z.string().min(1).nullable().optional(),
   approvalPolicy: zApprovalPolicy.optional(),
+  defaultModelId: zModelId.optional(),
+  defaultThinkingLevel: zThinkingLevel.optional(),
 });
 export type IWorkspace = z.infer<typeof zWorkspace>;
 
@@ -90,6 +100,12 @@ export const zUpdateThreadInput = z.object({
   readOnly: z.boolean().optional(),
 });
 export type IUpdateThreadInput = z.infer<typeof zUpdateThreadInput>;
+
+export const zThreadModelInput = z.object({
+  modelId: zModelId,
+  thinkingLevel: zThinkingLevel,
+});
+export type IThreadModelInput = z.infer<typeof zThreadModelInput>;
 
 export const zAddThreadMemberInput = z.object({
   userId: z.string().min(1),

@@ -225,3 +225,111 @@
   color: var(--ui-muted-foreground);
   font-style: italic;
 }
+
+.ai-model-selector-content {
+  width: min(420px, calc(100vw - 32px));
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 0;
+}
+
+.ai-model-selector-command {
+  border: 0;
+  background: transparent;
+}
+
+.ai-model-selector-input {
+  font-size: 13px;
+}
+
+.ai-model-logo {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
+  color: var(--ui-muted-foreground);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.ai-model-logo-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ai-model-name {
+  overflow: hidden;
+  flex: 1;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-model-trigger,
+.shell-model-badge {
+  display: inline-flex;
+  height: 28px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: transparent;
+  color: var(--ui-foreground);
+  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  white-space: nowrap;
+}
+
+.shell-model-trigger:hover {
+  background: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+}
+
+.shell-model-trigger-label {
+  font-weight: 500;
+}
+
+.shell-model-trigger-thinking,
+.shell-model-badge > span:last-child {
+  color: var(--ui-muted-foreground);
+}
+
+.shell-model-badge {
+  color: var(--ui-muted-foreground);
+}
+
+.shell-model-option {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.shell-model-option-description {
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.1875rem);
+}
+
+.shell-model-check {
+  flex: none;
+}
+
+.shell-model-error {
+  margin: 0;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--ui-border);
+  color: var(--ui-destructive);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+}
+
+@media (max-width: 640px) {
+  .shell-model-trigger-thinking {
+    display: none;
+  }
+}

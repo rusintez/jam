@@ -13,9 +13,17 @@ import type {
   IWorkspaceHome,
   IWorkspaceTeam,
 } from "@uikit/shell-api/contracts";
+import {
+  isModelId,
+  isThinkingLevel,
+  MODEL_OPTIONS,
+  THINKING_OPTIONS,
+  thinkingLevelsFor,
+} from "../../engine/models";
 import { Avatar } from "../avatar";
 import type {
   IWorkspaceApprovalForm,
+  IWorkspaceModelForm,
   IWorkspaceRenameForm,
 } from "./useWorkspaceSettings";
 
@@ -139,6 +147,102 @@ export function WorkspaceApprovalSection({
       {form.saved ? (
         <p className="shell-form-success" role="status">
           Approval policy saved.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+const DEFAULT_MODEL_ITEMS = MODEL_OPTIONS.map(option => ({
+  value: option.id,
+  label: option.label,
+}));
+
+function ModelDefaultField({ form }: { form: IWorkspaceModelForm }) {
+  return (
+    <Field>
+      <FieldLabel>Model</FieldLabel>
+      <Select
+        items={DEFAULT_MODEL_ITEMS}
+        value={form.modelId}
+        onValueChange={value => {
+          if (isModelId(value)) form.setModelId(value);
+        }}
+      >
+        <SelectTrigger aria-label="Default model">
+          <SelectValue placeholder="DeepSeek V4.1 Flash" />
+        </SelectTrigger>
+        <SelectContent>
+          {DEFAULT_MODEL_ITEMS.map(item => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
+function ThinkingDefaultField({ form }: { form: IWorkspaceModelForm }) {
+  const items = THINKING_OPTIONS.filter(option =>
+    thinkingLevelsFor(form.modelId).includes(option.id),
+  ).map(option => ({ value: option.id, label: option.label }));
+  return (
+    <Field>
+      <FieldLabel>Thinking level</FieldLabel>
+      <Select
+        items={items}
+        value={form.thinkingLevel}
+        onValueChange={value => {
+          if (isThinkingLevel(value)) form.setThinkingLevel(value);
+        }}
+      >
+        <SelectTrigger aria-label="Default thinking level">
+          <SelectValue placeholder="Low" />
+        </SelectTrigger>
+        <SelectContent>
+          {items.map(item => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
+export function WorkspaceModelSection({ form }: { form: IWorkspaceModelForm }) {
+  return (
+    <section className="shell-settings-section">
+      <div className="shell-settings-section-head">
+        <h2>Default model</h2>
+        <span>New threads inherit this model and thinking level</span>
+      </div>
+      <div className="shell-settings-form shell-settings-model-form">
+        <ModelDefaultField form={form} />
+        <ThinkingDefaultField form={form} />
+        <Button
+          variant="default"
+          disabled={form.busy || !form.dirty}
+          onClick={form.submit}
+        >
+          {form.busy ? "Saving…" : "Save model"}
+        </Button>
+      </div>
+      <p className="shell-settings-note">
+        Per-thread selections override this default. DeepSeek V4 Pro supports
+        high and max thinking levels.
+      </p>
+      {form.error ? (
+        <p className="shell-form-error" role="alert">
+          {form.error}
+        </p>
+      ) : null}
+      {form.saved ? (
+        <p className="shell-form-success" role="status">
+          Default model saved.
         </p>
       ) : null}
     </section>

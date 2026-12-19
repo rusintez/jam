@@ -35,6 +35,7 @@ import type {
   ISendMessageResult,
   IThreadEvent,
   IThreadMessagePage,
+  IThreadModelInput,
   IThreadSnapshot,
   IThreadSummary,
   IUpdateResourceInput,
@@ -44,6 +45,7 @@ import type {
   IWorkspaceDesktopSession,
   IWorkspaceDesktopState,
   IWorkspaceEvent,
+  IWorkspaceModelInput,
   IWorkspaceFiles,
   IWorkspaceHome,
   IScheduleList,
@@ -74,6 +76,10 @@ export type IShellTransport = {
     workspaceId: string,
     approvalPolicy: IApprovalPolicy,
   ): Promise<IWorkspaceSummary>;
+  setWorkspaceModel?(
+    workspaceId: string,
+    input: IWorkspaceModelInput,
+  ): Promise<IWorkspaceSummary>;
   deleteWorkspace?(workspaceId: string): Promise<void>;
   uploadWorkspaceImage?(
     workspaceId: string,
@@ -99,6 +105,10 @@ export type IShellTransport = {
   updateThread?(
     threadId: string,
     input: IUpdateThreadInput,
+  ): Promise<IThreadSummary>;
+  setThreadModel?(
+    threadId: string,
+    input: IThreadModelInput,
   ): Promise<IThreadSummary>;
   deleteThread?(threadId: string): Promise<void>;
   createProject?(

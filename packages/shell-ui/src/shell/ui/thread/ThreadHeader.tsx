@@ -30,6 +30,8 @@ import {
 import { threadPermalink } from "../../engine/routes";
 import { copyText } from "../../engine/clipboard";
 import { useContextPanelToggle } from "../use-shell-actions";
+import type { IShellTransport } from "../../transport/types";
+import { ThreadModelSelector } from "./ThreadModelSelector";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -117,7 +119,15 @@ function ThreadLinkMenu({
   );
 }
 
-function ThreadActions({ state, api }: { state: ShellState; api: ShellApi }) {
+function ThreadActions({
+  state,
+  api,
+  transport,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  transport?: IShellTransport;
+}) {
   const me = state.me;
   const thread = state.snapshot?.thread;
   const toggleContext = useContextPanelToggle(api);
@@ -125,6 +135,7 @@ function ThreadActions({ state, api }: { state: ShellState; api: ShellApi }) {
   const capabilities = capabilitiesForWorkspace(me, state.home);
   return (
     <div className="shell-thread-header-actions">
+      <ThreadModelSelector state={state} api={api} transport={transport} />
       <CollaboratorTarget
         collaborators={thread.collaborators}
         canInvite={canInviteToThreadUi(thread, capabilities)}
@@ -157,9 +168,11 @@ function ThreadActions({ state, api }: { state: ShellState; api: ShellApi }) {
 export function ThreadHeader({
   state,
   api,
+  transport,
 }: {
   state: ShellState;
   api: ShellApi;
+  transport?: IShellTransport;
 }) {
   const thread = state.snapshot?.thread;
   if (!thread) return null;
@@ -174,7 +187,7 @@ export function ThreadHeader({
           </span>
         ) : null}
       </div>
-      <ThreadActions state={state} api={api} />
+      <ThreadActions state={state} api={api} transport={transport} />
     </header>
   );
 }

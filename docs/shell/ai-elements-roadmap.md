@@ -95,6 +95,25 @@ and event model instead of adopting the AI SDK transport.
   with input/output/reasoning/cache breakdown, model and cost; hidden when no
   usage exists yet. Old runs remain valid because the field is optional.
 
+### M2.3 — completed
+
+- Added workspace default and per-thread model/thinking overrides:
+  `workspaces.default_model_id`/`default_thinking_level` and
+  `threads.model_id`/`thinking_level` (migration `0016`).
+- Supported models: DeepSeek V4.1 Flash (low/high/max) and DeepSeek V4 Pro
+  (high/max); thread overrides win over workspace defaults, which win over
+  `DEEPSEEK_MODEL` and the Flash/low fallback.
+- ThreadAgent resolves settings per run and configures the pi-durable
+  conversation (`model`, `thinkingLevel`) before generation; usage records the
+  active model.
+- Added `setThreadModel` / `setWorkspaceModel` services and routes with
+  principal checks, workspace/thread events and audit entries.
+- Ported AI Elements **Model Selector** (Command + Dialog, local provider
+  badges instead of external model logos) and added a header selector with
+  live thread updates, plus a Default model section in Workspace settings.
+- Added model helpers/types/tests and a missing layout fix for two-field
+  settings selects.
+
 ### M1.2 — completed
 
 - Ported **Message** primitives (`Message`, `MessageContent`, `MessageActions`,
