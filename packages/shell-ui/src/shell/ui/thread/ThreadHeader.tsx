@@ -99,12 +99,16 @@ function ThreadLinkMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="shell-header-icon-button"
-        aria-label="Share thread link"
-        title="Share thread link"
-      >
-        <LinkIcon size={14} aria-hidden="true" />
-      </DropdownMenuTrigger>
+        render={
+          <Button
+            className="shell-header-icon-button"
+            aria-label="Share thread link"
+            title="Share thread link"
+          >
+            <LinkIcon size={14} aria-hidden="true" />
+          </Button>
+        }
+      />
       <DropdownMenuContent
         className="shell-profile-menu"
         align="end"

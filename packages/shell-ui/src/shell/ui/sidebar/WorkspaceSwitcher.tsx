@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,22 +37,26 @@ function WorkspaceIcon({ imageUrl }: { imageUrl?: string | null }) {
 function WorkspaceTrigger({
   currentName,
   currentImageUrl,
-}: {
+  ...props
+}: React.ComponentProps<typeof Button> & {
   currentName: string;
   currentImageUrl?: string | null;
 }) {
   return (
-    <DropdownMenuTrigger className="shell-workspace-trigger">
+    <Button
+      variant="ghost"
+      {...props}
+      className="h-auto w-full justify-start gap-2 px-2 py-1.5 text-[length:var(--shell-font-size)] font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent data-popup-open:bg-sidebar-accent [--radius:0.5rem]"
+    >
       <WorkspaceIcon imageUrl={currentImageUrl} />
-      <span className="shell-workspace-label">
-        <strong>{currentName || "Workspace"}</strong>
+      <span className="min-w-0 flex-1 truncate text-left font-medium">
+        {currentName || "Workspace"}
       </span>
       <ChevronDownIcon
-        className="shell-workspace-chevron"
-        size={14}
+        className="size-3.5 shrink-0 text-muted-foreground"
         aria-hidden="true"
       />
-    </DropdownMenuTrigger>
+    </Button>
   );
 }
 
@@ -73,11 +78,11 @@ function WorkspaceList({
           onClick={() => onAction(workspace.id)}
         >
           <WorkspaceIcon imageUrl={workspace.imageUrl} />
-          <span className="shell-workspace-menu-copy">
-            <strong>{workspace.name}</strong>
+          <span className="min-w-0 flex-1 truncate font-medium">
+            {workspace.name}
           </span>
           {workspace.id === currentId ? (
-            <CheckIcon size={14} aria-hidden="true" />
+            <CheckIcon className="ml-auto size-4" aria-hidden="true" />
           ) : null}
         </DropdownMenuItem>
       ))}
@@ -92,15 +97,15 @@ function WorkspaceMenuActions({
 }) {
   return (
     <>
-      <DropdownMenuSeparator className="shell-menu-separator" />
+      <DropdownMenuSeparator />
       <DropdownMenuGroup>
         <DropdownMenuLabel>Manage</DropdownMenuLabel>
         <DropdownMenuItem onClick={() => onAction(ACTION_NEW)}>
-          <PlusIcon size={14} />
+          <PlusIcon className="size-4" />
           New workspace
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onAction(ACTION_SETTINGS)}>
-          <SettingsIcon size={14} />
+          <SettingsIcon className="size-4" />
           Workspace settings
         </DropdownMenuItem>
       </DropdownMenuGroup>
@@ -121,7 +126,7 @@ function WorkspaceMenuContent({
 }) {
   return (
     <DropdownMenuContent
-      className="shell-workspace-menu"
+      className="w-60 [--radius:0.5rem]"
       align="start"
       sideOffset={6}
     >
@@ -134,8 +139,8 @@ function WorkspaceMenuContent({
         <WorkspaceMenuActions onAction={onAction} />
       ) : (
         <>
-          <DropdownMenuSeparator className="shell-menu-separator" />
-          <p className="shell-menu-note">
+          <DropdownMenuSeparator />
+          <p className="px-1.5 py-1 text-xs leading-relaxed text-muted-foreground">
             You only see workspaces with threads shared with you.
           </p>
         </>
@@ -170,9 +175,13 @@ export function WorkspaceSwitcher({
   };
   return (
     <DropdownMenu>
-      <WorkspaceTrigger
-        currentName={currentName}
-        currentImageUrl={currentImageUrl}
+      <DropdownMenuTrigger
+        render={
+          <WorkspaceTrigger
+            currentName={currentName}
+            currentImageUrl={currentImageUrl}
+          />
+        }
       />
       <WorkspaceMenuContent
         workspaces={workspaces}
