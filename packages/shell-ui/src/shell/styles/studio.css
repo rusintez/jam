@@ -293,8 +293,15 @@
   padding: 0 4px;
 }
 
-.shell-studio-device-trigger {
+.shell-studio-version-trigger {
   margin-left: auto;
+  gap: 2px;
+  font-size: var(--shell-font-size);
+  font-weight: 500;
+}
+
+.shell-studio-version-menu {
+  min-width: 96px;
 }
 
 .shell-studio-device-menu {
@@ -303,24 +310,6 @@
 
 .shell-studio-comment-actions-menu {
   min-width: 200px;
-}
-
-.shell-studio-select {
-  width: auto;
-  min-width: 64px;
-  max-width: 96px;
-  flex: none;
-  border-color: transparent;
-  border-radius: var(--radius);
-  background: transparent;
-}
-
-.shell-studio-select:hover,
-.shell-studio-select[data-popup-open],
-.shell-studio-select[aria-expanded="true"] {
-  border-color: var(--border);
-  background: var(--muted);
-  color: var(--foreground);
 }
 
 .shell-studio-stage-wrap {

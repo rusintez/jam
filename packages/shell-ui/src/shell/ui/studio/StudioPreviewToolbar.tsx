@@ -17,13 +17,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type { IStudioCommentsState } from "./useStudioComments";
 import { StudioCommentMenu } from "./StudioCommentMenu";
 import { StudioHeader } from "./StudioHeader";
@@ -40,6 +33,36 @@ const DEVICES: Array<{
   { id: "mobile", label: "Mobile", icon: <SmartphoneIcon size={13} /> },
 ];
 
+function VersionMenuItems({
+  items,
+  version,
+  onVersion,
+}: {
+  items: Array<{ value: string; label: string }>;
+  version: IArtifactVersion | null;
+  onVersion: (versionId: string) => void;
+}) {
+  return (
+    <DropdownMenuRadioGroup
+      value={version?.id ?? ""}
+      onValueChange={value => {
+        if (value) onVersion(value);
+      }}
+    >
+      {items.map(item => (
+        <DropdownMenuRadioItem
+          key={item.value}
+          value={item.value}
+          aria-label={item.label}
+          closeOnClick
+        >
+          {item.label}
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
+  );
+}
+
 function VersionSelect({
   detail,
   version,
@@ -53,29 +76,35 @@ function VersionSelect({
     value: item.id,
     label: `v${detail.versions.length - index}`,
   }));
+  const currentLabel =
+    items.find(item => item.value === version?.id)?.label ?? "Version";
   return (
-    <Select
-      items={items}
-      value={version?.id ?? null}
-      onValueChange={value => {
-        if (value) onVersion(value);
-      }}
-    >
-      <SelectTrigger
-        size="sm"
-        className="shell-studio-select"
-        aria-label="Artifact version"
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            className="shell-studio-tool shell-studio-menu-trigger shell-studio-version-trigger"
+            aria-label="Artifact version"
+            title={`Artifact version: ${currentLabel}`}
+          >
+            <span>{currentLabel}</span>
+            <ChevronDownIcon size={10} aria-hidden="true" />
+          </button>
+        }
+      />
+      <DropdownMenuContent
+        className="shell-studio-version-menu"
+        align="end"
+        sideOffset={6}
       >
-        <SelectValue placeholder="Version" />
-      </SelectTrigger>
-      <SelectContent>
-        {items.map(item => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+        <VersionMenuItems
+          items={items}
+          version={version}
+          onVersion={onVersion}
+        />
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -124,7 +153,7 @@ function DeviceDropdown({
         render={
           <button
             type="button"
-            className="shell-studio-tool shell-studio-menu-trigger shell-studio-device-trigger"
+            className="shell-studio-tool shell-studio-menu-trigger"
             aria-label={`Preview device: ${current.label}`}
             title={`Preview device: ${current.label}`}
           >
