@@ -32,14 +32,16 @@ const errorText = (error: unknown, fallback: string) =>
 
 function SettingsNotAllowed() {
   return (
-    <div className="shell-settings-view">
-      <header className="shell-page-header">
-        <div>
-          <p className="shell-eyebrow">Principal only</p>
-          <h1>Settings</h1>
-          <span>Only the account principal can manage settings.</span>
-        </div>
-      </header>
+    <div className="shell-settings-page">
+      <div className="shell-settings-view">
+        <header className="shell-page-header">
+          <div>
+            <p className="shell-eyebrow">Principal only</p>
+            <h1>Settings</h1>
+            <span>Only the account principal can manage settings.</span>
+          </div>
+        </header>
+      </div>
     </div>
   );
 }
@@ -197,26 +199,28 @@ function SettingsContent({
   const team = useAccountTeam(transport, account.id, teamRevision);
   const rename = useAccountRename(account, transport, api.updateAccount);
   return (
-    <div className="shell-settings-view">
-      <SettingsIntro me={me} home={home} team={team.team} />
-      <AccountImageSection
-        account={account}
-        transport={transport}
-        onUpdated={api.updateAccount}
-      />
-      <AccountRenameSection form={rename} />
-      <SettingsPolicies account={account} transport={transport} api={api} />
-      <AccountTeamSection
-        team={team.team}
-        loading={team.loading}
-        error={team.error}
-      />
-      <SettingsDanger
-        canDelete={me.workspaces.length > 1}
-        home={home}
-        api={api}
-        transport={transport}
-      />
+    <div className="shell-settings-page">
+      <div className="shell-settings-view">
+        <SettingsIntro me={me} home={home} team={team.team} />
+        <AccountImageSection
+          account={account}
+          transport={transport}
+          onUpdated={api.updateAccount}
+        />
+        <AccountRenameSection form={rename} />
+        <SettingsPolicies account={account} transport={transport} api={api} />
+        <AccountTeamSection
+          team={team.team}
+          loading={team.loading}
+          error={team.error}
+        />
+        <SettingsDanger
+          canDelete={me.workspaces.length > 1}
+          home={home}
+          api={api}
+          transport={transport}
+        />
+      </div>
     </div>
   );
 }
