@@ -82,7 +82,8 @@ Method groups exposed to UI:
 - **Sidebar:** `Sidebar`, `WorkspaceSwitcher`, `Projects`, `ThreadRow`, `ProjectDialogs`, `WorkspaceCard`.
 - **Inbox:** `InboxView`.
 - **Thread:** `ThreadView`, `ThreadActions`, `ThreadModelSelector`, `ThreadPlanCard`, `ThreadTimeline`, `ThreadTimelineRow`, `MessageItem`, `RunCard`, `ThreadComposer`, hooks `useFileUpload`, `useOlderMessages`, `useTimelineScroll`, `useTimelineVirtualizer`.
-- **Thread content:** `MessageParts`, `ActivityParts`, `Widgets`, `Test`-style cards, `approval-context`, `image-preview`, markdown parser/renderer/dialog, widget detection, project image preview.
+- **Thread content:** `MessageParts`, `ActivityParts`, `ApprovalQuestionnaire`, `Widgets`, `Test`-style cards, `approval-context`, `image-preview`, markdown parser/renderer/dialog, widget detection, project image preview.
+- **UI primitives:** `components/ui/*` shadcn Base components including `questionnaire.tsx` (`@shadcn/react/questionnaire`) used by approval/elicitation cards.
 - **Thread context overlay:** `ContextPanel`, `ContextStats`, `ContextParticipants`, `ContextWorkspaces`, `ContextAssets` + `ContextAssetRows` + `ContextStyleGuide`, `ContextChangedFiles` (File Tree), `ContextSchedules`, `use-context-dismiss` (outside click/Escape).
 - **Library:** `LibraryView`, `LibraryCategories` (14 category grid), category views (`SitesCategoryView`, `SkillsCategoryView`, `SchedulesCategoryView`, `StyleGuidesCategoryView`, `TeammatesCategoryView`, `ActivityCategoryView`), `ResourceDialog`, `SkillDialog`, `SiteDialogs`, `McpAccessSection`, workspace detail/components (`WorkspaceDetail`, `WorkspaceDesktopPanel`, `WorkspaceFilesPanel`, `WorkspaceMetrics`, `WorkspaceServicesPanel`, `NewSandboxDialog`, `NewAccountDialog`).
 - **Drive:** `DriveView`, `ArtifactCard`, `DriveDialogs`, `ArtifactDialogs`.

@@ -88,7 +88,7 @@ Default workspace policy `destructive`:
 | Plan        | Yes                     | `propose_plan` (write risk)                                                                                                        |
 | Read-only   | Never                   | list/get/read/search, web_search/web_fetch, activate/read skill, schedule_list, show_widget, update_plan_step                      |
 
-- Approval resolution: principal only via HTTP or WS; approval card shows redacted args; 24h TTL; idempotent retries; audit approved/denied/expired/cancelled; Web Push to principal for pending approvals.
+- Approval resolution: principal only via HTTP or WS; approval card shows redacted args and a shadcn Base Questionnaire decision form; 24h TTL; idempotent retries; audit approved/denied/expired/cancelled; Web Push to principal for pending approvals.
 - Approved hook executes tool exactly once; denied/expired returns tool error.
 
 ## Limits & guardrails

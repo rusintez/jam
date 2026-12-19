@@ -11,8 +11,6 @@ import {
 import {
   Confirmation,
   ConfirmationAccepted,
-  ConfirmationAction,
-  ConfirmationActions,
   ConfirmationRejected,
   ConfirmationRequest,
   ConfirmationTitle,
@@ -43,6 +41,7 @@ import { MarkdownDialog, MarkdownText } from "./markdown";
 import { WidgetView } from "./Widgets";
 import { detectWeatherWidget } from "./widget-detect";
 import { useApprovalActions } from "./approval-context";
+import { ApprovalQuestionnaire } from "./ApprovalQuestionnaire";
 import { collectMessageSources, sourcesByUrl } from "../engine/sources";
 
 const statusLabel: Record<string, string> = {
@@ -87,49 +86,6 @@ const ProgressPart = ({ part }: IPartProps<"progress">) => (
     </div>
   </div>
 );
-
-function ApprovalActionsRow({
-  onResolve,
-}: {
-  onResolve: (decision: "approved" | "denied") => Promise<void>;
-}) {
-  const [busy, setBusy] = React.useState<"approved" | "denied" | null>(null);
-  const [error, setError] = React.useState("");
-  const decide = (decision: "approved" | "denied") => {
-    if (busy) return;
-    setBusy(decision);
-    setError("");
-    void onResolve(decision)
-      .catch(cause => {
-        setError(
-          cause instanceof Error ? cause.message : "Could not resolve approval",
-        );
-      })
-      .finally(() => setBusy(null));
-  };
-  return (
-    <ConfirmationActions className="shell-approval-actions">
-      <ConfirmationAction
-        variant="default"
-        disabled={Boolean(busy)}
-        onClick={() => decide("approved")}
-      >
-        {busy === "approved" ? "Approving..." : "Approve"}
-      </ConfirmationAction>
-      <ConfirmationAction
-        disabled={Boolean(busy)}
-        onClick={() => decide("denied")}
-      >
-        {busy === "denied" ? "Denying..." : "Deny"}
-      </ConfirmationAction>
-      {error ? (
-        <p className="shell-approval-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </ConfirmationActions>
-  );
-}
 
 type IApprovalPart = Extract<IMessagePart, { type: "approval_request" }>;
 
@@ -181,7 +137,8 @@ const ApprovalPart = ({ part }: IPartProps<"approval_request">) => {
       ) : null}
       <ConfirmationRequest>
         {actions.enabled ? (
-          <ApprovalActionsRow
+          <ApprovalQuestionnaire
+            prompt="Approve this action?"
             onResolve={choice => actions.resolve(part.approvalId, choice)}
           />
         ) : (

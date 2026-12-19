@@ -37,7 +37,7 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
 | `thought` / `reasoning`     | Collapsed one-line friendly thought row with snippet; expand for full reasoning; shimmer while streaming      |
 | `progress` / status         | Run status progress shown inside `RunCard`; friendly current-step labels                                      |
 | `tool_call` / `tool_result` | Collapsible tool rows with friendly labels, status badge, JSON input, bounded scrollable output, raw fallback |
-| `approval_request`          | Approval confirmation card with risk, redacted args, principal Approve/Deny actions, live resolution state    |
+| `approval_request`          | Approval card with risk, redacted args, principal shadcn Questionnaire decision form, live resolution state   |
 | `plan`                      | Proposed/active/completed/rejected plan card with steps and principal approve/deny                            |
 | `artifact`                  | Artifact card (any kind/URL state) opening Studio; preview URLs preserve their version target                 |
 | `resource_card`             | Linked resource summary card                                                                                  |
@@ -90,7 +90,7 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
 - Durable `beforeTool` approval gate installed by `ThreadAgent`; destructive/external tools are gated under default policy, and all mutating/shell tools under workspace policy `all`.
 - Gated examples: `delete_workspace`, `delete_project`, `delete_thread`, `delete_resource`, `delete_artifact`, `delete_site`, `expose_workspace_site`, `update_site`, `expose_port`, `remove_site`, `revoke_invite`, `remove_thread_member`, `remove_workspace_member`, `sandbox_delete`, `propose_plan`.
 - Each approval card shows title, description, risk badge, redacted args preview, status (`Pending`, `Approved`, `Denied`, `Expired`, `Cancelled`), decider, and reason.
-- Principal sees **Approve** / **Deny** while pending; member sees «Waiting for principal approval».
+- Principal sees a shadcn Base `Questionnaire` decision form (**Approve** / **Deny** choices + **Submit decision**) while pending; member sees «Waiting for principal approval».
 - Resolution flows: HTTP `POST /threads/:threadId/approvals/:approvalId` and WS `resolve_approval`; duplicate same-decision retries are idempotent; closed/expired signals return `409/410`.
 - Pending approvals push-notify the principal; resolution/expiry/cancellation emits thread events and audit events (`approval.approved/denied/expired/cancelled`).
 - Durable wait memoizes a 24-hour deadline and survives DO eviction/hibernation via pi-durable signals; snapshots restore pending/resolved cards after reload.

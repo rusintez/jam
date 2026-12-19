@@ -223,12 +223,38 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.shell-approval-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+.shell-approval-questionnaire {
+  gap: 10px;
+}
+.shell-approval-questionnaire [data-slot="questionnaire-item"] {
   gap: 8px;
-  margin-top: 0;
+}
+.shell-approval-questionnaire [data-slot="questionnaire-title"] {
+  color: var(--foreground);
+  font-size: var(--shell-thread-text-dense);
+  line-height: 1.4;
+}
+.shell-approval-questionnaire [data-slot="questionnaire-description"] {
+  font-size: var(--shell-thread-caption);
+  line-height: var(--shell-thread-caption-leading);
+}
+.shell-approval-questionnaire [data-slot="questionnaire-choices"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.shell-approval-questionnaire [data-slot="questionnaire-choice"] {
+  min-height: 2.5rem;
+  padding: 8px 10px;
+}
+.shell-approval-questionnaire [data-slot="questionnaire-actions"] {
+  min-height: 0;
+}
+.shell-approval-questionnaire [data-slot="questionnaire-submit"] {
+  min-height: 2rem;
+}
+@media (max-width: 520px) {
+  .shell-approval-questionnaire [data-slot="questionnaire-choices"] {
+    grid-template-columns: 1fr;
+  }
 }
 .shell-approval-wait,
 .shell-approval-decision {

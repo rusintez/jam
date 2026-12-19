@@ -659,7 +659,7 @@ packages/shell-ui/
 ## Interactive approvals (2026-12-18)
 
 - Approval cards render inside run cards with title, description, risk badge, redacted args preview, status (`Pending`, `Approved`, `Denied`, `Expired`, `Cancelled`), and decision metadata.
-- Principal users see Approve/Deny buttons while pending; shared-thread non-principals see "Waiting for principal approval". Decisions call `transport.resolveApproval` (`POST /api/shell/threads/:id/approvals/:approvalId`) and update live through `run.approval_resolved`.
+- Principal users get a shadcn Base `Questionnaire` decision form while pending (Approve/Deny choices + Submit decision) rendered by `ApprovalQuestionnaire` on top of `components/ui/questionnaire.tsx`; shared-thread non-principals see "Waiting for principal approval". Decisions call `transport.resolveApproval` (`POST /api/shell/threads/:id/approvals/:approvalId`) and update live through `run.approval_resolved`.
 - `ApprovalActionsContext` supplies thread-scoped resolution actions without prop drilling; `useThreadApprovalActions` gates on workspace principal capability. Pending cards restore from thread snapshots after reload.
 
 ## Approval policy, resource editor, sessions (2026-12-19)
