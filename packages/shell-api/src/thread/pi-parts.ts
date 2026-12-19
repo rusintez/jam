@@ -4,7 +4,12 @@ import type {
   Usage,
 } from "@earendil-works/pi-ai";
 import type { EntryRecord, LiveState } from "@earendil-works/pi-durable";
-import type { IMessagePart, ISource, ITokenUsage } from "../contracts";
+import type {
+  IChangedFile,
+  IMessagePart,
+  ISource,
+  ITokenUsage,
+} from "../contracts";
 import { parseWidgetArgs } from "../contracts";
 
 type IToolIndex = Map<string, number>;
@@ -174,6 +179,38 @@ export const sourcesFromDetails = (
     : fetchSourceOf(output);
 };
 
+const changedFileFromItem = (item: unknown): IChangedFile | null => {
+  const record = recordOf(item);
+  if (!record) return null;
+  const path = textValue(record.path);
+  const change = record.change;
+  if (
+    !path ||
+    (change !== "created" && change !== "modified" && change !== "deleted")
+  ) {
+    return null;
+  }
+  const sandboxId = textValue(record.sandboxId);
+  const sandboxName = textValue(record.sandboxName);
+  return {
+    path,
+    change,
+    ...(sandboxId ? { sandboxId } : {}),
+    ...(sandboxName ? { sandboxName } : {}),
+  };
+};
+
+const changedFilesFromDetails = (details: unknown): IChangedFile[] => {
+  const root = recordOf(details);
+  if (!root || !Array.isArray(root.changedFiles)) return [];
+  const files: IChangedFile[] = [];
+  for (const item of root.changedFiles) {
+    const file = changedFileFromItem(item);
+    if (file) files.push(file);
+  }
+  return files;
+};
+
 const applyToolResult = (
   parts: IMessagePart[],
   index: IToolIndex,
@@ -184,11 +221,13 @@ const applyToolResult = (
   const existing = parts[position];
   if (!existing || existing.type !== "tool") return;
   const sources = sourcesFromDetails(message.toolName, message.details);
+  const changedFiles = changedFilesFromDetails(message.details);
   parts[position] = {
     ...existing,
     status: message.isError ? "error" : "done",
     output: textOfContent(message.content),
     ...(sources.length > 0 ? { sources } : {}),
+    ...(changedFiles.length > 0 ? { changedFiles } : {}),
   };
 };
 
@@ -213,6 +252,7 @@ const applyLiveTools = (
     const position = ensureToolPart(parts, index, slot.callId, slot.name, "{}");
     const existing = parts[position] as Extract<IMessagePart, { type: "tool" }>;
     const sources = sourcesFromDetails(slot.name, slot.details);
+    const changedFiles = changedFilesFromDetails(slot.details);
     parts[position] = {
       ...existing,
       status:
@@ -221,6 +261,7 @@ const applyLiveTools = (
           : "running",
       output: slot.output ?? existing.output,
       ...(sources.length > 0 ? { sources } : {}),
+      ...(changedFiles.length > 0 ? { changedFiles } : {}),
     };
   }
 };

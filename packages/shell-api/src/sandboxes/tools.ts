@@ -1,5 +1,6 @@
 import type { ToolRegistration } from "@earendil-works/pi-durable";
 import { obj, opt, str } from "@earendil-works/pi-schema";
+import type { IChangedFile } from "../contracts";
 import type { Env } from "../env";
 import {
   execInSandbox,
@@ -31,6 +32,7 @@ export type ISandboxTool = {
   ) => Promise<{
     output: { type: "text"; text: string }[];
     isError?: boolean;
+    details?: { changedFiles: IChangedFile[] };
   }>;
 };
 
@@ -168,6 +170,16 @@ const writeTool = (env: Env, threadId: string): ISandboxTool => ({
         output: [
           { type: "text", text: `Wrote ${written} in ${sandbox.name}.` },
         ],
+        details: {
+          changedFiles: [
+            {
+              path: written.replace(/^\/workspace\/?/, ""),
+              change: "modified",
+              sandboxId: sandbox.id,
+              sandboxName: sandbox.name,
+            },
+          ],
+        },
       };
     }),
 });
@@ -228,7 +240,20 @@ const deleteTool = (env: Env, threadId: string): ISandboxTool => ({
       );
       return {
         output: [{ type: "text", text: `Removed ${path}.` }],
-        ...(result.exitCode === 0 ? {} : { isError: true }),
+        ...(result.exitCode === 0
+          ? {
+              details: {
+                changedFiles: [
+                  {
+                    path: path.replace(/^\/workspace\/?/, ""),
+                    change: "deleted" as const,
+                    sandboxId: sandbox.id,
+                    sandboxName: sandbox.name,
+                  },
+                ],
+              },
+            }
+          : { isError: true }),
       };
     }),
 });

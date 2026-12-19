@@ -307,6 +307,7 @@ Acceptance:
 | 2026-12-19 | AI Elements M2.3 landed: workspace/thread model + thinking-level settings persisted, ThreadAgent configures per-run model, header Model Selector and workspace default controls added with audit/events                                                                                               |
 | 2026-12-19 | AI Elements M2.4 landed: persistent thread plans with principal-gated propose_plan approval, update_plan_step progress, plan.updated events/audit, and AI Elements Plan/Task/Queue UI                                                                                                                 |
 | 2026-12-19 | AI Elements M2.5 landed: context-aware empty-thread starters and CoS follow-up suggestions submit directly through the existing message route; M2 milestone complete                                                                                                                                  |
+| 2026-12-19 | AI Elements M3.1 landed: sandbox changed-file metadata, principal file-read endpoint, File Tree context section grouped by run with preview/download, and tests                                                                                                                                       |
 
 ## Open / deferred decisions
 

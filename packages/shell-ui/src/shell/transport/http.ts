@@ -33,6 +33,7 @@ import {
   type IWorkspaceDesktopSession,
   type IWorkspaceDesktopState,
   type IWorkspaceEvent,
+  type IWorkspaceFileContent,
   type IWorkspaceFiles,
   type IWorkspaceModelInput,
   type IArtifactComment,
@@ -654,6 +655,10 @@ const createHttpWorkspaceRuntime = (baseUrl: string) => {
 const createHttpSandboxRuntime = (requestJson: Requester) => ({
   getWorkspaceFiles: (workspaceId: string, sandboxId: string) =>
     requestJson<IWorkspaceFiles>(sandboxPath(workspaceId, sandboxId, "/files")),
+  readWorkspaceFile: (workspaceId: string, sandboxId: string, path: string) =>
+    requestJson<IWorkspaceFileContent>(
+      `${sandboxPath(workspaceId, sandboxId, "/file")}?path=${encodeURIComponent(path)}`,
+    ),
   getWorkspaceRuntime: (workspaceId: string, sandboxId: string) =>
     requestJson<IWorkspaceRuntime>(
       sandboxPath(workspaceId, sandboxId, "/runtime"),

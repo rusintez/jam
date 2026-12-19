@@ -6,7 +6,7 @@ import {
 } from "../contracts";
 import type { AppEnv } from "../env";
 import { writeAudit } from "../mcp/service/core";
-import { deleteSprite } from "../sandboxes/client";
+import { deleteSprite, readSandboxFile } from "../sandboxes/client";
 import {
   deleteSandboxRows,
   listWorkspaceSandboxRows,
@@ -17,6 +17,7 @@ import {
 import { createDesktopSession, ensureDesktop } from "../workspaces/desktop";
 import { notifyWorkspace } from "../workspace/notify";
 import {
+  ensureWorkspaceRuntime,
   getWorkspaceRuntime,
   listWorkspaceFiles,
   requireWorkspaceSandbox,
@@ -59,6 +60,30 @@ sandboxes.get(
     }
   },
 );
+
+sandboxes.get("/workspaces/:workspaceId/sandboxes/:sandboxId/file", async c => {
+  try {
+    const access = await requireAccess(c);
+    const path = c.req.query("path")?.trim() ?? "";
+    if (!path) return c.json({ error: "path is required" }, 400);
+    await ensureWorkspaceRuntime(c.env, access);
+    const content = await readSandboxFile(
+      c.env,
+      access.workspaceId,
+      access.sandbox.id,
+      path,
+    );
+    const max = 200_000;
+    const truncated = content.length > max;
+    return c.json({
+      path: path.replace(/^\/workspace\/?/, "") || path,
+      content: truncated ? content.slice(0, max) : content,
+      truncated,
+    });
+  } catch (error) {
+    return fail(c, error);
+  }
+});
 
 sandboxes.get(
   "/workspaces/:workspaceId/sandboxes/:sandboxId/runtime",

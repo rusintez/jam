@@ -46,6 +46,7 @@ import type {
   IWorkspaceDesktopState,
   IWorkspaceEvent,
   IWorkspaceModelInput,
+  IWorkspaceFileContent,
   IWorkspaceFiles,
   IWorkspaceHome,
   IScheduleList,
@@ -145,6 +146,11 @@ export type IShellTransport = {
     workspaceId: string,
     sandboxId: string,
   ): Promise<IWorkspaceFiles>;
+  readWorkspaceFile?(
+    workspaceId: string,
+    sandboxId: string,
+    path: string,
+  ): Promise<IWorkspaceFileContent>;
   getWorkspaceRuntime?(
     workspaceId: string,
     sandboxId: string,

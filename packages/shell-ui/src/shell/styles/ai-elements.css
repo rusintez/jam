@@ -553,6 +553,162 @@
   flex: none;
 }
 
+.ai-file-tree {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-background);
+  font-family: var(--ui-font-mono);
+  font-size: calc(var(--ui-font-size) - 0.1875rem);
+}
+
+.ai-file-tree-body {
+  padding: 4px;
+}
+
+.ai-file-tree-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px;
+  border-radius: var(--ui-radius);
+}
+
+.ai-file-tree-row:hover,
+.ai-file-tree-row[data-selected="true"] {
+  background: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+}
+
+.ai-file-tree-file {
+  cursor: pointer;
+}
+
+.ai-file-tree-chevron,
+.ai-file-tree-label {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ai-file-tree-label {
+  overflow: hidden;
+  flex: 1;
+}
+
+.ai-file-tree-chevron svg {
+  transition: transform 140ms ease;
+}
+
+.ai-file-tree-chevron svg[data-open="true"] {
+  transform: rotate(90deg);
+}
+
+.ai-file-tree-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--ui-muted-foreground);
+}
+
+.ai-file-tree-name {
+  overflow: hidden;
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-file-tree-spacer {
+  width: 14px;
+  flex: none;
+}
+
+.ai-file-tree-children {
+  margin-left: 10px;
+  padding-left: 8px;
+  border-left: 1px solid var(--ui-border);
+}
+
+.ai-file-tree-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.shell-context-changes {
+  gap: 8px;
+}
+
+.shell-changes-run {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shell-changes-run-label {
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.shell-changed-file-badge {
+  height: 15px;
+  padding: 0 4px;
+  border-radius: var(--ui-radius);
+  font-family: var(--ui-font-mono);
+  font-size: 9px;
+}
+
+.shell-changed-file-action {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+}
+
+.shell-file-preview-dialog {
+  display: flex;
+  width: min(760px, calc(100vw - 32px));
+  max-width: min(760px, calc(100vw - 32px));
+  max-height: min(82vh, 760px);
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.shell-file-preview-head {
+  flex: none;
+}
+
+.shell-file-preview-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.shell-file-preview-content {
+  overflow: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
+  color: var(--ui-foreground);
+  font-family: var(--ui-font-mono);
+  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .ai-plan-card {
   padding: 0;
   gap: 0;

@@ -95,6 +95,21 @@ and event model instead of adopting the AI SDK transport.
   with input/output/reasoning/cache breakdown, model and cost; hidden when no
   usage exists yet. Old runs remain valid because the field is optional.
 
+### M3.1 — completed
+
+- Sandbox `sandbox_write`/`sandbox_delete` results now carry optional
+  `changedFiles` metadata (`path`, `change`, `sandboxId`, `sandboxName`) into
+  persisted tool parts and live slots.
+- Added `GET /api/shell/workspaces/:workspaceId/sandboxes/:sandboxId/file?path=...`
+  (principal-only, 200k-char truncation with `truncated` flag) and HTTP
+  transport `readWorkspaceFile`.
+- Ported AI Elements **File Tree** (adapted to Base UI Collapsible, no Radix
+  `asChild`) and added a **Changed files** context-panel section grouped by run,
+  with merged per-path status (A/M/D), folder tree, principal-only preview
+  dialog, copy, and download. Deleted files and members show the tree without
+  read actions; raw errors remain visible in the section/dialog.
+- Added pure changed-file grouping/tree helpers and backend/UI tests.
+
 ### M2.5 — completed
 
 - Added context-aware starter suggestions for empty threads:

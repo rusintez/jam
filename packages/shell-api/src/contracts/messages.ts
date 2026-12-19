@@ -33,6 +33,14 @@ export const zSource = z.object({
 });
 export type ISource = z.infer<typeof zSource>;
 
+export const zChangedFile = z.object({
+  path: z.string().min(1),
+  change: z.enum(["created", "modified", "deleted"]),
+  sandboxId: z.string().min(1).optional(),
+  sandboxName: z.string().min(1).optional(),
+});
+export type IChangedFile = z.infer<typeof zChangedFile>;
+
 export const zToolPart = z.object({
   type: z.literal("tool"),
   callId: z.string().min(1),
@@ -41,6 +49,7 @@ export const zToolPart = z.object({
   input: z.string().optional(),
   output: z.string().optional(),
   sources: z.array(zSource).optional(),
+  changedFiles: z.array(zChangedFile).optional(),
 });
 
 export const zApprovalPart = z.object({

@@ -17,6 +17,7 @@ import { XIcon } from "lucide-react";
 import { shell } from "../../shell";
 import { capabilitiesForWorkspace } from "../../engine/permissions";
 import { canLinkResourceUiStub } from "./context-capabilities";
+import { ContextChangedFiles } from "./ContextChangedFiles";
 import { ContextSandboxActions } from "./ContextSandboxActions";
 import { ContextLinkedResources } from "./ContextLinkedResources";
 import { ContextSchedules } from "./ContextSchedules";
@@ -169,15 +170,7 @@ function ContextMiddle({
   );
 }
 
-function ContextBody({
-  state,
-  api,
-  transport,
-  canLink,
-  capabilities,
-  onCreateSandbox,
-  onLinkSandbox,
-}: {
+type IContextBodyProps = {
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
@@ -188,11 +181,20 @@ function ContextBody({
     linkToThread: boolean,
   ) => Promise<string | null>;
   onLinkSandbox: (sandboxId: string) => Promise<string | null>;
-}) {
-  const snapshot = state.snapshot;
-  if (!snapshot) return null;
+};
+
+function ContextTopSections({
+  state,
+  api,
+  transport,
+  canLink,
+  capabilities,
+}: Pick<
+  IContextBodyProps,
+  "state" | "api" | "transport" | "canLink" | "capabilities"
+>) {
   return (
-    <div className="shell-context-content">
+    <>
       <ContextLinkedResources
         state={state}
         api={api}
@@ -200,6 +202,29 @@ function ContextBody({
         canLink={canLink}
       />
       <ContextUsageSection state={state} />
+      <ContextChangedFiles
+        state={state}
+        transport={transport}
+        canRead={capabilities.principal}
+      />
+    </>
+  );
+}
+
+function ContextBottomSections({
+  state,
+  transport,
+  capabilities,
+  onCreateSandbox,
+  onLinkSandbox,
+}: Pick<
+  IContextBodyProps,
+  "state" | "transport" | "capabilities" | "onCreateSandbox" | "onLinkSandbox"
+>) {
+  const snapshot = state.snapshot;
+  if (!snapshot) return null;
+  return (
+    <>
       <ContextMiddle
         state={state}
         transport={transport}
@@ -212,6 +237,28 @@ function ContextBody({
       <ContextNotes
         readOnly={snapshot.thread.readOnly}
         principal={capabilities.principal}
+      />
+    </>
+  );
+}
+
+function ContextBody(props: IContextBodyProps) {
+  const { state, api, transport, canLink, capabilities } = props;
+  return (
+    <div className="shell-context-content">
+      <ContextTopSections
+        state={state}
+        api={api}
+        transport={transport}
+        canLink={canLink}
+        capabilities={capabilities}
+      />
+      <ContextBottomSections
+        state={state}
+        transport={transport}
+        capabilities={capabilities}
+        onCreateSandbox={props.onCreateSandbox}
+        onLinkSandbox={props.onLinkSandbox}
       />
     </div>
   );

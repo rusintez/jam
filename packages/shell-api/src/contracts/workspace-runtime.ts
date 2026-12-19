@@ -16,6 +16,13 @@ export const zWorkspaceFiles = z.object({
 });
 export type IWorkspaceFiles = z.infer<typeof zWorkspaceFiles>;
 
+export const zWorkspaceFileContent = z.object({
+  path: z.string().min(1),
+  content: z.string(),
+  truncated: z.boolean(),
+});
+export type IWorkspaceFileContent = z.infer<typeof zWorkspaceFileContent>;
+
 export const zWorkspaceMetrics = z.object({
   cpuPercent: z.number().min(0).max(100),
   cpuCores: z.number().int().min(1),
