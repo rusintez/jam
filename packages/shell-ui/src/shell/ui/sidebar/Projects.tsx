@@ -66,7 +66,7 @@ function ProjectMenu({
           <Button
             variant="ghost"
             size="icon-xs"
-            className="shrink-0 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+            className="shrink-0 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
             aria-label={`Actions for ${project.name}`}
           >
             <MoreHorizontalIcon className="size-4" aria-hidden="true" />
@@ -137,7 +137,7 @@ function ThreadsCreateMenu({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="size-[22px] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+            className="size-[22px] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
             aria-label="Create"
             title="Create"
           >

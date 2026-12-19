@@ -46,7 +46,7 @@ function AccountTrigger({
     <Button
       variant="ghost"
       {...props}
-      className="h-auto w-full justify-start gap-2 border-0 px-2 py-1.5 font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-background aria-expanded:font-semibold aria-expanded:text-foreground aria-expanded:shadow-sm data-popup-open:bg-background data-popup-open:font-semibold data-popup-open:text-foreground data-popup-open:shadow-sm"
+      className="h-auto w-full justify-start gap-2 border-0 px-2 py-1.5 font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground aria-expanded:bg-background aria-expanded:font-semibold aria-expanded:text-foreground aria-expanded:shadow-sm data-popup-open:bg-background data-popup-open:font-semibold data-popup-open:text-foreground data-popup-open:shadow-sm"
     >
       <AccountIcon imageUrl={currentAccountImageUrl} />
       <span className="min-w-0 flex-1 truncate text-left font-medium">

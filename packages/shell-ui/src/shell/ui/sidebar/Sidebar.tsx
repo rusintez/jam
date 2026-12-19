@@ -138,7 +138,7 @@ function ProfileTrigger({
     <Button
       variant="ghost"
       {...props}
-      className="h-auto w-full justify-start gap-2 px-2 py-1.5 font-normal hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent data-popup-open:bg-sidebar-accent"
+      className="h-auto w-full justify-start gap-2 px-2 py-1.5 font-normal hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent data-popup-open:bg-sidebar-accent"
     >
       <Avatar name={name} picture={picture} small />
       <div className="flex min-w-0 flex-1 flex-col items-start leading-tight">
