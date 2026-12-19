@@ -114,7 +114,7 @@ export function AuthScreen({ transport }: { transport: IShellTransport }) {
   const [error, setError] = React.useState(queryError);
   React.useEffect(() => {
     let alive = true;
-    document.title = "Sign in — Shell";
+    document.title = "Sign in — Breezy 2.0-beta";
     void transport
       .getAuthProviders()
       .then(next => {

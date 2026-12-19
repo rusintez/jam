@@ -24,7 +24,7 @@ const errorText = (error: unknown) =>
 export const useDocumentTitle = () => {
   React.useEffect(() => {
     const previous = document.title;
-    document.title = "Shell — multiplayer AI workspace";
+    document.title = "Breezy 2.0-beta";
     return () => {
       document.title = previous;
     };

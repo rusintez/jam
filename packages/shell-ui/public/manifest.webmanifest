@@ -1,6 +1,6 @@
 {
-  "name": "Shell — multiplayer AI workspace",
-  "short_name": "Shell",
+  "name": "Breezy 2.0-beta",
+  "short_name": "Breezy 2.0-beta",
   "description": "Shared multi-user AI workspace with threads, agents, CoS, and MCP tools.",
   "start_url": "/",
   "scope": "/",

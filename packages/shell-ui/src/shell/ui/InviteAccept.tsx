@@ -39,7 +39,7 @@ const useInviteState = (transport: IShellTransport, token: string) => {
   });
   React.useEffect(() => {
     let alive = true;
-    document.title = "Accept invite — Shell";
+    document.title = "Accept invite — Breezy 2.0-beta";
     void (async () => {
       let preview: IInvitePreview | null = null;
       let user: IUser | null = null;
