@@ -137,11 +137,11 @@ function ThreadsCreateMenu({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+            className="size-[22px] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
             aria-label="Create"
             title="Create"
           >
-            <PlusIcon className="size-4" aria-hidden="true" />
+            <PlusIcon className="size-[13px]" aria-hidden="true" />
           </Button>
         }
       />
