@@ -106,7 +106,7 @@ function WorkspaceMenuActions({
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onAction(ACTION_SETTINGS)}>
           <SettingsIcon className="size-4" />
-          Workspace settings
+          Settings
         </DropdownMenuItem>
       </DropdownMenuGroup>
     </>

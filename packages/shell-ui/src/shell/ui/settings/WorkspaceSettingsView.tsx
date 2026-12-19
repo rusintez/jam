@@ -36,10 +36,8 @@ function SettingsNotAllowed() {
       <header className="shell-page-header">
         <div>
           <p className="shell-eyebrow">Principal only</p>
-          <h1>Workspace settings</h1>
-          <span>
-            Only the workspace principal can manage workspace settings.
-          </span>
+          <h1>Settings</h1>
+          <span>Only the workspace principal can manage settings.</span>
         </div>
       </header>
     </div>
@@ -75,7 +73,7 @@ function SettingsHeader() {
     <header className="shell-page-header">
       <div>
         <p className="shell-eyebrow">Principal only</p>
-        <h1>Workspace settings</h1>
+        <h1>Settings</h1>
         <span>
           Manage this workspace, review the team, and control its lifecycle.
         </span>
