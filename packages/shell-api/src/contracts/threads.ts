@@ -37,18 +37,66 @@ export const zThreadSummary = z.object({
 });
 export type IThreadSummary = z.infer<typeof zThreadSummary>;
 
+export const zProjectGlyph = z.enum([
+  "folder",
+  "briefcase",
+  "code",
+  "rocket",
+  "palette",
+  "book-open",
+  "globe",
+  "music",
+  "camera",
+  "heart",
+  "star",
+  "zap",
+  "flask-conical",
+  "layers",
+  "database",
+  "terminal",
+  "shopping-bag",
+  "graduation-cap",
+  "wrench",
+  "coffee",
+]);
+export type IProjectGlyph = z.infer<typeof zProjectGlyph>;
+
+export const zProjectColor = z.enum([
+  "gray",
+  "red",
+  "orange",
+  "amber",
+  "green",
+  "teal",
+  "blue",
+  "violet",
+  "pink",
+]);
+export type IProjectColor = z.infer<typeof zProjectColor>;
+
 export const zProject = z.object({
   id: z.string().min(1),
   workspaceId: z.string().min(1),
   name: z.string().min(1),
+  glyph: zProjectGlyph,
+  color: zProjectColor,
   createdAt: zTimestamp,
 });
 export type IProject = z.infer<typeof zProject>;
 
-export const zProjectNameInput = z.object({
+export const zProjectCreateInput = z.object({
   name: z.string().trim().min(1).max(80),
+  glyph: zProjectGlyph.optional(),
+  color: zProjectColor.optional(),
 });
-export type IProjectNameInput = z.infer<typeof zProjectNameInput>;
+export type IProjectCreateInput = z.infer<typeof zProjectCreateInput>;
+
+export const zProjectUpdateInput = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  glyph: zProjectGlyph.optional(),
+  color: zProjectColor.optional(),
+});
+export type IProjectUpdateInput = z.infer<typeof zProjectUpdateInput>;
 
 export const zInboxRow = z.object({
   threadId: z.string().min(1),

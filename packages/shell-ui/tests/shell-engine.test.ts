@@ -55,6 +55,8 @@ const project = (id: string): IProject => ({
   id,
   workspaceId: "w1",
   name: id,
+  glyph: "folder",
+  color: "gray",
   createdAt: 1,
 });
 

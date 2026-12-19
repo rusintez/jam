@@ -1,11 +1,11 @@
 import { Hono, type Context } from "hono";
-import { zProjectNameInput } from "../contracts";
+import { zProjectCreateInput, zProjectUpdateInput } from "../contracts";
 import type { AppEnv } from "../env";
 import { ShellServiceError } from "../mcp/service/core";
 import {
   createProject,
   deleteProject,
-  renameProject,
+  updateProject,
 } from "../mcp/service/manage-projects";
 
 const projects = new Hono<AppEnv>();
@@ -26,16 +26,16 @@ const fail = (c: Context<AppEnv>, error: unknown) => {
 
 projects.post("/workspaces/:workspaceId/projects", async c => {
   try {
-    const parsed = zProjectNameInput.safeParse(
+    const parsed = zProjectCreateInput.safeParse(
       await c.req.json().catch(() => null),
     );
-    if (!parsed.success) return c.json({ error: "Invalid project name" }, 400);
+    if (!parsed.success) return c.json({ error: "Invalid project" }, 400);
     return c.json(
       await createProject(
         c.env,
         c.get("user"),
         c.req.param("workspaceId") ?? "",
-        parsed.data.name,
+        parsed.data,
       ),
       201,
     );
@@ -46,17 +46,17 @@ projects.post("/workspaces/:workspaceId/projects", async c => {
 
 projects.patch("/workspaces/:workspaceId/projects/:projectId", async c => {
   try {
-    const parsed = zProjectNameInput.safeParse(
+    const parsed = zProjectUpdateInput.safeParse(
       await c.req.json().catch(() => null),
     );
-    if (!parsed.success) return c.json({ error: "Invalid project name" }, 400);
+    if (!parsed.success) return c.json({ error: "Invalid project" }, 400);
     return c.json(
-      await renameProject(
+      await updateProject(
         c.env,
         c.get("user"),
         c.req.param("workspaceId") ?? "",
         c.req.param("projectId") ?? "",
-        parsed.data.name,
+        parsed.data,
       ),
     );
   } catch (error) {

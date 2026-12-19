@@ -184,7 +184,7 @@ function AccountTriggerBody({
   return (
     <>
       <AccountLogoBox imageUrl={currentAccountImageUrl} />
-      <div className="grid flex-1 text-left text-sm leading-tight">
+      <div className="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
         <span className="truncate font-medium">
           {currentAccountName || "Account"}
         </span>
@@ -192,7 +192,10 @@ function AccountTriggerBody({
           {currentAccountRole === "principal" ? "Principal" : "Member"}
         </span>
       </div>
-      <ChevronsUpDownIcon className="ml-auto" aria-hidden="true" />
+      <ChevronsUpDownIcon
+        className="ml-auto group-data-[collapsible=icon]:hidden"
+        aria-hidden="true"
+      />
     </>
   );
 }
@@ -222,7 +225,7 @@ function AccountMenu({
         render={
           <SidebarMenuButton
             size="lg"
-            className="aria-expanded:bg-background aria-expanded:font-semibold aria-expanded:text-foreground aria-expanded:shadow-sm data-open:bg-background data-open:font-semibold data-open:text-foreground data-open:shadow-sm data-popup-open:bg-background data-popup-open:font-semibold data-popup-open:text-foreground data-popup-open:shadow-sm"
+            className="aria-expanded:bg-background aria-expanded:font-semibold aria-expanded:text-foreground aria-expanded:shadow-sm data-open:bg-background data-open:font-semibold data-open:text-foreground data-open:shadow-sm data-popup-open:bg-background data-popup-open:font-semibold data-popup-open:text-foreground data-popup-open:shadow-sm group-data-[collapsible=icon]:justify-center"
           />
         }
       >

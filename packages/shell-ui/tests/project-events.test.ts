@@ -21,6 +21,8 @@ const project = {
   id: "p1",
   workspaceId: "w1",
   name: "Website",
+  glyph: "folder" as const,
+  color: "blue" as const,
   createdAt: 1,
 };
 

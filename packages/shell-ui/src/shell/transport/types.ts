@@ -28,6 +28,8 @@ import type {
   IMcpTokenRevoked,
   IMeResponse,
   IProject,
+  IProjectCreateInput,
+  IProjectUpdateInput,
   IPushConfig,
   IPushSubscribeInput,
   IPushSubscribeResult,
@@ -116,12 +118,12 @@ export type IShellTransport = {
   deleteThread?(threadId: string): Promise<void>;
   createProject?(
     workspaceId: string,
-    input: { name: string },
+    input: IProjectCreateInput,
   ): Promise<IProject>;
-  renameProject?(
+  updateProject?(
     workspaceId: string,
     projectId: string,
-    input: { name: string },
+    input: IProjectUpdateInput,
   ): Promise<IProject>;
   deleteProject?(workspaceId: string, projectId: string): Promise<void>;
   inviteToThread?(input: IInviteInput): Promise<IInviteSummary>;

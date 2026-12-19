@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { zArtifactAnchor, zResourceKind } from "../contracts";
+import {
+  zArtifactAnchor,
+  zProjectColor,
+  zProjectGlyph,
+  zResourceKind,
+} from "../contracts";
 import { renewThreadDownloadUrls } from "../files/renew";
 import {
   createArtifactCommentTool,
@@ -10,7 +15,7 @@ import {
 import {
   createProject,
   deleteProject,
-  renameProject,
+  updateProject,
 } from "./service/manage-projects";
 import {
   addThreadMember,
@@ -65,38 +70,45 @@ export const shellManageTools: IShellToolDefinition[] = [
     title: "Create project",
     description: "Create a project in the workspace (principal only).",
     replay: "unsafe",
-    inputSchema: workspaceInput.extend({ name: z.string().min(1) }),
+    inputSchema: workspaceInput.extend({
+      name: z.string().min(1),
+      glyph: zProjectGlyph.optional(),
+      color: zProjectColor.optional(),
+    }),
     execute: (ctx, args) =>
       createProject(
         ctx.env,
         ctx.actor,
         resolveWorkspaceId(ctx, args.workspaceId),
-        args.name,
+        { name: args.name, glyph: args.glyph, color: args.color },
       ),
   }),
   defineTool({
     name: "rename_project",
-    title: "Rename project",
-    description: "Rename a project in the workspace (principal only).",
+    title: "Update project",
+    description:
+      "Update a project's name, Lucide glyph, or palette color (principal only).",
     replay: "unsafe",
     inputSchema: workspaceInput.extend({
       projectId: z.string().min(1),
-      name: z.string().min(1),
+      name: z.string().min(1).optional(),
+      glyph: zProjectGlyph.optional(),
+      color: zProjectColor.optional(),
     }),
     execute: (ctx, args) =>
-      renameProject(
+      updateProject(
         ctx.env,
         ctx.actor,
         resolveWorkspaceId(ctx, args.workspaceId),
         args.projectId,
-        args.name,
+        { name: args.name, glyph: args.glyph, color: args.color },
       ),
   }),
   defineTool({
     name: "delete_project",
     title: "Delete project",
     description:
-      "Delete a project; its threads are moved to Unfiled, not deleted (principal only).",
+      "Delete a project; its threads are moved to the top-level thread list, not deleted (principal only).",
     replay: "unsafe",
     inputSchema: workspaceInput.extend({ projectId: z.string().min(1) }),
     execute: (ctx, args) =>

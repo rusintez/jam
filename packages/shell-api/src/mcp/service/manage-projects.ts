@@ -1,6 +1,13 @@
+import type { IProjectColor, IProjectGlyph } from "../../contracts";
 import type { Env } from "../../env";
 import { notifyWorkspace } from "../../workspace/notify";
 import { getThreadSummary } from "../../db/threads";
+import {
+  DEFAULT_PROJECT_COLOR,
+  DEFAULT_PROJECT_GLYPH,
+  parseProjectColor,
+  parseProjectGlyph,
+} from "../../projects/model";
 import {
   ensurePrincipal,
   fail,
@@ -23,61 +30,81 @@ export const createProject = async (
   env: Env,
   actor: IMcpActor,
   workspaceId: string,
-  name: string,
+  input: {
+    name: string;
+    glyph?: IProjectGlyph;
+    color?: IProjectColor;
+  },
 ) => {
   const access = await requireWorkspace(env, actor, workspaceId);
   ensurePrincipal(access);
-  const clean = normalizeProjectName(name);
+  const clean = normalizeProjectName(input.name);
+  const glyph = input.glyph ?? DEFAULT_PROJECT_GLYPH;
+  const color = input.color ?? DEFAULT_PROJECT_COLOR;
   const id = projectId();
   const createdAt = Date.now();
   await env.DB.prepare(
-    "INSERT INTO projects (id, workspace_id, name, created_at) VALUES (?, ?, ?, ?)",
+    "INSERT INTO projects (id, workspace_id, name, glyph, color, created_at) VALUES (?, ?, ?, ?, ?, ?)",
   )
-    .bind(id, workspaceId, clean, createdAt)
+    .bind(id, workspaceId, clean, glyph, color, createdAt)
     .run();
   await writeAudit(env, actor, {
     workspaceId,
     accountId: access.workspace.account_id,
     kind: "project.created",
-    data: { projectId: id, name: clean },
+    data: { projectId: id, name: clean, glyph, color },
   });
-  const project = { id, workspaceId, name: clean, createdAt };
+  const project = { id, workspaceId, name: clean, glyph, color, createdAt };
   await notifyWorkspace(env, workspaceId, { type: "project.created", project });
   return project;
 };
 
-export const renameProject = async (
+export const updateProject = async (
   env: Env,
   actor: IMcpActor,
   workspaceId: string,
   projectIdValue: string,
-  name: string,
+  input: {
+    name?: string;
+    glyph?: IProjectGlyph;
+    color?: IProjectColor;
+  },
 ) => {
   const access = await requireWorkspace(env, actor, workspaceId);
   ensurePrincipal(access);
-  const clean = normalizeProjectName(name);
-  const result = await env.DB.prepare(
-    "UPDATE projects SET name = ? WHERE id = ? AND workspace_id = ?",
+  const existing = await env.DB.prepare(
+    "SELECT name, glyph, color, created_at FROM projects WHERE id = ? AND workspace_id = ?",
   )
-    .bind(clean, projectIdValue, workspaceId)
+    .bind(projectIdValue, workspaceId)
+    .first<{
+      name: string;
+      glyph: string | null;
+      color: string | null;
+      created_at: number;
+    }>();
+  if (!existing) return fail("Project not found", 404);
+  const name =
+    input.name === undefined ? existing.name : normalizeProjectName(input.name);
+  const glyph = input.glyph ?? parseProjectGlyph(existing.glyph);
+  const color = input.color ?? parseProjectColor(existing.color);
+  await env.DB.prepare(
+    "UPDATE projects SET name = ?, glyph = ?, color = ? WHERE id = ? AND workspace_id = ?",
+  )
+    .bind(name, glyph, color, projectIdValue, workspaceId)
     .run();
-  if (!result.meta.changes) fail("Project not found", 404);
   await writeAudit(env, actor, {
     workspaceId,
     accountId: access.workspace.account_id,
-    kind: "project.renamed",
-    data: { projectId: projectIdValue, name: clean },
+    kind: "project.updated",
+    data: { projectId: projectIdValue, name, glyph, color },
   });
-  const existing = await env.DB.prepare(
-    "SELECT created_at FROM projects WHERE id = ? AND workspace_id = ?",
-  )
-    .bind(projectIdValue, workspaceId)
-    .first<{ created_at: number }>();
   const project = {
     id: projectIdValue,
     workspaceId,
-    name: clean,
-    createdAt: existing?.created_at ?? Date.now(),
+    name,
+    glyph,
+    color,
+    createdAt: existing.created_at,
   };
   await notifyWorkspace(env, workspaceId, { type: "project.updated", project });
   return project;

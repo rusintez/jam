@@ -42,6 +42,10 @@
   display: none;
 }
 
+[data-slot="sidebar"][data-collapsible="icon"] .shell-sidebar-content {
+  overflow: hidden;
+}
+
 .shell-sidebar-header {
   flex: none;
   gap: 0;

@@ -1,6 +1,5 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -129,31 +128,27 @@ function ProfileTrigger({
   picture,
   role,
   ...props
-}: React.ComponentProps<typeof Button> & {
+}: React.ComponentProps<typeof SidebarMenuButton> & {
   name: string;
   picture?: string | null;
   role: string;
 }) {
   return (
-    <Button
-      variant="ghost"
+    <SidebarMenuButton
+      size="lg"
       {...props}
-      className="h-auto w-full justify-start gap-2 px-2 py-1.5 font-normal hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent data-popup-open:bg-sidebar-accent"
+      className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent data-popup-open:bg-sidebar-accent group-data-[collapsible=icon]:justify-center"
     >
       <Avatar name={name} picture={picture} small />
-      <div className="flex min-w-0 flex-1 flex-col items-start leading-tight">
-        <strong className="max-w-full truncate text-sm font-medium">
-          {name}
-        </strong>
-        <span className="max-w-full truncate text-xs text-muted-foreground">
-          {role}
-        </span>
+      <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
+        <strong className="truncate font-medium">{name}</strong>
+        <span className="truncate text-xs text-muted-foreground">{role}</span>
       </div>
       <ChevronsUpDownIcon
-        className="ml-auto size-4 shrink-0 text-muted-foreground"
+        className="ml-auto size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden"
         aria-hidden="true"
       />
-    </Button>
+    </SidebarMenuButton>
   );
 }
 
@@ -312,24 +307,28 @@ function ProfileMenu({
     if (value === "signout") void onSignOut();
   };
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <ProfileTrigger
-            name={me.user.name}
-            picture={me.user.picture}
-            role={role}
-            aria-label={`Account: ${me.user.name}`}
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <ProfileTrigger
+                name={me.user.name}
+                picture={me.user.picture}
+                role={role}
+                aria-label={`Account: ${me.user.name}`}
+              />
+            }
           />
-        }
-      />
-      <ProfileMenuContent
-        preference={preference}
-        push={push}
-        onThemeChange={setPreference}
-        onAction={onAction}
-      />
-    </DropdownMenu>
+          <ProfileMenuContent
+            preference={preference}
+            push={push}
+            onThemeChange={setPreference}
+            onAction={onAction}
+          />
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
   );
 }
 
@@ -414,7 +413,7 @@ function SidebarProjects({
   transport?: IShellTransport;
 }) {
   return (
-    <SidebarGroup className="shell-sidebar-projects-group gap-0 p-0">
+    <SidebarGroup className="shell-sidebar-projects-group gap-0 p-0 group-data-[collapsible=icon]:hidden">
       <SidebarGroupContent>
         <ProjectList state={state} api={api} transport={transport} />
       </SidebarGroupContent>
@@ -481,12 +480,15 @@ export function Sidebar({
   const capabilities = capabilitiesForAccount(me, home);
   const isPrincipal = capabilities.principal;
   return (
-    <SidebarRoot collapsible="offcanvas" className="shell-sidebar-root">
+    <SidebarRoot collapsible="icon" className="shell-sidebar-root">
       <SidebarAccountHeader state={state} api={api} isPrincipal={isPrincipal} />
       <SidebarMainContent state={state} api={api} transport={transport} />
       <SidebarFooterRoot className="shell-sidebar-footer gap-0 p-0">
         {!isPrincipal ? (
-          <p className="shell-access-note" role="note">
+          <p
+            className="shell-access-note group-data-[collapsible=icon]:hidden"
+            role="note"
+          >
             Member access — CoS, Library, invites, and resource linking are
             unavailable in this account.
           </p>

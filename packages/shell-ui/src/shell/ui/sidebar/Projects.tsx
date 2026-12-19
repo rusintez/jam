@@ -30,16 +30,18 @@ import { groupThreads, type IThreadGroup } from "../../engine/threads";
 import { ThreadRow } from "./ThreadRow";
 import {
   DeleteProjectDialog,
+  EditProjectDialog,
   NewProjectDialog,
-  RenameProjectDialog,
+  type IProjectDraft,
 } from "./ProjectDialogs";
+import { ProjectGlyph } from "../ProjectGlyph";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
 
 type IProjectDialog =
   | { kind: "new" }
-  | { kind: "rename"; project: IProject }
+  | { kind: "edit"; project: IProject }
   | { kind: "delete"; project: IProject }
   | null;
 
@@ -48,15 +50,15 @@ const errorText = (error: unknown) =>
 
 function ProjectMenu({
   project,
-  onRename,
+  onEdit,
   onDelete,
 }: {
   project: IProject;
-  onRename: () => void;
+  onEdit: () => void;
   onDelete: () => void;
 }) {
   const onAction = (value: string) => {
-    if (value === "rename") onRename();
+    if (value === "edit") onEdit();
     if (value === "delete") onDelete();
   };
   return (
@@ -78,9 +80,9 @@ function ProjectMenu({
         align="end"
         sideOffset={6}
       >
-        <DropdownMenuItem onClick={() => onAction("rename")}>
+        <DropdownMenuItem onClick={() => onAction("edit")}>
           <PencilIcon size={14} />
-          Rename
+          Edit project
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onAction("delete")}>
           <Trash2Icon size={14} />
@@ -192,14 +194,14 @@ function ProjectGroup({
   state,
   api,
   principal,
-  onRename,
+  onEdit,
   onDelete,
 }: {
   group: IThreadGroup;
   state: ShellState;
   api: ShellApi;
   principal: boolean;
-  onRename: (project: IProject) => void;
+  onEdit: (project: IProject) => void;
   onDelete: (project: IProject) => void;
 }) {
   const project = group.project;
@@ -207,16 +209,17 @@ function ProjectGroup({
     <Collapsible className="shell-project-group" defaultOpen>
       <div className="shell-project-head">
         <CollapsibleTrigger className="shell-project-trigger flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-xs font-medium text-sidebar-foreground/70 transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+          <ProjectGlyph glyph={project.glyph} color={project.color} />
+          <span className="min-w-0 flex-1 truncate">{project.name}</span>
           <ChevronDownIcon
             className="shell-project-chevron size-3.5"
             aria-hidden="true"
           />
-          <span className="truncate">{project.name}</span>
         </CollapsibleTrigger>
         {principal ? (
           <ProjectMenu
             project={project}
-            onRename={() => onRename(project)}
+            onEdit={() => onEdit(project)}
             onDelete={() => onDelete(project)}
           />
         ) : null}
@@ -234,8 +237,8 @@ function ProjectGroup({
 }
 
 type IProjectActions = {
-  create: (name: string) => Promise<string | null>;
-  rename: (projectId: string, name: string) => Promise<string | null>;
+  create: (input: IProjectDraft) => Promise<string | null>;
+  update: (projectId: string, input: IProjectDraft) => Promise<string | null>;
   remove: (projectId: string) => Promise<string | null>;
 };
 
@@ -244,22 +247,24 @@ const projectActionsFor = (
   api: ShellApi,
   transport: IShellTransport | undefined,
 ): IProjectActions => {
-  const create = async (name: string) => {
+  const create = async (input: IProjectDraft) => {
     if (!transport?.createProject) return "Projects are unavailable";
     try {
-      const project = await transport.createProject(workspaceId, { name });
+      const project = await transport.createProject(workspaceId, input);
       api.applyAccountEvent({ type: "project.created", project });
       return null;
     } catch (error) {
       return errorText(error);
     }
   };
-  const rename = async (projectId: string, name: string) => {
-    if (!transport?.renameProject) return "Projects are unavailable";
+  const update = async (projectId: string, input: IProjectDraft) => {
+    if (!transport?.updateProject) return "Projects are unavailable";
     try {
-      const project = await transport.renameProject(workspaceId, projectId, {
-        name,
-      });
+      const project = await transport.updateProject(
+        workspaceId,
+        projectId,
+        input,
+      );
       api.applyAccountEvent({ type: "project.updated", project });
       return null;
     } catch (error) {
@@ -276,7 +281,7 @@ const projectActionsFor = (
       return errorText(error);
     }
   };
-  return { create, rename, remove };
+  return { create, update, remove };
 };
 
 function ProjectDialogsOverlay({
@@ -292,13 +297,17 @@ function ProjectDialogsOverlay({
   if (dialog.kind === "new") {
     return <NewProjectDialog onClose={onClose} onSubmit={actions.create} />;
   }
-  if (dialog.kind === "rename") {
+  if (dialog.kind === "edit") {
     return (
-      <RenameProjectDialog
+      <EditProjectDialog
         key={dialog.project.id}
-        initialName={dialog.project.name}
+        initial={{
+          name: dialog.project.name,
+          glyph: dialog.project.glyph,
+          color: dialog.project.color,
+        }}
         onClose={onClose}
-        onSubmit={name => actions.rename(dialog.project.id, name)}
+        onSubmit={input => actions.update(dialog.project.id, input)}
       />
     );
   }
@@ -317,14 +326,14 @@ function ProjectGroups({
   state,
   api,
   principal,
-  onRename,
+  onEdit,
   onDelete,
 }: {
   projects: IThreadGroup[];
   state: ShellState;
   api: ShellApi;
   principal: boolean;
-  onRename: (project: IProject) => void;
+  onEdit: (project: IProject) => void;
   onDelete: (project: IProject) => void;
 }) {
   return (
@@ -336,7 +345,7 @@ function ProjectGroups({
           state={state}
           api={api}
           principal={principal}
-          onRename={onRename}
+          onEdit={onEdit}
           onDelete={onDelete}
         />
       ))}
@@ -352,7 +361,7 @@ function ProjectNav({
   unfiled,
   projects,
   onNewProject,
-  onRename,
+  onEdit,
   onDelete,
 }: {
   state: ShellState;
@@ -362,7 +371,7 @@ function ProjectNav({
   unfiled: IThreadGroup["threads"];
   projects: IThreadGroup[];
   onNewProject: () => void;
-  onRename: (project: IProject) => void;
+  onEdit: (project: IProject) => void;
   onDelete: (project: IProject) => void;
 }) {
   const empty = unfiled.length === 0 && projects.length === 0;
@@ -380,7 +389,7 @@ function ProjectNav({
         state={state}
         api={api}
         principal={principal}
-        onRename={onRename}
+        onEdit={onEdit}
         onDelete={onDelete}
       />
       {unfiled.length > 0 ? (
@@ -419,7 +428,7 @@ export function ProjectList({
         unfiled={unfiled}
         projects={projects}
         onNewProject={() => setDialog({ kind: "new" })}
-        onRename={project => setDialog({ kind: "rename", project })}
+        onEdit={project => setDialog({ kind: "edit", project })}
         onDelete={project => setDialog({ kind: "delete", project })}
       />
       <ProjectDialogsOverlay

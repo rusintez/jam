@@ -44,7 +44,9 @@ import {
   type IArtifactRenameInput,
   type IFileArtifactResult,
   type IProject,
+  type IProjectCreateInput,
   type IProjectStyleGuideInput,
+  type IProjectUpdateInput,
   type IProjectStyleGuideResponse,
   type IResource,
   type IResourceDetail,
@@ -326,16 +328,16 @@ const workspaceProjectsPath = (workspaceId: string) =>
 const createHttpProjectMutations = (baseUrl: string) => {
   const requestJson = makeRequester(baseUrl);
   return {
-    createProject: (workspaceId: string, input: { name: string }) =>
+    createProject: (workspaceId: string, input: IProjectCreateInput) =>
       requestJson<IProject>(workspaceProjectsPath(workspaceId), {
         method: "POST",
         headers: jsonHeaders,
         body: JSON.stringify(input),
       }),
-    renameProject: (
+    updateProject: (
       workspaceId: string,
       projectId: string,
-      input: { name: string },
+      input: IProjectUpdateInput,
     ) =>
       requestJson<IProject>(
         `${workspaceProjectsPath(workspaceId)}/${encodeURIComponent(projectId)}`,

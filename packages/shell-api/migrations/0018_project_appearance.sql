@@ -1,0 +1,2 @@
+ALTER TABLE projects ADD COLUMN glyph TEXT NOT NULL DEFAULT 'folder';
+ALTER TABLE projects ADD COLUMN color TEXT NOT NULL DEFAULT 'gray';

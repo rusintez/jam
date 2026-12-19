@@ -8,6 +8,8 @@ describe("workspace event contracts", () => {
       id: "p1",
       workspaceId: "w1",
       name: "Website",
+      glyph: "folder",
+      color: "gray",
       createdAt: 1,
     };
     assert.equal(

@@ -36,6 +36,7 @@ export const AUDIT_KIND_LABELS: Record<string, string> = {
   "project.created": "Created project",
   "project.deleted": "Deleted project",
   "project.renamed": "Renamed project",
+  "project.updated": "Updated project",
   "project.style_guide_cleared": "Cleared style guide",
   "project.style_guide_updated": "Updated style guide",
   "resource.created": "Created resource",

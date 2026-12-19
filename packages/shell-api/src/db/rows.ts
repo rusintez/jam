@@ -10,6 +10,7 @@ import type {
   IWorkspace,
 } from "../contracts";
 import { parseModelId, parseThinkingLevel } from "../model-settings";
+import { parseProjectColor, parseProjectGlyph } from "../projects/model";
 
 export type IUserRow = {
   id: string;
@@ -55,6 +56,8 @@ export type IProjectRow = {
   id: string;
   workspace_id: string;
   name: string;
+  glyph?: string | null;
+  color?: string | null;
   created_at: number;
 };
 
@@ -85,6 +88,8 @@ export const toProject = (row: IProjectRow): IProject => ({
   id: row.id,
   workspaceId: row.workspace_id,
   name: row.name,
+  glyph: parseProjectGlyph(row.glyph),
+  color: parseProjectColor(row.color),
   createdAt: row.created_at,
 });
 

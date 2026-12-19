@@ -66,7 +66,14 @@ const resourceLink: IThreadResourceLink = {
   addedBy: "u1",
 };
 
-const project = { id: "p1", workspaceId: "w1", name: "Website", createdAt: 1 };
+const project = {
+  id: "p1",
+  workspaceId: "w1",
+  name: "Website",
+  glyph: "folder" as const,
+  color: "blue" as const,
+  createdAt: 1,
+};
 
 const resource = {
   id: "r1",
