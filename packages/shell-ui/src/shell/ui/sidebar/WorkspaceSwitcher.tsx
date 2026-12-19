@@ -46,7 +46,7 @@ function WorkspaceTrigger({
     <Button
       variant="ghost"
       {...props}
-      className="h-auto w-full justify-start gap-2 border-0 px-2 py-1.5 text-[length:var(--shell-font-size)] font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-background aria-expanded:font-semibold aria-expanded:text-foreground aria-expanded:shadow-sm aria-expanded:ring-1 aria-expanded:ring-sidebar-border data-popup-open:bg-background data-popup-open:font-semibold data-popup-open:text-foreground data-popup-open:shadow-sm data-popup-open:ring-1 data-popup-open:ring-sidebar-border [--radius:0.5rem]"
+      className="h-auto w-full justify-start gap-2 border-0 px-2 py-1.5 font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-background aria-expanded:font-semibold aria-expanded:text-foreground aria-expanded:shadow-sm data-popup-open:bg-background data-popup-open:font-semibold data-popup-open:text-foreground data-popup-open:shadow-sm"
     >
       <WorkspaceIcon imageUrl={currentImageUrl} />
       <span className="min-w-0 flex-1 truncate text-left font-medium">
@@ -125,11 +125,7 @@ function WorkspaceMenuContent({
   onAction: (value: string) => void;
 }) {
   return (
-    <DropdownMenuContent
-      className="w-60 [--radius:0.5rem]"
-      align="start"
-      sideOffset={6}
-    >
+    <DropdownMenuContent className="w-60" align="start" sideOffset={6}>
       <WorkspaceList
         workspaces={workspaces}
         currentId={currentId}

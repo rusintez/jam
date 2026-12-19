@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "@/components/ui/button";
+import { SidebarMenuButton } from "@/components/ui/sidebar";
 import type { IThreadSummary } from "@uikit/shell-api/contracts";
 import { LockIcon, UsersIcon } from "lucide-react";
 
@@ -13,8 +13,9 @@ export function ThreadRow({
   onOpen: () => void;
 }) {
   return (
-    <Button
-      className="shell-thread-row"
+    <SidebarMenuButton
+      isActive={active}
+      className="h-auto min-h-7 justify-start whitespace-normal px-2 py-1.5"
       aria-current={active ? "page" : undefined}
       onClick={onOpen}
     >
@@ -36,6 +37,6 @@ export function ThreadRow({
           </span>
         ) : null}
       </span>
-    </Button>
+    </SidebarMenuButton>
   );
 }

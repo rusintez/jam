@@ -7,6 +7,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { SidebarGroupLabel } from "@/components/ui/sidebar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,11 +62,17 @@ function ProjectMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="shell-project-menu-trigger"
-        aria-label={`Actions for ${project.name}`}
-      >
-        <MoreHorizontalIcon size={15} aria-hidden="true" />
-      </DropdownMenuTrigger>
+        render={
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="shrink-0 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+            aria-label={`Actions for ${project.name}`}
+          >
+            <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+          </Button>
+        }
+      />
       <DropdownMenuContent
         className="shell-profile-menu"
         align="end"
@@ -130,7 +137,7 @@ function ThreadsCreateMenu({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="shell-sidebar-add-button"
+            className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
             aria-label="Create"
             title="Create"
           >
@@ -138,11 +145,7 @@ function ThreadsCreateMenu({
           </Button>
         }
       />
-      <DropdownMenuContent
-        className="w-40 [--radius:0.5rem]"
-        align="end"
-        sideOffset={4}
-      >
+      <DropdownMenuContent className="w-40" align="end" sideOffset={4}>
         {canCreateThread ? (
           <DropdownMenuItem onClick={() => api.openNewThread()}>
             <MessageSquarePlusIcon className="size-4" />
@@ -173,7 +176,7 @@ function ProjectSectionHead({
 }) {
   return (
     <div className="shell-sidebar-section-head">
-      <span className="shell-sidebar-section-label">Threads</span>
+      <SidebarGroupLabel>Threads</SidebarGroupLabel>
       <ThreadsCreateMenu
         api={api}
         principal={principal}
@@ -203,13 +206,12 @@ function ProjectGroup({
   return (
     <Collapsible className="shell-project-group" defaultOpen>
       <div className="shell-project-head">
-        <CollapsibleTrigger className="shell-project-trigger">
+        <CollapsibleTrigger className="shell-project-trigger flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-2 py-1 text-left text-xs font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
           <ChevronDownIcon
-            className="shell-project-chevron"
-            size={13}
+            className="shell-project-chevron size-3.5"
             aria-hidden="true"
           />
-          <span className="shell-project-title">{project.name}</span>
+          <span className="truncate">{project.name}</span>
         </CollapsibleTrigger>
         {principal ? (
           <ProjectMenu

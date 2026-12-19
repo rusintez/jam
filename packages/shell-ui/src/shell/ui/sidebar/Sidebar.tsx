@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +21,7 @@ import {
   SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
@@ -88,25 +90,25 @@ function SidebarNav({
   return (
     <SidebarGroup className="shell-sidebar-nav-group gap-0 p-0">
       <SidebarGroupContent>
-        <SidebarMenu className="shell-sidebar-nav">
+        <SidebarMenu>
           {visibleNavItems(capabilities).map(item => {
             const meta = NAV_META[item];
             const active = state.activeNav === item;
             return (
               <SidebarMenuItem key={item}>
                 <SidebarMenuButton
-                  className="shell-nav-item p-0"
                   isActive={active}
+                  className={item === "inbox" ? "pr-8" : undefined}
                   aria-current={active ? "page" : undefined}
                   tooltip={meta.label}
                   onClick={() => api.selectNav(item)}
                 >
-                  <span className="shell-nav-icon">{meta.icon}</span>
+                  {meta.icon}
                   <span>{meta.label}</span>
-                  {item === "inbox" && inboxCount > 0 ? (
-                    <span className="shell-nav-count">{inboxCount}</span>
-                  ) : null}
                 </SidebarMenuButton>
+                {item === "inbox" && inboxCount > 0 ? (
+                  <SidebarMenuBadge>{inboxCount}</SidebarMenuBadge>
+                ) : null}
               </SidebarMenuItem>
             );
           })}
@@ -122,28 +124,36 @@ const THEME_OPTIONS = [
   { value: "system", label: "System", icon: <MonitorIcon size={14} /> },
 ] as const;
 
-function ProfileBody({
+function ProfileTrigger({
   name,
   picture,
   role,
-}: {
+  ...props
+}: React.ComponentProps<typeof Button> & {
   name: string;
   picture?: string | null;
   role: string;
 }) {
   return (
-    <>
+    <Button
+      variant="ghost"
+      {...props}
+      className="h-auto w-full justify-start gap-2 px-2 py-1.5 font-normal hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent data-popup-open:bg-sidebar-accent"
+    >
       <Avatar name={name} picture={picture} small />
-      <div className="shell-sidebar-user">
-        <strong>{name}</strong>
-        <span>{role}</span>
+      <div className="flex min-w-0 flex-1 flex-col items-start leading-tight">
+        <strong className="max-w-full truncate text-sm font-medium">
+          {name}
+        </strong>
+        <span className="max-w-full truncate text-xs text-muted-foreground">
+          {role}
+        </span>
       </div>
       <ChevronsUpDownIcon
-        className="shell-profile-switch"
-        size={14}
+        className="ml-auto size-4 shrink-0 text-muted-foreground"
         aria-hidden="true"
       />
-    </>
+    </Button>
   );
 }
 
@@ -304,15 +314,15 @@ function ProfileMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="shell-profile-trigger"
-        aria-label={`Account: ${me.user.name}`}
-      >
-        <ProfileBody
-          name={me.user.name}
-          picture={me.user.picture}
-          role={role}
-        />
-      </DropdownMenuTrigger>
+        render={
+          <ProfileTrigger
+            name={me.user.name}
+            picture={me.user.picture}
+            role={role}
+            aria-label={`Account: ${me.user.name}`}
+          />
+        }
+      />
       <ProfileMenuContent
         preference={preference}
         push={push}
