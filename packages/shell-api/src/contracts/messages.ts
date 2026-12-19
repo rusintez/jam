@@ -41,7 +41,7 @@ export const zApprovalPart = z.object({
   description: z.string(),
   status: z.enum(["pending", "approved", "denied", "expired", "cancelled"]),
   toolName: z.string().min(1).optional(),
-  risk: z.enum(["destructive", "external"]).optional(),
+  risk: z.enum(["destructive", "external", "write"]).optional(),
   argsPreview: z.string().optional(),
   requestedAt: zTimestamp.optional(),
   expiresAt: zTimestamp.optional(),

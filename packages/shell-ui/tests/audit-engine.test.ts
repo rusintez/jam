@@ -12,6 +12,12 @@ describe("audit engine", () => {
     assert.equal(auditLabel("thread.member_added"), "Added thread member");
     assert.equal(auditLabel("approval.approved"), "Approved action");
     assert.equal(auditLabel("approval.denied"), "Denied action");
+    assert.equal(auditLabel("approval.expired"), "Expired approval");
+    assert.equal(auditLabel("approval.cancelled"), "Cancelled approval");
+    assert.equal(
+      auditLabel("workspace.approval_policy_updated"),
+      "Updated approval policy",
+    );
     assert.equal(auditLabel("site.rolled_back"), "Site rolled back");
     assert.equal(auditLabel("custom_event"), "Custom event");
     assert.equal(auditLabel(""), "Activity");

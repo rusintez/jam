@@ -2,6 +2,7 @@ import type {
   IAuditList,
   IAuthProviders,
   IAccountEvent,
+  IApprovalPolicy,
   IArtifactComment,
   IArtifactCommentInput,
   IArtifactCommentUpdate,
@@ -10,6 +11,8 @@ import type {
   IArtifactRenameInput,
   IProjectStyleGuideInput,
   IProjectStyleGuideResponse,
+  IResource,
+  IResourceDetail,
   ISite,
   ISiteInput,
   ISiteList,
@@ -33,8 +36,10 @@ import type {
   IThreadEvent,
   IThreadSnapshot,
   IThreadSummary,
+  IUpdateResourceInput,
   IUpdateThreadInput,
   IUploadFileResult,
+  IUserSessions,
   IWorkspaceDesktopSession,
   IWorkspaceDesktopState,
   IWorkspaceEvent,
@@ -54,12 +59,19 @@ export type IShellTransport = {
   getAuthProviders(): Promise<IAuthProviders>;
   devSignIn?(): Promise<void>;
   signOut(): Promise<void>;
+  listSessions?(): Promise<IUserSessions>;
+  revokeSession?(sessionId: string): Promise<void>;
+  revokeOtherSessions?(): Promise<{ revoked: number }>;
   getMe(): Promise<IMeResponse>;
   listWorkspace(workspaceId: string): Promise<IWorkspaceHome>;
   createWorkspace?(input: { name: string }): Promise<IWorkspaceSummary>;
   renameWorkspace?(
     workspaceId: string,
     input: { name: string },
+  ): Promise<IWorkspaceSummary>;
+  setWorkspaceApprovalPolicy?(
+    workspaceId: string,
+    approvalPolicy: IApprovalPolicy,
   ): Promise<IWorkspaceSummary>;
   deleteWorkspace?(workspaceId: string): Promise<void>;
   uploadWorkspaceImage?(
@@ -213,6 +225,19 @@ export type IShellTransport = {
     input: ISiteUpdateInput,
   ): Promise<{ site: ISite }>;
   deleteSite?(siteId: string): Promise<void>;
+  getResourceDetail?(
+    workspaceId: string,
+    resourceId: string,
+  ): Promise<IResourceDetail>;
+  updateWorkspaceResource?(
+    workspaceId: string,
+    resourceId: string,
+    input: IUpdateResourceInput,
+  ): Promise<IResource>;
+  deleteWorkspaceResource?(
+    workspaceId: string,
+    resourceId: string,
+  ): Promise<void>;
   linkThreadResource?(threadId: string, resourceId: string): Promise<void>;
   unlinkThreadResource?(threadId: string, resourceId: string): Promise<void>;
   createSandbox?(

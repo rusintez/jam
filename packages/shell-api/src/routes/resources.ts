@@ -10,6 +10,7 @@ import { ShellServiceError } from "../mcp/service/core";
 import {
   createResource,
   deleteResource,
+  getResourceDetail,
   linkResourceToThread,
   unlinkResourceFromThread,
   updateResource,
@@ -51,6 +52,21 @@ resources.post("/workspaces/:workspaceId/resources", async c => {
         config: parsed.data.config,
       }),
       201,
+    );
+  } catch (error) {
+    return fail(c, error);
+  }
+});
+
+resources.get("/workspaces/:workspaceId/resources/:resourceId", async c => {
+  try {
+    return c.json(
+      await getResourceDetail(
+        c.env,
+        c.get("user"),
+        c.req.param("workspaceId") ?? "",
+        c.req.param("resourceId") ?? "",
+      ),
     );
   } catch (error) {
     return fail(c, error);

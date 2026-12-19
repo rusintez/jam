@@ -1,5 +1,9 @@
 import { Hono, type Context } from "hono";
-import { zCreateWorkspaceInput, zRenameWorkspaceInput } from "../contracts";
+import {
+  zCreateWorkspaceInput,
+  zRenameWorkspaceInput,
+  zWorkspaceApprovalPolicyInput,
+} from "../contracts";
 import type { AppEnv } from "../env";
 import { ShellServiceError } from "../mcp/service/core";
 import {
@@ -8,6 +12,7 @@ import {
   deleteWorkspace,
   getWorkspaceImage,
   renameWorkspace,
+  setWorkspaceApprovalPolicy,
   setWorkspaceImage,
 } from "../workspaces/management";
 
@@ -62,6 +67,27 @@ workspaces.patch("/workspaces/:workspaceId", async c => {
         c.get("user"),
         c.req.param("workspaceId") ?? "",
         parsed.data.name,
+      ),
+    );
+  } catch (error) {
+    return fail(c, error);
+  }
+});
+
+workspaces.patch("/workspaces/:workspaceId/approval-policy", async c => {
+  try {
+    const parsed = zWorkspaceApprovalPolicyInput.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return c.json({ error: "Invalid approval policy" }, 400);
+    }
+    return c.json(
+      await setWorkspaceApprovalPolicy(
+        c.env,
+        c.get("user"),
+        c.req.param("workspaceId") ?? "",
+        parsed.data.approvalPolicy,
       ),
     );
   } catch (error) {

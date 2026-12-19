@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
 import { findOrCreateGoogleUser, type IGoogleProfile } from "./google";
 import { createSessionForUser } from "./middleware";
+import { sessionMetadataFromRequest } from "./sessions";
 import {
   clearSessionCookie,
   hashToken,
@@ -117,7 +118,11 @@ const profile = async (token: string): Promise<IGoogleProfile | null> => {
 };
 
 const rememberSession = async (c: AuthContext, userId: string) => {
-  const token = await createSessionForUser(c.env.DB, userId);
+  const token = await createSessionForUser(
+    c.env.DB,
+    userId,
+    sessionMetadataFromRequest(c.req.raw),
+  );
   c.header("Set-Cookie", sessionCookie(token, undefined, isProd(c.env)));
 };
 
@@ -238,7 +243,11 @@ const devLogin = async (c: AuthContext) => {
   const input = await devUserInput(c);
   if (!input) return c.json({ error: "Invalid dev email" }, 400);
   const user = await findOrCreateDevUser(c.env, input);
-  const token = await createSessionForUser(c.env.DB, user.id);
+  const token = await createSessionForUser(
+    c.env.DB,
+    user.id,
+    sessionMetadataFromRequest(c.req.raw),
+  );
   c.header("Set-Cookie", sessionCookie(token, undefined, false));
   return c.json({ ok: true });
 };

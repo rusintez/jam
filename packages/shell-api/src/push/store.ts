@@ -212,6 +212,41 @@ export const notifyThreadReply = async (
   });
 };
 
+export const notifyApprovalRequested = async (
+  env: Env,
+  input: {
+    workspaceId: string;
+    threadId: string;
+    threadTitle: string;
+    approvalId: string;
+    title: string;
+    description: string;
+    toolName: string;
+  },
+) => {
+  if (!getPushConfig(env).enabled) return;
+  const principal = await env.DB.prepare(
+    `SELECT a.principal_user_id AS user_id
+     FROM accounts a JOIN workspaces w ON w.account_id = a.id
+     WHERE w.id = ?`,
+  )
+    .bind(input.workspaceId)
+    .first<{ user_id: string }>();
+  if (!principal) return;
+  const subscriptions = await listUserPushSubscriptions(env, principal.user_id);
+  if (subscriptions.results.length === 0) return;
+  await deliverPush(env, subscriptions.results, {
+    title: `Approval needed: ${input.title}`,
+    body: summaryLine(input.description, 160),
+    url: `/w/${encodeURIComponent(input.workspaceId)}/threads/${encodeURIComponent(input.threadId)}`,
+    tag: `approval:${input.approvalId}`,
+    threadId: input.threadId,
+    workspaceId: input.workspaceId,
+    approvalId: input.approvalId,
+    toolName: input.toolName,
+  });
+};
+
 export const notifyArtifactComment = async (
   env: Env,
   input: {

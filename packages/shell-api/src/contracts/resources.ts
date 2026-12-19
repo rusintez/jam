@@ -65,6 +65,14 @@ export const zUpdateResourceInput = z.object({
 });
 export type IUpdateResourceInput = z.infer<typeof zUpdateResourceInput>;
 
+export const zResourceDetail = z.object({
+  resource: zResource,
+  config: z.record(z.string(), z.unknown()).nullable(),
+  configMasked: z.boolean(),
+  linkedThreadIds: z.array(z.string().min(1)),
+});
+export type IResourceDetail = z.infer<typeof zResourceDetail>;
+
 export const zSandboxSummary = z.object({
   id: z.string().min(1),
   name: z.string().min(1),

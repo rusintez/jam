@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zInviteKind } from "./auth";
+import { zApprovalPolicy } from "./tenancy";
 
 export const zWorkspaceFileEntry = z.object({
   path: z.string().min(1),
@@ -66,6 +67,13 @@ export const zCreateWorkspaceInput = z.object({
   name: z.string().trim().min(1).max(80),
 });
 export type ICreateWorkspaceInput = z.infer<typeof zCreateWorkspaceInput>;
+
+export const zWorkspaceApprovalPolicyInput = z.object({
+  approvalPolicy: zApprovalPolicy,
+});
+export type IWorkspaceApprovalPolicyInput = z.infer<
+  typeof zWorkspaceApprovalPolicyInput
+>;
 
 export const zTeamMember = z.object({
   userId: z.string().min(1),

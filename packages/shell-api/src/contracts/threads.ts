@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { zInviteKind } from "./auth";
-import { zAccountMemberRole, zTimestamp } from "./tenancy";
+import { zAccountMemberRole, zApprovalPolicy, zTimestamp } from "./tenancy";
 import { zResource, zSandboxSummary } from "./resources";
 
 export const zThreadKind = z.enum(["thread", "cos"]);
@@ -59,6 +59,7 @@ export const zWorkspace = z.object({
   name: z.string().min(1),
   slug: z.string().min(1),
   imageUrl: z.string().min(1).nullable().optional(),
+  approvalPolicy: zApprovalPolicy.optional(),
 });
 export type IWorkspace = z.infer<typeof zWorkspace>;
 

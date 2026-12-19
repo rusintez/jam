@@ -49,6 +49,7 @@ import {
 import { Avatar } from "../avatar";
 import { ProjectList } from "./Projects";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
+import { SessionsDialog } from "../SessionsDialog";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -218,6 +219,13 @@ function ProfileMenuContent({
       <MenuSeparator className="shell-menu-separator" />
       <NotificationItems push={push} />
       <MenuSeparator className="shell-menu-separator" />
+      <MenuItem value="sessions">
+        <MenuItemIcon>
+          <MonitorIcon size={14} />
+        </MenuItemIcon>
+        Devices &amp; sessions
+      </MenuItem>
+      <MenuSeparator className="shell-menu-separator" />
       <MenuItem value="signout">
         <MenuItemIcon>
           <LogOutIcon size={14} />
@@ -233,12 +241,14 @@ function ProfileMenu({
   role,
   transport,
   onSignOut,
+  onSessions,
   onError,
 }: {
   me: NonNullable<ShellState["me"]>;
   role: string;
   transport?: IShellTransport;
   onSignOut: () => Promise<void>;
+  onSessions: () => void;
   onError: (message: string) => void;
 }) {
   const { preference, setPreference } = useShellTheme();
@@ -251,6 +261,7 @@ function ProfileMenu({
     if (value === "notifications:enable") void push.enable();
     if (value === "notifications:disable") void push.disable();
     if (value === "notifications:test") void push.test();
+    if (value === "sessions") onSessions();
     if (value === "signout") void onSignOut();
   };
   return (
@@ -283,6 +294,7 @@ function SidebarFooter({
   onSignOut: () => Promise<void>;
   onError: (message: string) => void;
 }) {
+  const [sessionsOpen, setSessionsOpen] = React.useState(false);
   const me = state.me;
   if (!me) return null;
   const role = isPrincipal ? "Account principal" : "Workspace member";
@@ -293,8 +305,15 @@ function SidebarFooter({
         role={role}
         transport={transport}
         onSignOut={onSignOut}
+        onSessions={() => setSessionsOpen(true)}
         onError={onError}
       />
+      {sessionsOpen && transport ? (
+        <SessionsDialog
+          transport={transport}
+          onClose={() => setSessionsOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

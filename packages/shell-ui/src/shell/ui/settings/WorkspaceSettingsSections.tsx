@@ -2,12 +2,21 @@ import * as React from "react";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
+import {
+  Select,
+  SelectContent,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
 import type {
   IWorkspaceHome,
   IWorkspaceTeam,
 } from "@uikit/shell-api/contracts";
 import { Avatar } from "../avatar";
-import type { IWorkspaceRenameForm } from "./useWorkspaceSettings";
+import type {
+  IWorkspaceApprovalForm,
+  IWorkspaceRenameForm,
+} from "./useWorkspaceSettings";
 
 const expiryText = (timestamp: number) => {
   try {
@@ -52,6 +61,79 @@ export function WorkspaceOverview({
           value={String(team?.invites.length ?? 0)}
         />
       </div>
+    </section>
+  );
+}
+
+const APPROVAL_POLICY_ITEMS = [
+  {
+    value: "destructive",
+    label: "Destructive & external actions",
+  },
+  {
+    value: "all",
+    label: "All mutations (incl. shell & writes)",
+  },
+];
+
+function ApprovalPolicyField({ form }: { form: IWorkspaceApprovalForm }) {
+  return (
+    <div className="shell-settings-form">
+      <Field name="workspace-approval-policy">
+        <FieldLabel>Require approval for</FieldLabel>
+        <Select
+          items={APPROVAL_POLICY_ITEMS}
+          value={form.policy}
+          onValueChange={value => {
+            if (value === "destructive" || value === "all") {
+              form.setPolicy(value);
+            }
+          }}
+        >
+          <SelectTrigger aria-label="Approval policy">
+            <SelectValue placeholder="Destructive & external actions" />
+          </SelectTrigger>
+          <SelectContent />
+        </Select>
+      </Field>
+      <Button
+        data-variant="solid"
+        disabled={form.busy || !form.dirty}
+        onClick={form.submit}
+      >
+        {form.busy ? "Saving…" : "Save policy"}
+      </Button>
+    </div>
+  );
+}
+
+export function WorkspaceApprovalSection({
+  form,
+}: {
+  form: IWorkspaceApprovalForm;
+}) {
+  return (
+    <section className="shell-settings-section">
+      <div className="shell-settings-section-head">
+        <h2>Approval policy</h2>
+        <span>Applies to agent tool calls in this workspace</span>
+      </div>
+      <ApprovalPolicyField form={form} />
+      <p className="shell-settings-note">
+        Destructive & external gates deletes, member removals, invite revokes,
+        and public site changes. All mutations also gates shell writes/commands
+        and other state changes.
+      </p>
+      {form.error ? (
+        <p className="shell-form-error" role="alert">
+          {form.error}
+        </p>
+      ) : null}
+      {form.saved ? (
+        <p className="shell-form-success" role="status">
+          Approval policy saved.
+        </p>
+      ) : null}
     </section>
   );
 }

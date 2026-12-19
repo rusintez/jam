@@ -616,3 +616,9 @@ packages/shell-ui/
 - Approval cards render inside run cards with title, description, risk badge, redacted args preview, status (`Pending`, `Approved`, `Denied`, `Expired`, `Cancelled`), and decision metadata.
 - Principal users see Approve/Deny buttons while pending; shared-thread non-principals see "Waiting for principal approval". Decisions call `transport.resolveApproval` (`POST /api/shell/threads/:id/approvals/:approvalId`) and update live through `run.approval_resolved`.
 - `ApprovalActionsContext` supplies thread-scoped resolution actions without prop drilling; `useThreadApprovalActions` gates on workspace principal capability. Pending cards restore from thread snapshots after reload.
+
+## Approval policy, resource editor, sessions (2026-12-19)
+
+- Workspace settings adds **Approval policy** select (Destructive & external vs All mutations incl. shell & writes) with saved state and live workspace updates.
+- Library resource cards are buttons opening `ResourceDialog`: Details (name + JSON config, or write-only notice for secret/vault), Linked threads (Link/Unlink), and Remove resource (two-step confirm). Config masking is enforced server-side and verified in UI (no secret value in DOM).
+- Profile menu adds **Devices & sessions** dialog: lists active sessions with device labels, Current pill, per-device Revoke, and Sign out other devices. Refreshes after revoke; current-session revocation is intentionally via Sign out.

@@ -67,10 +67,15 @@ import {
   getThreadSummary,
   updateThreadSummary,
 } from "../db/threads";
-import { messageText, summaryLine, type IThreadRow } from "../db/rows";
+import {
+  messageText,
+  parseApprovalPolicy,
+  summaryLine,
+  type IThreadRow,
+} from "../db/rows";
 import type { Env } from "../env";
 import { cosSystemPrompt, createCosToolRegistrations } from "../mcp/cos";
-import type { IMcpActor } from "../mcp/service/core";
+import { writeAudit, type IMcpActor } from "../mcp/service/core";
 import { notifyWorkspace } from "../workspace/notify";
 import { createDeepSeekModels } from "./models";
 import { MAX_TURNS_PER_RUN } from "./limits";
@@ -81,7 +86,7 @@ import {
 } from "../sandboxes/tools";
 import { seedDraft } from "./seed";
 import { readSandboxAttachment } from "../files/store";
-import { notifyThreadReply } from "../push/store";
+import { notifyApprovalRequested, notifyThreadReply } from "../push/store";
 import {
   firstOccurrence,
   isValidTimezone,
@@ -138,6 +143,13 @@ type ISendBody = {
 type IApprovalResolutionResult =
   | { ok: true; approval: IApprovalPart; duplicate: boolean }
   | { ok: false; error: string; status: number };
+
+const SYSTEM_ACTOR: IMcpActor = {
+  id: "system",
+  email: "system@shell.local",
+  name: "System",
+  picture: null,
+};
 
 const zSystemMessageBody = z.object({
   text: z.string().trim().min(1).max(1000),
@@ -354,12 +366,28 @@ export class ThreadAgent extends DurableObject<Env> {
     };
   }
 
+  private async approvalPolicyForTool(toolName: string) {
+    const direct = approvalPolicyFor(toolName);
+    if (direct) return direct;
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread) return null;
+    const row = await this.env.DB.prepare(
+      "SELECT approval_policy FROM workspaces WHERE id = ?",
+    )
+      .bind(thread.workspace_id)
+      .first<{ approval_policy: string | null }>();
+    return approvalPolicyFor(
+      toolName,
+      parseApprovalPolicy(row?.approval_policy),
+    );
+  }
+
   private async approvalBeforeTool(
     call: ToolHookCall,
     api: HookApi,
     context: Context,
   ) {
-    const policy = approvalPolicyFor(call.name);
+    const policy = await this.approvalPolicyForTool(call.name);
     if (!policy) return undefined;
     const signalKey = await approvalArgsKey(call.name, call.arguments);
     const state = await api.readSignal(ApprovalSignal, signalKey, context);
@@ -898,7 +926,57 @@ export class ThreadAgent extends DurableObject<Env> {
         part: approvalPartOf(record),
       }),
     );
+    this.ctx.waitUntil(this.pushApprovalRequest(record));
     return record;
+  }
+
+  private async pushApprovalRequest(record: IApprovalRecord) {
+    try {
+      const thread = await getThreadById(this.env.DB, this.threadId);
+      if (!thread) return;
+      await notifyApprovalRequested(this.env, {
+        workspaceId: thread.workspace_id,
+        threadId: thread.id,
+        threadTitle: thread.title,
+        approvalId: record.approvalId,
+        title: record.title,
+        description: record.description,
+        toolName: record.toolName,
+      });
+    } catch (error) {
+      console.error("approval push failed", error);
+    }
+  }
+
+  private async auditApproval(
+    record: IApprovalRecord,
+    kind: string,
+    actor: IMcpActor,
+  ) {
+    try {
+      const thread = await getThreadById(this.env.DB, this.threadId);
+      if (!thread) return;
+      const workspace = await this.env.DB.prepare(
+        "SELECT account_id FROM workspaces WHERE id = ?",
+      )
+        .bind(thread.workspace_id)
+        .first<{ account_id: string }>();
+      await writeAudit(this.env, actor, {
+        workspaceId: thread.workspace_id,
+        accountId: workspace?.account_id ?? null,
+        threadId: thread.id,
+        kind,
+        data: {
+          approvalId: record.approvalId,
+          toolName: record.toolName,
+          title: record.title,
+          reason: record.reason,
+          runId: record.runId,
+        },
+      });
+    } catch (error) {
+      console.error("approval audit failed", error);
+    }
   }
 
   private settleApproval(
@@ -923,6 +1001,17 @@ export class ThreadAgent extends DurableObject<Env> {
         part: approvalPartOf(updated),
       }),
     );
+    if (updated.status === "expired" || updated.status === "cancelled") {
+      this.ctx.waitUntil(
+        this.auditApproval(
+          updated,
+          updated.status === "expired"
+            ? "approval.expired"
+            : "approval.cancelled",
+          SYSTEM_ACTOR,
+        ),
+      );
+    }
     return updated;
   }
 
@@ -1239,6 +1328,22 @@ export class ThreadAgent extends DurableObject<Env> {
     }
   }
 
+  private auditDeliveredApproval(
+    updated: IApprovalRecord | null,
+    signal: SignalResult,
+    targetStatus: IApprovalStatus,
+    actor: { id: string; name: string },
+  ) {
+    if (!updated || signal !== "delivered") return;
+    this.ctx.waitUntil(
+      this.auditApproval(
+        updated,
+        targetStatus === "approved" ? "approval.approved" : "approval.denied",
+        { id: actor.id, name: actor.name, email: "", picture: null },
+      ),
+    );
+  }
+
   private finishApprovalSignal(
     record: IApprovalRecord,
     signal: SignalResult | null,
@@ -1260,6 +1365,7 @@ export class ThreadAgent extends DurableObject<Env> {
         actor.name,
         reason ?? null,
       );
+      this.auditDeliveredApproval(updated, signal, targetStatus, actor);
       return updated
         ? {
             ok: true,

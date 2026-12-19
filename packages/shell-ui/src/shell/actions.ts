@@ -358,6 +358,8 @@ const createWorkspaceActions = (get: IShellGet, set: IShellSet) => ({
                 ...home.workspace,
                 name: workspace.name,
                 imageUrl: workspace.imageUrl ?? null,
+                approvalPolicy:
+                  workspace.approvalPolicy ?? home.workspace.approvalPolicy,
               },
             }
           : home,

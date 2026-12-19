@@ -308,6 +308,7 @@ function LibraryDialogs({
 
 type ILibraryData = {
   home: IWorkspaceHome;
+  api: ShellApi;
   team: IWorkspaceTeam | null;
   teamLoading: boolean;
   schedules: IWorkspaceSchedule[] | null;
@@ -395,19 +396,26 @@ function CategoryContent({
       />
     );
   }
-  return <ResourceCategoryFallback category={category} home={data.home} />;
+  return <ResourceCategoryFallback category={category} data={data} />;
 }
 
 function ResourceCategoryFallback({
   category,
-  home,
+  data,
 }: {
   category: LibraryCategoryKey;
-  home: IWorkspaceHome;
+  data: ILibraryData;
 }) {
   const descriptor = LIBRARY_CATEGORIES.find(item => item.key === category);
   if (!descriptor) return null;
-  return <LibraryResourceCategoryView category={descriptor} home={home} />;
+  return (
+    <LibraryResourceCategoryView
+      category={descriptor}
+      home={data.home}
+      transport={data.transport}
+      onEvent={event => data.api.applyWorkspaceEvent(event)}
+    />
+  );
 }
 
 function LibraryCategoryPage({
@@ -606,6 +614,7 @@ function LibraryReady({
   };
   const data: ILibraryData = {
     home,
+    api,
     team: feed.team,
     teamLoading: feed.teamLoading,
     schedules: feed.schedules,

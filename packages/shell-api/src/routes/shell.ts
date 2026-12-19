@@ -37,7 +37,13 @@ import {
   deleteThread,
   updateThread,
 } from "../mcp/service/manage-threads";
-import { ShellServiceError, writeAudit } from "../mcp/service/core";
+import {
+  currentSessionId,
+  listUserSessions,
+  revokeOtherSessions,
+  revokeUserSession,
+} from "../auth/sessions";
+import { ShellServiceError } from "../mcp/service/core";
 
 const shell = new Hono<AppEnv>();
 
@@ -92,45 +98,6 @@ shell.get("/workspaces/:workspaceId/home", async c => {
 
 const threadStub = (env: Env, threadId: string) =>
   env.THREAD.get(env.THREAD.idFromName(`thread:${threadId}`));
-
-const finishApprovalResponse = async (
-  c: Context<AppEnv>,
-  input: {
-    workspaceId: string;
-    accountId: string;
-    threadId: string;
-    approvalId: string;
-    decision: "approved" | "denied";
-    reason?: string;
-    response: Response;
-  },
-) => {
-  const body = (await input.response.json().catch(() => ({}))) as {
-    ok?: boolean;
-    duplicate?: boolean;
-    approval?: { title?: string; toolName?: string };
-    error?: string;
-  };
-  if (input.response.ok && body.ok && !body.duplicate) {
-    await writeAudit(c.env, c.get("user"), {
-      workspaceId: input.workspaceId,
-      accountId: input.accountId,
-      threadId: input.threadId,
-      kind:
-        input.decision === "approved" ? "approval.approved" : "approval.denied",
-      data: {
-        approvalId: input.approvalId,
-        toolName: body.approval?.toolName,
-        title: body.approval?.title,
-        reason: input.reason,
-      },
-    });
-  }
-  return new Response(JSON.stringify(body), {
-    status: input.response.status,
-    headers: { "content-type": "application/json" },
-  });
-};
 
 shell.get("/threads/:threadId/snapshot", async c => {
   const access = await getThreadAccess(
@@ -395,7 +362,7 @@ shell.post("/threads/:threadId/approvals/:approvalId", async c => {
     "x-shell-principal": "true",
   });
   headers.set("content-type", "application/json");
-  const response = await threadStub(c.env, access.thread.id).fetch(
+  return threadStub(c.env, access.thread.id).fetch(
     new Request(
       `https://thread.internal/approvals/${encodeURIComponent(approvalId)}`,
       {
@@ -405,15 +372,6 @@ shell.post("/threads/:threadId/approvals/:approvalId", async c => {
       },
     ),
   );
-  return finishApprovalResponse(c, {
-    workspaceId: access.workspace.id,
-    accountId: access.workspace.account_id,
-    threadId: access.thread.id,
-    approvalId,
-    decision: parsed.data.decision,
-    reason: parsed.data.reason,
-    response,
-  });
 });
 
 shell.delete("/invites/:inviteId", async c => {
@@ -424,6 +382,35 @@ shell.delete("/invites/:inviteId", async c => {
   } catch (error) {
     return failService(c, error);
   }
+});
+
+shell.get("/sessions", async c => {
+  const currentId = await currentSessionId(c.req.header("cookie"));
+  return c.json({
+    sessions: await listUserSessions(c.env.DB, c.get("userId"), currentId),
+  });
+});
+
+shell.post("/sessions/revoke-others", async c => {
+  const currentId = await currentSessionId(c.req.header("cookie"));
+  if (!currentId) {
+    return c.json({ error: "Current session not found" }, 400);
+  }
+  return c.json({
+    ok: true,
+    revoked: await revokeOtherSessions(c.env.DB, c.get("userId"), currentId),
+  });
+});
+
+shell.delete("/sessions/:sessionId", async c => {
+  const sessionId = c.req.param("sessionId") ?? "";
+  const currentId = await currentSessionId(c.req.header("cookie"));
+  if (sessionId === currentId) {
+    return c.json({ error: "Use Sign out to end this session" }, 400);
+  }
+  const revoked = await revokeUserSession(c.env.DB, c.get("userId"), sessionId);
+  if (!revoked) return c.json({ error: "Session not found" }, 404);
+  return c.json({ ok: true, revoked: true });
 });
 
 shell.get("/account/ws", async c => {

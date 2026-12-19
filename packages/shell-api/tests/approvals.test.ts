@@ -47,6 +47,16 @@ describe("approval policy", () => {
     assert.equal(approvalPolicyFor("create_project"), null);
     assert.equal(approvalPolicyFor("sandbox_exec"), null);
   });
+
+  it("gates writes and shell commands under the all-mutations policy", () => {
+    assert.equal(approvalPolicyFor("sandbox_exec", "all")?.risk, "write");
+    assert.equal(approvalPolicyFor("create_project", "all")?.risk, "write");
+    assert.equal(approvalPolicyFor("list_threads", "all"), null);
+    assert.equal(
+      approvalPolicyFor("delete_project", "all")?.risk,
+      "destructive",
+    );
+  });
 });
 
 describe("approval keys and previews", () => {

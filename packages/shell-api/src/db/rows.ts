@@ -1,5 +1,6 @@
 import type {
   IAccountMemberRole,
+  IApprovalPolicy,
   ICapabilities,
   ICollaborator,
   IInboxRow,
@@ -31,7 +32,12 @@ export type IWorkspaceRow = {
   slug: string;
   image_key?: string | null;
   image_updated_at?: number | null;
+  approval_policy?: string | null;
 };
+
+export const parseApprovalPolicy = (
+  value: string | null | undefined,
+): IApprovalPolicy => (value === "all" ? "all" : "destructive");
 
 export const workspaceImageUrl = (row: {
   id: string;
@@ -83,6 +89,7 @@ export const toWorkspace = (row: IWorkspaceRow): IWorkspace => ({
   name: row.name,
   slug: row.slug,
   imageUrl: workspaceImageUrl(row),
+  approvalPolicy: parseApprovalPolicy(row.approval_policy),
 });
 
 export const toThreadSummary = (

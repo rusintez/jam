@@ -1,5 +1,11 @@
 import * as React from "react";
-import type { IResource, IWorkspaceHome } from "@uikit/shell-api/contracts";
+import type {
+  IResource,
+  IWorkspaceEvent,
+  IWorkspaceHome,
+} from "@uikit/shell-api/contracts";
+import type { IShellTransport } from "../transport/types";
+import { ResourceDialog } from "./ResourceDialog";
 import {
   BoxIcon,
   FileTextIcon,
@@ -30,29 +36,45 @@ const RESOURCE_ICONS: Record<string, LucideIcon> = {
   other: BoxIcon,
 };
 
-function ResourceCard({ resource }: { resource: IResource }) {
+function ResourceCard({
+  resource,
+  onOpen,
+}: {
+  resource: IResource;
+  onOpen: () => void;
+}) {
   const Icon = RESOURCE_ICONS[resource.kind] ?? BoxIcon;
   return (
-    <article className="shell-library-card">
+    <button
+      type="button"
+      className="shell-library-card shell-library-card-button"
+      onClick={onOpen}
+    >
       <span className="shell-library-glyph" aria-hidden="true">
         <Icon size={16} />
       </span>
       <strong>{resource.name}</strong>
       <span>{resource.kind.replaceAll("_", " ")}</span>
-    </article>
+    </button>
   );
 }
 
 export function LibraryResourceCategoryView({
   category,
   home,
+  transport,
+  onEvent,
 }: {
   category: ILibraryCategory;
   home: IWorkspaceHome;
+  transport: IShellTransport;
+  onEvent: (event: IWorkspaceEvent) => void;
 }) {
+  const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const resources = category.kinds
     ? resourceChildren(home, category.kinds)
     : [];
+  const selected = resources.find(resource => resource.id === selectedId);
   if (resources.length === 0) {
     return (
       <p className="shell-library-empty">
@@ -62,10 +84,27 @@ export function LibraryResourceCategoryView({
     );
   }
   return (
-    <div className="shell-library-grid">
-      {resources.map(resource => (
-        <ResourceCard key={resource.id} resource={resource} />
-      ))}
-    </div>
+    <>
+      <div className="shell-library-grid">
+        {resources.map(resource => (
+          <ResourceCard
+            key={resource.id}
+            resource={resource}
+            onOpen={() => setSelectedId(resource.id)}
+          />
+        ))}
+      </div>
+      {selected ? (
+        <ResourceDialog
+          key={selected.id}
+          resource={selected}
+          workspaceId={home.workspace.id}
+          threads={home.threads}
+          transport={transport}
+          onEvent={onEvent}
+          onClose={() => setSelectedId(null)}
+        />
+      ) : null}
+    </>
   );
 }

@@ -171,6 +171,8 @@ const applyHomeEntityEvent = (
         name: event.workspace.name,
         slug: event.workspace.slug,
         imageUrl: event.workspace.imageUrl ?? null,
+        approvalPolicy:
+          event.workspace.approvalPolicy ?? home.workspace.approvalPolicy,
       },
     };
   }

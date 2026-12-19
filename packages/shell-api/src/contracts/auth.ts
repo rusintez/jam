@@ -7,6 +7,21 @@ export const zAuthProviders = z.object({
 });
 export type IAuthProviders = z.infer<typeof zAuthProviders>;
 
+export const zUserSession = z.object({
+  id: z.string().min(1),
+  current: z.boolean(),
+  device: z.string().min(1),
+  createdAt: zTimestamp,
+  expiresAt: zTimestamp,
+  lastSeenAt: zTimestamp.nullable().optional(),
+});
+export type IUserSession = z.infer<typeof zUserSession>;
+
+export const zUserSessions = z.object({
+  sessions: z.array(zUserSession),
+});
+export type IUserSessions = z.infer<typeof zUserSessions>;
+
 export const zInviteKind = z.enum(["email", "link"]);
 export type IInviteKind = z.infer<typeof zInviteKind>;
 

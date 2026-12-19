@@ -3,6 +3,7 @@ import {
   zThreadEvent,
   zWorkspaceEvent,
   type IAccountEvent,
+  type IApprovalPolicy,
   type IAuditList,
   type IAuthProviders,
   type IInviteAcceptResult,
@@ -23,8 +24,10 @@ import {
   type IThreadEvent,
   type IThreadSnapshot,
   type IThreadSummary,
+  type IUpdateResourceInput,
   type IUpdateThreadInput,
   type IUploadFileResult,
+  type IUserSessions,
   type IWorkspaceDesktopSession,
   type IWorkspaceDesktopState,
   type IWorkspaceEvent,
@@ -38,6 +41,8 @@ import {
   type IProject,
   type IProjectStyleGuideInput,
   type IProjectStyleGuideResponse,
+  type IResource,
+  type IResourceDetail,
   type ISite,
   type ISiteInput,
   type ISiteList,
@@ -143,10 +148,31 @@ const createHttpSession = (baseUrl: string) => {
   const requestJson = makeRequester(baseUrl);
   return {
     getMe: () => requestJson<IMeResponse>("/api/shell/me"),
+    listSessions: () => requestJson<IUserSessions>("/api/shell/sessions"),
+    revokeSession: async (sessionId: string) => {
+      await requestJson(
+        `/api/shell/sessions/${encodeURIComponent(sessionId)}`,
+        { method: "DELETE" },
+      );
+    },
+    revokeOtherSessions: () =>
+      requestJson<{ revoked: number }>("/api/shell/sessions/revoke-others", {
+        method: "POST",
+      }),
     listWorkspace: (workspaceId: string) =>
       requestJson<IWorkspaceHome>(
         `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/home`,
       ),
+    getThreadSnapshot: (threadId: string) =>
+      requestJson<IThreadSnapshot>(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/snapshot`,
+      ),
+  };
+};
+
+const createHttpWorkspaceAdmin = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
     createWorkspace: (input: { name: string }) =>
       requestJson<IWorkspaceSummary>("/api/shell/workspaces", {
         method: "POST",
@@ -162,12 +188,30 @@ const createHttpSession = (baseUrl: string) => {
           body: JSON.stringify(input),
         },
       ),
+    setWorkspaceApprovalPolicy: (
+      workspaceId: string,
+      approvalPolicy: IApprovalPolicy,
+    ) =>
+      requestJson<IWorkspaceSummary>(
+        `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/approval-policy`,
+        {
+          method: "PATCH",
+          headers: jsonHeaders,
+          body: JSON.stringify({ approvalPolicy }),
+        },
+      ),
     deleteWorkspace: async (workspaceId: string) => {
       await requestJson(
         `/api/shell/workspaces/${encodeURIComponent(workspaceId)}`,
         { method: "DELETE" },
       );
     },
+  };
+};
+
+const createHttpWorkspaceImages = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
     uploadWorkspaceImage: async (workspaceId: string, file: File) => {
       const form = new FormData();
       form.append("file", file);
@@ -181,10 +225,6 @@ const createHttpSession = (baseUrl: string) => {
       requestJson<IWorkspaceSummary>(
         `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/image`,
         { method: "DELETE" },
-      ),
-    getThreadSnapshot: (threadId: string) =>
-      requestJson<IThreadSnapshot>(
-        `/api/shell/threads/${encodeURIComponent(threadId)}/snapshot`,
       ),
   };
 };
@@ -495,6 +535,25 @@ const createHttpSites = (requestJson: Requester) => ({
 });
 
 const createHttpResourceLinks = (requestJson: Requester) => ({
+  getResourceDetail: (workspaceId: string, resourceId: string) =>
+    requestJson<IResourceDetail>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/resources/${encodeURIComponent(resourceId)}`,
+    ),
+  updateWorkspaceResource: (
+    workspaceId: string,
+    resourceId: string,
+    input: IUpdateResourceInput,
+  ) =>
+    requestJson<IResource>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/resources/${encodeURIComponent(resourceId)}`,
+      { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
+    ),
+  deleteWorkspaceResource: async (workspaceId: string, resourceId: string) => {
+    await requestJson(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/resources/${encodeURIComponent(resourceId)}`,
+      { method: "DELETE" },
+    );
+  },
   linkThreadResource: async (threadId: string, resourceId: string) => {
     await requestJson(
       `/api/shell/threads/${encodeURIComponent(threadId)}/resources`,
@@ -703,6 +762,8 @@ const subscribeThread = (
 export const createHttpTransport = (baseUrl = ""): IShellTransport => ({
   ...createHttpAuth(baseUrl),
   ...createHttpSession(baseUrl),
+  ...createHttpWorkspaceAdmin(baseUrl),
+  ...createHttpWorkspaceImages(baseUrl),
   ...createHttpMutations(baseUrl),
   ...createHttpProjectMutations(baseUrl),
   ...createHttpThreadMutations(baseUrl),

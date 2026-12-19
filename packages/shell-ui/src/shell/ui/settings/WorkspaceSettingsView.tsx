@@ -1,17 +1,26 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import type { IMeResponse, IWorkspaceHome } from "@uikit/shell-api/contracts";
+import type {
+  IMeResponse,
+  IWorkspaceHome,
+  IWorkspaceTeam,
+} from "@uikit/shell-api/contracts";
 import { shell } from "../../shell";
 import type { IShellTransport } from "../../transport/types";
 import { DeleteWorkspaceDialog } from "./DeleteWorkspaceDialog";
 import { WorkspaceImageSection } from "./WorkspaceImageSection";
 import {
+  WorkspaceApprovalSection,
   WorkspaceDangerSection,
   WorkspaceOverview,
   WorkspaceRenameSection,
   WorkspaceTeamSection,
 } from "./WorkspaceSettingsSections";
-import { useWorkspaceRename, useWorkspaceTeam } from "./useWorkspaceSettings";
+import {
+  useWorkspaceApprovalPolicy,
+  useWorkspaceRename,
+  useWorkspaceTeam,
+} from "./useWorkspaceSettings";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -103,6 +112,44 @@ function SettingsDanger({
   );
 }
 
+function SettingsApproval({
+  workspace,
+  transport,
+  api,
+}: {
+  workspace: IWorkspaceHome["workspace"];
+  transport: IShellTransport;
+  api: ShellApi;
+}) {
+  const approval = useWorkspaceApprovalPolicy(
+    workspace,
+    transport,
+    api.updateWorkspace,
+  );
+  return <WorkspaceApprovalSection form={approval} />;
+}
+
+function SettingsIntro({
+  me,
+  home,
+  team,
+}: {
+  me: IMeResponse;
+  home: IWorkspaceHome;
+  team: IWorkspaceTeam | null;
+}) {
+  return (
+    <>
+      <SettingsHeader />
+      <WorkspaceOverview
+        home={home}
+        team={team}
+        seatLimit={me.account.seatLimit}
+      />
+    </>
+  );
+}
+
 function SettingsContent({
   me,
   home,
@@ -124,18 +171,18 @@ function SettingsContent({
   );
   return (
     <div className="shell-settings-view">
-      <SettingsHeader />
-      <WorkspaceOverview
-        home={home}
-        team={team.team}
-        seatLimit={me.account.seatLimit}
-      />
+      <SettingsIntro me={me} home={home} team={team.team} />
       <WorkspaceImageSection
         workspace={home.workspace}
         transport={transport}
         onUpdated={api.updateWorkspace}
       />
       <WorkspaceRenameSection form={rename} />
+      <SettingsApproval
+        workspace={home.workspace}
+        transport={transport}
+        api={api}
+      />
       <WorkspaceTeamSection
         team={team.team}
         loading={team.loading}

@@ -28,14 +28,25 @@ export const resolveSessionUser = async (
 export const createSessionForUser = async (
   db: D1Database,
   userId: string,
+  meta?: { userAgent?: string | null; ip?: string | null },
 ): Promise<string> => {
   const token = createSessionToken();
   const now = Date.now();
   await db
     .prepare(
-      "INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
+      `INSERT INTO sessions
+        (id, user_id, expires_at, created_at, user_agent, ip, last_seen_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(await hashToken(token), userId, now + SESSION_TTL_SECONDS * 1000, now)
+    .bind(
+      await hashToken(token),
+      userId,
+      now + SESSION_TTL_SECONDS * 1000,
+      now,
+      meta?.userAgent ?? null,
+      meta?.ip ?? null,
+      now,
+    )
     .run();
   return token;
 };

@@ -879,3 +879,23 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 - **Resolve:** `POST /api/shell/threads/:threadId/approvals/:approvalId` (principal-only, audit `approval.approved`/`approval.denied`) and WS `resolve_approval` frame call ThreadAgent `resolveApproval`, which delivers `{ allow, by, reason? }` via `harness.signal()`. Duplicate same-decision retries are idempotent; closed/expired signals return 409/410. Denied/expired hooks block with a tool error message; approved hooks execute the tool exactly once. Stop/cancel and stale-run reconciliation mark pending approvals cancelled.
 - **Events/UI:** `run.approval_requested` / `run.approval_resolved` thread events update approval parts live; Cards show risk, redacted args, status, decider/reason, and principal-only Approve/Deny buttons.
 - **Direct MCP approval:** external `/api/mcp` calls to gated destructive tools use MCP multi-round-trip elicitation (`inputRequired.elicit` + `acceptedContent`), showing the redacted action preview and requiring an affirmative `approve` response before executing; declined/cancelled/absent approval returns `isError`. CoS/thread tools use the ThreadAgent hook directly.
+
+## 30. Approval policy, push, and expiry audit (2026-12-19)
+
+- **Workspace policy:** migration `0013_workspace_approval_policy.sql` adds `workspaces.approval_policy` (`destructive` default, or `all`). Workspace payloads carry `approvalPolicy`; `PATCH /api/shell/workspaces/:id/approval-policy` (principal-only, audited `workspace.approval_policy_updated`) updates it and broadcasts `workspace.updated` + account refresh.
+- **Gate scope:** `destructive` gates destructive/external tools as before; `all` additionally gates mutating/shell tools (write risk) while read-only tools remain ungated. `ThreadAgent` reads the workspace policy when a tool is not already covered by a fixed policy.
+- **Push:** new pending approvals send a best-effort Web Push to the account principal (`Approval needed: <title>`, thread deep link, tag `approval:<id>`).
+- **Audit:** approval resolution audits `approval.approved`/`approval.denied` from ThreadAgent (HTTP and WS paths) using the deciding actor; expiry/cancel audits `approval.expired`/`approval.cancelled` with the system actor. Library Activity labels cover all four.
+- **MCP:** direct destructive MCP tools now use multi-round-trip MCP elicitation (`inputRequired.elicit` + `acceptedContent`) with redacted argument preview and explicit approve confirmation; declined/cancelled returns an error result.
+
+## 31. Library resource detail/edit (2026-12-19)
+
+- `GET /api/shell/workspaces/:id/resources/:resourceId` returns `{ resource, config, configMasked, linkedThreadIds }` (principal-only). Secret/vault resources always return `config: null`, `configMasked: true`; stored secret JSON is never sent to the UI.
+- Library resource cards open the resource dialog: rename, edit config JSON for non-secret resources, link/unlink workspace threads (using existing thread resource endpoints), and delete with inline confirmation. Changes apply through workspace events and resource system notices.
+- `zi`/MCP resource CRUD remains the write path; UI uses the shared HTTP resource endpoints.
+
+## 32. Session/device management (2026-12-19)
+
+- Migration `0014_sessions_metadata.sql` adds `user_agent`, `ip`, `last_seen_at` to sessions; session creation (Google and dev sign-in) records request metadata.
+- `GET /api/shell/sessions` lists active sessions for the signed-in user with `current`, device label (browser/platform from UA), created/expires/last-seen timestamps. `DELETE /api/shell/sessions/:id` revokes another session; `POST /api/shell/sessions/revoke-others` signs out every other device. Revoking the current session via the API is rejected (use Sign out).
+- Profile menu -> **Devices & sessions** shows the session list, marks the current device, supports per-device revoke and "Sign out other devices". Passkeys/WebAuthn remain deferred (session/device management shipped first).

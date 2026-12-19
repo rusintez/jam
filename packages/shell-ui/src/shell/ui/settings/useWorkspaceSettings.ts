@@ -1,5 +1,6 @@
 import * as React from "react";
 import type {
+  IApprovalPolicy,
   IWorkspaceHome,
   IWorkspaceSummary,
   IWorkspaceTeam,
@@ -61,6 +62,63 @@ export type IWorkspaceRenameForm = {
   busy: boolean;
   dirty: boolean;
   submit: () => void;
+};
+
+export type IWorkspaceApprovalForm = {
+  policy: IApprovalPolicy;
+  setPolicy: (value: IApprovalPolicy) => void;
+  error: string;
+  saved: boolean;
+  busy: boolean;
+  dirty: boolean;
+  submit: () => void;
+};
+
+export const useWorkspaceApprovalPolicy = (
+  workspace: IWorkspaceHome["workspace"],
+  transport: IShellTransport,
+  onUpdated: (workspace: IWorkspaceSummary) => void,
+): IWorkspaceApprovalForm => {
+  const current = workspace.approvalPolicy ?? "destructive";
+  const [policy, setPolicyState] = React.useState<IApprovalPolicy>(current);
+  const [error, setError] = React.useState("");
+  const [saved, setSaved] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const submit = () => {
+    if (busy || policy === current) return;
+    if (!transport.setWorkspaceApprovalPolicy) {
+      setError("Approval policy settings are unavailable");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setSaved(false);
+    void transport
+      .setWorkspaceApprovalPolicy(workspace.id, policy)
+      .then(updated => {
+        onUpdated(updated);
+        setSaved(true);
+        setBusy(false);
+      })
+      .catch(nextError => {
+        setError(errorText(nextError, "Could not save approval policy"));
+        setBusy(false);
+      });
+  };
+  const setPolicy = (value: IApprovalPolicy) => {
+    setPolicyState(value);
+    setSaved(false);
+    setError("");
+  };
+  return {
+    policy,
+    setPolicy,
+    error,
+    saved,
+    busy,
+    dirty: policy !== current,
+    submit,
+  };
 };
 
 export const useWorkspaceRename = (

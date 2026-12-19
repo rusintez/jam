@@ -1,6 +1,6 @@
 import { defineSignal } from "@earendil-works/pi-durable";
 import { bool, obj, opt, str } from "@earendil-works/pi-schema";
-import type { IApprovalPart, IThreadRun } from "../contracts";
+import type { IApprovalPart, IApprovalPolicy, IThreadRun } from "../contracts";
 import { redactAuditValue } from "../audit/service";
 import type { IThreadSql } from "./store";
 
@@ -18,7 +18,7 @@ export type IApprovalSignalValue = {
   reason?: string;
 };
 
-export type IApprovalRisk = "destructive" | "external";
+export type IApprovalRisk = "destructive" | "external" | "write";
 export type IApprovalStatus =
   | "pending"
   | "approved"
@@ -107,8 +107,47 @@ const APPROVAL_POLICIES: Record<string, IApprovalToolPolicy> = {
   },
 };
 
-export const approvalPolicyFor = (toolName: string) =>
-  APPROVAL_POLICIES[toolName] ?? null;
+const READ_ONLY_TOOLS: Record<string, true> = {
+  list_workspaces: true,
+  get_workspace_overview: true,
+  get_workspace_digest: true,
+  list_threads: true,
+  read_thread: true,
+  search_threads: true,
+  list_teammates: true,
+  list_invites: true,
+  list_library: true,
+  list_audit_events: true,
+  list_artifacts: true,
+  get_artifact: true,
+  list_thread_artifacts: true,
+  list_workspace_sites: true,
+  list_sites: true,
+  sandbox_read: true,
+  sandbox_list: true,
+  web_search: true,
+  web_fetch: true,
+  activate_skill: true,
+  read_skill_resource: true,
+  schedule_list: true,
+  show_widget: true,
+};
+
+export const approvalPolicyFor = (
+  toolName: string,
+  policy: IApprovalPolicy = "destructive",
+): IApprovalToolPolicy | null => {
+  const known = APPROVAL_POLICIES[toolName];
+  if (known) return known;
+  if (policy !== "all" || READ_ONLY_TOOLS[toolName]) return null;
+  const words = toolName.replaceAll("_", " ");
+  return {
+    risk: "write",
+    title: words.charAt(0).toUpperCase() + words.slice(1),
+    description:
+      "This action changes workspace state and requires approval under the workspace's all-mutations policy.",
+  };
+};
 
 const canonicalJson = (value: unknown): string => {
   if (Array.isArray(value)) {

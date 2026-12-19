@@ -1,6 +1,14 @@
-import type { IWorkspace, IWorkspaceSummary } from "../contracts";
+import type {
+  IApprovalPolicy,
+  IWorkspace,
+  IWorkspaceSummary,
+} from "../contracts";
 import { provisionWorkspaceForAccount } from "../accounts/provision";
-import { toWorkspace, workspaceImageUrl } from "../db/rows";
+import {
+  parseApprovalPolicy,
+  toWorkspace,
+  workspaceImageUrl,
+} from "../db/rows";
 import type { Env } from "../env";
 import {
   ensurePrincipal,
@@ -78,6 +86,7 @@ const summaryOf = (input: {
   name: string;
   slug: string;
   imageUrl?: string | null;
+  approvalPolicy?: IApprovalPolicy;
 }): IWorkspaceSummary => ({
   id: input.id,
   accountId: input.accountId,
@@ -85,6 +94,7 @@ const summaryOf = (input: {
   slug: input.slug,
   role: "principal",
   imageUrl: input.imageUrl ?? null,
+  approvalPolicy: input.approvalPolicy ?? "destructive",
 });
 
 export const createWorkspace = async (
@@ -152,6 +162,48 @@ export const renameWorkspace = async (
     name,
     slug: access.workspace.slug,
     imageUrl: workspaceImageUrl(access.workspace),
+    approvalPolicy: parseApprovalPolicy(access.workspace.approval_policy),
+  });
+};
+
+export const setWorkspaceApprovalPolicy = async (
+  env: Env,
+  actor: IMcpActor,
+  workspaceId: string,
+  rawPolicy: string,
+): Promise<IWorkspaceSummary> => {
+  const access = await requireWorkspace(env, actor, workspaceId);
+  ensurePrincipal(access);
+  const approvalPolicy = parseApprovalPolicy(rawPolicy);
+  if (approvalPolicy !== rawPolicy) {
+    fail("Invalid approval policy", 400);
+  }
+  await env.DB.prepare("UPDATE workspaces SET approval_policy = ? WHERE id = ?")
+    .bind(approvalPolicy, workspaceId)
+    .run();
+  const workspace = toWorkspace({
+    ...access.workspace,
+    approval_policy: approvalPolicy,
+  });
+  await announceWorkspaceUpdate(
+    env,
+    workspaceId,
+    access.workspace.account_id,
+    workspace,
+  );
+  await writeAudit(env, actor, {
+    workspaceId,
+    accountId: access.workspace.account_id,
+    kind: "workspace.approval_policy_updated",
+    data: { workspaceId, approvalPolicy },
+  });
+  return summaryOf({
+    id: workspaceId,
+    accountId: access.workspace.account_id,
+    name: access.workspace.name,
+    slug: access.workspace.slug,
+    imageUrl: workspaceImageUrl(access.workspace),
+    approvalPolicy,
   });
 };
 
@@ -216,6 +268,7 @@ export const setWorkspaceImage = async (
     name: access.workspace.name,
     slug: access.workspace.slug,
     imageUrl: workspace.imageUrl,
+    approvalPolicy: parseApprovalPolicy(access.workspace.approval_policy),
   });
 };
 
@@ -255,6 +308,7 @@ export const clearWorkspaceImage = async (
     name: access.workspace.name,
     slug: access.workspace.slug,
     imageUrl: null,
+    approvalPolicy: parseApprovalPolicy(access.workspace.approval_policy),
   });
 };
 

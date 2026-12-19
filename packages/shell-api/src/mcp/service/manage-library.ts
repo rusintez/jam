@@ -210,6 +210,41 @@ const announceResourceUpdate = async (
   });
 };
 
+const MASKED_RESOURCE_KINDS: Record<string, true> = {
+  secret: true,
+  vault: true,
+};
+
+const parseResourceConfig = (raw: string): Record<string, unknown> => {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    // Ignore malformed stored config.
+  }
+  return {};
+};
+
+export const getResourceDetail = async (
+  env: Env,
+  actor: IMcpActor,
+  workspaceId: string,
+  resourceId: string,
+) => {
+  const access = await requireWorkspace(env, actor, workspaceId);
+  ensurePrincipal(access);
+  const row = await resourceForWorkspace(env, workspaceId, resourceId);
+  const configMasked = Boolean(MASKED_RESOURCE_KINDS[row.kind]);
+  return {
+    resource: toResource(row),
+    config: configMasked ? null : parseResourceConfig(row.config_json),
+    configMasked,
+    linkedThreadIds: await linkedThreadIdsForResource(env, resourceId),
+  };
+};
+
 export const updateResource = async (
   env: Env,
   actor: IMcpActor,

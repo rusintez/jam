@@ -13,6 +13,9 @@ export type IUser = z.infer<typeof zUser>;
 export const zAccountMemberRole = z.enum(["principal", "member"]);
 export type IAccountMemberRole = z.infer<typeof zAccountMemberRole>;
 
+export const zApprovalPolicy = z.enum(["destructive", "all"]);
+export type IApprovalPolicy = z.infer<typeof zApprovalPolicy>;
+
 export const zAccount = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -28,6 +31,7 @@ export const zWorkspaceSummary = z.object({
   slug: z.string().min(1),
   role: zAccountMemberRole,
   imageUrl: z.string().min(1).nullable().optional(),
+  approvalPolicy: zApprovalPolicy.optional(),
 });
 export type IWorkspaceSummary = z.infer<typeof zWorkspaceSummary>;
 
