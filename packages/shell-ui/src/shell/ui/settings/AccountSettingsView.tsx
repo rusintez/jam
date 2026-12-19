@@ -9,6 +9,7 @@ import { shell } from "../../shell";
 import type { IShellTransport } from "../../transport/types";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { AccountImageSection } from "./AccountImageSection";
+import { WorkspaceStyleGuideSection } from "./WorkspaceStyleGuideSection";
 import {
   AccountApprovalSection,
   AccountDangerSection,
@@ -161,6 +162,51 @@ function SettingsPolicies({
   );
 }
 
+const useInviteRevoke = (transport: IShellTransport, api: ShellApi) => {
+  const [revokingId, setRevokingId] = React.useState<string | null>(null);
+  const [revokeError, setRevokeError] = React.useState("");
+  const revoke = async (inviteId: string) => {
+    if (!transport.revokeInvite || revokingId) return;
+    setRevokingId(inviteId);
+    setRevokeError("");
+    try {
+      await transport.revokeInvite(inviteId);
+      api.applyAccountEvent({ type: "invite.revoked", inviteId });
+    } catch (error) {
+      setRevokeError(errorText(error, "Could not revoke invite"));
+    } finally {
+      setRevokingId(null);
+    }
+  };
+  return { revokingId, revokeError, revoke: (id: string) => void revoke(id) };
+};
+
+function SettingsTeam({
+  team,
+  loading,
+  error,
+  transport,
+  api,
+}: {
+  team: IWorkspaceTeam | null;
+  loading: boolean;
+  error: string;
+  transport: IShellTransport;
+  api: ShellApi;
+}) {
+  const revoke = useInviteRevoke(transport, api);
+  return (
+    <AccountTeamSection
+      team={team}
+      loading={loading}
+      error={error}
+      onRevokeInvite={revoke.revoke}
+      revokingId={revoke.revokingId}
+      revokeError={revoke.revokeError}
+    />
+  );
+}
+
 function SettingsIntro({
   me,
   home,
@@ -208,11 +254,18 @@ function SettingsContent({
           onUpdated={api.updateAccount}
         />
         <AccountRenameSection form={rename} />
+        <WorkspaceStyleGuideSection
+          workspaceName={account.name}
+          workspaceId={account.id}
+          transport={transport}
+        />
         <SettingsPolicies account={account} transport={transport} api={api} />
-        <AccountTeamSection
+        <SettingsTeam
           team={team.team}
           loading={team.loading}
           error={team.error}
+          transport={transport}
+          api={api}
         />
         <SettingsDanger
           canDelete={me.workspaces.length > 1}

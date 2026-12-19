@@ -129,6 +129,26 @@ const openShellThread = (set: IShellSet, threadId: string) => {
   });
 };
 
+const openShellThreadPrefilled = (
+  set: IShellSet,
+  threadId: string,
+  text: string,
+  nav: "thread" | "cos",
+) => {
+  set({
+    activeNav: nav,
+    activeThreadId: threadId,
+    snapshot: null,
+    composer: text,
+    contextOpen: false,
+    sidebarOpen: false,
+    inviteOpen: false,
+    newThreadOpen: false,
+    studioOpen: false,
+    studioArtifactId: null,
+  });
+};
+
 const openShellArtifact = (
   set: IShellSet,
   threadId: string,
@@ -425,8 +445,22 @@ const openAccountSettings = (set: IShellSet) =>
     sidebarOpen: false,
   });
 
+const createAccountNavigationActions = (get: IShellGet, set: IShellSet) => ({
+  selectAccount: (accountId: string) => selectShellAccount(get, set, accountId),
+  selectNav: (nav: IShellNavItem) => selectShellNav(get, set, nav),
+  openThread: (threadId: string) => openShellThread(set, threadId),
+  openThreadPrefilled: (
+    threadId: string,
+    text: string,
+    nav: "thread" | "cos" = "thread",
+  ) => openShellThreadPrefilled(set, threadId, text, nav),
+  openArtifact: (threadId: string, artifactId: string) =>
+    openShellArtifact(set, threadId, artifactId),
+});
+
 export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   ...createAccountActions(get, set),
+  ...createAccountNavigationActions(get, set),
   hydrate: (input: IShellHydrateInput) => hydrateShell(set, input),
   setHome: (home: IShellState["home"]) => set({ home, loading: false }),
   markInboxRead: (threadId: string, through: number) =>
@@ -437,11 +471,6 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   setError: (error: string | null) => set({ error, loading: false }),
   setSignedOut: () => markSignedOut(set),
   applyRoute: (route: IShellRoute) => applyShellRoute(get, set, route),
-  selectAccount: (accountId: string) => selectShellAccount(get, set, accountId),
-  selectNav: (nav: IShellNavItem) => selectShellNav(get, set, nav),
-  openThread: (threadId: string) => openShellThread(set, threadId),
-  openArtifact: (threadId: string, artifactId: string) =>
-    openShellArtifact(set, threadId, artifactId),
   toggleStudio: () => toggleStudio(get, set),
   closeStudio: () => set({ studioOpen: false }),
   selectStudioArtifact: (artifactId: string | null) =>

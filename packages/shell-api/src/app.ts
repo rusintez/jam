@@ -1,3 +1,4 @@
+import { onboarding } from "./routes/onboarding";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { authMiddleware } from "./auth/middleware";
@@ -66,6 +67,7 @@ const app = new Hono<AppEnv>()
   .route("/api/shell", artifacts)
   .route("/api/shell", auditRoutes)
   .route("/api/shell", team)
+  .route("/api/shell", onboarding)
   .route("/api/shell", workspaces)
   .route("/api/shell", shell)
   .notFound(c => c.json({ error: "Not found" }, 404))

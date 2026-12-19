@@ -29,6 +29,8 @@ import {
   clampStudioWidth,
 } from "../engine/studio";
 import { Topbar } from "./Topbar";
+import { OnboardingDialog } from "./onboarding/OnboardingDialog";
+import { OnboardingProvider } from "./onboarding/OnboardingProvider";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -310,7 +312,10 @@ function LayoutStudio({
   );
 }
 
-export function ShellLayout(props: IShellLayoutProps) {
+const sidebarStyle = (width: number) =>
+  ({ "--sidebar-width": `${width}px` }) as React.CSSProperties;
+
+function ShellLayoutContent(props: IShellLayoutProps) {
   const { state, api, transport, onInvite } = props;
   return (
     <>
@@ -324,11 +329,7 @@ export function ShellLayout(props: IShellLayoutProps) {
         onOpenMobileChange={open => {
           if (open !== state.sidebarOpen) api.toggleSidebar();
         }}
-        style={
-          {
-            "--sidebar-width": `${state.sidebarWidth}px`,
-          } as React.CSSProperties
-        }
+        style={sidebarStyle(state.sidebarWidth)}
       >
         <Sidebar
           state={state}
@@ -357,6 +358,19 @@ export function ShellLayout(props: IShellLayoutProps) {
         onCreateThread={props.onCreateThread}
         onCreateAccount={props.onCreateAccount}
       />
+      <OnboardingDialog />
     </>
+  );
+}
+
+export function ShellLayout(props: IShellLayoutProps) {
+  return (
+    <OnboardingProvider
+      state={props.state}
+      api={props.api}
+      transport={props.transport}
+    >
+      <ShellLayoutContent {...props} />
+    </OnboardingProvider>
   );
 }

@@ -1,4 +1,11 @@
 import type {
+  IOnboarding,
+  IOnboardingPatch,
+  IThreadStyleGuideResponse,
+  IWorkspaceStyleGuideInput,
+  IWorkspaceStyleGuideResponse,
+} from "@uikit/shell-api/contracts";
+import type {
   IAuditList,
   IAuthProviders,
   IAccountEvent,
@@ -79,6 +86,8 @@ export type IShellTransport = {
     workspaceId: string,
     input: { name: string },
   ): Promise<IWorkspaceSummary>;
+  getOnboarding?(id: string): Promise<IOnboarding>;
+  saveOnboarding?(id: string, input: IOnboardingPatch): Promise<IOnboarding>;
   setWorkspaceApprovalPolicy?(
     workspaceId: string,
     approvalPolicy: IApprovalPolicy,
@@ -252,6 +261,17 @@ export type IShellTransport = {
     workspaceId: string,
     projectId: string,
   ): Promise<IProjectStyleGuideResponse>;
+  getWorkspaceStyleGuide?(
+    workspaceId: string,
+  ): Promise<IWorkspaceStyleGuideResponse>;
+  setWorkspaceStyleGuide?(
+    workspaceId: string,
+    input: IWorkspaceStyleGuideInput,
+  ): Promise<IWorkspaceStyleGuideResponse>;
+  deleteWorkspaceStyleGuide?(
+    workspaceId: string,
+  ): Promise<IWorkspaceStyleGuideResponse>;
+  getThreadStyleGuide?(threadId: string): Promise<IThreadStyleGuideResponse>;
   listWorkspaceSites?(workspaceId: string): Promise<ISiteList>;
   listThreadSites?(threadId: string): Promise<ISiteList>;
   createSite?(workspaceId: string, input: ISiteInput): Promise<{ site: ISite }>;

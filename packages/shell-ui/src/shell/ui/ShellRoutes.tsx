@@ -13,6 +13,7 @@ import {
   legacyDeepLinkPath,
   parseShellRoute,
   removeStudioSearch,
+  accountCosPath,
   accountInboxPath,
   accountPathForNav,
   accountSettingsPath,
@@ -124,6 +125,15 @@ const createRoutedApi = (
     },
     openThread: id => {
       if (accountId) navigate(accountThreadPath(accountId, id));
+    },
+    openThreadPrefilled: (threadId, text, nav = "thread") => {
+      api.openThreadPrefilled(threadId, text, nav);
+      if (!accountId) return;
+      navigate(
+        nav === "cos"
+          ? accountCosPath(accountId)
+          : accountThreadPath(accountId, threadId),
+      );
     },
     openArtifact: (threadId, artifactId) => {
       if (!accountId) return;

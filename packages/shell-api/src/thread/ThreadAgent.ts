@@ -139,11 +139,15 @@ import {
 } from "../artifacts/store";
 import { createArtifactToolRegistrations } from "../artifacts/tools";
 import {
-  getStyleGuideForThread,
-  renderProjectStyleGuidePrompt,
+  getEffectiveStyleGuideForThread,
+  renderStyleGuidePrompt,
   setProjectStyleGuide,
   styleGuideAudit,
 } from "../style-guides/service";
+import {
+  loadOwnProfile,
+  renderPrivateProfilePrompt,
+} from "../onboarding/profile-prompt";
 import { createStyleGuideToolRegistration } from "../style-guides/tools";
 import { createSiteToolRegistrations } from "../sites/tools";
 import { listThreadSandboxRows } from "../sandboxes/store";
@@ -382,10 +386,10 @@ export class ThreadAgent extends DurableObject<Env> {
         tag: false,
       },
       {
-        key: "project-style-guide",
+        key: "style-guide",
         render: async () =>
-          renderProjectStyleGuidePrompt(
-            await getStyleGuideForThread(this.env, this.threadId),
+          renderStyleGuidePrompt(
+            await getEffectiveStyleGuideForThread(this.env, this.threadId),
           ),
         tag: false,
       },
@@ -601,6 +605,15 @@ export class ThreadAgent extends DurableObject<Env> {
         {
           key: "workspace",
           render: () => cosSystemPrompt(thread.workspace_id),
+          tag: false,
+        },
+        {
+          key: "principal-profile",
+          render: async () =>
+            renderPrivateProfilePrompt(
+              await loadOwnProfile(this.env, thread.workspace_id, principal.id),
+              principal.name,
+            ),
           tag: false,
         },
       ],

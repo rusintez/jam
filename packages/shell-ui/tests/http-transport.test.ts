@@ -457,6 +457,41 @@ describe("http transport style guide requests", () => {
   });
 });
 
+describe("http transport onboarding and workspace style guide requests", () => {
+  it("reads and saves setup records and guide inheritance", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.getOnboarding?.("w1");
+    await transport.saveOnboarding?.("w1", {
+      revision: 0,
+      step: "interview",
+      status: "in_progress",
+      draft: { profile: { goal: "Planning" } },
+    });
+    await transport.getWorkspaceStyleGuide?.("w1");
+    await transport.setWorkspaceStyleGuide?.("w1", {
+      content: "# Guide",
+      revision: 1,
+    });
+    await transport.deleteWorkspaceStyleGuide?.("w1");
+    await transport.getThreadStyleGuide?.("t1");
+    assert.equal(calls.length, 6);
+    assert.equal(calls[0]!.url, "/api/shell/workspaces/w1/onboarding");
+    assert.equal(calls[1]!.init!.method, "PATCH");
+    assert.deepEqual(JSON.parse(String(calls[1]!.init!.body)), {
+      revision: 0,
+      step: "interview",
+      status: "in_progress",
+      draft: { profile: { goal: "Planning" } },
+    });
+    assert.equal(calls[2]!.url, "/api/shell/workspaces/w1/style-guide");
+    assert.equal(calls[3]!.init!.method, "PUT");
+    assert.equal(calls[4]!.init!.method, "DELETE");
+    assert.equal(calls[5]!.url, "/api/shell/threads/t1/style-guide");
+  });
+});
+
 describe("http transport site requests", () => {
   it("lists, creates, updates, and deletes sites", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];

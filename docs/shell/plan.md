@@ -5,6 +5,8 @@ relevant frontend/backend doc first.
 
 ## Status
 
+- **Onboarding (2026-12-19)** — [Spec and test plan](onboarding-spec.md). Includes resumable setup records, invite-aware entry, member welcome card, company style-guide CRUD and inheritance, preference controls, teammate invites, account settings editor, and private CoS personalization. Migration 0019 is applied. Remaining validation: browser/Playwright journeys and mobile sign-off; optional model-assisted fact extraction remains rule-based.
+
 - **Date:** 2026-12-16
 - **State:** **deployed at https://breezy.zsx.app** (`/` and `/ui/`), Worker
   `uikit-shell-api` with custom domain `breezy.zsx.app`, D1 `uikit-shell`, R2
@@ -340,6 +342,7 @@ Acceptance:
 | 2026-12-19 | Thread context panel auto-sizes to content up to the viewport bottom and scrolls internally; context dropdowns use fixed side-none collision handling so they stay under their trigger and clamp/scroll to available space.                                                                                                                                                                                                                                                                                                         |
 | 2026-12-19 | Studio panel unified to a single 52px topbar matching the thread topbar (50px mobile): version/device/comment/open/close inline; removed title, artifact dropdown, header refresh, manual preview reload, separate toolbar row, and style-guide icon. Project DESIGN.md moved to Library Style guides plus thread context Assets when present; added `GET /workspaces/:id/style-guides`.                                                                                                                                            |
 | 2026-12-19 | Sidebar thread rows replaced participant count with live status: spinner when Breezy is working, orange dot for pending approval/elicitation, blue dot for unread Breezy replies. Added migration 0020 `threads.agent_status`; ThreadAgent derives status from active runs + pending approvals, updates D1, and broadcasts `thread.updated`; unread derived from `lastAuthorName` + `inbox_reads`.                                                                                                                                  |
+| 2026-12-19 | Onboarding stores setup records privately per user/workspace with revision checks and 30-day draft expiry. Company guides resolve as project override then workspace fallback. Private profiles only enter the principal's CoS prompt. See [onboarding spec](onboarding-spec.md).                                                                                                                                                                                                                                                   |
 
 ## Open / deferred decisions
 

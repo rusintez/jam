@@ -1,3 +1,10 @@
+import type {
+  IOnboarding,
+  IOnboardingPatch,
+  IThreadStyleGuideResponse,
+  IWorkspaceStyleGuideInput,
+  IWorkspaceStyleGuideResponse,
+} from "@uikit/shell-api/contracts";
 import {
   zAccountEvent,
   zThreadEvent,
@@ -206,6 +213,21 @@ const createHttpSession = (baseUrl: string) => {
         `/api/shell/threads/${encodeURIComponent(threadId)}/messages${query ? `?${query}` : ""}`,
       );
     },
+  };
+};
+
+const createHttpOnboarding = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
+    getOnboarding: (id: string) =>
+      requestJson<IOnboarding>(
+        `/api/shell/workspaces/${encodeURIComponent(id)}/onboarding`,
+      ),
+    saveOnboarding: (id: string, input: IOnboardingPatch) =>
+      requestJson<IOnboarding>(
+        `/api/shell/workspaces/${encodeURIComponent(id)}/onboarding`,
+        { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
+      ),
   };
 };
 
@@ -575,6 +597,27 @@ const createHttpStyleGuide = (requestJson: Requester) => ({
       `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/projects/${encodeURIComponent(projectId)}/style-guide`,
       { method: "DELETE" },
     ),
+  getWorkspaceStyleGuide: (workspaceId: string) =>
+    requestJson<IWorkspaceStyleGuideResponse>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/style-guide`,
+    ),
+  setWorkspaceStyleGuide: (
+    workspaceId: string,
+    input: IWorkspaceStyleGuideInput,
+  ) =>
+    requestJson<IWorkspaceStyleGuideResponse>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/style-guide`,
+      { method: "PUT", headers: jsonHeaders, body: JSON.stringify(input) },
+    ),
+  deleteWorkspaceStyleGuide: (workspaceId: string) =>
+    requestJson<IWorkspaceStyleGuideResponse>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/style-guide`,
+      { method: "DELETE" },
+    ),
+  getThreadStyleGuide: (threadId: string) =>
+    requestJson<IThreadStyleGuideResponse>(
+      `/api/shell/threads/${encodeURIComponent(threadId)}/style-guide`,
+    ),
 });
 
 const createHttpSites = (requestJson: Requester) => ({
@@ -853,6 +896,7 @@ const subscribeThread = (
 export const createHttpTransport = (baseUrl = ""): IShellTransport => ({
   ...createHttpAuth(baseUrl),
   ...createHttpSession(baseUrl),
+  ...createHttpOnboarding(baseUrl),
   ...createHttpWorkspaceAdmin(baseUrl),
   ...createHttpWorkspaceImages(baseUrl),
   ...createHttpMutations(baseUrl),

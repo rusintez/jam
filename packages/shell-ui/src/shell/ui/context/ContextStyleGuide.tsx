@@ -1,8 +1,13 @@
 import * as React from "react";
 import type { StateOf } from "@ui-sdk/core";
-import type { IProjectStyleGuide } from "@uikit/shell-api/contracts";
+import type {
+  IProjectStyleGuide,
+  IThreadStyleGuideResponse,
+} from "@uikit/shell-api/contracts";
 import { shell } from "../../shell";
 import { capabilitiesForAccount } from "../../engine/permissions";
+import { styleGuideSummary } from "../../engine/onboarding-guide";
+import { MarkdownText } from "../../thread/markdown";
 import type { IShellTransport } from "../../transport/types";
 import { StyleGuideDialog } from "../style-guide/StyleGuideDialog";
 
@@ -67,5 +72,53 @@ export function ContextStyleGuideDialog({
       canEdit={capabilitiesForAccount(state.me, state.home).principal}
       onClose={onClose}
     />
+  );
+}
+
+export function ContextStyleGuide({
+  threadId,
+  transport,
+}: {
+  threadId: string;
+  transport: IShellTransport;
+}) {
+  const [loaded, setLoaded] = React.useState<{
+    threadId: string;
+    response: IThreadStyleGuideResponse;
+  } | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    if (!transport.getThreadStyleGuide) return;
+    void transport
+      .getThreadStyleGuide(threadId)
+      .then(response => {
+        if (alive) setLoaded({ threadId, response });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [threadId, transport]);
+  const response = loaded?.threadId === threadId ? loaded.response : null;
+  if (!response) return null;
+  const summary = styleGuideSummary(response);
+  return (
+    <section className="shell-context-section">
+      <div className="shell-context-section-head">
+        <h3>Style guide</h3>
+        <span>{summary.label}</span>
+      </div>
+      {response.guide ? (
+        <details className="shell-context-guide">
+          <summary>{summary.name}</summary>
+          <MarkdownText markdown={response.guide.content} />
+        </details>
+      ) : (
+        <p className="shell-context-note">
+          No guide applies to this thread. Add a company guide in Account
+          settings or a project guide in Library.
+        </p>
+      )}
+    </section>
   );
 }

@@ -17,3 +17,4 @@ export * from "./tenancy";
 export * from "./threads";
 export * from "./transport";
 export * from "./workspace-runtime";
+export * from "./onboarding";

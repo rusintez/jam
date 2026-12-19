@@ -123,7 +123,7 @@ function StyleGuideHeader({
         </DialogTitle>
         <DialogDescription className="shell-dialog-description">
           Stored as DESIGN.md and injected into Breezy for every thread in{" "}
-          {projectName}.
+          {projectName}. This project guide overrides the company guide.
         </DialogDescription>
       </div>
       <DialogClose aria-label="Close style guide" onClick={onClose}>

@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,6 +59,8 @@ import { Avatar } from "../avatar";
 import { ProjectList } from "./Projects";
 import { AccountSwitcher } from "./AccountSwitcher";
 import { SessionsDialog } from "../SessionsDialog";
+import { sidebarOnboardingLabel } from "../../engine/onboarding";
+import { useOnboarding } from "../onboarding/OnboardingProvider";
 import { PanelResizer } from "../panel-resizer";
 import {
   clampSidebarWidth,
@@ -270,6 +273,11 @@ function ProfileMenuContent({
       <AppearanceMenu preference={preference} onThemeChange={onThemeChange} />
       <NotificationsMenu push={push} onAction={onAction} />
       <DropdownMenuSeparator />
+      <DropdownMenuItem onClick={() => onAction("about")}>
+        <SparklesIcon className="size-4" />
+        About me
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
       <DropdownMenuItem onClick={() => onAction("sessions")}>
         <MonitorIcon className="size-4" />
         Devices &amp; sessions
@@ -282,6 +290,22 @@ function ProfileMenuContent({
     </DropdownMenuContent>
   );
 }
+
+const profileActionHandler =
+  (input: {
+    push: IPushControls;
+    openOnboarding: ReturnType<typeof useOnboarding>["openOnboarding"];
+    onSessions: () => void;
+    onSignOut: () => Promise<void>;
+  }) =>
+  (value: string) => {
+    if (value === "notifications:enable") void input.push.enable();
+    if (value === "notifications:disable") void input.push.disable();
+    if (value === "notifications:test") input.push.test();
+    if (value === "about") input.openOnboarding("interview");
+    if (value === "sessions") input.onSessions();
+    if (value === "signout") void input.onSignOut();
+  };
 
 function ProfileMenu({
   me,
@@ -297,13 +321,13 @@ function ProfileMenu({
   onSessions: () => void;
 }) {
   const { preference, setPreference } = useShellTheme();
-  const onAction = (value: string) => {
-    if (value === "notifications:enable") void push.enable();
-    if (value === "notifications:disable") void push.disable();
-    if (value === "notifications:test") void push.test();
-    if (value === "sessions") onSessions();
-    if (value === "signout") void onSignOut();
-  };
+  const { openOnboarding } = useOnboarding();
+  const onAction = profileActionHandler({
+    push,
+    openOnboarding,
+    onSessions,
+    onSignOut,
+  });
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -386,8 +410,7 @@ function SidebarAccountHeader({
   api: ShellApi;
   isPrincipal: boolean;
 }) {
-  const me = state.me;
-  const home = state.home;
+  const { me, home } = state;
   if (!me || !home) return null;
   return (
     <SidebarHeader className="shell-sidebar-header gap-0 p-0">
@@ -445,6 +468,22 @@ function SidebarMainContent({
   );
 }
 
+function SidebarOnboardingButton() {
+  const { record, loading, busy, openOnboarding } = useOnboarding();
+  if (!record) return null;
+  return (
+    <Button
+      variant="ghost"
+      disabled={busy || loading}
+      className="justify-start group-data-[collapsible=icon]:hidden"
+      onClick={() => openOnboarding()}
+    >
+      <SparklesIcon />
+      {sidebarOnboardingLabel(record)}
+    </Button>
+  );
+}
+
 function SidebarResizeHandle({
   state,
   api,
@@ -477,8 +516,7 @@ export function Sidebar({
   transport?: IShellTransport;
   onSignOut: () => Promise<void>;
 }) {
-  const me = state.me;
-  const home = state.home;
+  const { me, home } = state;
   if (!me || !home) return null;
   const capabilities = capabilitiesForAccount(me, home);
   const isPrincipal = capabilities.principal;
@@ -496,6 +534,7 @@ export function Sidebar({
             unavailable in this account.
           </p>
         ) : null}
+        <SidebarOnboardingButton />
         <SidebarProfileFooter
           state={state}
           isPrincipal={isPrincipal}

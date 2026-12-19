@@ -422,6 +422,20 @@ const deleteWorkspaceObjects = async (env: Env, workspaceId: string) => {
   );
 };
 
+const deleteWorkspaceSetupRows = async (
+  db: D1Database,
+  workspaceId: string,
+) => {
+  await db.batch([
+    db
+      .prepare("DELETE FROM workspace_style_guides WHERE workspace_id = ?")
+      .bind(workspaceId),
+    db
+      .prepare("DELETE FROM onboarding_profiles WHERE workspace_id = ?")
+      .bind(workspaceId),
+  ]);
+};
+
 const deleteWorkspaceRows = async (db: D1Database, workspaceId: string) => {
   const inThreads = `SELECT id FROM threads WHERE workspace_id = ?`;
   await db.batch([
@@ -490,6 +504,7 @@ export const deleteWorkspace = async (
   }
   const sandboxes = await listWorkspaceSandboxRows(env.DB, workspaceId);
   await deleteWorkspaceObjects(env, workspaceId);
+  await deleteWorkspaceSetupRows(env.DB, workspaceId);
   await deleteWorkspaceRows(env.DB, workspaceId);
   await Promise.all(
     sandboxes.map(row => deleteSprite(env, workspaceId, row.id)),

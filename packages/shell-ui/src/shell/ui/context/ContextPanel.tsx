@@ -12,6 +12,7 @@ import { ContextChangedFiles } from "./ContextChangedFiles";
 import { ContextParticipants } from "./ContextParticipants";
 import { ContextStats } from "./ContextStats";
 import { ContextSchedules } from "./ContextSchedules";
+import { ContextStyleGuide } from "./ContextStyleGuide";
 import { ContextWorkspaces } from "./ContextWorkspaces";
 import { useContextPanelDismiss } from "./use-context-dismiss";
 
@@ -108,6 +109,7 @@ function ContextBody(props: IContextBodyProps) {
         principal={principal}
         refreshKey={snapshot.messages.length}
       />
+      <ContextStyleGuide threadId={snapshot.thread.id} transport={transport} />
       <ContextChangedFiles
         state={state}
         transport={transport}

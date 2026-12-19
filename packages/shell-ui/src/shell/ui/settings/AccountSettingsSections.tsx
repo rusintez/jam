@@ -304,7 +304,15 @@ function MemberRow({ member }: { member: IWorkspaceTeam["members"][number] }) {
   );
 }
 
-function InviteRow({ invite }: { invite: IWorkspaceTeam["invites"][number] }) {
+function InviteRow({
+  invite,
+  revoking,
+  onRevoke,
+}: {
+  invite: IWorkspaceTeam["invites"][number];
+  revoking?: boolean;
+  onRevoke?: () => void;
+}) {
   return (
     <article className="shell-settings-member">
       <div className="shell-settings-member-copy">
@@ -316,7 +324,51 @@ function InviteRow({ invite }: { invite: IWorkspaceTeam["invites"][number] }) {
       <span className="shell-pill">
         {invite.kind === "link" ? "Share link" : "Pending"}
       </span>
+      {onRevoke ? (
+        <Button disabled={revoking} onClick={onRevoke}>
+          {revoking ? "Revoking…" : "Revoke"}
+        </Button>
+      ) : null}
     </article>
+  );
+}
+
+function TeamInviteList({
+  invites,
+  onRevokeInvite,
+  revokingId,
+  revokeError,
+}: {
+  invites: IWorkspaceTeam["invites"];
+  onRevokeInvite?: (inviteId: string) => void;
+  revokingId?: string | null;
+  revokeError?: string;
+}) {
+  return (
+    <>
+      <h3>Pending invites ({invites.length})</h3>
+      {revokeError ? (
+        <p role="alert" className="shell-form-error">
+          {revokeError}
+        </p>
+      ) : null}
+      {invites.length === 0 ? (
+        <p className="shell-settings-note">No pending invites.</p>
+      ) : (
+        <div className="shell-settings-members">
+          {invites.map(invite => (
+            <InviteRow
+              key={invite.id}
+              invite={invite}
+              revoking={revokingId === invite.id}
+              onRevoke={
+                onRevokeInvite ? () => onRevokeInvite(invite.id) : undefined
+              }
+            />
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -324,10 +376,16 @@ export function AccountTeamSection({
   team,
   loading,
   error,
+  onRevokeInvite,
+  revokingId,
+  revokeError,
 }: {
   team: IWorkspaceTeam | null;
   loading: boolean;
   error: string;
+  onRevokeInvite?: (inviteId: string) => void;
+  revokingId?: string | null;
+  revokeError?: string;
 }) {
   return (
     <section className="shell-settings-section">
@@ -349,16 +407,12 @@ export function AccountTeamSection({
               <MemberRow key={member.userId} member={member} />
             ))}
           </div>
-          <h3>Pending invites ({team.invites.length})</h3>
-          {team.invites.length === 0 ? (
-            <p className="shell-settings-note">No pending invites.</p>
-          ) : (
-            <div className="shell-settings-members">
-              {team.invites.map(invite => (
-                <InviteRow key={invite.id} invite={invite} />
-              ))}
-            </div>
-          )}
+          <TeamInviteList
+            invites={team.invites}
+            onRevokeInvite={onRevokeInvite}
+            revokingId={revokingId}
+            revokeError={revokeError}
+          />
         </div>
       ) : null}
     </section>
