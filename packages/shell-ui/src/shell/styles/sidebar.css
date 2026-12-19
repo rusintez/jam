@@ -72,7 +72,7 @@
 
 .shell-access-note {
   margin: 0;
-  padding: 0 8px;
+  padding: 0 8px 6px;
   color: var(--muted-foreground);
   font-size: 0.75rem;
   line-height: 1.45;

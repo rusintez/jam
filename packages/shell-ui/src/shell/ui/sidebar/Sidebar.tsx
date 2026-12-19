@@ -425,12 +425,10 @@ function SidebarMainContent({
   state,
   api,
   transport,
-  isPrincipal,
 }: {
   state: ShellState;
   api: ShellApi;
   transport?: IShellTransport;
-  isPrincipal: boolean;
 }) {
   return (
     <SidebarContent className="shell-sidebar-content">
@@ -439,12 +437,6 @@ function SidebarMainContent({
         api={api}
         inboxCount={unreadInboxCount(state.home)}
       />
-      {!isPrincipal ? (
-        <p className="shell-access-note" role="note">
-          Member access — CoS, Library, invites, and resource linking are
-          unavailable in this account.
-        </p>
-      ) : null}
       <SidebarProjects state={state} api={api} transport={transport} />
     </SidebarContent>
   );
@@ -490,13 +482,14 @@ export function Sidebar({
   return (
     <SidebarRoot collapsible="offcanvas" className="shell-sidebar-root">
       <SidebarAccountHeader state={state} api={api} isPrincipal={isPrincipal} />
-      <SidebarMainContent
-        state={state}
-        api={api}
-        transport={transport}
-        isPrincipal={isPrincipal}
-      />
+      <SidebarMainContent state={state} api={api} transport={transport} />
       <SidebarFooterRoot className="shell-sidebar-footer gap-0 p-0">
+        {!isPrincipal ? (
+          <p className="shell-access-note" role="note">
+            Member access — CoS, Library, invites, and resource linking are
+            unavailable in this account.
+          </p>
+        ) : null}
         <SidebarProfileFooter
           state={state}
           isPrincipal={isPrincipal}
