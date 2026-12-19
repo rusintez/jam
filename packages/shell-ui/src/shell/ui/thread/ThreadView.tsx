@@ -12,10 +12,8 @@ import {
   type IApprovalActions,
 } from "../../thread/approval-context";
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
-import {
-  followUpSuggestions,
-  starterSuggestions,
-} from "../../engine/suggestions";
+import { starterSuggestions } from "../../engine/suggestions";
+import { useThreadSuggestions } from "./useThreadSuggestions";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -86,22 +84,32 @@ export function ThreadView({
 
 function FollowUpStrip({
   suggestions,
+  loading,
   onSelect,
 }: {
   suggestions: readonly string[];
+  loading: boolean;
   onSelect: (text: string) => void;
 }) {
-  if (suggestions.length === 0) return null;
+  if (!loading && suggestions.length === 0) return null;
   return (
-    <div className="shell-followups">
+    <div className="shell-followups" aria-busy={loading || undefined}>
       <Suggestions className="shell-thread-suggestions">
-        {suggestions.map(suggestion => (
-          <Suggestion
-            key={suggestion}
-            suggestion={suggestion}
-            onClick={onSelect}
-          />
-        ))}
+        {loading
+          ? [0, 1, 2].map(index => (
+              <span
+                key={index}
+                className="shell-suggestion-skeleton"
+                aria-hidden="true"
+              />
+            ))
+          : suggestions.map(suggestion => (
+              <Suggestion
+                key={suggestion}
+                suggestion={suggestion}
+                onClick={onSelect}
+              />
+            ))}
       </Suggestions>
     </div>
   );
@@ -122,6 +130,11 @@ function ThreadViewBody({
   onSend: (text?: string) => void;
   onCancelRun?: (threadId: string, runId: string) => void;
 }) {
+  const { suggestions, loading } = useThreadSuggestions(
+    snapshot,
+    state.home,
+    transport,
+  );
   return (
     <div className="shell-thread-view">
       <ThreadWelcome thread={snapshot.thread} />
@@ -135,7 +148,8 @@ function ThreadViewBody({
         onSuggestion={text => onSend(text)}
       />
       <FollowUpStrip
-        suggestions={followUpSuggestions(snapshot, state.home)}
+        suggestions={suggestions}
+        loading={loading}
         onSelect={text => onSend(text)}
       />
       <ThreadComposer

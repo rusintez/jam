@@ -47,6 +47,7 @@ import {
   zApprovalDecisionInput,
   zArtifactComment,
   zScheduleInput,
+  zThreadSuggestions,
   zThreadResourceLink,
   zUpdatePlanStepInput,
 } from "../contracts";
@@ -86,7 +87,7 @@ import type { Env } from "../env";
 import { cosSystemPrompt, createCosToolRegistrations } from "../mcp/cos";
 import { writeAudit, type IMcpActor } from "../mcp/service/core";
 import { notifyWorkspace } from "../workspace/notify";
-import { createDeepSeekModels } from "./models";
+import { createDeepSeekModels, pickDeepSeekModel } from "./models";
 import {
   DEFAULT_MODEL_ID,
   DEFAULT_THINKING_LEVEL,
@@ -170,6 +171,7 @@ import {
   appendEvent,
   appendMessage,
   findMessageByMutation,
+  getMeta,
   hasMeta,
   initThreadStore,
   lastEventSeq,
@@ -180,10 +182,21 @@ import {
   saveRun,
   setMeta,
 } from "./store";
+import {
+  buildSuggestionPrompt,
+  parseSuggestionCache,
+  parseSuggestionResponse,
+  SUGGESTION_SYSTEM_PROMPT,
+} from "./suggestions";
 
 type ISendBody = {
   clientMutationId: string;
   parts: IThreadMessage["parts"];
+};
+
+type ISuggestionScope = {
+  workspace_name: string;
+  project_name: string | null;
 };
 
 type IApprovalResolutionResult =
@@ -1446,6 +1459,116 @@ export class ThreadAgent extends DurableObject<Env> {
     }
   }
 
+  private suggestionScope(thread: IThreadRow) {
+    return this.env.DB.prepare(
+      `SELECT w.name AS workspace_name, p.name AS project_name
+       FROM workspaces w LEFT JOIN projects p ON p.id = ?
+       WHERE w.id = ?`,
+    )
+      .bind(thread.project_id, thread.workspace_id)
+      .first<ISuggestionScope>();
+  }
+
+  private async completeSuggestionText(
+    thread: IThreadRow,
+    plan: IThreadPlan | null,
+    messages: IThreadMessage[],
+    scope: ISuggestionScope | null,
+  ): Promise<string> {
+    const model = pickDeepSeekModel(this.models, DEFAULT_MODEL_ID);
+    if (!model || !this.env.DEEPSEEK_API_KEY) return "";
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await this.models.completeSimple(
+        model,
+        {
+          systemPrompt: SUGGESTION_SYSTEM_PROMPT,
+          messages: [
+            {
+              role: "user",
+              content: buildSuggestionPrompt({
+                thread,
+                workspaceName: scope?.workspace_name ?? null,
+                projectName: scope?.project_name ?? null,
+                plan,
+                messages,
+              }),
+              timestamp: Date.now(),
+            },
+          ],
+        },
+        { maxTokens: 180, temperature: 0.6, signal: controller.signal },
+      );
+      return response.content
+        .filter(block => block.type === "text")
+        .map(block => block.text)
+        .join("\n");
+    } catch (error) {
+      console.error("thread suggestion generation failed", error);
+      return "";
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  private cachedSuggestions(fingerprint: string): string[] | null {
+    const cached = parseSuggestionCache(getMeta(this.sql, "suggestions:v1"));
+    if (cached?.fingerprint === fingerprint) return cached.suggestions;
+    return null;
+  }
+
+  private hasActiveRun() {
+    return listRuns(this.sql).some(
+      run => run.status === "running" || run.status === "queued",
+    );
+  }
+
+  private suggestionFingerprint(
+    plan: IThreadPlan | null,
+    messages: IThreadMessage[],
+  ) {
+    const planUpdatedAt = plan ? plan.updatedAt : 0;
+    const last = messages.at(-1);
+    const lastId = last ? last.id : "";
+    return `${lastEventSeq(this.sql)}:${planUpdatedAt}:${lastId}`;
+  }
+
+  private async suggestions() {
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread) {
+      return Response.json({ error: "Thread not found" }, { status: 404 });
+    }
+    await this.ensureSeeded(thread);
+    const plan = await getThreadPlan(this.env, this.threadId);
+    const messages = listMessages(this.sql);
+    const fingerprint = this.suggestionFingerprint(plan, messages);
+    const cached = this.cachedSuggestions(fingerprint);
+    if (cached) {
+      return Response.json(zThreadSuggestions.parse({ suggestions: cached }));
+    }
+    const last = messages.at(-1);
+    if (!last) return Response.json({ suggestions: [] });
+    if (last.authorKind !== "agent") return Response.json({ suggestions: [] });
+    if (this.hasActiveRun()) return Response.json({ suggestions: [] });
+    const scope = await this.suggestionScope(thread);
+    const text = await this.completeSuggestionText(
+      thread,
+      plan,
+      messages,
+      scope,
+    );
+    const suggestions = parseSuggestionResponse(text);
+    if (suggestions.length > 0) {
+      setMeta(
+        this.sql,
+        "suggestions:v1",
+        JSON.stringify({ fingerprint, suggestions }),
+      );
+    }
+    return Response.json(zThreadSuggestions.parse({ suggestions }));
+  }
+
   private async snapshot(threadId: string, request: Request) {
     const thread = await getThreadById(this.env.DB, threadId);
     if (!thread)
@@ -2050,6 +2173,9 @@ export class ThreadAgent extends DurableObject<Env> {
   private async handleGet(threadId: string, request: Request, url: URL) {
     if (url.pathname.endsWith("/snapshot")) {
       return this.snapshot(threadId, request);
+    }
+    if (url.pathname.endsWith("/suggestions")) {
+      return this.suggestions();
     }
     if (url.pathname.endsWith("/messages")) {
       return this.messagePage(request);

@@ -32,6 +32,7 @@ import {
   type IThreadMessagePage,
   type IThreadModelInput,
   type IThreadSnapshot,
+  type IThreadSuggestions,
   type IThreadSummary,
   type IUpdateResourceInput,
   type IUpdateThreadInput,
@@ -196,6 +197,10 @@ const createHttpSession = (baseUrl: string) => {
     getThreadSnapshot: (threadId: string) =>
       requestJson<IThreadSnapshot>(
         `/api/shell/threads/${encodeURIComponent(threadId)}/snapshot`,
+      ),
+    getThreadSuggestions: (threadId: string) =>
+      requestJson<IThreadSuggestions>(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/suggestions`,
       ),
     getThreadMessages: (
       threadId: string,

@@ -93,6 +93,45 @@
   padding: 2px 0;
 }
 
+.shell-suggestion-skeleton {
+  display: inline-block;
+  width: 164px;
+  height: 32px;
+  flex: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--muted) 20%,
+    color-mix(in srgb, var(--muted) 55%, var(--background)) 50%,
+    var(--muted) 80%
+  );
+  background-size: 200% 100%;
+  animation: shell-suggestion-shimmer 1.2s ease-in-out infinite;
+}
+
+.shell-suggestion-skeleton:nth-child(2) {
+  width: 128px;
+}
+
+.shell-suggestion-skeleton:nth-child(3) {
+  width: 190px;
+}
+
+@keyframes shell-suggestion-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-suggestion-skeleton {
+    animation: none;
+  }
+}
+
 .shell-empty-thread .ai-suggestions button,
 .shell-followups .ai-suggestions button {
   height: 32px;

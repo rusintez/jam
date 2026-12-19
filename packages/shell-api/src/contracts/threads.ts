@@ -40,6 +40,11 @@ export const zThreadSummary = z.object({
 });
 export type IThreadSummary = z.infer<typeof zThreadSummary>;
 
+export const zThreadSuggestions = z.object({
+  suggestions: z.array(z.string().min(1).max(160)).max(3),
+});
+export type IThreadSuggestions = z.infer<typeof zThreadSuggestions>;
+
 export const zProjectGlyph = z.enum([
   "folder",
   "briefcase",

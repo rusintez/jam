@@ -129,6 +129,7 @@ const fixedResponses: Array<[string, unknown]> = [
   ["/me", me],
   ["/home", home],
   ["/snapshot", snapshot],
+  ["/suggestions", { suggestions: ["Update the hero"] }],
   ["/threads", summary],
   [
     "/invites/tok",
@@ -227,6 +228,19 @@ describe("http transport requests", () => {
     assert.equal(calls[10]!.url, "/api/shell/workspaces/w1/sandboxes");
     assert.equal(calls[11]!.url, "/api/shell/threads/t1/sandboxes");
     assert.equal(calls[13]!.url, "/api/auth/logout");
+  });
+});
+
+describe("http transport thread suggestions", () => {
+  it("requests contextual suggestions for a thread", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    const result = await transport.getThreadSuggestions?.("t1");
+    assert.deepEqual(result, { suggestions: ["Update the hero"] });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]!.url, "/api/shell/threads/t1/suggestions");
+    assert.equal(calls[0]!.init!.credentials, "include");
   });
 });
 

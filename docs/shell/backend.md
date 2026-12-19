@@ -455,6 +455,7 @@ DELETE /api/shell/threads/:threadId/members/:userId       principal only
 POST /api/shell/threads/:threadId/members/invite          principal only
 POST /api/shell/threads/:threadId/resources               principal only
 GET  /api/shell/threads/:threadId/snapshot?after=seq
+GET  /api/shell/threads/:threadId/suggestions             contextual follow-ups (cached)
 POST /api/shell/threads/:threadId/messages                shared non-read-only
 POST /api/shell/threads/:threadId/runs/:runId/cancel
 POST /api/shell/threads/:threadId/approvals/:approvalId   { decision }
@@ -917,4 +918,5 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 
 - `listMessagePage` (ThreadAgent DO store) returns ascending message pages with a `nextBefore` cursor. Snapshot now loads only the latest 50 messages and includes `messagePage.nextBefore`; full history remains in the DO.
 - `GET /api/shell/threads/:threadId/messages?before=<seq>&limit=<1..100>` returns `{ messages, nextBefore }` for older pages (thread-access checked, proxied to ThreadAgent). `limit` clamps to 1-100 and defaults to 50.
+- `GET /api/shell/threads/:threadId/suggestions` (thread-access checked, proxied to ThreadAgent) generates 3 contextual follow-up user messages with DeepSeek flash from the recent conversation, plan, workspace/project context via `thread/suggestions.ts`; cached in `thread_meta` by event/plan/message fingerprint; returns `{ suggestions: [] }` when busy, last message is not from the agent, or generation fails (client keeps heuristic fallback).
 - Live thread WS events are unchanged: new/updated messages still append to `snapshot.messages`; older pages are loaded on demand, so initial open/reload payload is bounded.

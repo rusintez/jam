@@ -35,6 +35,7 @@ Complete route inventory by domain. All `/api/shell/*` routes pass session auth 
 | `GET`    | `/api/shell/me`                                        | Current user, principal flag, account, workspaces/shared workspaces, capabilities |
 | `GET`    | `/api/shell/workspaces/:workspaceId/home`              | Workspace home: workspace, projects, threads, inbox, resources, sandboxes, CoS id |
 | `GET`    | `/api/shell/threads/:threadId/snapshot?after=`         | Thread snapshot via ThreadAgent                                                   |
+| `GET`    | `/api/shell/threads/:threadId/suggestions`             | Contextual model-generated follow-up suggestions (cached per conversation state)  |
 | `GET`    | `/api/shell/threads/:threadId/messages?before=&limit=` | Paged older messages                                                              |
 | `POST`   | `/api/shell/threads/:threadId/messages`                | Send message (shared writable thread)                                             |
 | `POST`   | `/api/shell/threads/:threadId/runs/:runId/cancel`      | Cancel active run                                                                 |
