@@ -339,14 +339,6 @@ function ProjectNav({
         onNewProject={onNewProject}
       />
       {empty ? <p className="shell-sidebar-empty">No threads yet.</p> : null}
-      {unfiled.length > 0 ? (
-        <ThreadRows
-          threads={unfiled}
-          state={state}
-          api={api}
-          className="shell-unfiled-threads"
-        />
-      ) : null}
       <ProjectGroups
         projects={projects}
         state={state}
@@ -355,6 +347,14 @@ function ProjectNav({
         onRename={onRename}
         onDelete={onDelete}
       />
+      {unfiled.length > 0 ? (
+        <ThreadRows
+          threads={unfiled}
+          state={state}
+          api={api}
+          className="shell-unfiled-threads"
+        />
+      ) : null}
     </nav>
   );
 }
