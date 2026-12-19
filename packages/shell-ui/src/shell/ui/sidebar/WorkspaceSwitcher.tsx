@@ -46,7 +46,7 @@ function WorkspaceTrigger({
     <Button
       variant="ghost"
       {...props}
-      className="h-auto w-full justify-start gap-2 px-2 py-1.5 text-[length:var(--shell-font-size)] font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent data-popup-open:bg-sidebar-accent [--radius:0.5rem]"
+      className="h-auto w-full justify-start gap-2 border-0 px-2 py-1.5 text-[length:var(--shell-font-size)] font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent data-popup-open:bg-sidebar-accent [--radius:0.5rem]"
     >
       <WorkspaceIcon imageUrl={currentImageUrl} />
       <span className="min-w-0 flex-1 truncate text-left font-medium">

@@ -83,7 +83,7 @@ function SidebarNav({
   if (!me) return null;
   const capabilities = capabilitiesForWorkspace(me, state.home);
   return (
-    <SidebarGroup className="shell-sidebar-nav-group">
+    <SidebarGroup className="shell-sidebar-nav-group gap-0 p-0">
       <SidebarGroupContent>
         <SidebarMenu className="shell-sidebar-nav">
           {visibleNavItems(capabilities).map(item => {
@@ -92,7 +92,7 @@ function SidebarNav({
             return (
               <SidebarMenuItem key={item}>
                 <SidebarMenuButton
-                  className="shell-nav-item"
+                  className="shell-nav-item p-0"
                   isActive={active}
                   aria-current={active ? "page" : undefined}
                   tooltip={meta.label}
@@ -362,7 +362,7 @@ function SidebarWorkspaceHeader({
   const home = state.home;
   if (!me || !home) return null;
   return (
-    <SidebarHeader className="shell-sidebar-header">
+    <SidebarHeader className="shell-sidebar-header gap-0 p-0">
       <WorkspaceSwitcher
         workspaces={me.workspaces}
         currentId={home.workspace.id}
@@ -387,7 +387,7 @@ function SidebarProjects({
   transport?: IShellTransport;
 }) {
   return (
-    <SidebarGroup className="shell-sidebar-projects-group">
+    <SidebarGroup className="shell-sidebar-projects-group gap-0 p-0">
       <SidebarGroupContent>
         <ProjectList state={state} api={api} transport={transport} />
       </SidebarGroupContent>
@@ -474,7 +474,7 @@ export function Sidebar({
         transport={transport}
         isPrincipal={isPrincipal}
       />
-      <SidebarFooterRoot className="shell-sidebar-footer">
+      <SidebarFooterRoot className="shell-sidebar-footer gap-0 p-0">
         <SidebarProfileFooter
           state={state}
           isPrincipal={isPrincipal}
