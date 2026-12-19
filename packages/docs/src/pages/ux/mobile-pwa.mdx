@@ -1,0 +1,49 @@
+# Mobile & PWA
+
+Responsive layout, touch/keyboard behavior, installability, caching, and push deep links.
+
+## Responsive behavior
+
+- **Sidebar:** drawer with backdrop under mobile widths; topbar shows sidebar toggle; closes on navigation/backdrop.
+- **Context aside / Studio panel:** slide-over/fixed overlays at `≤1080px`; desktop resizers (`sidebar`, `context`, `studio`) hidden on small layouts.
+- **Thread view:** timeline uses full width; markdown tables scroll horizontally with natural widths; tool output scrolls within bounded height; composer remains above bottom safe-area/keyboard.
+- **Touch targets & inputs:** controls sized for touch (~36px composer actions); inputs use 16px font size to prevent iOS auto-zoom; icon-only actions carry `aria-label`/`title` tooltips.
+- **Safe areas:** topbar height/padding include `env(safe-area-inset-top)`; root/sidebar/context honor top/bottom/left/right insets; composer respects bottom inset; standalone iOS status bar style is `black` so content starts below the status bar/notch.
+- **Viewport height:** `useShellViewport` writes `visualViewport.height` to `--shell-vh`; `.shell-root` uses `height: var(--shell-vh, 100dvh)`. Keyboard-open state sets `data-keyboard="open"` (coarse pointer / viewport shrink), reducing composer bottom margin; `html, body` use `overflow: hidden; overscroll-behavior: none`.
+- **Mobile debug/verification:** verified at 390px/320px widths, 414×896 PWA viewport, keyboard open/closed states, drawer open/close, and timeline scroll scenarios.
+
+## Installable PWA
+
+- **Manifest (`/manifest.webmanifest`):** app name/icons, theme/background colors, display mode, 192/512/maskable/apple touch icons.
+- **Service worker (`/sw.js`):**
+  - Precache/static shell + runtime caching; offline navigation fallback.
+  - Push event handling and `notificationclick` focus/open handling.
+  - Cache name embedded per build (`shell-pwa-<build>`), so new deploys purge old caches.
+  - Registered from `app/main.tsx` only in production (`import.meta.env.PROD`), with `updateViaCache: "none"`, periodic update (60s), focus, visibility, and online triggers.
+- **Build identity & auto-reload:**
+  - Vite emits `/version.json` (`{ version }`), injects `SHELL_BUILD_ID` into the UI, and replaces `__SHELL_BUILD_ID__` in `sw.js`.
+  - `app/auto-update.ts` polls `/version.json` every 30s plus on focus/visibility/online; on mismatch reloads once per version (sessionStorage guard prevents reload loops).
+  - `controllerchange` reloads only when a new SW replaces an existing controller (first install does not reload).
+- **Asset hardening:**
+  - Static asset misses (`/assets/*`, `/sw.js`, `/manifest.webmanifest`, icons, known extensions) return hard `404` instead of SPA HTML fallback, preventing stale HTML-poisoned CSS/JS.
+  - SW ignores `text/html` responses stored under asset paths; `_headers` marks `/assets/*` immutable and HTML/`sw.js`/`version.json` no-cache.
+- **Workspace-scoped state:** logout/switch clears shell state and tears down sockets; caching is designed so workspace/thread caches do not leak across workspaces.
+
+## Web Push notifications
+
+- Subscriptions stored per user (`push_subscriptions`: endpoint, p256dh, auth, created/last-used).
+- VAPID public/private keys and subject configured as Worker secrets/env; `GET /api/shell/push/config` exposes public config/enabled flag only.
+- **Events that notify:**
+  - Agent reply to thread collaborators (excluding author/principal self).
+  - Artifact comment created (thread recipients except author) with Studio deep link.
+  - Invite accepted / member added to thread (access notification with thread deep link).
+  - Pending approval requires principal attention (`Approval needed: <title>`).
+- **Notification click:** service worker resolves target URL, focuses existing Shell window or opens new one, stores workspace/thread metadata; deep links use canonical `/w/<workspaceId>/threads/<threadId>` (or Studio query).
+- **Profile menu controls:** Enable / Turn off / Send test notification; permission and subscription errors surface as toast.
+
+## Related docs
+
+- [Surfaces & navigation](/ux/surfaces)
+- [shell-ui frontend](/layers/shell-ui)
+- [shell-api backend](/layers/shell-api)
+- [Roadmap, gaps & operations](/reference/roadmap-ops)

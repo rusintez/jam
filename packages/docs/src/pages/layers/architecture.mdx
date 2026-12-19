@@ -1,0 +1,116 @@
+# System architecture
+
+How Breezy v5 is assembled across `packages/shell-ui`, `packages/shell-api`, Cloudflare infrastructure, and the durable agent runtime.
+
+## System shape
+
+```text
+packages/shell-ui (React 19 + ui-sdk + Tailwind/shadcn Base + AI Elements)
+  app/main.tsx          Vite entry, PWA auto-update, service worker registration
+  shell/ui/             routes, layout, surfaces, dialogs, timelines, Studio
+  shell/engine/         pure state selectors/reducers/routes/permissions/plans
+  shell/transport/      typed HTTP + WebSocket client
+  shell/thread/         markdown parser, message parts, widgets
+  components/ai-elements, components/ui (shadcn Base)
+  shell/styles/         token-based CSS (ui-sdk layer + Tailwind utilities)
+        │ browser-safe @uikit/shell-api/contracts only
+        ▼
+packages/shell-api (Cloudflare Worker)
+  src/app.ts            Hono API app (/api/*)
+  src/index.ts          edge dispatcher: preview / desktop / sites / assets / app
+  routes/               auth, workspaces, threads, artifacts, resources, sites, ...
+  thread/               ThreadAgent DO + pi-durable runs + approvals + plans
+  cos/                  CoSAgent DO + principal workspace orchestration tools
+  workspace/            WorkspaceDO live hub + event invalidation
+  computers/            ComputerDO / Fly Sprites lifecycle (workspace desktops)
+  artifacts/            R2 artifact snapshots, preview origin, comments, bridge
+  sandboxes/            Sprite runtime client, tools, portals
+  sites/                public host proxy + per-sandbox portal service
+  schedules/            Lifecycle alarms + recurrence + schedule tools
+  files/                R2 thread attachments + signed download URLs
+  skills/               AI Hero built-ins + expose-sites skill + thread injection
+  style-guides/         project DESIGN.md storage + prompt injection
+  mcp/                  Streamable HTTP MCP server, 42 tools, resources, CoS prompt
+  push/                 Web Push subscriptions + VAPID delivery
+  audit/                workspace audit writers/readers + redaction
+  web/                  web_search + web_fetch tools
+  widgets/              visual response widget tool
+  model-settings.ts     workspace/thread model + thinking level settings
+  db/                   D1 rows/helpers
+        │
+        ▼
+D1 control plane   R2 object store      DO SQLite              Fly Sprites
+identity, tenancy, thread files,       ThreadAgent event log, workspace runtimes,
+indexes, artifacts artifacts, uploads, runs/messages/approvals desktop VNC
+```
+
+## Package boundary
+
+- `packages/shell-ui` imports only `@uikit/shell-api/contracts` from the backend package (pure TS/Zod; no Cloudflare imports).
+- `packages/shell-api` owns Worker, D1/R2/DO bindings, runtime and storage.
+- Shell packages do **not** import legacy Jam packages (`packages/api`, `packages/api-client`, `packages/app`, `packages/board`, `packages/protocol`). Legacy packages stay in the v5 repository untouched.
+- Browser-safe contract entrypoint: `@uikit/shell-api/contracts`.
+- `packages/docs` (this site) is documentation only.
+
+## Edge request dispatch
+
+`packages/shell-api/src/index.ts` routes by binding/host before the API app:
+
+1. **Preview origin** (`preview.breezy.zsx.app`) or local `/p/` path → `handlePreviewRequest` (R2 snapshot serving, MIME/CSP, injected preview bridge for HTML).
+2. **Desktop origin** (`desktop.breezy.zsx.app`) → `handleDesktopRequest` (signed desktop session, Sprite KasmVNC proxy/WebSocket).
+3. **Site host** (`*.breezy.zsx.app`) → `handleSiteRequest` (portal reverse proxy; strips Shell cookies).
+4. **Local site path** (`__site/<slug>` outside production) → site proxy.
+5. **App/API request** → `/api/*` handled by Hono `app.fetch`; everything else serves static assets from `ASSETS`.
+6. Static asset misses return hard `404` instead of SPA HTML; SPA fallback only for navigation routes.
+
+## Tenancy & access model
+
+- **Account** — billing/ownership boundary with exactly one **principal** (`account_members.role='principal'`, `accounts.principal_user_id`).
+- **Member** — account teammate (`account_members.role='member'`), invited to individual threads only (`thread_members`).
+- **Workspace** — container of projects, threads, resources, sites, artifacts, sandboxes, owned by account.
+- **Thread** — multiplayer room (`kind: "thread" | "cos"`); CoS is principal-only.
+- **Project** — lightweight grouping of threads with optional `DESIGN.md` style guide.
+- **Resource** — Library entity (`skill`, `connector`, `file`, `site`, `design`, `jam_board`, `mailbox`, `vault`, `secret`, `sandbox`, `other`, `computer`); linked into threads via `thread_resource_links`.
+- **Computer / sandbox** — Fly Sprite-backed runtime exposed as a workspace in UI, with files, desktop, metrics, and services.
+
+Access invariants:
+
+- Server derives identity/access from the session; never trusts client user/role IDs.
+- All D1/R2/DO access scoped by account/workspace/thread.
+- Members can only read shared threads/snapshots, post in writable shared threads, upload files, and resolve their own artifact comments; principal-only endpoints return `403`.
+- Read-only threads reject all participant mutations and agent runs.
+- Secret values never reach prompts, messages, browser payloads, logs, or model context; injected server-side only.
+- UI permission projection mirrors server rules but is convenience only.
+
+## AI runtime model
+
+- Each thread maps to a durable **`ThreadAgent`** Durable Object (CoS threads use `CoSAgent`).
+- Runs execute on `@earendil-works/pi-durable` `PiHarness` with `agents` helpers; durable state, task submissions, signals, alarms, and crash resume survive DO eviction.
+- Model defaults: DeepSeek V4.1 Flash (`deepseek-flash`) or V4 Pro (`deepseek-v4-pro`), thinking levels Low/High/Max (Pro supports High/Max), configurable per workspace and per thread.
+- `ThreadAgent` installs tool extensions per actor/thread: sandbox tools, artifacts, sites, schedules, style guides, widgets, plans, skills (`piSkills`), web tools, attachment reader; CoS additionally installs the workspace toolset (42 MCP-equivalent tools).
+- Ordered thread event log (`thread_events` table in DO SQLite) is canonical room history; D1 keeps indexes/summaries; pi-durable holds model-visible run state.
+
+## Storage planes
+
+- **D1 (`uikit-shell`):** relational control plane (identity, tenancy, workspaces, projects, threads index, invites, resources, links, computers, files, artifacts/comments/versions, style guides, sites/portals, sessions metadata, push subs, MCP tokens, model settings, plans, audit).
+- **R2 (`uikit-shell-assets`):** workspace/thread-scoped bytes (`thread-files/`, `artifacts/`, `workspace-images/`).
+- **DO SQLite:** per-thread event log/messages/runs/approvals/resources snapshots; workspace/account invalidation hubs; CoS/Computer state.
+- **Fly Sprites:** per-workspace isolated Linux runtime (files, desktop VNC, sites portal service).
+
+## Security & reliability invariants
+
+- Auth middleware on all `/api/shell/*`; OAuth state cookie validation; session cookies http-only.
+- CORS allows configured app origins only.
+- Preview origin isolated from Shell cookies; CSP allows inline/remote preview assets with `nosniff` and `no-referrer`.
+- Desktop/site proxies strip `shell_*` cookies and inject server-side secrets/portal headers.
+- Durable approval gate uses args-bound signal keys, deterministic approval IDs, 24h TTL, idempotent resolution, audit, and Web Push.
+- Every mutation writes an audit event (workspace/member/thread/resource/site/artifact/approval/model/policy/etc.).
+- Stale/queued runs reconciled against harness pending state on snapshot/post; abandoned approvals cancelled.
+- Linear history policy in repo: rebase-only PR merges and local merge only fast-forward.
+
+## Related docs
+
+- [shell-ui frontend](/layers/shell-ui)
+- [shell-api backend](/layers/shell-api)
+- [Contracts, transport & events](/layers/contracts-transport)
+- [Data, storage & bindings](/reference/data-storage)

@@ -1,0 +1,76 @@
+# MCP server & CoS tools
+
+External Streamable HTTP MCP access, token management, static resources, all 42 tools, approval elicitation, and CoS parity.
+
+## Endpoint & auth
+
+- `POST/GET /api/mcp` and `/api/mcp/` handled by `handleMcpRequest` (`@modelcontextprotocol/server` + `agents/mcp/server`).
+- Auth: `Authorization: Bearer shmc_…` MCP token or session cookie; tokens stored hashed in `mcp_tokens` (migration 0003) with `last_used_at`.
+- Actor permissions mirror signed-in user:
+  - Principal: full workspace tools/resources.
+  - Member token: read only shared workspaces/threads/messages; cannot list teammates/invites/Library or mutate.
+- Token management routes `GET/POST/DELETE /api/shell/mcp-tokens` and Library → Agent access UI (one-time secret, copy URL+token, list/revoke).
+- Stateless server; tool calls return JSON text content; errors return `isError`.
+- Destructive gated tools use MCP multi-round-trip elicitation (`inputRequired.elicit` + `acceptedContent`) with redacted args preview and explicit `approve`; declined/cancelled/absent returns error.
+
+## Resources
+
+Static JSON resources registered per accessible workspace (principal extras in parentheses):
+
+- `shell://workspace/<id>/overview` — workspace details, projects, threads, inbox, Library, teammates.
+- `shell://workspace/<id>/digest` — grouped projects, unfiled threads, inbox replies, Library.
+- `shell://workspace/<id>/threads` — accessible thread summaries.
+- `shell://workspace/<id>/library` (principal) — sandboxes, resources, linked threads.
+- `shell://workspace/<id>/teammates` (principal) — account teammates + roles.
+- `shell://workspace/<id>/invites` (principal) — pending thread invites.
+- `shell://thread/<threadId>` — recent messages, collaborators, resources, runs for each accessible thread.
+
+## Tool catalog (42 tools)
+
+### Read tools (12)
+
+- `list_workspaces` — list accessible workspaces/roles.
+- `get_workspace_overview` — workspace details/projects/threads/inbox/library/teammates summary.
+- `get_workspace_digest` — grouped project/unfiled/inbox/library digest.
+- `list_threads` — accessible thread summaries.
+- `read_thread` — messages/runs/resources for a thread.
+- `search_threads` — search accessible thread messages/summaries.
+- `list_teammates` — account members/roles.
+- `list_invites` — pending invites for workspace/thread.
+- `list_library` — workspace resources/sandboxes.
+- `list_audit_events` — workspace audit events with filters.
+- `list_artifacts` — workspace/thread artifacts.
+- `get_artifact` — artifact detail/versions/comments.
+
+### Manage tools (30)
+
+| Domain             | Tools                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| Projects           | `create_project`, `rename_project`, `delete_project`                                                     |
+| Workspaces         | `create_workspace`, `rename_workspace`, `delete_workspace`                                               |
+| Threads            | `create_thread`, `update_thread`, `delete_thread`, `send_thread_message`                                 |
+| Access             | `add_thread_member`, `create_invite`, `revoke_invite`, `remove_thread_member`, `remove_workspace_member` |
+| Library            | `create_resource`, `update_resource`, `delete_resource`, `link_resource`, `unlink_resource`              |
+| Sandboxes/files    | `create_sandbox`, `renew_download_url`                                                                   |
+| Sites              | `list_workspace_sites`, `expose_workspace_site`, `update_site`, `delete_site`                            |
+| Artifacts/comments | `rename_artifact`, `delete_artifact`, `create_artifact_comment`, `update_artifact_comment`               |
+
+Notes:
+
+- Manage tools call shared services enforcing principal/member permissions, audit events, live workspace/thread events, and system notices.
+- `send_thread_message` posts as the actor and starts a reply run.
+- `create_invite` accepts optional email: absent email creates reusable link invite.
+- Artifact comment creation notifies thread recipients and syncs live Studio comments.
+- Destructive tools (`delete_*`, `remove_*`, `revoke_invite`, `expose_*`, `update_site`) elicit approval in external MCP contexts and use the durable approval gate in CoS/thread contexts.
+- Tool replay hints mark read tools safe, destructive tools unsafe.
+
+## CoS parity
+
+- For `kind='cos'` threads, `ThreadAgent` installs all 42 workspace tools using the same descriptors/services with the principal actor and CoS prompt (see `src/mcp/cos.ts` prompt guidance).
+- CoS prompt covers triage → delegate → organize → follow-up → synthesize, projects/threads/access/resources/sites/artifacts/comments, schedules, sandbox tools, web tools, skills, plan/style tools.
+
+## Related docs
+
+- [HTTP API](/reference/http-api)
+- [Agent runtime & tools](/layers/agent-tools)
+- [FAQ: permissions](/reference/feature-matrix)

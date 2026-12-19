@@ -1,0 +1,91 @@
+# Data, storage & bindings
+
+D1 schema, R2 object layout, Durable Object state, bindings, routes/domains, and retention/secrets.
+
+## Cloudflare bindings (`packages/shell-api/wrangler.jsonc`)
+
+| Binding     | Resource                                                                                                                      | Purpose                                                 |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `DB`        | D1 `uikit-shell` (`14fc5150-17fd-4fe1-9cb4-c9d406289399`)                                                                     | Relational control plane + migrations                   |
+| `BUCKET`    | R2 `uikit-shell-assets`                                                                                                       | Artifacts, thread files, workspace images               |
+| `ASSETS`    | Workers static assets (`../shell-ui/dist`)                                                                                    | SPA/assets, `run_worker_first`                          |
+| `WORKSPACE` | `WorkspaceDO`                                                                                                                 | Workspace/account live events hub                       |
+| `THREAD`    | `ThreadAgent`                                                                                                                 | Per-thread event log, runs, approvals, plans, WebSocket |
+| `COS`       | `CoSAgent`                                                                                                                    | Principal-only CoS thread agent                         |
+| `COMPUTER`  | `ComputerDO`                                                                                                                  | Workspace runtime/desktop lifecycle                     |
+| `AI`        | Workers AI                                                                                                                    | `web_search` native search                              |
+| Vars        | `ENVIRONMENT`, `SHELL_APP_ORIGIN`, `AUTH_ORIGIN`, `DESKTOP_ORIGIN`, `DESKTOP_COOKIE_DOMAIN`, `PREVIEW_ORIGIN`, `SITES_DOMAIN` | Production defaults                                     |
+| Routes      | `breezy.zsx.app`, `desktop.breezy.zsx.app`, `preview.breezy.zsx.app`, `*.breezy.zsx.app/*`                                    | App, desktop proxy, preview origin, live sites          |
+
+Worker secrets (production): `SPRITES_TOKEN`, `DEEPSEEK_API_KEY`, Google OAuth client credentials, `SESSION_SECRET`, `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (plus optional remaining example vars).
+
+## D1 migrations & tables
+
+| Migration                            | Tables / changes                                                                                                                                                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0001_init.sql`                      | `users`, `sessions`, `accounts`, `account_members`, `workspaces`, `projects`, `threads`, `thread_members`, `invites`, `resources`, `thread_resource_links`, `computers`, `audit_events` |
+| `0002_oauth_accounts.sql`            | `oauth_accounts`                                                                                                                                                                        |
+| `0003_mcp_tokens.sql`                | `mcp_tokens`                                                                                                                                                                            |
+| `0004_attachments.sql`               | `thread_files`                                                                                                                                                                          |
+| `0005_push_subscriptions.sql`        | `push_subscriptions`                                                                                                                                                                    |
+| `0006_sandbox_desktops.sql`          | `sandbox_desktops`                                                                                                                                                                      |
+| `0007_rename_default_workspace.sql`  | Renames default workspace resource/computer labels                                                                                                                                      |
+| `0008_artifacts_comments.sql`        | `artifacts`, `artifact_versions`, `artifact_comments`                                                                                                                                   |
+| `0009_project_style_guides.sql`      | `project_style_guides`                                                                                                                                                                  |
+| `0010_sites.sql`                     | `sites`, `sandbox_portals`                                                                                                                                                              |
+| `0011_invite_links.sql`              | `invites.kind` (`email`/`link`)                                                                                                                                                         |
+| `0012_workspace_images.sql`          | `workspaces.image_key`, `image_updated_at`                                                                                                                                              |
+| `0013_workspace_approval_policy.sql` | `workspaces.approval_policy` (`destructive`/`all`)                                                                                                                                      |
+| `0014_sessions_metadata.sql`         | `sessions.user_agent`, `ip`, `last_seen_at`                                                                                                                                             |
+| `0015_file_download_urls.sql`        | `thread_files.download_url`, `download_url_expires_at`                                                                                                                                  |
+| `0016_model_settings.sql`            | Workspace `default_model_id`/`default_thinking_level`; thread `model_id`/`thinking_level`                                                                                               |
+| `0017_thread_plans.sql`              | `thread_plans` (plan json/status/approval id)                                                                                                                                           |
+
+Key relationships:
+
+- Account has exactly one principal (`account_single_principal` partial unique index); account members role principal/member.
+- Workspaces belong to account; projects/threads/resources/sites/artifacts scoped by workspace.
+- `thread_members` grants thread access to account members; `threads.read_only` blocks mutations.
+- `thread_resource_links` connect resources to threads; share/access metadata gates member visibility.
+- `artifacts` reference thread/workspace/project and current version; versions immutable with R2 prefix; comments can reply (`parent_id`) and carry anchor JSON/status.
+- `thread_plans` one active/proposed plan per thread keyed by approval id.
+- `audit_events` workspace-scoped event log; secrets redacted on read.
+
+## R2 object layout
+
+| Prefix                                                            | Contents                          |
+| ----------------------------------------------------------------- | --------------------------------- |
+| `thread-files/<workspaceId>/<threadId>/<fileId>`                  | Thread attachments/uploads        |
+| `artifacts/<workspaceId>/<artifactId>/<versionId>/<relativePath>` | Immutable artifact snapshot files |
+| `workspace-images/<workspaceId>/<uuid>`                           | Workspace image uploads           |
+
+Workspace deletion best-effort removes all three workspace prefixes, plus D1 cascade rows and sandbox sprites.
+
+## Durable Object state
+
+- **ThreadAgent DO SQLite:** `thread_events` (ordered seq log), thread messages/runs state, `thread_approvals`, presence/resources projections, pi-durable harness state; snapshots merge approvals/plans/resources into run/message projections.
+- **WorkspaceDO:** live hub state/event fan-out; account DO handles account refresh.
+- **CoSAgent:** CoS thread runtime state (same durable harness model).
+- **ComputerDO:** workspace runtime/desktop state/metadata.
+- **D1** stores plans (`thread_plans`) and summaries/indexes; **DO** is authoritative room event log; **pi-durable** is model-visible conversation/task state.
+
+## Signed URLs & public storage
+
+- Thread file public download URLs: `/api/public/files/:fileId?exp=&sig=` signed HMAC-like signature with expiry; `renew_download_url` refreshes expiring URLs in messages/model context.
+- Workspace images served via `/api/shell/workspaces/:id/image?v=<updatedAt>` with member access and private caching.
+- Preview snapshots public via isolated preview origin path, no auth cookies; CSP allows inline/remote assets.
+- Sites public via `*.breezy.zsx.app`; portal enforces per-sandbox secret, strips `shell_*` cookies, proxies HTTP/WS to target port.
+
+## Retention & data lifecycle
+
+- All audit events currently retained (pruning deferred).
+- Deleting workspace cascades D1 rows, R2 prefixes, sprites, sites/portals, artifacts/comments, files, style guides, sandbox desktops; members remain in account.
+- Deleting/renaming thread updates summaries/inbox; deletes thread state; files retained with artifact? Deletion cascades via workspace service/admin endpoints; thread deletion removes thread resources/events.
+- Service worker cache versioned per build so old assets are purged; caches scoped to app.
+
+## Migration & operational commands
+
+- Apply local migrations: `pnpm --filter @uikit/shell-api db:migrate:local`.
+- Apply remote migrations: `pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --remote` (or `db:migrate`).
+- Deploy Worker: from `packages/shell-api`, `pnpm --filter @uikit/shell-ui build && pnpm exec wrangler deploy`.
+- Preview local: `pnpm --filter @uikit/shell-ui dev` (5175, proxies `/api` to 8788) and `pnpm --filter @uikit/shell-api dev` (8788). Copy `.dev.vars.example` to `.dev.vars` for local secrets.

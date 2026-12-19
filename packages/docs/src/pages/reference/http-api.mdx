@@ -1,0 +1,149 @@
+# HTTP API
+
+Complete route inventory by domain. All `/api/shell/*` routes pass session auth middleware; permissions are enforced per route/service.
+
+## Edge dispatchers (not Hono routes)
+
+| Host / path                                         | Handler                | Behavior                                                                                        |
+| --------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `preview.breezy.zsx.app/p/:artifactId/:versionId/*` | `handlePreviewRequest` | Serve R2 artifact snapshot with MIME/CSP/`nosniff`/`no-referrer`; inject preview bridge in HTML |
+| `desktop.breezy.zsx.app/*`                          | `handleDesktopRequest` | Verify desktop session cookie; proxy KasmVNC HTTP/WS to workspace Sprite                        |
+| `*.breezy.zsx.app/*`                                | `handleSiteRequest`    | Public site host proxy to sandbox portal; strips Shell cookies                                  |
+| Local `/p/*`                                        | `handlePreviewRequest` | Local development preview fallback                                                              |
+| Local `/__site/<slug>/*`                            | `handleSiteRequest`    | Local development site fallback                                                                 |
+| `ASSETS` fallback                                   | `fetchAssets`          | Static assets with SPA fallback; known asset paths return 404 instead of HTML                   |
+
+## Unauthenticated / public routes
+
+| Method       | Path                                  | Purpose                                                       |
+| ------------ | ------------------------------------- | ------------------------------------------------------------- |
+| `GET`        | `/api/health`                         | Health check `{ ok: true }`                                   |
+| `ALL`        | `/api/mcp`, `/api/mcp/`               | Streamable HTTP MCP server (bearer token or session cookie)   |
+| `GET`        | `/api/auth/providers`                 | Auth provider config                                          |
+| `POST`       | `/api/auth/dev-login`                 | Local-only dev login (`ENVIRONMENT !== production`)           |
+| `GET`        | `/api/auth/google/start`              | Start Google OAuth with state cookie                          |
+| `GET`        | `/api/auth/callback/google`           | Google OAuth callback; creates user/session; redirects        |
+| `POST`       | `/api/auth/logout`                    | Clear session cookie                                          |
+| `GET`        | `/api/invites/:token`                 | Public invite preview                                         |
+| `POST`       | `/api/invites/:token/accept`          | Accept invite (authenticated via session middleware on route) |
+| `GET`,`HEAD` | `/api/public/files/:fileId?exp=&sig=` | Signed public file download URL                               |
+
+## Shell session & workspace
+
+| Method   | Path                                                   | Capability                                                                        |
+| -------- | ------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `GET`    | `/api/shell/me`                                        | Current user, principal flag, account, workspaces/shared workspaces, capabilities |
+| `GET`    | `/api/shell/workspaces/:workspaceId/home`              | Workspace home: workspace, projects, threads, inbox, resources, sandboxes, CoS id |
+| `GET`    | `/api/shell/threads/:threadId/snapshot?after=`         | Thread snapshot via ThreadAgent                                                   |
+| `GET`    | `/api/shell/threads/:threadId/messages?before=&limit=` | Paged older messages                                                              |
+| `POST`   | `/api/shell/threads/:threadId/messages`                | Send message (shared writable thread)                                             |
+| `POST`   | `/api/shell/threads/:threadId/runs/:runId/cancel`      | Cancel active run                                                                 |
+| `POST`   | `/api/shell/threads`                                   | Create thread (principal)                                                         |
+| `PATCH`  | `/api/shell/threads/:threadId`                         | Update thread title/project/read-only (principal)                                 |
+| `PATCH`  | `/api/shell/threads/:threadId/model`                   | Set thread model/thinking level                                                   |
+| `DELETE` | `/api/shell/threads/:threadId`                         | Delete thread (principal)                                                         |
+| `POST`   | `/api/shell/workspaces/:workspaceId/sandboxes`         | Create workspace runtime + link to workspace                                      |
+| `POST`   | `/api/shell/threads/:threadId/sandboxes`               | Create/link workspace runtime to thread                                           |
+| `POST`   | `/api/shell/threads/:threadId/members`                 | Add existing workspace member to thread                                           |
+| `POST`   | `/api/shell/threads/:threadId/members/invite`          | Create email or link invite                                                       |
+| `POST`   | `/api/shell/threads/:threadId/approvals/:approvalId`   | Resolve approval `{ decision, reason? }` (principal)                              |
+| `DELETE` | `/api/shell/invites/:inviteId`                         | Revoke invite                                                                     |
+| `GET`    | `/api/shell/sessions`                                  | List sessions with metadata/current marker                                        |
+| `POST`   | `/api/shell/sessions/revoke-others`                    | Revoke other sessions                                                             |
+| `DELETE` | `/api/shell/sessions/:sessionId`                       | Revoke one session                                                                |
+| `GET`    | `/api/shell/account/ws`                                | Account WS events                                                                 |
+| `GET`    | `/api/shell/workspaces/:workspaceId/ws`                | Workspace WS events                                                               |
+| `GET`    | `/api/shell/threads/:threadId/ws`                      | Thread WS snapshot+events                                                         |
+
+## Workspaces, projects & team
+
+| Method   | Path                                                                 | Notes                                           |
+| -------- | -------------------------------------------------------------------- | ----------------------------------------------- |
+| `POST`   | `/api/shell/workspaces`                                              | Create workspace + default sandbox + CoS        |
+| `PATCH`  | `/api/shell/workspaces/:workspaceId`                                 | Rename workspace                                |
+| `DELETE` | `/api/shell/workspaces/:workspaceId`                                 | Delete workspace (cascade; keeps >=1 workspace) |
+| `PATCH`  | `/api/shell/workspaces/:workspaceId/model`                           | Set workspace default model/thinking            |
+| `PATCH`  | `/api/shell/workspaces/:workspaceId/approval-policy`                 | Set `destructive` / `all`                       |
+| `PUT`    | `/api/shell/workspaces/:workspaceId/image`                           | Upload workspace image (multipart, ≤2 MB)       |
+| `DELETE` | `/api/shell/workspaces/:workspaceId/image`                           | Remove workspace image                          |
+| `GET`    | `/api/shell/workspaces/:workspaceId/image?v=`                        | Serve workspace image (members)                 |
+| `GET`    | `/api/shell/workspaces/:workspaceId/team`                            | Members + pending invites                       |
+| `POST`   | `/api/shell/workspaces/:workspaceId/projects`                        | Create project                                  |
+| `PATCH`  | `/api/shell/workspaces/:workspaceId/projects/:projectId`             | Rename project                                  |
+| `DELETE` | `/api/shell/workspaces/:workspaceId/projects/:projectId`             | Delete project                                  |
+| `GET`    | `/api/shell/workspaces/:workspaceId/projects/:projectId/style-guide` | Get project DESIGN.md                           |
+| `PUT`    | `/api/shell/workspaces/:workspaceId/projects/:projectId/style-guide` | Save style guide (principal)                    |
+| `DELETE` | `/api/shell/workspaces/:workspaceId/projects/:projectId/style-guide` | Clear style guide (principal)                   |
+
+## Library, resources & skills
+
+| Method   | Path                                                       | Notes                                      |
+| -------- | ---------------------------------------------------------- | ------------------------------------------ |
+| `GET`    | `/api/shell/workspaces/:workspaceId/resources/:resourceId` | Resource detail with masked secrets        |
+| `POST`   | `/api/shell/workspaces/:workspaceId/resources`             | Create resource                            |
+| `PATCH`  | `/api/shell/workspaces/:workspaceId/resources/:resourceId` | Update resource                            |
+| `DELETE` | `/api/shell/workspaces/:workspaceId/resources/:resourceId` | Delete resource                            |
+| `POST`   | `/api/shell/threads/:threadId/resources`                   | Link resource into thread                  |
+| `DELETE` | `/api/shell/threads/:threadId/resources/:resourceId`       | Unlink resource                            |
+| `GET`    | `/api/shell/workspaces/:workspaceId/skills`                | Custom skills + built-ins list             |
+| `POST`   | `/api/shell/workspaces/:workspaceId/skills`                | Create custom skill                        |
+| `PATCH`  | `/api/shell/workspaces/:workspaceId/skills/:skillId`       | Update custom skill                        |
+| `DELETE` | `/api/shell/workspaces/:workspaceId/skills/:skillId`       | Delete custom skill                        |
+| `GET`    | `/api/shell/workspaces/:workspaceId/audit`                 | Audit list with filters/cursor (principal) |
+
+## Sandboxes / workspace runtime
+
+| Method   | Path                                                                      | Notes                               |
+| -------- | ------------------------------------------------------------------------- | ----------------------------------- |
+| `PATCH`  | `/api/shell/workspaces/:workspaceId/sandboxes/:sandboxId`                 | Rename runtime                      |
+| `DELETE` | `/api/shell/workspaces/:workspaceId/sandboxes/:sandboxId`                 | Delete runtime                      |
+| `GET`    | `/api/shell/workspaces/:workspaceId/sandboxes/:sandboxId/files`           | Workspace file tree                 |
+| `GET`    | `/api/shell/workspaces/:workspaceId/sandboxes/:sandboxId/file?path=`      | Read workspace file                 |
+| `GET`    | `/api/shell/workspaces/:workspaceId/sandboxes/:sandboxId/runtime`         | Metrics + open ports/services       |
+| `POST`   | `/api/shell/workspaces/:workspaceId/sandboxes/:sandboxId/desktop`         | Ensure KasmVNC desktop (retry flag) |
+| `POST`   | `/api/shell/workspaces/:workspaceId/sandboxes/:sandboxId/desktop/session` | Create signed desktop session URL   |
+
+## Files, artifacts, sites & schedules
+
+| Method   | Path                                                                         | Notes                                         |
+| -------- | ---------------------------------------------------------------------------- | --------------------------------------------- |
+| `POST`   | `/api/shell/threads/:threadId/files`                                         | Multipart upload (≤15 MB), posts file message |
+| `GET`    | `/api/shell/files/:fileId`                                                   | Access-checked inline/download file stream    |
+| `GET`    | `/api/shell/workspaces/:workspaceId/artifacts?q=&kind=&projectId=&threadId=` | Workspace artifacts (scoped for member)       |
+| `GET`    | `/api/shell/threads/:threadId/artifacts`                                     | Thread artifacts                              |
+| `GET`    | `/api/shell/artifacts/:artifactId`                                           | Artifact detail, versions, comments           |
+| `PATCH`  | `/api/shell/artifacts/:artifactId`                                           | Rename artifact (principal/creator)           |
+| `DELETE` | `/api/shell/artifacts/:artifactId`                                           | Delete artifact + R2 objects                  |
+| `POST`   | `/api/shell/artifacts/:artifactId/comments`                                  | Create comment/reply with anchor              |
+| `PATCH`  | `/api/shell/artifacts/:artifactId/comments/:commentId`                       | Resolve/reopen comment                        |
+| `GET`    | `/api/shell/workspaces/:workspaceId/sites`                                   | Workspace sites                               |
+| `GET`    | `/api/shell/threads/:threadId/sites`                                         | Thread sites                                  |
+| `POST`   | `/api/shell/workspaces/:workspaceId/sites`                                   | Create/expose site                            |
+| `GET`    | `/api/shell/sites/:siteId`                                                   | Site detail                                   |
+| `PATCH`  | `/api/shell/sites/:siteId`                                                   | Update title/slug                             |
+| `DELETE` | `/api/shell/sites/:siteId`                                                   | Delete site/portal                            |
+| `GET`    | `/api/shell/workspaces/:workspaceId/schedules`                               | Workspace schedules                           |
+| `POST`   | `/api/shell/workspaces/:workspaceId/schedules`                               | Create schedule                               |
+| `DELETE` | `/api/shell/workspaces/:workspaceId/schedules/:scheduleId`                   | Cancel schedule (needs threadId)              |
+| `GET`    | `/api/shell/threads/:threadId/schedules`                                     | Thread schedules                              |
+| `DELETE` | `/api/shell/threads/:threadId/schedules/:scheduleId`                         | Cancel thread schedule                        |
+
+## Access, push & MCP tokens
+
+| Method   | Path                          | Notes                           |
+| -------- | ----------------------------- | ------------------------------- |
+| `GET`    | `/api/shell/mcp-tokens`       | List current user's MCP tokens  |
+| `POST`   | `/api/shell/mcp-tokens`       | Create token (one-time secret)  |
+| `DELETE` | `/api/shell/mcp-tokens/:id`   | Revoke token                    |
+| `GET`    | `/api/shell/push/config`      | Push enabled + VAPID public key |
+| `POST`   | `/api/shell/push/subscribe`   | Upsert push subscription        |
+| `POST`   | `/api/shell/push/unsubscribe` | Remove subscription             |
+| `POST`   | `/api/shell/push/test`        | Send test notification          |
+
+## Response & error conventions
+
+- JSON errors `{ error: string }` with appropriate status (`400`, `401`, `403`, `404`, `409`, `410`, `500`).
+- Auth redirects preserve `next` via OAuth state; errors redirect to `/?auth_error=...`.
+- List routes return typed envelopes (`IWorkspaceHome`, `IAuditList`, `IArtifactList`, etc.).
+- Mutations simultaneously emit audit events, entity workspace/thread events, and where relevant pushes/notices.
+- Member access to principal-only routes/objects returns `403`; read-only thread mutations reject server-side.

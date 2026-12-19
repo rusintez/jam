@@ -1,0 +1,115 @@
+# shell-api backend
+
+Components inside `packages/shell-api`: Worker app, routes, Durable Objects, feature services, MCP, storage, and runtime integrations.
+
+## Worker topology
+
+| Component       | Binding / path                          | Responsibility                                                                                                      |
+| --------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| API app         | `src/app.ts`                            | Hono CORS, auth middleware, route mounting, `/api/health`, `/api/mcp`, error handling                               |
+| Edge dispatcher | `src/index.ts`                          | Preview/desktop/site-host/local-site/API/assets routing; static 404 hardening; exports DO classes                   |
+| Auth            | `auth/*`                                | Google OAuth start/callback, dev login, session create/lookup/revoke, providers                                     |
+| Tenancy         | `tenancy/*`, `db/*`                     | Accounts, account members, workspaces, thread access, invites, capability projection                                |
+| WorkspaceDO     | `workspace/WorkspaceDO.ts`              | Per-workspace live event/invalidation hub; no LLM                                                                   |
+| ThreadAgent     | `thread/ThreadAgent.ts`                 | Per-thread DO: ordered event log, messages, runs, approvals, plans, resources, WebSocket stream, pi-durable harness |
+| CoSAgent        | `cos/CoSAgent.ts`                       | Per-principal/workspace CoS agent with full workspace toolset and CoS prompt                                        |
+| ComputerDO      | `computers/ComputerDO.ts`               | Workspace/Sprite computer lifecycle, desktop/auth, secret injection                                                 |
+| Artifacts       | `artifacts/*`                           | R2 snapshots, versions, preview origin serving, comments, preview bridge, publish/resolve tools                     |
+| Sandboxes       | `sandboxes/*`                           | Sprite client/store/tools, workspace files/runtime/desktop proxies                                                  |
+| Sites           | `sites/*`                               | Public site rows, portal install script, proxy, tools, config/local fallback                                        |
+| Schedules       | `schedules/*`                           | Recurrence math, Lifecycle scheduled jobs, agent tools                                                              |
+| Files           | `files/*`                               | R2 thread attachments, signed public download URLs, renewal                                                         |
+| Skills          | `skills/*`                              | AI Hero built-ins, expose-sites skill, thread skill loading/prompt                                                  |
+| Style guides    | `style-guides/*`                        | Project `DESIGN.md` get/put/delete, audit, prompt injection, agent tool                                             |
+| MCP             | `mcp/*`                                 | Stateless Streamable HTTP MCP server, tools, resources, actor service layer, approvals                              |
+| Push            | `push/*`                                | Subscription store, VAPID/RFC8291 delivery, notification helpers                                                    |
+| Audit           | `audit/*`                               | Audit write/query service, payload redaction, labels/categories                                                     |
+| Web             | `web/search.ts`                         | `web_search` (Workers AI + fallback) and `web_fetch`                                                                |
+| Widgets         | `widgets/tools.ts`                      | `show_widget` validation and tool definition                                                                        |
+| Model settings  | `model-settings.ts`, `thread/models.ts` | Workspace/thread model + thinking-level persistence and validation                                                  |
+
+## Durable Objects in detail
+
+### WorkspaceDO (binding `WORKSPACE`)
+
+- Live hub per workspace for presence/invalidations and workspace WS events.
+- Broadcasts project/thread/resource/invite/team/workspace events; refetches home via `workspace.refresh` when needed.
+- Does not run LLM work.
+- Account event hub sends `account.refresh` for workspace/account membership changes.
+
+### ThreadAgent (binding `THREAD`)
+
+- Owns per-thread DO SQLite: `thread_events` (ordered `seq` log), persisted message/run state, `thread_approvals`, presence, resource links projection.
+- Installs pi-durable `PiHarness` tasks/extensions:
+  - `shell-approvals` `beforeTool` gate with durable approval signal (`app.approval`, args-bound key, deterministic id, 24h deadline, idempotent resolve/expire/cancel).
+  - `shell-sandbox` tool extension: sandbox tools, artifacts (`publish_artifact`, `resolve_artifact_comment`), sites (`expose_port`, `list_sites`, `remove_site`), schedules, style guide, widgets, plans (`propose_plan`, `update_plan_step`), `web_search`/`web_fetch`, `attach_file`, dynamic thread prompts (skills, style guide, comments, team).
+  - `shell-cos` tool extension for CoS threads: 42 workspace tools mirroring MCP manage/read services with principal actor and CoS prompt instructions.
+  - `piSkills` extension with AI Hero built-ins + expose-sites skill + thread-linked custom skills.
+- Handles WebSocket stream (`/threads/:threadId/ws?after=seq`) with snapshot + replayed events + presence; client frames subscribe/send_message/cancel_run/resolve_approval/presence.
+- Internal HTTP routes used by Worker/services: `/snapshot`, `/messages` (pagination/append), `/events`, `/system-messages`, `/approvals/:id`, `/schedules`, `/sessions?` etc. Worker forwards verified actor headers (`x-shell-user-*`) and thread id.
+- Reconciles stale `running`/`queued` runs against `harness.pending()`; marks interrupted runs completed/aborted/error; cancels approvals on stop/stale reconciliation.
+- Captures token usage from latest assistant message on each run (`input`, `cacheRead`, `totalTokens`, context window, modelId) and broadcasts live/persists optionally.
+- Maintains thread plan state via D1 `thread_plans` and plan events/audit; `propose_plan` creates approval-linked proposed plan; `update_plan_step` advances progress.
+- Builds dynamic prompt sections: workspace/team context, project style guide, linked custom skills, open artifact comments, web citation guidance, CoS prompt, concision instructions, sandbox system prompt.
+
+### CoSAgent (binding `COS`)
+
+- Principal-only per-workspace Chief of Staff agent/thread (`kind: "cos"`).
+- Same room/UI/durable runtime plus workspace orchestration tools and CoS prompt focused on triage → delegate → organize → follow up → synthesize.
+- Never accessible to members (routes reject 403; UI hides CoS/Library).
+
+### ComputerDO (binding `COMPUTER`)
+
+- Fly Sprites-backed workspace runtime lifecycle, desktop auth/session, VNC target routing, secret injection, audit.
+
+## HTTP domain services
+
+Routes are thin adapters over shared domain services so HTTP, MCP, and CoS enforce identical permissions/auditing:
+
+- `workspaces/management.ts`: create/rename/delete workspace, image upload/remove, default model, approval policy, cascade cleanup.
+- `mcp/service/manage-projects.ts`: project CRUD + live workspace events.
+- `mcp/service/manage-threads.ts`: thread create/update/delete, message send, member add/remove, model changes.
+- `mcp/service/manage-access.ts`: invites create/revoke, workspace member removal, membership events/notices.
+- `mcp/service/manage-library.ts`: resource create/update/delete/link/unlink, skills, sandbox links, notices/audit.
+- `mcp/service/manage-sites.ts`: site list/expose/update/delete.
+- `mcp/service/artifacts.ts`: artifact rename/delete/comments + thread notices.
+- `mcp/service/read.ts`: read tools/resources (overview, digest, threads, messages, teammates, invites, library, audit, artifacts).
+- `audit/service.ts`: list/write audit events + recursive redaction.
+- `invites/policy.ts`: invite kind/expiry/email binding rules.
+
+## Auth & authorization
+
+- OAuth Google flow: `/api/auth/providers`, `/google/start` (state cookie, redirect), `/callback/google` (code exchange, profile fetch, user upsert, session cookie, redirect), `/dev-login` (local only, `@breezy.local`), `/logout`.
+- Session cookie verified by `authMiddleware` on `/api/shell/*`; `c.get("user")` carries verified identity.
+- Thread access lookup returns role/read-only/principal; worker forwards safe headers to DOs (`safeForwardHeaders`).
+- Capabilities (`principal`, manage workspace, invite, link resources, write thread) derived consistently by tenancy/access layer and engine permissions.
+- Preview/desktop/site/public file endpoints do not require Shell session or explicitly strip Shell cookies; they use signed URLs/headers/sessions appropriate to their origin.
+
+## Sandboxes, desktops & sites
+
+- `sandboxes/client.ts` talks to Fly Sprites API (create service, exec, files, metrics, ports); workspace provisioning creates a default runtime.
+- Agent sandbox tools run shell exec, read/write/list/delete files, and `attach_file` from linked runtime; sandbox status/role labels normalized in UI.
+- Workspace desktop: `ensureDesktop` provisions KasmVNC service in Sprite; `createDesktopSession` signs desktop cookie; Worker proxies desktop origin with VNC target headers/portal secret.
+- Sites: per-sandbox ensure portal (`/home/sprite/shell-sites/portal.py`, service `shell-sites`, port 18080) handles HTTP+WS raw proxy to loopback target port, injects secret, strips Shell cookies; Worker route `*.breezy.zsx.app` proxies by slug; local dev path `/__site/<slug>`.
+
+## Files, artifacts & preview
+
+- Thread uploads: multipart to `files/store.ts`; R2 key `thread-files/<workspaceId>/<threadId>/<id>`; posts `file` message via ThreadAgent; signed public URL with expiry and `renew_download_url`; attachment read converts images/files for model context.
+- Artifacts: `publishArtifactFromSandbox` snapshots directory (default `/workspace/site`, max 100 files / 8 MB, requires `index.html` or entry) to `artifacts/<workspaceId>/<artifactId>/<versionId>/...`; versions immutable; new version updates `current_version_id`; artifact message card appended; audit.
+- Preview origin: `handlePreviewRequest` serves `/p/<artifactId>/<versionId>/<path>` from R2 with MIME/CSP/`nosniff`/`no-referrer`; injects scroll/resize bridge script into HTML for Studio comment metrics; no auth cookie required; local `/p/` fallback.
+- Comments: CRUD with author/principal checks, open/resolved status, parent replies, anchor JSON (viewport/document); `announceArtifactComment` appends thread event, pushes notifications, updates comments revision; agent resolve tool + open-comment prompt injection.
+
+## Agent runtime & tools
+
+See [Agent runtime & tools](/layers/agent-tools) for full tool catalog, approval policies, and loops.
+
+## MCP server
+
+See [MCP server & CoS tools](/layers/mcp) for resources, tools, tokens, approvals, and CoS parity.
+
+## Related docs
+
+- [HTTP API](/reference/http-api)
+- [WS protocol](/reference/ws-protocol)
+- [Data, storage & bindings](/reference/data-storage)
+- [Agent runtime & tools](/layers/agent-tools)

@@ -1,0 +1,76 @@
+# Roadmap, gaps & operations
+
+Known deferred capabilities, planned work, commands, deployment, testing, and repository policy.
+
+## Explicitly deferred / next
+
+| Area                           | Status                 | Notes                                                                                                                      |
+| ------------------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Billing/seat enforcement       | Deferred               | Plan/seat limits stored, enforcement and account transfer flow not implemented                                             |
+| Passkeys / WebAuthn            | Deferred               | Google OAuth + sessions/devices shipped; passkey login not built                                                           |
+| Email delivery for invites     | Deferred               | Copy-link thread invites shipped; email transport not wired                                                                |
+| Audit retention/pruning        | Deferred               | All events retained; scheduled pruning not implemented                                                                     |
+| AI Elements M3.2+              | Planned                | Subagent nested traces, Test Results parser/UI, Stack Trace frames, Checkpoint/restore                                     |
+| AI Elements M4                 | Planned                | Consolidation polish (Badge/Spinner/Empty/Kbd/InputGroup/ButtonGroup migrations, remaining overlay/scroll shadcn adoption) |
+| Jam board integration          | Deferred               | `jam_board` resource kind/adapter placeholder; legacy Jam packages isolated                                                |
+| Server-enforced linear history | Blocked by GitHub plan | Merge commits/squash disabled on `brzy-dev/v5`; branch protection requires GitHub Pro or public repo                       |
+| Local/staging deployment track | Not configured         | Only production Worker (`breezy.zsx.app`) is wired in wrangler config                                                      |
+| Test Results / Stack Trace WIP | In progress elsewhere  | Verify final code/tests before deleting from roadmap                                                                       |
+
+## Product next-step order (from design docs)
+
+1. Plan mode residual polish around durable plan approvals and execution gating.
+2. Remaining M3 observability: Subagent traces, Test Results, Stack Trace, Checkpoint/restore.
+3. Hardening: billing/seat enforcement, passkeys/WebAuthn, audit retention.
+4. Email delivery for invites and eventual Jam board adapter.
+
+## Development commands
+
+| Task                      | Command                                                                                       |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| Install                   | `pnpm install --no-frozen-lockfile` when lockfile changes (CI uses frozen lockfile)           |
+| Lint                      | `pnpm lint`                                                                                   |
+| Format check              | `pnpm format:check`                                                                           |
+| Full workspace verify     | `pnpm verify` (lint + format + typecheck + test + build)                                      |
+| Shell UI typecheck/tests  | `pnpm --filter @uikit/shell-ui typecheck`, `pnpm --filter @uikit/shell-ui test`               |
+| Shell API typecheck/tests | `pnpm --filter @uikit/shell-api typecheck`, `pnpm --filter @uikit/shell-api test`             |
+| Docs typecheck/build      | `pnpm --filter @uikit/docs typecheck`, `pnpm --filter @uikit/docs build`                      |
+| Shell UI dev              | `pnpm --filter @uikit/shell-ui dev` (5175)                                                    |
+| Shell API dev             | `pnpm --filter @uikit/shell-api dev` (8788)                                                   |
+| Docs dev                  | `pnpm --filter @uikit/docs dev` (5176)                                                        |
+| Local D1 migrations       | `pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --local`        |
+| Remote D1 migrations      | `pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --remote`       |
+| Production deploy         | from `packages/shell-api`: `pnpm --filter @uikit/shell-ui build && pnpm exec wrangler deploy` |
+| Shell UI coverage         | `pnpm --filter @uikit/shell-ui test:coverage`                                                 |
+| Shell API coverage        | `pnpm --filter @uikit/shell-api test:coverage`                                                |
+| TLA checks                | `pnpm tla:check` (`tla:cloud`, `tla:agent`)                                                   |
+| CodeGraph sync/status     | `pnpm codegraph:status`, `pnpm codegraph:sync`, `pnpm codegraph:reindex`                      |
+
+## Deployment targets & domains
+
+- Worker `uikit-shell-api`; static assets from `packages/shell-ui/dist`.
+- Custom domains: `breezy.zsx.app` (app/API), `desktop.breezy.zsx.app` (workspace desktop), `preview.breezy.zsx.app` (artifact previews).
+- Wildcard route `*.breezy.zsx.app/*` for live sites; wildcard DNS record `*.breezy.zsx.app` required in zone.
+- Production env vars/secrets documented in [Data, storage & bindings](/reference/data-storage).
+- Local dev: `.dev.vars` gitignored copy of `.dev.vars.example`; dev login enabled only outside production; local preview `/p/` and sites `/__site/<slug>` fallbacks.
+
+## CI & verification expectations
+
+- CI runs on push to `main` and PRs: `pnpm install --frozen-lockfile`, `pnpm verify`, `pnpm test:coverage`, `pnpm tla:check`.
+- Shell UI coverage floor: statement/branch/function thresholds; pre-existing baseline function percentage may be below 90 due to legacy `transport/http.ts`/engine files — new pure engine modules are fully covered and shouldn't reduce coverage.
+- Shell API tests cover contracts/services/DO helpers; wrangler dry-run build validates Worker bundle.
+- Docs package: `typecheck` and `vocs build` validate MDX/config links and build output; keep sidebar links in sync with pages (dead-link check enabled).
+
+## Repository & branch policy
+
+- GitHub repo: `brzy-dev/v5` (private); `origin` still points at old `rusintez/jam`; remote `v5` points at new repo; local `main` tracks `v5/main`.
+- Merge policy: PR merge commits disabled, squash merges disabled, rebase merge allowed; local `pull.rebase=true`, `branch.main.rebase=true`, `merge.ff=only`.
+- Branch history is linear; avoid merge commits on `main` (use rebase/fast-forward).
+- Working practice: feature branches (`feat/*`), rebase onto `main`, fast-forward/rebase-only landing; prune merged branches/worktrees after verification.
+- Do not push Shell changes to legacy Jam remote unless explicitly intended.
+
+## Documentation maintenance
+
+- Product design source: `docs/shell/README.md`, `architecture.md`, `frontend.md`, `backend.md`, `plan.md`, `ai-elements-roadmap.md`, `studio-drive-spec.md`.
+- This Vocs site (`packages/docs/src/pages`) is the navigable capability atlas; update both when capabilities land, move, or are removed.
+- Keep all pages linked from `vocs.config.ts`; `/llms.txt` and `/llms-full.txt` are generated by Vocs for agents.

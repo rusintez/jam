@@ -1,0 +1,96 @@
+# WebSocket protocol
+
+Three live channels: thread room, workspace home, and account. All carry typed JSON frames validated with Zod contracts.
+
+## Endpoints
+
+| Endpoint                                    | Scope                                        | Auth                                                                            | Purpose                                                                          |
+| ------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `/api/shell/threads/:threadId/ws?after=seq` | Thread participants / readable thread        | Session cookie; Worker verifies access/read-only then forwards to `ThreadAgent` | Thread snapshot, messages, runs, approvals, plans, resources, comments, presence |
+| `/api/shell/workspaces/:workspaceId/ws`     | Workspace principal / shared member filtered | Session cookie                                                                  | Workspace/project/thread/resource/invite/team events + workspace presence        |
+| `/api/shell/account/ws`                     | Principal account                            | Session cookie                                                                  | Account refresh events for workspace/membership changes                          |
+
+Worker attaches verified internal headers (`x-shell-user-id`, name, role, thread id) when forwarding to DOs; clients cannot spoof user/role.
+
+## Thread socket
+
+### Snapshot
+
+On connect/subscribe the socket sends `snapshot` containing:
+
+- `thread` (summary + collaborators/read-only/kind), `seq`, `messages` (initial last 50), `runs`, `resourceLinks`, `presence`, plan (if any merged), approvals.
+- If `after=lastSeq` is supplied, events with `seq > lastSeq` are replayed after snapshot/connection.
+
+### Client frames (`zClientFrame`)
+
+| Type               | Payload                                                     | Behavior                                         |
+| ------------------ | ----------------------------------------------------------- | ------------------------------------------------ |
+| `subscribe`        | `{ after: number }`                                         | Subscribe from sequence cursor                   |
+| `send_message`     | `{ clientMutationId, parts[] }`                             | Optimistic/idempotent user message; starts run   |
+| `cancel_run`       | `{ runId }`                                                 | Cancel active run; cancels pending approvals     |
+| `resolve_approval` | `{ approvalId, decision: "approved" \| "denied", reason? }` | Principal only; resolves durable approval signal |
+| `presence`         | `{ state: string }`                                         | Presence state update (max 120 chars)            |
+
+### Server events (`zThreadEvent`)
+
+Every thread event carries `seq` (non-negative int).
+
+| Event                                                   | Payload / meaning                                            |
+| ------------------------------------------------------- | ------------------------------------------------------------ |
+| `snapshot`                                              | Full snapshot                                                |
+| `message.created` / `message.updated`                   | `{ message }` persisted message event                        |
+| `run.started`                                           | `{ runId, requestId?, startedAt }`                           |
+| `run.thought`                                           | `{ runId, part: thought }`                                   |
+| `run.progress`                                          | `{ runId, part: progress }`                                  |
+| `run.tool`                                              | `{ runId, part: tool/tool_result }`                          |
+| `run.approval_requested` / `run.approval_resolved`      | `{ runId, part: approval }`                                  |
+| `run.artifact`                                          | `{ runId, part: artifact }`                                  |
+| `run.completed` / `run.error` / `run.aborted`           | `{ runId, finishedAt, usage?, error? }`                      |
+| `artifact.comment.created` / `artifact.comment.updated` | `{ comment }` persisted/replayed comment event               |
+| `presence.updated`                                      | `{ presence: [{ userId, name, color? }] }`                   |
+| `thread.updated`                                        | `{ thread }` summary changes (title/read-only/collaborators) |
+| `thread.resources.updated`                              | `{ resourceLinks }` persisted link/unlink/delete events      |
+| `plan.updated`                                          | `{ plan }` proposed/active/completed/rejected plan state     |
+| `error`                                                 | `{ code, message }` WS error                                 |
+
+### Thread runtime semantics
+
+- `clientMutationId` makes sends idempotent across retries/reconnect.
+- `seq` is authoritative ordering; clients ignore events `<= lastSeq`, merge/sort, and reconnect with `after`.
+- Run events update run state; only latest active run is rendered as active card.
+- Stale/queued runs reconcile against harness pending state on snapshot/post; interrupted runs emit completed/aborted/error.
+- Approval resolution checks principal; same-decision duplicates idempotent; closed signals 409/410; expiry/cancellation marks approval and cancels pending waits.
+- Thread updated/resources/comments/plans persist in DO/event log and replay like messages.
+- Read-only threads reject `send_message` and agent mutations.
+
+## Workspace socket (`zWorkspaceEvent`)
+
+| Event                                   | Payload                                   |
+| --------------------------------------- | ----------------------------------------- |
+| `workspace.updated`                     | `{ workspace }`                           |
+| `workspace.deleted`                     | `{ workspaceId }`                         |
+| `workspace.refresh`                     | invalidation sentinel (refetch home)      |
+| `inbox.updated`                         | `{ row }`                                 |
+| `thread.updated`                        | `{ thread }`                              |
+| `thread.deleted`                        | `{ threadId }`                            |
+| `project.created` / `project.updated`   | `{ project }`                             |
+| `project.deleted`                       | `{ projectId }`                           |
+| `resource.created` / `resource.updated` | `{ resource }`                            |
+| `resource.deleted`                      | `{ resourceId }`                          |
+| `invite.created`                        | `{ inviteId, threadId, kind, expiresAt }` |
+| `invite.revoked`                        | `{ inviteId }`                            |
+| `team.changed`                          | member/invite changes                     |
+| `presence.updated`                      | workspace presence users                  |
+
+Frontend reducer (`applyWorkspaceEventToHome`) applies entity events in place; `teamRevision` bumps for team/invite events; deleted project moves its threads to Unfiled; `workspace.refresh` triggers home refetch. Open thread snapshot folds workspace `thread.updated`/`thread.deleted` and refreshes resource links when needed.
+
+## Account socket (`zAccountEvent`)
+
+- `{ type: "account.refresh" }` after workspace create/delete or membership changes; UI refetches `/me` so switcher/access updates live for all sessions.
+
+## Errors & reconnection
+
+- Error frames: `{ type: "error", code, message }`.
+- Network drop: client resubscribes; thread reconnect sends `after=lastSeq`; workspace/account reconnect refetch home/`me`.
+- Server enforces access on connect and frames; member sockets only receive accessible workspace/thread events.
+- Read-only/mutation errors surface through shell error toast; optimistic messages removed on failure.

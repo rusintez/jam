@@ -1,0 +1,127 @@
+# Threads, chat & agent runs
+
+Every capability of the thread room: timeline, message parts, runs, approvals, plans, composer, attachments, sources, widgets, and read-only behavior.
+
+## Thread header & lifecycle
+
+- Title, read-only badge, collaborator count + invite action (`Invite people (N in thread)`), copy thread permalink, Studio toggle.
+- Model selector in header for choosing per-thread model and thinking level; workspace defaults are set in settings; per-thread value overrides.
+- Model choices:
+  - **DeepSeek V4.1 Flash** — fast, vision, 1M context; thinking levels Low / High / Max.
+  - **DeepSeek V4 Pro** — reasoning, text-only, 1M context; thinking levels High / Max.
+- Principal capabilities: rename/update thread, delete thread, create thread, invite/add/remove members, change model. Members get read/watch/post in writable shared threads only.
+- Read-only threads: no composer, invites, resource linking, or mutations; canonical for imported conversations; still linkable as reference context later.
+- CoS threads render the same timeline and composer with the CoS placeholder «Ask your Chief of Staff to delegate, organize, or brief you…» and principal-only workspace tools.
+
+## Timeline & scrolling
+
+- Virtualized timeline (`createVirtualizer`) with stable row keys (`day:*`, `message:*`, `run:*`), `measure()`, overscan 6, memoized message/run rows, and markdown parse/highlight LRU caches.
+- Messages grouped by local calendar day with sticky headers (`Today`, `Yesterday`, localized date); day labels recompute when older messages prepend.
+- Initial snapshot loads the last 50 messages; scrolling near the top while not pinned fetches older pages via `GET /threads/:id/messages?before=` and restores the anchored message.
+- Pin-to-bottom only while the user is near the bottom; prepending older history does not jump to the bottom.
+- Live thread events append messages, stream runs, update resources, and upsert by sequence number with reconnect replay from `after=lastSeq`.
+- Only the latest active run renders as an active `RunCard`; stale/queued runs are reconciled against the durable harness on snapshot/post.
+- Presence list shows online thread participants with color dots.
+
+## Messages & rich parts
+
+Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `system`), ordered `parts[]`, timestamps, and sequence IDs.
+
+| Part                        | UX behavior                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `text` / `markdown`         | Agent markdown rendered with full markdown renderer; user text plain; inline citations and source pills       |
+| `thought` / `reasoning`     | Collapsed one-line friendly thought row with snippet; expand for full reasoning; shimmer while streaming      |
+| `progress` / status         | Run status progress shown inside `RunCard`; friendly current-step labels                                      |
+| `tool_call` / `tool_result` | Collapsible tool rows with friendly labels, status badge, JSON input, bounded scrollable output, raw fallback |
+| `approval_request`          | Approval confirmation card with risk, redacted args, principal Approve/Deny actions, live resolution state    |
+| `plan`                      | Proposed/active/completed/rejected plan card with steps and principal approve/deny                            |
+| `artifact`                  | Published artifact card linking to Studio preview and version                                                 |
+| `resource_card`             | Linked resource summary card                                                                                  |
+| `file`                      | Attachment card with image preview or download, file size/type, markdown viewer for `.md`                     |
+| `widget`                    | Visual response card: weather, team, sites                                                                    |
+| `system`                    | Subtle full-width notice row (no author/avatar) for resource/invite/member/schedule events                    |
+| `jam_board_embed`           | Contract placeholder for future Jam board adapter                                                             |
+
+### Markdown renderer
+
+- Block parser supports fenced code blocks, GFM tables, headings `h1`–`h4`, ordered/bullet/task lists, blockquotes, horizontal rules, and paragraph joining.
+- Inline parser supports bold, inline code, safe `http(s)` links (including inside bold), and citation markers with dedupe.
+- Fenced code uses `highlight.js` with registered languages/aliases, theme-aware token colors, language label, and copy button.
+- ` ```mermaid ` fences dynamically import Mermaid with strict security, light/dark theme, and loading/error source fallback.
+- Tables render horizontally scrollable with natural cell widths and nowrap cells to keep mobile usable.
+- Agent markdown messages have a compact toolbar: **Open** in a large Markdown preview dialog and **Download** as `.md` (filename derived from first heading). Markdown attachments get **View** + **Download**.
+- Markdown preview dialog shows file name + "Markdown preview" subtitle, download and close buttons; body scrolls independently.
+
+### Sources & inline citations
+
+- `web_search` and `web_fetch` results enrich tool parts with structured `sources` (`url`, `title`, `snippet?`, `publishedAt?`).
+- Agent replies aggregate deduplicated HTTP(S) sources into a collapsible «Used N sources» block.
+- Markdown links matching known sources get inline citation badges with hover cards showing source title/host/snippet.
+- Plain-text fallback preserved for old/failed tool results; system guidance asks the model to cite as markdown links and never invent URLs.
+
+### Widgets
+
+- **Weather:** condition-specific gradient card, large condition icon + temperature, location, condition label, high/low chips, optional summary.
+- **Team:** member cards with avatar, role, status shape (circle online, square away, diamond busy, hollow offline), legend.
+- **Sites:** live site rows with status dot, title, host, external link.
+- Plain-markdown weather fallback detects weather answers when no explicit widget part exists; explicit widgets suppress fallback.
+
+### Image preview
+
+- Image attachments render inline cards and open a zoom/pan preview (`1×–6×` scale): wheel zoom, pinch zoom, pan, fit-to-viewport, pointer gestures, and clamp bounds.
+
+## Runs, thinking & activity
+
+- `RunCard` wraps each active/finished agent run: header shows model/status/friendly current step; active state shows shimmer on the step plus pulsing dots; animated skeleton bars while waiting.
+- Consecutive thought/tool parts (2+) collapse into a grouped `ActivityGroup` row showing last step label + step count + status; expanding reveals individually expandable step rows.
+- Friendly labels (`engine/friendly.ts`) convert tool names/args/status into plain language: e.g. “Reading ‘a.md’”, “Ran `/npm test/`”, “Published a live site on port 3000”, gerund when running / past tense when done; unknown tools get fallbacks.
+- Terminal tool output (`sandbox_exec`) strips ANSI, shows bounded output with copy action.
+- Run cancel action sends `POST /runs/:runId/cancel`; cancelling marks pending approvals cancelled.
+- Failed runs surface error state; run usage captured from pi-ai assistant usage persists on runs and broadcasts live.
+- Agent working state is mirrored in Studio comments panel (`StudioAgentStatus`: Astra + shimmering live step + dots) while a thread run is active.
+- Studio comment-triggered runs also show live progress and the final response as agent replies in the originating comment thread; the run itself adds a system notice to the thread timeline.
+
+## Approvals
+
+- Durable `beforeTool` approval gate installed by `ThreadAgent`; destructive/external tools are gated under default policy, and all mutating/shell tools under workspace policy `all`.
+- Gated examples: `delete_workspace`, `delete_project`, `delete_thread`, `delete_resource`, `delete_artifact`, `delete_site`, `expose_workspace_site`, `update_site`, `expose_port`, `remove_site`, `revoke_invite`, `remove_thread_member`, `remove_workspace_member`, `sandbox_delete`, `propose_plan`.
+- Each approval card shows title, description, risk badge, redacted args preview, status (`Pending`, `Approved`, `Denied`, `Expired`, `Cancelled`), decider, and reason.
+- Principal sees **Approve** / **Deny** while pending; member sees «Waiting for principal approval».
+- Resolution flows: HTTP `POST /threads/:threadId/approvals/:approvalId` and WS `resolve_approval`; duplicate same-decision retries are idempotent; closed/expired signals return `409/410`.
+- Pending approvals push-notify the principal; resolution/expiry/cancellation emits thread events and audit events (`approval.approved/denied/expired/cancelled`).
+- Durable wait memoizes a 24-hour deadline and survives DO eviction/hibernation via pi-durable signals; snapshots restore pending/resolved cards after reload.
+- Direct MCP destructive tools use MCP elicitation approval instead of thread approval cards.
+
+## Plans
+
+- Agent tool `propose_plan` creates a proposed plan and approval; plan card renders steps with **Approve plan** / **Deny plan** for principal.
+- `update_plan_step` advances step statuses (`pending` / `in_progress` / `completed` / etc.); plan transitions to `active` when approved and `completed` when all steps complete.
+- Plan card shows progress, trigger summary, step details, decision buttons or wait text; plan statuses include proposed, active, completed, rejected, and expired/cancelled states.
+- Plan state persists in D1 `thread_plans`; `plan.updated` events/audit broadcast live. Proposed plan approval goes through the durable approval signal so continuation resumes after decision.
+
+## Composer & input
+
+- Prompt Input-based composer preserving shell send/upload behavior: auto-resize textarea, Enter to send, Shift+Enter newline, send button, attach-file button + hidden file input, upload busy state, error reporting.
+- File upload: `POST /threads/:threadId/files` multipart, ≤15 MB, stored in R2 and posted as a real user message with `file` part (+ optional caption).
+- Read-only threads and members without write capability do not get a writable composer.
+- Suggestions (`starterSuggestions` / `followUpSuggestions`):
+  - Empty threads get context-aware starters based on project, thread title, and linked resources.
+  - CoS gets inbox/project/resource-aware starters like “Triage my N inbox updates”, “What needs attention across my N projects?”, “Draft a plan for my week”.
+  - Clicking a suggestion submits through the existing message route.
+- Model selector in thread header/controls chooses model and thinking level; disabled while busy where applicable.
+- CoS composer placeholder differs from regular Astra threads.
+
+## Attachments, schedules & notices
+
+- Attachments: `file` parts show image thumbnails or download links; agent `attach_file` reads a file from a linked sandbox and appends an agent file message; download URLs are cached/renewed for stable short-lived access (`renew_download_url`).
+- Thread context schedules: member-visible list scoped to the thread with title, prompt preview, recurrence, timezone, next run, and cancel for creator/principal.
+- Scheduled prompts render as a distinct **Scheduled** card (calendar-clock icon, dashed border, Scheduled pill) instead of a generic system message.
+- System notices are persisted `authorKind: "system"` messages with `system` part; they render subtle full-width rows and are excluded from inbox summaries/model context.
+- Streamed resource link/unlink/delete events update `resourceLinks` live over the thread socket.
+
+## Related docs
+
+- [Surfaces & navigation](/ux/surfaces)
+- [shell-ui frontend](/layers/shell-ui)
+- [Agent runtime & tools](/layers/agent-tools)
+- [WS protocol](/reference/ws-protocol)

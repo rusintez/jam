@@ -1,0 +1,183 @@
+# Feature & capability matrix
+
+Canonical checklist of every shipped capability, grouped by UX surface and component layer. Status reflects code on `main` (`188ebba`).
+
+## UX capabilities
+
+### Auth, account & invites
+
+- [x] Google OAuth sign-in/sign-up flow with state cookie and callback.
+- [x] Dev-only local login endpoint/button outside production.
+- [x] Session cookie auth, `/me` bootstrap, sign out clearing state/sockets.
+- [x] First sign-in provisioning: user, personal account/workspace, CoS thread, default workspace runtime.
+- [x] Multiple workspaces per account; principal-only create/rename/delete workspace; last-workspace guard.
+- [x] Workspace image upload/remove/display in switcher.
+- [x] Workspace default model + thinking level settings.
+- [x] Workspace approval policy (`destructive` vs `all`).
+- [x] Account team overview: members, roles, seats, pending invites.
+- [x] Email-bound invite links (single-use, email match) and reusable copy-link invites (any signed-in user, 7-day expiry, revoke).
+- [x] Invite preview page, sign-in continuation, accept/reject states, open-thread deep link.
+- [x] Add existing workspace member directly to thread (member picker) with access push notification.
+- [x] Sessions/devices list with device metadata, current badge, revoke one, revoke others.
+- [x] Profile theme switch (light/dark/system) persisted.
+- [x] Web Push enable/turn off/test from profile menu.
+- [x] Sign out.
+
+### Navigation & shell layout
+
+- [x] Desktop three-region layout: topbar, resizable sidebar, main, context aside, resizable Studio panel.
+- [x] Workspace switcher with workspace image/initial/role hints and manage actions.
+- [x] Sidebar primary nav visibility by role (Inbox; CoS/Library principal only; Drive scoped).
+- [x] Projects tree with create/rename/delete, thread grouping, unfiled threads, read-only markers, collaborator avatars/overflow.
+- [x] New thread dialog with project picker and workspace runtime selection.
+- [x] Per-thread Studio toggle; thread permalink copy; collaborator/invite button.
+- [x] Declarative routes `/w/:workspaceId/...` and legacy deep-link redirects.
+- [x] Studio URL state `?studio=1&artifact=<id>`.
+- [x] Persistent panel widths (`shell-sidebar-width`, `shell-context-width`, `shell-studio-width`).
+- [x] Live home updates via workspace/account WS for projects/threads/resources/invites/team/workspaces.
+- [x] Loading, empty, error, and toast states.
+- [x] Member UI hiding/read-only treatment without CoS/Library/settings.
+
+### Inbox
+
+- [x] Recency-sorted derived home inbox feed across accessible threads.
+- [x] Author/avatar, thread title, summary line, timestamp, read-only marker.
+- [x] Click row → open thread; live invalidation/optimistic updates.
+- [x] Member scoped to shared threads.
+
+### Thread & chat
+
+- [x] Header: title, read-only badge, collaborator invite button, permalink menu, Studio toggle, model selector.
+- [x] Virtualized day-grouped timeline with sticky day labels and 60fps target.
+- [x] Initial last-50 snapshot + lazy older message pagination with scroll anchor preservation.
+- [x] Pin-to-bottom behavior, reconnect with `after=seq`, sequence dedupe.
+- [x] Single active RunCard; stale run reconciliation.
+- [x] Streaming thoughts, progress, tool calls/results, approvals, artifacts, completion/error.
+- [x] Friendly collapsed activity rows/groups with step count, expandable reasoning/tool JSON/output.
+- [x] Terminal ANSI-stripped output with copy.
+- [x] Markdown renderer: headings, lists, tasks, quotes, rules, tables, fenced code + highlight + copy, Mermaid, inline formatting/links.
+- [x] Markdown message toolbar: open popup, download `.md`; markdown attachment preview.
+- [x] Structured web sources, inline citation badges/hover cards, “Used N sources”.
+- [x] Weather/team/sites visual widgets + weather fallback detection.
+- [x] Image preview with zoom/pan/pinch/fit.
+- [x] File attachment cards + uploads + download links + markdown view.
+- [x] Approval confirmation cards with risk/redacted args/status/decider/reason, principal Approve/Deny, live updates, reload persistence.
+- [x] Plan cards: proposed approve/deny, active step progress, completed/rejected/expired states.
+- [x] Context usage display (input/output/reasoning/cache/model/context window).
+- [x] Composer: auto-resize, Enter/Shift+Enter, send, attach files, busy/error, read-only disable.
+- [x] Context-aware starter suggestions + CoS follow-up suggestions; click submits.
+- [x] Model/thinking selector header control; workspace default inheritance/per-thread override.
+- [x] Thread context schedules section with cancel creator/principal.
+- [x] Scheduled cards and system notice rows.
+- [x] CoS thread same chat UI with custom placeholder/prompt.
+- [x] Read-only thread view-only enforcement.
+- [x] Presence list online participants.
+
+### Context aside
+
+- [x] Linked resources section with link dialog/unlink controls (principal writable thread).
+- [x] Context token usage section.
+- [x] Changed files per run (File Tree) with preview/download/copy (principal read).
+- [x] Workspace runtime link/create actions.
+- [x] Thread schedules section.
+- [x] Online participants section.
+- [x] Read-only/member explanatory notes.
+- [x] Resizable width persisted; mobile slide-over.
+
+### Library & resources
+
+- [x] Library category grid: Workspaces, Teammates, Activity, Schedules, Skills, Connectors, Files, Sites, Designs, Boards, Mailboxes, Vaults & secrets, Other.
+- [x] Live category counts.
+- [x] Workspaces tiles, create/rename/delete runtime, detail Desktop/Files/Stats tabs.
+- [x] KasmVNC desktop provisioning, retry/logs, signed session embed.
+- [x] Workspace file tree viewer and stats/services table.
+- [x] Teammates members/pending invites view.
+- [x] Activity audit viewer with filters/expandable JSON/load more/thread links.
+- [x] Schedules list/cancel.
+- [x] Custom skills CRUD + 27 read-only AI Hero built-ins + link/unlink into threads.
+- [x] Sites list/copy/open/edit title/slug/remove.
+- [x] Resource fallback grids + ResourceDialog details/config/linked threads/remove; secret masking.
+- [x] MCP Agent access token create/copy/list/revoke section.
+
+### Drive & Studio
+
+- [x] Drive search by title/thread/creator and kind filter; artifact cards with metadata/actions.
+- [x] Rename/delete artifact dialogs (principal/creator).
+- [x] Studio panel resizable/persisted; overlay below 1080px.
+- [x] Artifact selector, refresh, version select, device presets, reload, open external, sandboxed preview iframe.
+- [x] Preview scroll/resize bridge + metrics messages.
+- [x] Viewport comment mode overlay; click/keyboard place comment; document-space anchors with scroll-stable pins; legacy viewport fallback.
+- [x] Floating comment popover anchored near click, clamped/flipped; keyboard submit/cancel.
+- [x] Comment list/replies inline composer/resolve/reopen; open count; live comment events; comment push notifications.
+- [x] Closeable `All comments` overlay modal on the right of Studio viewport (bottom drawer removed) with thread list, inline replies, and Resolve all.
+- [x] Closeable single-thread `Comment thread` overlay: `Reply` on a floating card opens only that thread with the reply composer open; reply count opens only that thread with replies expanded.
+- [x] Toolbar comment icon + chevron dropdown: Show all comments (count), Hide/Show comment pins, Resolve all comments; icon still places comments directly on canvas.
+- [x] Floating comment cards; clicking a pin always reopens the bubble at its anchor.
+- [x] Send to Breezy: dark composer with `@Breezy` chip, persisted `Send to Breezy` checkbox, and `@Breezy`/`@Astra`/`@Claude` mention trigger; server auto-tags and enqueues ThreadAgent work.
+- [x] Agent working indicator (thinking dots + `Working…` + step) and final response stream into the same comment thread as replies; Thinking… preview pill with Stop while run active.
+- [x] Studio agent working status when thread run active.
+- [x] Project style guide dialog: DESIGN.md editor, save/clear, member read-only, 138 searchable grouped presets.
+- [x] Open artifact from Drive/cards/deep links.
+
+### Mobile & PWA
+
+- [x] Drawer sidebar, overlay context/Studio on mobile; hide resizers.
+- [x] Visual viewport keyboard tracking (`--shell-vh`), keyboard-open state, safe-area insets, 16px inputs/touch targets.
+- [x] PWA manifest/icons, service worker cache/offline fallback/push handler, production-only registration.
+- [x] Per-build cache/version.json auto-reload polling with loop guard.
+- [x] Static asset 404 hardening; immutable asset/no-cache HTML headers.
+- [x] Push subscription management and notification deep links.
+- [x] Mobile table horizontal scrolling, composer alignment, status bar handling.
+
+## Frontend layer capabilities
+
+- [x] Shell primitive state + action API; route↔state sync; optimistic messages/event folds.
+- [x] Pure engine modules for audit, changed files, clipboard, panel widths, drive filter, event merge, friendly labels, home reducers, image zoom, inbox, messages, models, permissions, plans, routes, runs, sandboxes, schedules, sidebar, snapshot, sources, studio widths/comments, style presets, suggestions, theme, threads, timeline, workspaces.
+- [x] Typed HTTP/WS transport with subscriptions, file uploads, push/MCP/session methods.
+- [x] shadcn Base UI component set (alert/alert-dialog/avatar/badge/button/button-group/card/checkbox/collapsible/command/dialog/dropdown-menu/empty/hover-card/input/input-group/kbd/label/progress/scroll-area/select/separator/sheet/sidebar/skeleton/spinner/textarea/tooltip).
+- [x] AI Elements set (chain-of-thought, confirmation, context, file-tree, inline-citation, message, model-selector, plan, prompt-input, queue, reasoning, shimmer, sources, suggestion, task, terminal, tool).
+- [x] Token-based CSS styles and Tailwind theme layer.
+
+## Backend layer capabilities
+
+- [x] Hono API app + auth middleware + CORS + error handling.
+- [x] Google OAuth + dev login + session cookies + session metadata/revocation.
+- [x] Tenancy/accounts/workspaces/projects/threads/members/invites/access service.
+- [x] WorkspaceDO live hub + account refresh events.
+- [x] ThreadAgent DO with pi-durable runs, event log, WS protocol, approvals, plans, usage capture, run reconciliation.
+- [x] CoSAgent DO with workspace toolset and CoS prompt.
+- [x] ComputerDO + Fly Sprites workspace lifecycle, files/runtime/desktop proxy.
+- [x] Sites service/portal/proxy + wildcard route + local fallback.
+- [x] Artifacts snapshots/versions/preview origin/bridge/comments/style guides (R2+D1).
+- [x] File uploads/public signed URLs/download renewal/attachment model context.
+- [x] Schedules recurrence + Lifecycle jobs + tools.
+- [x] Skills built-ins/custom linking/prompt injection + piSkills tools.
+- [x] Web search/fetch + structured sources; widgets tool; stats/style tools.
+- [x] Durable approval gate (beforeTool, signals, TTL, policy, audit, push) + MCP elicitation approval.
+- [x] Model settings persistence/validation/audit/events.
+- [x] Plan persistence/approval/step progress/events.
+- [x] Audit writer/query service with recursive redaction.
+- [x] Web Push subscriptions + VAPID delivery + notification helpers.
+- [x] MCP server with 42 tools, 7 resource URIs types, token auth, actor permissions.
+- [x] Shared HTTP/MCP/CoS domain services for projects/threads/access/library/sites/artifacts/workspaces.
+- [x] Static assets serving + preview/desktop/site host dispatch + 404 hardening.
+
+## Storage & operations capabilities
+
+- [x] D1 migrations `0001`–`0017` covering users/sessions/accounts/workspaces/projects/threads/invites/resources/computers/audit/oauth/mcp/files/push/desktops/artifacts/comments/style guides/sites/portals/approval policy/sessions/download URLs/model settings/plans.
+- [x] R2 prefixes for thread files/artifacts/workspace images; workspace deletion cleanup.
+- [x] Wrangler bindings/routes/secrets model and production domains.
+- [x] Local dev commands, local migrations, remote migrations, deploy script.
+- [x] CI verification commands (lint/format/typecheck/test/build/TLA checks).
+- [x] Rebase-only repo merge policy (GitHub merge/squash disabled; linear history on branches).
+
+## Explicit gaps / deferred
+
+- [ ] Billing/plan quotas/seat enforcement and account transfer flow.
+- [ ] Passkeys/WebAuthn login.
+- [ ] Email delivery for invites (copy-link only).
+- [ ] Audit retention/pruning policy.
+- [ ] AI Elements M3 remaining: Subagent nested traces, Test Results parser/UI, Stack Trace frames, Checkpoint/restore.
+- [ ] M4 consolidation polish of custom pill/spinner/empty/Kbd/InputGroup controls.
+- [ ] Jam board integration behind `ResourceAdapter` (legacy adapter deferred).
+- [ ] Server-enforced linear history on private GitHub repo (requires GitHub Pro/public).

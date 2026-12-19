@@ -1,0 +1,41 @@
+# Breezy Internal Docs
+
+Internal, feature-complete map of the Breezy v5 product: every UX surface, UI component layer, backend component, agent capability, MCP tool, storage object, and operational process.
+
+> **Audience:** internal engineers and agents working on `brzy-dev/v5`.
+> **Source of truth:** code in this repository plus `docs/shell/*.md`. This site is the navigable capability atlas derived from them.
+
+## Product in one paragraph
+
+Breezy is a multiplayer ChatGPT/Codex-style AI workspace. The account **principal** owns workspaces, projects, threads, CoS, Library, Drive, Studio, and agent access. **Members** are invited into individual threads only; they can chat in writable shared threads but never get CoS, Library, workspace management, or workspace-wide resources. AI runs are durable, stream live through each thread's ordered event log, call sandbox and web tools, ask for approvals, propose plans, publish artifacts, and expose live sites. The app is installable as a PWA with push notifications.
+
+## Capability atlas map
+
+| Layer / concern                            | Where it lives                                               | Documented in                                                                                                                                                           |
+| ------------------------------------------ | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser app, routes, UX surfaces           | `packages/shell-ui`                                          | [UX surfaces](/ux/surfaces), [Threads](/ux/threads), [Library/Drive/Studio](/ux/library-drive-studio), [Settings/auth](/ux/settings-auth), [Mobile/PWA](/ux/mobile-pwa) |
+| Pure UI domain logic, state, transport     | `packages/shell-ui/src/shell`                                | [shell-ui frontend](/layers/shell-ui)                                                                                                                                   |
+| Worker, routes, DOs, D1/R2                 | `packages/shell-api`                                         | [shell-api backend](/layers/shell-api)                                                                                                                                  |
+| Zod contracts, HTTP/WS events              | `packages/shell-api/src/contracts`                           | [Contracts, transport & events](/layers/contracts-transport)                                                                                                            |
+| Astra/CoS tools & approval gate            | `packages/shell-api/src/thread`, `cos`, feature tool modules | [Agent runtime & tools](/layers/agent-tools)                                                                                                                            |
+| External agents over MCP                   | `packages/shell-api/src/mcp`                                 | [MCP server & CoS](/layers/mcp)                                                                                                                                         |
+| Routes, sockets, payloads                  | route + transport modules                                    | [HTTP API](/reference/http-api), [WS protocol](/reference/ws-protocol)                                                                                                  |
+| D1 tables, R2 prefixes, DO state, bindings | `migrations`, `wrangler.jsonc`                               | [Data, storage & bindings](/reference/data-storage)                                                                                                                     |
+| Every capability checklist                 | UX + layers + tools                                          | [Feature & capability matrix](/reference/feature-matrix)                                                                                                                |
+| Deferred work, commands, deploy, policy    | `docs/shell/plan.md`, CI                                     | [Roadmap, gaps & operations](/reference/roadmap-ops)                                                                                                                    |
+| Monorepo packages                          | `packages/*`                                                 | [Packages & repo map](/reference/packages)                                                                                                                              |
+
+## Current delivery state
+
+- **Product UI + API:** `packages/shell-ui` + `packages/shell-api`; isolated from legacy Jam packages.
+- **Production:** Cloudflare Worker `uikit-shell-api` at `https://breezy.zsx.app`, with custom domains for desktop, preview, and wildcard sites.
+- **AI Elements:** M1 chat vocabulary, M2 context/controls/plans/models/suggestions, and M3.1 File Tree are implemented.
+- **Repository:** mirrored to private `https://github.com/brzy-dev/v5`; branch history is linear/rebase-based, with PR merge commits and squash merges disabled on GitHub.
+- **Deferred:** billing/seat enforcement, passkeys/WebAuthn, email invite delivery, audit retention/pruning, and the remaining AI Elements M3 items (Subagent traces, Test Results, Stack Trace, Checkpoint/restore).
+
+## How to use this atlas
+
+1. Start with [Surfaces & navigation](/ux/surfaces) for the user-facing map.
+2. Use [Feature & capability matrix](/reference/feature-matrix) as the checklist for "does the product do X?"
+3. Use [HTTP API](/reference/http-api), [WS protocol](/reference/ws-protocol), and [Agent tools](/layers/agent-tools) when changing contracts.
+4. Keep `docs/shell/plan.md` and these docs updated in the same change when a capability lands, moves, or is removed.

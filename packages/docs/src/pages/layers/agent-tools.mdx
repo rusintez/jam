@@ -1,0 +1,109 @@
+# Agent runtime & tools
+
+Astra (thread agent) and CoS capabilities: durable runs, system prompts, tool catalog, skills, approvals, plans, and limits.
+
+## Runtime loop
+
+- Every thread maps to a durable `ThreadAgent` DO using pi-durable `PiHarness` + `agents` helpers.
+- `MAX_TURNS_PER_RUN = 200` tool rounds per turn, reconfigured on existing threads before each run.
+- Runs write to the thread event log and stream thoughts/progress/tool calls/approvals/artifacts/final markdown to all thread participants.
+- Stale/queued runs reconcile against `harness.pending()` on snapshot/post; interrupted runs settle cleanly.
+- Tool policy:
+  - Approval gate `beforeTool`: fixed destructive/external tools gated by default; workspace policy `all` also gates mutating/shell tools (write risk); read-only tools never gated.
+  - Read-only tool allow-list includes list/read/search tools, `web_search`/`web_fetch`, `activate_skill`/`read_skill_resource`, `schedule_list`, `show_widget`, `update_plan_step`.
+- System prompt sections dynamically composed:
+  - CoS custom prompt (triage → delegate → organize → follow up → synthesize).
+  - Sandbox/Astra prompt (build, verify, use tools, cite web URLs, attach files, concise responses).
+  - Workspace/team context (principal team list), project `DESIGN.md` style guide, linked custom skills, open artifact comments, changed-file/context data.
+  - Web citation instruction: cite search/fetch results as `[title](url)`; never invent URLs.
+  - Concise response instructions; scheduled prompts; system notices excluded.
+
+## Thread agent tools (Astra)
+
+### Sandbox / workspace runtime (`sandboxes/tools.ts`)
+
+- `sandbox_exec` — run command in a linked workspace runtime.
+- `sandbox_read` — read a file from runtime.
+- `sandbox_write` — write a file to runtime.
+- `sandbox_list` — list runtime files.
+- `sandbox_delete` — delete runtime files (destructive approval under default policy).
+
+### Web
+
+- `web_search` — Workers AI search with open-index fallback; renders friendly «Search the web» card; structured sources support.
+- `web_fetch` — fetch a web page; renders «Fetch web page»; extracts sources.
+
+### Artifacts & comments
+
+- `publish_artifact` — snapshot sandbox directory (default `/workspace/site`, ≤100 files / ≤8 MB, requires `index.html` or entry) into R2 + D1; creates new version or updates existing by `artifactId`/title; appends artifact card, emits preview URL, audits `artifact.published`.
+- `resolve_artifact_comment` — marks an artifact comment resolved; updates thread events/status.
+- Open artifact comments are injected into the agent prompt dynamically (agent-authored replies excluded).
+- Comments created with `@Breezy`/`@Astra`/`@Claude` or `sendToAgent: true` dispatch an internal `comment-agent` ThreadAgent run; an `agent-astra` reply comment is created under the root comment, updated live with run progress, and finalized with the response or failure text.
+
+### Sites
+
+- `expose_port` — expose a listening sandbox HTTP/WS port at `<slug>.breezy.zsx.app`; validates listening port via `ss`, slug rules, installs portal, inserts site row, returns URL (principal only; external risk).
+- `list_sites` — list workspace/thread live sites.
+- `remove_site` — remove public site exposure/portal (destructive).
+
+### Schedules
+
+- `schedule_create` — create once/daily/weekdays/weekly/interval schedule for thread or CoS in IANA timezone; registers Lifecycle host job.
+- `schedule_list` — list schedules.
+- `schedule_cancel` — cancel schedule.
+
+### Style guide, widgets & plans
+
+- `set_style_guide` — create/update project `DESIGN.md` guide (principal only; current thread project or explicit project id for CoS).
+- `show_widget` — emit weather/team/sites visual widget part.
+- `propose_plan` — propose multi-step plan tied to durable approval; principal approves before activation.
+- `update_plan_step` — advance an active plan step status (`pending`/`in_progress`/`completed`).
+
+### Files & attachments
+
+- `attach_file` — read a file from a linked sandbox, store in R2 as thread attachment, append agent file message with metadata.
+- Agent context reads user-uploaded attachments, generating signed download URLs and image file parts for vision models.
+
+### Skills extension (`piSkills`)
+
+- Built-ins: 27 MIT AI Hero engineering/productivity skills + bundled `expose-sites` skill.
+- Custom skills linked to the thread: loaded from D1 resources, injected via `thread-skills` prompt section.
+- Tools `activate_skill` and `read_skill_resource` expose skill content/resources to the model.
+
+## CoS toolset
+
+CoS threads install the same workspace tool descriptors as the external MCP server (42 tools) with the signed-in principal actor and CoS prompt. This mirrors all MCP manage/read services, including workspace/project/thread/resource/invite/member/site/artifact operations plus schedules, sandbox, web, skills, plans, style guides, widgets, and attachments. CoS can therefore inspect digests, triage inbox, organize projects/threads, fix access, share/unlink resources, follow up via `send_thread_message`, and summarize blockers.
+
+See [MCP server & CoS tools](/layers/mcp) for the exact 42-tool catalog.
+
+## Approval policy & risk matrix
+
+Default workspace policy `destructive`:
+
+| Risk        | Gated by default        | Examples                                                                                                                           |
+| ----------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Destructive | Yes                     | delete workspace/project/thread/resource/artifact/site, remove site, revoke invite, remove thread/workspace member, sandbox_delete |
+| External    | Yes                     | expose workspace site, update site, expose port                                                                                    |
+| Write       | Only under policy `all` | sandbox_write/exec, mutating services, other state changes                                                                         |
+| Plan        | Yes                     | `propose_plan` (write risk)                                                                                                        |
+| Read-only   | Never                   | list/get/read/search, web_search/web_fetch, activate/read skill, schedule_list, show_widget, update_plan_step                      |
+
+- Approval resolution: principal only via HTTP or WS; approval card shows redacted args; 24h TTL; idempotent retries; audit approved/denied/expired/cancelled; Web Push to principal for pending approvals.
+- Approved hook executes tool exactly once; denied/expired returns tool error.
+
+## Limits & guardrails
+
+- 200 tool rounds per run turn.
+- Sandbox directory publish limits: 100 files / 8 MB.
+- File upload limit: 15 MB.
+- Workspace image limit: 2 MB (PNG/JPEG/WebP/GIF).
+- Preview CSP allows inline/remote assets; isolated preview origin with no Shell cookies.
+- Secrets injected server-side only, never into model context/logs/messages.
+- Scheduled jobs use idempotent occurrence keys; system messages don't update inbox summaries.
+- Approval/plan state durable across DO eviction; non-cooperating/missing tool outputs keep raw fallback in UI.
+
+## Related docs
+
+- [MCP server & CoS tools](/layers/mcp)
+- [Threads, chat & agent runs](/ux/threads)
+- [HTTP API](/reference/http-api)

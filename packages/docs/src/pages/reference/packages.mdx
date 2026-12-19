@@ -1,0 +1,54 @@
+# Packages & repo map
+
+Every package in the v5 monorepo, with responsibilities and boundaries.
+
+## Active Shell packages
+
+| Package            | Path                 | Role                                                                                                                                |
+| ------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `@uikit/shell-ui`  | `packages/shell-ui`  | Product React 19 UI, pure shell engine, transport, AI Elements/shadcn Base components, styles, PWA app shell, Vite dev host on 5175 |
+| `@uikit/shell-api` | `packages/shell-api` | Cloudflare Worker API, D1/R2/DOs, durable agent runtime, MCP server, artifact preview, sites/desktop proxy, tools and services      |
+| `@uikit/docs`      | `packages/docs`      | Internal Vocs documentation site (this atlas), Vocs 2 + Waku/Waku static build                                                      |
+
+## Legacy Jam packages (kept intact, not imported by Shell)
+
+| Package             | Path                  | Role                                    |
+| ------------------- | --------------------- | --------------------------------------- |
+| `@uikit/board`      | `packages/board`      | Jam board/flow canvas UI and primitives |
+| `@uikit/app`        | `packages/app`        | Vite shell host for the Jam board       |
+| `@uikit/api`        | `packages/api`        | Jam Cloudflare Worker API               |
+| `@uikit/api-client` | `packages/api-client` | Jam API client                          |
+| `@uikit/protocol`   | `packages/protocol`   | Shared Jam wire protocol/types          |
+
+Shell isolation rule: `shell-ui`/`shell-api` must not import from legacy Jam packages; Jam integration is deferred behind explicit adapter boundaries.
+
+## Root workspace
+
+- Root scripts: `pnpm dev` (Jam app), `pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`, `pnpm lint`, `pnpm format`, `pnpm format:check`, `pnpm verify`, `pnpm deploy` (Jam API), `pnpm snapshot`, CodeGraph commands, ast-grep `pnpm sg`, TLA checks (`tla:cloud`, `tla:agent`, `tla:check`), `coverage:gaps`.
+- Shell dev:
+  - UI: `pnpm --filter @uikit/shell-ui dev` (loopback 5175, proxies `/api` to `http://127.0.0.1:8788`).
+  - API: `pnpm --filter @uikit/shell-api dev` (wrangler dev on 8788; copy `.dev.vars.example` → `.dev.vars` and run local migrations).
+  - Docs: `pnpm --filter @uikit/docs dev` (Vocs dev server on 5176).
+- Shell build/deploy:
+  - UI build: `pnpm --filter @uikit/shell-ui build`.
+  - API dry-run build: `pnpm --filter @uikit/shell-api build`.
+  - Docs build: `pnpm --filter @uikit/docs build`.
+  - Production deploy: from `packages/shell-api`, `pnpm --filter @uikit/shell-ui build && pnpm exec wrangler deploy`.
+  - Remote D1 migrations: `pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --remote`.
+- Tooling: Turbo pipeline (`build` depends on typecheck; `test` depends on build), Vitest per package, oxlint/oxfmt, TypeScript noEmit, pnpm workspace, Node 24, pnpm 12.
+
+## Source layout highlights
+
+- **Shell UI:** `src/app` (entry, SW, auto-update), `src/components/ai-elements`, `src/components/ui` (shadcn Base), `src/shell/{engine,model,transport,thread,styles,ui}`; stable facades `shell/shell.ts`, `model/`, `ui/ShellApp.tsx`.
+- **Shell API:** `src/{app,index,env}.ts`, `src/contracts`, `src/auth`, `src/tenancy`, `src/db`, `src/routes`, `src/thread`, `src/cos`, `src/workspace`, `src/workspaces`, `src/artifacts`, `src/sandboxes`, `src/sites`, `src/schedules`, `src/files`, `src/skills`, `src/style-guides`, `src/mcp`, `src/push`, `src/audit`, `src/web`, `src/widgets`, `src/contracts`, `migrations/`, `wrangler.jsonc`.
+- **Docs:** `src/pages` MDX content and `vocs.config.ts` navigation; `docs/shell/*.md` remain the durable product design source docs.
+
+## Repo conventions
+
+- Prefer type aliases over interfaces; prefix new object/domain types with `I`.
+- Arrow functions; omit parens for single params; `node:assert/strict` in tests (`node:assert` also appears in existing tests); `zThing` Zod names.
+- Extensionless imports; bundler module resolution.
+- Complexity ≤8, function ≤50 lines, source modules aim ≤300 lines; no new lint overrides for shell source.
+- Pure logic in `.ts` modules with Vitest coverage; React components/hooks in `.tsx`.
+- Keep feature internals deep; stable facades only.
+- Preserve legacy Jam board behavior; deploy Jam only when touching legacy packages.

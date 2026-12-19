@@ -1,0 +1,79 @@
+# Settings, auth & invites
+
+Account entry, session/device controls, workspace administration, and invite flows.
+
+## Authentication & sessions
+
+- **Signed-out screen (`AuthScreen`):**
+  - Production: **Continue with Google** OAuth button (`/api/auth/google/start`); callback `/api/auth/callback/google`.
+  - Local development: dev-login button (`POST /api/auth/dev-login`) when `ENVIRONMENT !== "production"`; production has no dev button.
+  - Auth errors redirect with `?auth_error=<code>` (OAuth unconfigured, failed, profile, state, etc.).
+- **First sign-in provisioning:** creates user, personal account + workspace, CoS thread, and default workspace sandbox; Google identity stored in `oauth_accounts`.
+- **Session:** signed HTTP-only session cookie; `GET /api/shell/me` returns user, principal flag, account, workspaces, shared workspaces, workspace-scoped capabilities. 401 puts shell into signed-out state.
+- **Sign out:** `POST /api/auth/logout` clears session; shell state/sockets reset and AuthScreen returns.
+- **Providers:** `GET /api/auth/providers` reports available auth providers/config to the UI.
+
+## Invites
+
+### Invite dialog (thread)
+
+- Principal-only on writable non-read-only threads.
+- **People in this workspace:** picker of existing account members not already in thread; one-click Add calls `POST /threads/:threadId/members`, immediately grants access, broadcasts `thread.updated`, pushes access notification with deep link, and refreshes collaborator count.
+- **Share invite link:** create reusable copy-link invite (`POST /threads/:threadId/members/invite` without email): copyable `acceptUrl`, one thread, reusable until expiry/revoke (`kind: "link"`), no email required.
+- Pending invite rows and workspace labels show `Anyone with link` / `Share link` vs email-bound `Pending`.
+- Member removal/revoke are principal-only and audited/noticed.
+
+### Invite acceptance (`/invite/:token`)
+
+- Public `GET /api/invites/:token` preview shows workspace, thread, kind, inviter, expiry.
+- Signed-out users see sign-in action retaining `next=/invite/:token`.
+- Signed-in users see:
+  - Email invites: email-match check; mismatch error; single-use acceptance (already accepted → 409).
+  - Link invites: any signed-in user can accept; reusable while pending (repeat acceptance for existing members does not re-add).
+- Accept (`POST /api/invites/:token/accept`) adds account member if new + `thread_members`, emits system notice/member joined, and shows success panel with **Open thread** deep link.
+- Invite create/revoke events stream on workspace WS; pending invite lists update live.
+
+## Workspace settings (`/w/:workspaceId/settings`)
+
+Principal-only; members see a principal-only notice. Linked from workspace switcher Manage menu.
+
+| Section             | Capabilities                                                                                                                                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**        | Workspace slug, stats: projects, threads, sandboxes, team seats (`members / seatLimit`), pending invites                                                                      |
+| **Workspace name**  | Inline name edit + save; live switcher/top-bar update via workspace event; audit `workspace.renamed`                                                                          |
+| **Workspace image** | Preview/upload/remove image; PNG/JPEG/WebP/GIF ≤2 MB; shown in switcher trigger/menu; R2 stored; versioned `imageUrl`; audit `workspace.image_updated`/`image_removed`        |
+| **Default model**   | Workspace default model (DeepSeek V4.1 Flash / V4 Pro) and thinking level (filtered by model); new threads inherit; per-thread override; audit/events                         |
+| **Approval policy** | Select `destructive` (Destructive & external actions) or `all` (All mutations incl. shell & writes); applies to agent tool calls; audit/events                                |
+| **Team overview**   | Account members with roles and pending invites (email/link, thread, expiry)                                                                                                   |
+| **Danger zone**     | Delete workspace with confirmation; disabled if it is the last workspace; removes projects, threads, resources, files, sites, sandboxes, artifacts; members remain in account |
+
+- Principal can also create workspace from switcher Manage → New workspace (`NewWorkspaceDialog`): name validation, provisioning default sandbox + CoS, navigate to new workspace.
+- Workspace rename/create/delete/image/model/policy events stream on account/workspace WS so other sessions update live.
+
+## Profile menu
+
+- **Theme:** Light / Dark / System; persisted `shell-theme`; ThemeProvider drives `color-scheme` and light/dark design tokens.
+- **Notifications (Web Push):**
+  - Enable notifications (requests browser permission, subscribes via PushManager with VAPID key, syncs subscription to backend).
+  - Turn off notifications (unsubscribes and removes from backend).
+  - Send test notification.
+  - Errors surface through shell toast.
+- **Devices & sessions (`SessionsDialog`):**
+  - Lists active sessions with device label (user agent summary), IP metadata when present, last-seen, **Current** badge.
+  - Per-device **Revoke**; **Sign out other devices**.
+  - Current session revocation intentionally goes through Sign out.
+  - Backed by `GET /api/shell/sessions`, `DELETE /api/shell/sessions/:sessionId`, `POST /api/shell/sessions/revoke-others`; session metadata migration 0014.
+- **Sign out.**
+
+## Workspace switcher
+
+- Lists all accessible workspaces (principal all account workspaces; member only workspaces with shared threads).
+- Shows workspace image/initial, name, personal vs team hint, role hint.
+- Principal Manage section: New workspace, Workspace settings.
+- Switching navigates to `/w/<id>/inbox`, resets workspace/thread sockets and cached workspace state, and updates document title/theme.
+
+## Related docs
+
+- [Surfaces & navigation](/ux/surfaces)
+- [HTTP API](/reference/http-api)
+- [Data, storage & bindings](/reference/data-storage)

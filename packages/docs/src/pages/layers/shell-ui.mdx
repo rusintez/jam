@@ -1,0 +1,113 @@
+# shell-ui frontend
+
+Everything in `packages/shell-ui`: app boot, state, pure engine, transport, UI components, AI Elements, and styling.
+
+## Package & boot
+
+- React 19 + Vite 7 app package; exports source directly from `src/index.ts`; isolated dev host on `5175` proxying `/api` to `shell-api` on `8788`.
+- `src/app/main.tsx`: creates `createHttpTransport()`, mounts `<ShellApp>` under StrictMode, starts version watcher, registers `/sw.js` in production with `updateViaCache: none` and controllerchange handling.
+- `src/app/auto-update.ts`: external-store version poller (`/version.json`, 30s/focus/visibility/online, reload guard).
+- `src/app/build-info.ts`: build ID injected by Vite; used by SW/version watcher.
+
+## Shell state model
+
+`src/shell/shell.ts` composes the root primitive from `@ui-sdk/*` primitives. State (`model/types.ts`):
+
+- Identity/workspace: `me`, `activeWorkspaceId`, `loading`, `signedOut`, `error`.
+- Workspace home: `home` (workspace, projects, threads, inbox, resources, sandboxes, cosThreadId, capabilities).
+- Thread room: `activeNav` (`inbox | cos | library | drive | thread | settings`), `activeThreadId`, `snapshot` (thread, messages, runs, resourceLinks, presence, plan).
+- Layout/persistence: `sidebarOpen`, `sidebarCollapsed`, `sidebarWidth`, `contextOpen`, `contextCollapsed`, `contextWidth`, `studioWidth`.
+- Studio/URL state: `studioOpen`, `studioArtifactId`, `commentsRevision`.
+- UI overlays/forms: `composer`, `inviteOpen`, `newThreadOpen`, `newWorkspaceOpen`, `teamRevision`.
+
+`src/shell/actions.ts` exposes state mutations: hydrate/sign-out, workspace/nav/thread selection, route apply, home/snapshot/message/run/event folds, resize setters with clamp, workspace/project/resource/invite/team updates, Studio open/close/artifact, comments/team revision bumps, overlay toggles.
+
+## Pure engine modules
+
+| Module                   | Responsibility                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `audit.ts`               | Audit categories, kind labels, human-readable labels                                 |
+| `changed-files.ts`       | Group sandbox tool changes by run, build file tree                                   |
+| `clipboard.ts`           | Clipboard copy fallback                                                              |
+| `context.ts`             | Context panel width clamp/parse/storage constants                                    |
+| `drive.ts`               | Artifact search/kind filtering                                                       |
+| `events.ts`              | Seq guarding, event merge, workspace event apply dispatch                            |
+| `friendly.ts`            | Friendly tool/thought/run labels and arg parsing                                     |
+| `home.ts`                | Home thread/project/inbox/resource reducers and workspace event updates              |
+| `image-zoom.ts`          | Pinch/wheel zoom, pan, fit, clamp image transform                                    |
+| `inbox.ts`               | Summary line truncation, inbox sort and upsert                                       |
+| `messages.ts`            | Optimistic message creation/upsert, system notice detection, next seq                |
+| `models.ts`              | Model/thinking options, validation, normalization, effective per-thread settings     |
+| `permissions.ts`         | Workspace capabilities, nav visibility, write/invite/manage guards                   |
+| `plan.ts`                | Plan progress calculation and trigger titles                                         |
+| `routes.ts`              | Route parse/build, permalink, legacy deep link, Studio search helpers                |
+| `runs.ts`                | Run event reducer, active run selection                                              |
+| `sandboxes.ts`           | Workspace role/status labels, default/link selection, tool labels                    |
+| `schedules.ts`           | Recurrence and next-run labels                                                       |
+| `sidebar.ts`             | Sidebar width clamp/parse/storage constants                                          |
+| `snapshot.ts`            | Snapshot fold for thread events, optimistic add/remove                               |
+| `sources.ts`             | Source URL normalization, aggregation, host extraction                               |
+| `studio.ts`              | Studio width clamp/parse/storage constants                                           |
+| `studio-comments.ts`     | Preview metrics parsing, document/viewport anchors, pin positions, popover placement |
+| `style-guide-presets.ts` | Filter/group 138 design-system presets                                               |
+| `suggestions.ts`         | Context-aware starter and CoS follow-up suggestions                                  |
+| `theme.ts`               | Theme preference parse/resolve/labels                                                |
+| `threads.ts`             | Thread grouping by project, role visibility, avatar overflow                         |
+| `timeline.ts`            | Day keys/labels, message merge, timeline rows, row estimates                         |
+| `workspaces.ts`          | Workspace resolution, role labels, reset decisions                                   |
+
+Each pure module has Vitest coverage alongside React hook/component tests.
+
+## Transport layer
+
+`src/shell/transport/http.ts` implements `IShellTransport` over `fetch` + WebSockets, with cookies included and typed responses.
+
+Method groups exposed to UI:
+
+- Auth/session: providers, dev sign-in, sign-out, sessions list/revoke/revoke others.
+- Shell: `/me`, workspace home, thread snapshot/messages pagination, send message, run cancel, thread create/update/delete/model, approvals.
+- Workspaces: create/rename/delete, image upload/remove, approval policy, default model.
+- Projects: create/rename/delete.
+- Invites/members: preview/accept/create/revoke, add/remove thread member, workspace team.
+- Files: upload thread file, list/read workspace files/runtime, desktop ensure/session.
+- Library/resources: CRUD/thread link/unlink, detail with masking, workspace skills CRUD, style guide get/put/delete, workspace/thread schedules list/cancel, audit list.
+- Sites: list/create/update/delete per workspace/thread.
+- Studio: list workspace/thread artifacts, artifact detail, comment create/update, rename/delete.
+- Push: config/subscribe/unsubscribe/test; MCP tokens list/create/revoke.
+- Subscriptions: workspace WS, account WS, thread WS with event callbacks.
+
+## UI surfaces & components
+
+- **Routing/layout:** `ShellApp`, `ShellRoutes`, `ShellLayout`, `Topbar`, `ShellViewContext`, `panel-resizer`, `theme` provider, `AuthScreen`.
+- **Sidebar:** `Sidebar`, `WorkspaceSwitcher`, `Projects`, `ThreadRow`, `ProjectDialogs`, `WorkspaceCard`.
+- **Inbox:** `InboxView`.
+- **Thread:** `ThreadView`, `ThreadHeader`, `ThreadModelSelector`, `ThreadPlanCard`, `ThreadTimeline`, `ThreadTimelineRow`, `MessageItem`, `RunCard`, `ThreadComposer`, hooks `useFileUpload`, `useOlderMessages`, `useTimelineScroll`, `useTimelineVirtualizer`.
+- **Thread content:** `MessageParts`, `ActivityParts`, `Widgets`, `Test`-style cards, `approval-context`, `image-preview`, markdown parser/renderer/dialog, widget detection, project image preview.
+- **Context aside:** `ContextPanel`, `ContextLinkedResources`, `ContextChangedFiles` (File Tree), `ContextSandboxActions`, `ContextSchedules`, `context-capabilities`.
+- **Library:** `LibraryView`, `LibraryCategories` (13 category grid), category views (`SitesCategoryView`, `SkillsCategoryView`, `SchedulesCategoryView`, `TeammatesCategoryView`, `ActivityCategoryView`), `ResourceDialog`, `SkillDialog`, `SiteDialogs`, `McpAccessSection`, workspace detail/components (`WorkspaceDetail`, `WorkspaceDesktopPanel`, `WorkspaceFilesPanel`, `WorkspaceMetrics`, `WorkspaceServicesPanel`, `NewSandboxDialog`, `NewWorkspaceDialog`).
+- **Drive:** `DriveView`, `ArtifactCard`, `DriveDialogs`, `ArtifactDialogs`.
+- **Studio:** `StudioPanel`, `ArtifactStudio`, `StudioPreview`, `StudioPreviewToolbar`, `StudioPreviewStage`, `StudioCommentPopover`, `StudioCommentRow`, `StudioCommentsPanel`, `StudioAgentStatus`, `StyleGuideDialog`, `StyleGuideForm`, `StyleGuidePresets`, `useStudioData`, `use-preview-bridge`.
+- **Settings/profile:** `WorkspaceSettingsView`, `WorkspaceSettingsSections`, `WorkspaceImageSection`, `DeleteWorkspaceDialog`, `useWorkspaceSettings`, `SessionsDialog`, `InviteDialog`, `NewThreadDialog`, `WorkspaceDialogs`, `usePushNotifications`.
+- **Shared:** `avatar`, `resource-dialog-parts`, `use-shell-controller`, `use-shell-actions`, `use-shell-data`, `useWorkspaceDetail`.
+
+## AI Elements & shadcn Base components
+
+- **AI Elements (`src/components/ai-elements`):** `chain-of-thought`, `confirmation`, `context`, `file-tree`, `inline-citation`, `message`, `model-selector`, `plan`, `prompt-input`, `queue`, `reasoning`, `shimmer`, `sources`, `suggestion`, `task`, `terminal`, `tool`.
+- **Shadcn Base (`src/components/ui`):** alert, alert-dialog, avatar, badge, button, button-group, card, checkbox, collapsible, command, dialog, dropdown-menu, empty, hover-card, input, input-group, kbd, label, loading/spinner/skeleton, progress, scroll-area, select, separator, sheet, sidebar, textarea, tooltip.
+- Styling uses ui-sdk theme/primitive CSS tokens plus Tailwind v4/shadcn compatibility layer; shell-specific CSS files: `shell.css` (imports all), `tailwind-theme.css`, `base.css`, `sidebar.css`, `topbar.css`, `thread.css`, `parts.css`, `composer.css`, `context.css`, `inbox.css`, `dialog.css`, `auth.css`, `workspaces.css`, `studio.css`, `widgets.css`, `markdown.css`, `image-preview.css`, `ai-elements.css`, `responsive.css`.
+
+## State/UX invariants
+
+- Route state and shell state stay synchronized; direct links and browser navigation update active workspace/nav/thread/Studio.
+- Workspace switch resets thread/snapshot/overlays and socket subscriptions.
+- Optimistic message ids are reconciled by `clientMutationId`; sequence numbers prevent duplicate/out-of-order thread events.
+- Only the latest active run card renders; live events update snapshots incrementally; reconnect replays from `after=lastSeq`.
+- Layout widths persist in localStorage; safe-area/viewport hooks keep mobile keyboard and notches usable.
+- Read-only/member capabilities are derived in `engine/permissions.ts` and mirrored server-side.
+
+## Related docs
+
+- [Surfaces & navigation](/ux/surfaces)
+- [Threads, chat & agent runs](/ux/threads)
+- [Mobile & PWA](/ux/mobile-pwa)
+- [Contracts, transport & events](/layers/contracts-transport)

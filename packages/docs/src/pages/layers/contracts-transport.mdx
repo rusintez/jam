@@ -1,0 +1,97 @@
+# Contracts, transport & events
+
+Browser-safe wire contracts, HTTP/WebSocket protocol behavior, state reconciliation, and invariants.
+
+## Contract modules (`packages/shell-api/src/contracts`)
+
+All contracts are pure TS/Zod with no Worker/Cloudflare imports; exported through `@uikit/shell-api/contracts`.
+
+| Module                 | Key schemas / types                                                                                                                                                              |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tenancy.ts`           | User, account, account roles, approval policy, model IDs (`deepseek-flash`, `deepseek-v4-pro`), thinking levels (`low`, `high`, `max`), workspace summary, capabilities          |
+| `threads.ts`           | Thread kind (`thread`/`cos`), collaborators, thread summary, project, inbox row, workspace, workspace home                                                                       |
+| `transport.ts`         | Presence user, message page, thread snapshot, client frames, thread events, workspace events, account event, WS error                                                            |
+| `messages.ts`          | Message parts: text, markdown, thought, progress, sources, changed files, tool parts, approval part, artifact part, resource card, file, widget, plan reference; message schemas |
+| `plan.ts`              | Plan step/status, thread plan, propose plan input, update plan step input                                                                                                        |
+| `artifacts.ts`         | Artifact types, anchor (`x`, `y`, `space` document/viewport, selector/text), versions, comments, summaries, detail, comment input/update                                         |
+| `resources.ts`         | Resource kinds (`skill`, `connector`, `file`, `site`, `design`, `jam_board`, `mailbox`, `vault`, `secret`, `sandbox`, `other`, `computer`), resource/link/detail/CRUD inputs     |
+| `files.ts`             | File part, thread file metadata, upload result                                                                                                                                   |
+| `sites.ts`             | Site, site list, create/update inputs                                                                                                                                            |
+| `skills.ts`            | Skill input/model/list with built-in flag/source metadata                                                                                                                        |
+| `schedules.ts`         | Weekdays, clock times, recurrence union (`once`, `daily`, `weekdays`, `weekly`, `interval`), schedule create/list/workspace schedule payload                                     |
+| `style-guides.ts`      | Project style guide record/input/response                                                                                                                                        |
+| `workspace-runtime.ts` | Workspace file entries/content, metrics, services, runtime summary, desktop state/session                                                                                        |
+| `widgets.ts`           | Weather conditions/widget, team widget, sites widget, show-widget args parser                                                                                                    |
+| `push.ts`              | Push config, subscribe input/result, test result                                                                                                                                 |
+| `mcp.ts`               | MCP token summary/created/revoked                                                                                                                                                |
+| `auth.ts`              | Auth providers, session metadata/list, invite kind/preview/accept/summary extras                                                                                                 |
+| `audit.ts`             | Audit event/list types                                                                                                                                                           |
+
+## Transport behavior (frontend)
+
+- `createHttpTransport()` wraps `fetch` with credentials included, base origin same origin, JSON/multipart parsing, error normalization, and WebSocket URL construction.
+- Typed `IShellTransport` groups: auth/session, shell home/thread/messages/runs/approvals, workspace management, projects, invites/members, files/sandbox runtime, resources/skills/style guides/schedules/audit, sites, artifacts/comments, push, MCP tokens, and live subscriptions (`subscribeWorkspace`, `subscribeAccount`, `subscribeThread`).
+- Workspace/account/thread subscriptions reconnect and refetch; thread reconnect passes `after=lastSeq` to replay missed events.
+- Optimistic user messages use `clientMutationId`; server message events reconcile optimistic rows; failures surface errors and remove optimistic rows.
+- Layout/media: `shell/thread/*` parsers are pure and tested; markdown LRU caches keyed by source; image preview state pure.
+
+## Thread event model
+
+All thread events carry monotonically increasing `seq` from the DO event log. Reconnect replays events after `lastSeq`.
+
+Event families (Zod union in `transport.ts`):
+
+- Messages/runs: `message.created`, `message.updated`, `run.started`, `run.thought`, `run.progress`, `run.tool`, `run.approval_requested`, `run.approval_resolved`, `run.artifact`, `run.completed`, `run.error`.
+- Coordination/live: `presence.updated`, `thread.updated`, `thread.resources.updated`, `artifact.comment.created`, `artifact.comment.updated`, `plan.updated` (plan/approval events integrated in snapshot/plans).
+- Replay/snapshot: snapshot returns thread, seq, messages (initial last 50), runs, resourceLinks, presence, and plan/approvals merged.
+
+Frontend reconciliation (`shell/engine/events.ts`, `snapshot.ts`, `runs.ts`, `messages.ts`):
+
+- Drop events with `seq <= lastSeq`; merge ordered events.
+- Apply message/run/approval/plan/resource/artifact-comment events to snapshot without full refetch.
+- Snapshot updates are immutable state patches; active run selection picks latest active run.
+- Markdown/highlight caches avoid re-parsing unchanged messages on timeline renders.
+
+## Workspace & account event model
+
+Workspace WS (`/api/shell/workspaces/:workspaceId/ws`):
+
+- Project events: `project.created`, `project.updated`, `project.deleted`.
+- Thread events: `thread.created`, `thread.updated`, `thread.deleted`, `inbox.updated`.
+- Resource events: `resource.created`, `resource.updated`, `resource.deleted`.
+- Invite/team: `invite.created`, `invite.revoked`, `team.changed`.
+- Workspace: `workspace.updated`, `workspace.deleted`, `workspace.refresh` (invalidation/refetch sentinel).
+
+Account WS (`/api/shell/account/ws`): `account.refresh` for workspace/membership changes; client refetches `/me` so switcher updates live.
+
+Home reducer (`engine/home.ts`) applies project/thread/inbox/resource updates in place; `useWorkspaceEvents` handles `workspace.refresh` by refetching home; open thread snapshots fold workspace `thread.updated`/`thread.deleted` updates.
+
+## WebSocket protocol
+
+Paths:
+
+- `/api/shell/workspaces/:workspaceId/ws` — workspace events/presence; filtered to accessible content for member.
+- `/api/shell/account/ws` — account-level refresh events (principal).
+- `/api/shell/threads/:threadId/ws?after=seq` — thread snapshot + live events; Worker validates access/read-only and forwards to `ThreadAgent` with verified headers.
+- CoS socket path/headers principal-only (same thread socket for CoS thread).
+
+Client frames (`zClientFrame`): `subscribe { after }`, `send_message { clientMutationId, parts }`, `cancel_run { runId }`, `resolve_approval { approvalId, decision }`, `presence { state? }`.
+
+Server frames/events: `snapshot`, `message.created`, `message.updated`, `run.*`, `presence.updated`, `thread.updated`, `thread.resources.updated`, `artifact.comment.created`, `artifact.comment.updated`, `inbox.updated`, `workspace.invalidated`, `workspace.*`, `project.*`, `resource.*`, `invite.*`, `team.changed`, `error { code, message }`. See [WS protocol](/reference/ws-protocol).
+
+## Security & consistency invariants
+
+- Server derives user/account/workspace/thread role from session + D1; client-provided IDs never grant access.
+- DOs re-check access/read-only/role invariants; member endpoints return 403; read-only writes rejected.
+- Secret values never enter contracts sent to browser/models; only masked metadata/tags.
+- Messages/events are append-only per thread; sequence numbers give a total order; reconnect replay is idempotent.
+- Approval decisions are idempotent for same decision; conflicting/closed decisions return conflict or gone.
+- Plan/approval linkage is deterministic per approval id; plan state transitions are validated.
+- Additive/optional contract fields preserve older snapshots/messages.
+
+## Related docs
+
+- [WS protocol](/reference/ws-protocol)
+- [HTTP API](/reference/http-api)
+- [shell-ui frontend](/layers/shell-ui)
+- [shell-api backend](/layers/shell-api)

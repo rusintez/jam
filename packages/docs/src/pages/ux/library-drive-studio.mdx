@@ -1,0 +1,131 @@
+# Library, Drive & Studio
+
+Resource management, workspace environments, artifacts, and visual review.
+
+## Library
+
+Principal-only hub reached from the sidebar. Root shows a 13-tile category grid («All resources») plus the **Agent access (MCP)** section.
+
+### Category tiles
+
+| Category             | Count source                              | Content                                                         |
+| -------------------- | ----------------------------------------- | --------------------------------------------------------------- |
+| **Workspaces**       | Workspace runtime list (`home.sandboxes`) | Workspace tiles with actions, detail tabs, + New workspace tile |
+| **Teammates**        | Workspace team members                    | Members, roles, pending invites, seat info                      |
+| **Activity**         | —                                         | Workspace audit events with filters and pagination              |
+| **Schedules**        | Workspace schedule fan-out                | Thread/CoS schedules and cancel actions                         |
+| **Skills**           | `/workspaces/:id/skills` + built-ins      | Custom skills CRUD + 27 read-only AI Hero built-ins             |
+| **Connectors**       | Resources kind `connector`                | Resource cards + detail dialog                                  |
+| **Files**            | Resources kind `file`                     | Resource cards + detail dialog                                  |
+| **Sites**            | Workspace sites                           | Live public site exposures with edit/remove                     |
+| **Designs**          | Resources kind `design`                   | Resource cards + detail dialog                                  |
+| **Boards**           | Resources kind `jam_board`                | Resource cards; Jam adapter deferred                            |
+| **Mailboxes**        | Resources kind `mailbox`                  | Resource cards + detail dialog                                  |
+| **Vaults & secrets** | Resources kind `vault`, `secret`          | Masked/write-only secret resources                              |
+| **Other**            | Resources kind `other`, `computer`        | Fallback resource cards                                         |
+
+Empty/fallback resource categories show kind-filtered cards and open the shared resource dialog. All workspace resource mutations are audited and broadcast over workspace WS, with thread notices for linked threads.
+
+### Workspaces (runtime environments)
+
+- Workspace detail (`WorkspaceDetail`) has back link, actions menu, and three tabs:
+  - **Desktop:** embedded KasmVNC iframe with on-demand provisioning, status polling, log/retry, and signed desktop session cookie.
+  - **Files:** tree of `/workspace` files with icon-only refresh and preview/download.
+  - **Stats:** CPU/memory/disk utilization cards, status, and open ports/services table with hostname, port, path, service/process, status, external links.
+- Workspace tile actions: create new runtime (`NewSandboxDialog`), rename, delete; workspace default runtime is auto-provisioned per workspace.
+- Thread context can link existing workspace runtimes or create one and link immediately. UI naming uses **workspace(s)**; internal contracts remain `sandbox*`/computer terminology.
+
+### Teammates & invites
+
+- Lists account members and pending invites; labels link invites `Anyone with link` / `Share link` and email invites `Pending`.
+- Seats shown against `seat_limit`; adding members/invites is principal-only through thread invite flows; workspace team overview mirrors this data in settings.
+
+### Activity / audit
+
+- `ActivityCategoryView` lists workspace audit events with category-kind filter, actor filter, expandable JSON payload, human-readable labels (`engine/audit.ts`), cursor pagination «Load more», and thread deep links.
+- Backend redacts sensitive payload keys recursively (`secret`, `token`, `password`, etc.) before returning rows.
+- All audit rows retained for now; retention pruning deferred.
+
+### Schedules
+
+- Lists all schedules across workspace threads/CoS: title, prompt preview, target thread, recurrence label, IANA timezone, next local run time, Cancel.
+- Creation is conversational via `schedule_create` in a thread/CoS; schedules are Lifecycle host jobs (no D1 schedule table).
+
+### Skills
+
+- **Custom skills:** name, description, instructions; create/edit/delete via `SkillDialog`; linking a custom skill into a thread injects a dynamic `thread-skills` prompt section.
+- **Built-in skills:** 27 MIT AI Hero skills bundled with attribution/provenance; shown with Built-in pill; read-only dialog; always available to agents through `activate_skill` / `read_skill_resource`.
+- Bundled `expose-sites` skill teaches sandbox port exposure workflow (bind, verify curl, persistent service, Vite allowedHosts, secret safety).
+
+### Sites
+
+- Library → Sites lists live public exposures: title, clickable `https://<slug>.breezy.zsx.app` host, port, source thread, copy URL, edit, open, remove.
+- Edit dialog changes title/slug with live host preview; remove uses in-app confirmation dialog.
+- Public forwarding is HTTP/HTTPS + WebSocket; portal handles HTTP/WS raw proxy per sandbox; Shell cookies stripped; wildcard DNS route required.
+
+### MCP agent access
+
+- **Agent access (MCP)** section on Library root: create token with one-time secret and copyable `/api/mcp` endpoint, list tokens with created/last-used metadata, revoke token.
+- Tokens stored hashed (`shmc_…` prefix), auth mirrors signed-in actor permissions (principal vs member).
+
+### Resource detail dialog
+
+- Opens from Library resource cards.
+- **Details:** name + JSON config; for secret/vault kinds values are masked and write-only.
+- **Linked threads:** link/unlink the resource into active thread(s) (principal only).
+- **Remove resource:** two-step confirm; removes resource and thread links with notices/audit.
+
+## Drive
+
+- Sidebar destination for principals and members; members see artifacts from threads they can access.
+- Controls: search input (`Search artifacts…`) matching title, source thread, creator; kind filter select (All / Sites / Designs / Docs / Files / Other); refresh.
+- Artifact cards show title, kind, source thread, creator, version count, comment count, external preview link.
+- Clicking a card opens its source thread with the Studio panel focused on that artifact.
+- Cards expose icon-only Rename/Delete for principal or artifact creator; dialogs call `PATCH` / `DELETE /artifacts/:id`.
+- Empty/loading/error states included; pure filtering logic in `engine/drive.ts`.
+
+## Studio panel
+
+Right-side panel on thread routes; URL-synced with `?studio=1` and optional `?artifact=<id>`.
+
+### Panel shell & preview
+
+- Resizable on desktop via `PanelResizer` on the left edge; width persisted in `shell-studio-width` (`320–760px`, default `460px`). Fixed overlay at `≤1080px`; resizer hidden.
+- Artifact selector lists thread artifacts; refresh/close controls; artifact stale/loading/empty states.
+- Version selector (Latest label, version number, file count).
+- Device presets: **Desktop / Tablet / Mobile** stage widths; reloads preview and requests fresh metrics.
+- Sandboxed iframe loads isolated preview origin (`preview.breezy.zsx.app/p/<artifact>/<version>/...`) with `allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads`; open preview in new tab; reload preview.
+- Preview service injects a scroll/resize bridge script into HTML previews; `usePreviewBridge` listens for `shell-preview:metrics` messages from the iframe and tracks scroll/viewport dimensions.
+
+### Viewport comments
+
+- Comment mode toggle overlays the stage with a click-capture layer; click (or Enter/Space on keyboard) converts the point into a document-space anchor (`anchorFromViewportPoint`) when metrics are available, otherwise a viewport-space anchor.
+- New comment composer opens as a floating popover near the clicked point inside the stage (`commentPopoverPlacement`, clamped/flipped to stay visible), not at the bottom of the panel. Escape cancels; Cmd/Ctrl+Enter submits; busy/error states inline.
+- Conversation pinned comments render at the anchor position:
+  - `space: "document"` anchors map through scroll metrics so pins stay attached to content while the preview scrolls.
+  - `space: "viewport"` legacy anchors use stored `{x,y}` percentages.
+  - Pins are clickable buttons with status dot/check; selecting a pin opens/refreshes a floating dark comment card near the anchor, clamped inside the stage and hidden when the pin scrolls out of view.
+- Comments open in a closeable `All comments` overlay anchored to the right of the Studio viewport (replacing the removed bottom drawer). The overlay lists every thread with avatar/author/relative time/body/resolve check/`N reply`/`Reply`; selecting a thread expands replies inline under the root card, and `Resolve all` resolves actionable open root comments.
+- When you pin a paragraph or heading, check the quote in the composer. Breezy receives the pinned text with your comment and follow-up replies. If the composer says no text was selected, name the element in your comment. Older pins may only have coordinates.
+- Asking “What does this mean?” requests an explanation. To request an edit, describe the change you want.
+- Click or tap outside a card, thread, list, or composer to dismiss it, including in the Studio toolbar or surrounding app. The first tap leaves links in the preview alone. Resolved cards stay opaque and show a green check.
+- Pins and floating cards disappear as they reach a sticky or fixed header in a scrolled preview. Scroll back to reveal them again.
+- If you dismiss a draft by tapping outside, open Reply on the same thread or place a new pin on the same version to recover your text. Cancel or Escape in the editor discards it. Drafts last only while Studio stays open on the artifact.
+- Clicking `Reply` on a floating comment card opens a closeable single-thread `Comment thread` overlay with only that thread and its reply composer open; clicking the reply count opens that thread with replies expanded instead of the full All comments list.
+- The Studio toolbar comment icon toggles canvas comment placement directly; its down-chevron menu offers `Show all comments N`, `Hide/Show comment pins`, and `Resolve all comments`.
+- Creating a comment sends Web Push to thread recipients except author with a Studio deep link `?studio=1&artifact=<id>`; artifact comment events stream live over thread WS and reload detail/list via `commentsRevision`.
+- Dark new-comment/reply composers show an `@Breezy` mention chip while auto-send is active and a persisted `Send to Breezy` checkbox; checking it sends `sendToAgent: true` (server auto-tags `@Breezy`). Typing `@Breezy`/`@Astra`/`@Claude` also triggers the agent even when unchecked.
+- Agent-triggered Studio comments create an agent reply in the same comment thread with an orange thinking-dot avatar and `Working…` progress (plus current step), then the final response or failure text; selecting the thread expands replies automatically. An animated `Thinking…` pill with Stop overlays the preview while a run is active, and `StudioAgentStatus` appears in the All comments overlay.
+
+### Project style guide
+
+- Studio header shows a style-guide button when the current thread belongs to a project.
+- `StyleGuideDialog`: Name field + `DESIGN.md` markdown editor; principal can Save/Clear, members read-only.
+- Searchable category-grouped design-system preset picker with 138 bundled `DESIGN.md` presets (Attribution embedded in `public/design-system-presets.json`), prefill editor.
+- Guide stored per project, injected into ThreadAgent prompt for every thread in that project; agent tool `set_style_guide` can update it.
+
+### Related docs
+
+- [Threads, chat & agent runs](/ux/threads)
+- [Surfaces & navigation](/ux/surfaces)
+- [shell-api backend](/layers/shell-api)
