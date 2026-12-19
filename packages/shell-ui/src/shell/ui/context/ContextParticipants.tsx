@@ -128,20 +128,15 @@ function ParticipantList({
 }
 
 function ParticipantsHead({
-  count,
   canManage,
   onAdd,
 }: {
-  count: number;
   canManage: boolean;
   onAdd: () => void;
 }) {
   return (
     <div className="shell-context-section-head">
-      <div className="shell-context-section-title">
-        <h3>Participants</h3>
-        <span>{count}</span>
-      </div>
+      <h3>Participants</h3>
       {canManage ? (
         <Button
           variant="ghost"
@@ -207,11 +202,7 @@ export function ContextParticipants({
   const onlineIds = new Set(snapshot.presence.map(person => person.userId));
   return (
     <section className="shell-context-section shell-context-participants">
-      <ParticipantsHead
-        count={thread.collaborators.length}
-        canManage={canManage}
-        onAdd={() => api.openInvite()}
-      />
+      <ParticipantsHead canManage={canManage} onAdd={() => api.openInvite()} />
       {removal.error ? (
         <p className="shell-form-error" role="alert">
           {removal.error}

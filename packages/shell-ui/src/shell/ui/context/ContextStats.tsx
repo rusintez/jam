@@ -42,9 +42,6 @@ export function ContextStats({ state }: { state: ShellState }) {
   if (!snapshot) return null;
   const usage = latestUsage(state);
   const maxTokens = usage?.contextWindow ?? 1_000_000;
-  const windowLabel = new Intl.NumberFormat("en-US", {
-    notation: "compact",
-  }).format(maxTokens);
   const modelId = modelLabelOf(usage?.modelId ?? snapshot.thread.modelId);
   return (
     <Context
@@ -54,12 +51,6 @@ export function ContextStats({ state }: { state: ShellState }) {
       modelId={modelId}
     >
       <section className="shell-context-section shell-context-stats">
-        <div className="shell-context-section-head">
-          <div className="shell-context-section-title">
-            <h3>Stats</h3>
-          </div>
-          <span>{windowLabel} window</span>
-        </div>
         <div className="shell-context-stats-card">
           <ContextContentHeader className="shell-context-usage-header" />
           <ContextContentBody className="shell-context-usage-body">

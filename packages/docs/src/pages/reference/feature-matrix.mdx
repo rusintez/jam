@@ -30,7 +30,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 - [x] Sidebar primary nav visibility by role (Inbox; CoS/Library principal only; Drive scoped).
 - [x] Projects tree with create/edit/delete, persisted glyph + color, thread grouping, unfiled threads, read-only markers, collaborator avatars/overflow.
 - [x] New thread dialog with project picker and workspace runtime selection.
-- [x] Per-thread Studio toggle; thread permalink copy; collaborator/invite button in the thread context header.
+- [x] Studio opens from Assets rows/artifact links; direct copy-thread-link icon in the thread context header.
 - [x] Declarative routes `/a/:accountId/...` and legacy deep-link redirects.
 - [x] Studio URL state `?studio=1&artifact=<id>`.
 - [x] Persistent panel widths (`shell-sidebar-width`, `shell-context-width`, `shell-studio-width`).
@@ -47,7 +47,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 
 ### Thread & chat
 
-- [x] Topbar: breadcrumbs beside sidebar toggle, read-only badge, context toggle; invite, permalink menu, and Studio toggle live in the context panel header.
+- [x] Topbar: breadcrumbs beside sidebar toggle, read-only badge, context toggle; direct thread-link copy and Close in the minimal context header.
 - [x] Virtualized day-grouped timeline with sticky day labels and 60fps target.
 - [x] Initial last-50 snapshot + lazy older message pagination with scroll anchor preservation.
 - [x] Pin-to-bottom behavior, reconnect with `after=seq`, sequence dedupe.
@@ -75,7 +75,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 
 ### Thread context overlay
 
-- [x] Stats section using shadcn AI Elements Context (usage, progress, token breakdown, cost/model).
+- [x] Stats card using shadcn AI Elements Context (usage, progress, token breakdown, cost/model), without a section heading or window label.
 - [x] Participants section: collaborator access list with presence, `+` invite, `...` remove menu (`DELETE /threads/:threadId/members/:userId`).
 - [x] Workspaces section: linked runtimes, `+` menu to link an existing or create new workspace, `...` remove menu.
 - [x] Assets section: thread Drive artifacts (open Studio), live sites, linked Library resources (auto-populated, no add button).

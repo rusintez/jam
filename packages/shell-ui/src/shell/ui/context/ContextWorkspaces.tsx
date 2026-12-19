@@ -134,14 +134,12 @@ const useWorkspaceActions = (
 };
 
 function WorkspacesHead({
-  count,
   available,
   canManage,
   busy,
   onLink,
   onNew,
 }: {
-  count: number;
   available: readonly ISandboxSummary[];
   canManage: boolean;
   busy: boolean;
@@ -150,10 +148,7 @@ function WorkspacesHead({
 }) {
   return (
     <div className="shell-context-section-head">
-      <div className="shell-context-section-title">
-        <h3>Workspaces</h3>
-        <span>{count}</span>
-      </div>
+      <h3>Workspaces</h3>
       {canManage ? (
         <WorkspaceAddMenu
           available={available}
@@ -182,7 +177,6 @@ function WorkspacesBody({
   return (
     <section className="shell-context-section shell-context-workspaces">
       <WorkspacesHead
-        count={workspaces.length}
         available={available}
         canManage={canManage}
         busy={actions.busyId !== null}

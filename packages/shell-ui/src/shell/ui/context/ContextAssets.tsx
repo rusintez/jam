@@ -120,10 +120,7 @@ function AssetsSection({
   return (
     <section className="shell-context-section shell-context-assets">
       <div className="shell-context-section-head">
-        <div className="shell-context-section-title">
-          <h3>Assets</h3>
-          <span>{count}</span>
-        </div>
+        <h3>Assets</h3>
       </div>
       {error ? (
         <p className="shell-form-error" role="alert">

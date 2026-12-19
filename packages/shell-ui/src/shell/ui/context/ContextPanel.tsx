@@ -20,31 +20,23 @@ type ShellApi = TypesOf<typeof shell>["api"];
 
 function ContextHeader({
   state,
-  api,
   onClose,
 }: {
   state: ShellState;
-  api: ShellApi;
   onClose: () => void;
 }) {
   return (
     <div className="shell-context-head">
-      <div className="shell-context-head-top">
-        <div className="shell-context-head-copy">
-          <h2>Thread context</h2>
-          <span>Resources linked to this conversation</span>
-        </div>
-        <Button
-          className="shell-context-close"
-          aria-label="Close context"
-          onClick={onClose}
-        >
-          <XIcon size={15} />
-        </Button>
-      </div>
       <div className="shell-context-head-actions">
-        <ThreadActions state={state} api={api} />
+        <ThreadActions state={state} />
       </div>
+      <Button
+        className="shell-context-close"
+        aria-label="Close context"
+        onClick={onClose}
+      >
+        <XIcon size={15} />
+      </Button>
     </div>
   );
 }
@@ -154,7 +146,7 @@ export function ContextPanel({
   const capabilities = capabilitiesForAccount(me, state.home);
   return (
     <div className="shell-context-inner">
-      <ContextHeader state={state} api={api} onClose={api.closeContext} />
+      <ContextHeader state={state} onClose={api.closeContext} />
       <ScrollArea className="shell-context-scroll">
         <ContextBody
           state={state}
