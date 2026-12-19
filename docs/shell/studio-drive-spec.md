@@ -135,7 +135,7 @@ Existing schema anchors: `users`, `accounts`, `account_members`, `workspaces`, `
 ### D. Preview panel browser (right side)
 
 - Right-side embedded browser panel for site/artifact previews, usable from threads, Studio, and Drive.
-- Toolbar: URL/route display, reload, open in new tab, viewport width/device presets (mobile/tablet/desktop), optional screenshot.
+- Toolbar: URL/route display, open in new tab, viewport width/device presets (mobile/tablet/desktop), optional screenshot.
 - Preview served from local preview host/proxy; never reuses Shell session cookies inside generated site.
 - Isolated origin/path and CSP/sandboxing considerations; generated HTML cannot access Shell API credentials.
 - Sync with artifact version/comments overlay.

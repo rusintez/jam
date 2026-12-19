@@ -104,7 +104,6 @@ type IPreviewStageProps = {
   detail: IArtifactDetail;
   previewUrl: string;
   device: IDevice;
-  frameNonce: number;
   comments: IStudioCommentsState;
   needsDismissLayer: boolean;
   metrics: IPreviewMetrics | null;
@@ -205,7 +204,7 @@ export function PreviewStage(props: IPreviewStageProps) {
       >
         <iframe
           ref={props.iframeRef}
-          key={`${props.previewUrl}:${props.frameNonce}`}
+          key={props.previewUrl}
           className="shell-studio-frame"
           src={props.previewUrl}
           title={props.detail.artifact.title}

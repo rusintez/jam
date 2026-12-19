@@ -6,7 +6,6 @@ import type {
 import {
   ExternalLinkIcon,
   MonitorIcon,
-  RefreshCwIcon,
   SmartphoneIcon,
   TabletIcon,
 } from "lucide-react";
@@ -105,22 +104,12 @@ function DeviceButtons({
 type IPreviewToolsProps = {
   version: IArtifactVersion | null;
   comments: IStudioCommentsState;
-  onRefresh: () => void;
 };
 
 function PreviewTools(props: IPreviewToolsProps) {
   return (
     <div className="shell-studio-tools">
       <StudioCommentMenu comments={props.comments} />
-      <button
-        type="button"
-        className="shell-studio-tool"
-        onClick={props.onRefresh}
-        aria-label="Reload preview"
-        title="Reload preview"
-      >
-        <RefreshCwIcon size={14} aria-hidden="true" />
-      </button>
       {props.version ? (
         <a
           className="shell-studio-tool"
@@ -144,7 +133,6 @@ export function StudioPreviewToolbar({
   comments,
   onVersion,
   onDevice,
-  onRefresh,
   onClose,
 }: IPreviewToolsProps & {
   detail: IArtifactDetail;
@@ -157,11 +145,7 @@ export function StudioPreviewToolbar({
     <StudioHeader onClose={onClose}>
       <VersionSelect detail={detail} version={version} onVersion={onVersion} />
       <DeviceButtons device={device} onDevice={onDevice} />
-      <PreviewTools
-        version={version}
-        comments={comments}
-        onRefresh={onRefresh}
-      />
+      <PreviewTools version={version} comments={comments} />
     </StudioHeader>
   );
 }

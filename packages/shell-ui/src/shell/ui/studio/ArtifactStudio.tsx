@@ -162,14 +162,12 @@ function ArtifactPreviewSurface({
   version,
   submitDraft,
   device,
-  frameNonce,
 }: {
   props: IArtifactStudioProps;
   comments: IStudioCommentsState;
   version: IArtifactVersion | null;
   submitDraft: (body: string, sendToAgent: boolean) => Promise<void>;
   device: IDevice;
-  frameNonce: number;
 }) {
   return (
     <div className="shell-studio-artifact">
@@ -183,7 +181,6 @@ function ArtifactPreviewSurface({
         agentRun={props.agentRun}
         onStopRun={props.onStopRun}
         device={device}
-        frameNonce={frameNonce}
       />
       <StudioModalLayer props={props} comments={comments} version={version} />
     </div>
@@ -203,7 +200,6 @@ export function ArtifactStudio(props: IArtifactStudioProps) {
   useCommentDismissal(comments);
   const [drafts] = React.useState(() => new Map<string, string>());
   const [device, setDevice] = React.useState<IDevice>("desktop");
-  const [frameNonce, setFrameNonce] = React.useState(0);
   if (studio.version === undefined) {
     return (
       <UnavailableVersion
@@ -221,7 +217,6 @@ export function ArtifactStudio(props: IArtifactStudioProps) {
         comments={comments}
         onVersion={studio.selectVersion}
         onDevice={setDevice}
-        onRefresh={() => setFrameNonce(value => value + 1)}
         onClose={props.onClose}
       />
       {props.error ? (
@@ -235,7 +230,6 @@ export function ArtifactStudio(props: IArtifactStudioProps) {
         version={studio.version}
         submitDraft={studio.submitDraft}
         device={device}
-        frameNonce={frameNonce}
       />
     </StudioDrafts>
   );

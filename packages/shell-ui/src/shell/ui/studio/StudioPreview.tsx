@@ -19,7 +19,6 @@ type IStudioPreviewProps = {
   onStopRun?: () => void;
   onSubmitDraft: (body: string, sendToAgent: boolean) => Promise<void>;
   device: IDevice;
-  frameNonce: number;
 };
 
 function PreviewEmpty() {
@@ -35,12 +34,11 @@ const usePreviewController = (
   version: IArtifactVersion | null,
   comments: IStudioCommentsState,
   device: IDevice,
-  frameNonce: number,
 ) => {
   const previewUrl = version?.previewUrl ?? detail.artifact.previewUrl;
   const bridge = usePreviewBridge(
     previewUrl ?? null,
-    `${previewUrl ?? ""}:${frameNonce}:${device}`,
+    `${previewUrl ?? ""}:${device}`,
     comments.active && !comments.commentMode ? comments.dismiss : null,
   );
   return { previewUrl, bridge };
@@ -52,7 +50,6 @@ export function StudioPreview(props: IStudioPreviewProps) {
     props.version,
     props.comments,
     props.device,
-    props.frameNonce,
   );
   if (!controller.previewUrl) return <PreviewEmpty />;
   return (
@@ -62,7 +59,6 @@ export function StudioPreview(props: IStudioPreviewProps) {
         {...controller.bridge}
         previewUrl={controller.previewUrl}
         device={props.device}
-        frameNonce={props.frameNonce}
       />
     </div>
   );
