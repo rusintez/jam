@@ -973,12 +973,13 @@
 
 .shell-plan-steps {
   display: flex;
-  max-height: 240px;
+  max-height: 300px;
   flex-direction: column;
   gap: 8px;
   margin: 0;
-  padding: 4px 0;
+  padding: 4px 4px 4px 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
 }
 
@@ -1076,10 +1077,13 @@
 
 .shell-plan-queue {
   display: flex;
+  max-height: 300px;
   flex-direction: column;
   gap: 4px;
   margin: 0;
-  padding: 0;
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
 }
 
