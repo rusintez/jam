@@ -121,8 +121,11 @@
 [data-slot="button"].shell-header-icon-button,
 [data-slot="dropdown-menu-trigger"].shell-header-icon-button,
 [data-slot="tooltip-trigger"].shell-header-icon-button {
+  display: inline-flex;
   width: 28px;
   height: 28px;
+  flex: none;
+  align-items: center;
   justify-content: center;
   gap: 0;
   padding: 0;
