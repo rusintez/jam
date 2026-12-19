@@ -6,6 +6,7 @@ import { authStatusOf } from "../transport/http";
 import type { IShellTransport } from "../transport/types";
 import { SIDEBAR_WIDTH_STORAGE_KEY } from "../engine/sidebar";
 import { CONTEXT_WIDTH_STORAGE_KEY } from "../engine/context";
+import { STUDIO_WIDTH_STORAGE_KEY } from "../engine/studio";
 
 type ShellApi = TypesOf<typeof shell>["api"];
 
@@ -197,23 +198,28 @@ export const useShellViewport = () => {
     };
   }, []);
 };
-export const useShellUiEffects = (
-  sidebarWidth: number,
-  contextWidth: number,
-) => {
+export const useShellUiEffects = (state: {
+  sidebarWidth: number;
+  contextWidth: number;
+  studioWidth: number;
+}) => {
   useDocumentTitle();
   React.useEffect(() => {
     try {
       globalThis.localStorage?.setItem(
         SIDEBAR_WIDTH_STORAGE_KEY,
-        String(sidebarWidth),
+        String(state.sidebarWidth),
       );
       globalThis.localStorage?.setItem(
         CONTEXT_WIDTH_STORAGE_KEY,
-        String(contextWidth),
+        String(state.contextWidth),
+      );
+      globalThis.localStorage?.setItem(
+        STUDIO_WIDTH_STORAGE_KEY,
+        String(state.studioWidth),
       );
     } catch {
       // Storage can be unavailable in private or embedded contexts.
     }
-  }, [sidebarWidth, contextWidth]);
+  }, [state.sidebarWidth, state.contextWidth, state.studioWidth]);
 };

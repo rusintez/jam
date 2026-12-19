@@ -313,6 +313,10 @@
   color: var(--ui-muted-foreground);
 }
 
+.shell-run-title .shell-run-status-live {
+  color: transparent;
+}
+
 .shell-run-dots {
   width: 4px;
   height: 4px;
@@ -344,11 +348,27 @@
 
 .shell-run-skeleton span {
   height: 6px;
-  background: var(--ui-muted);
+  background: linear-gradient(
+    90deg,
+    var(--ui-muted) 25%,
+    color-mix(in srgb, var(--ui-foreground) 12%, var(--ui-muted)) 50%,
+    var(--ui-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: shell-run-skeleton 1.4s ease-in-out infinite;
 }
 
 .shell-run-skeleton span:last-child {
   width: 62%;
+}
+
+@keyframes shell-run-skeleton {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
 }
 
 .shell-error-toast {

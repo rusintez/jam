@@ -483,6 +483,13 @@ packages/shell-ui/
 - **Viewport comments:** comment mode overlays the preview; clicking places an `{x,y}` percent anchor and opens the composer; pins render on the preview; comment list supports replies, resolve/reopen (author or principal), and updates via `artifact.comments`.
 - Thread header has a **Studio** toggle button. Agent tool `publish_artifact` appends an artifact message card and preview URL in the thread; Studio refreshes with thread messages.
 
+## Studio comment polish + resizable Studio (2026-12-19)
+
+- **Resizable Studio panel:** Studio width is stored in shell state (`studioWidth`, localStorage `shell-studio-width`, clamped 320–760px, default 460px) and dragged via the shared `PanelResizer` on its left edge; hidden on mobile overlays ≤1080px.
+- **Anchored comment popover:** placing a viewport comment opens the composer next to the clicked point on the preview (measured and clamped/flipped inside the stage) instead of a composer at the bottom of the comments panel. Replies open inline inside the selected comment card.
+- **Scroll-stable pins:** `handlePreviewRequest` injects a small scroll/resize bridge script into HTML previews; it posts viewport/scroll dimensions to Studio via `postMessage`. New comments store document-space anchors (`space: "document"`) and pins compute viewport percentages from current scroll metrics, so they stay attached to the same content position while the preview scrolls. Legacy viewport anchors keep rendering at their stored `{x,y}` percentages.
+- **Agent working state:** while a thread run is active, the Studio comments panel shows `StudioAgentStatus` (Astra + friendly current step shimmer + pulsing dots) and the thread `RunCard` renders the live step with shimmer plus an animated skeleton, so both the comment box and left chat surface thinking/progress.
+
 ## Project DESIGN.md style guide UI (2026-12-16)
 
 - Studio header shows a **Project style guide** icon button when the current thread belongs to a project; opens a dialog with Name + `DESIGN.md` markdown textarea, loaded from `GET projects/:id/style-guide`; principal can Save/Clear, members read-only.

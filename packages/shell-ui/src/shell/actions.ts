@@ -15,6 +15,7 @@ import {
 import type { IShellNavItem } from "./engine/permissions";
 import { clampSidebarWidth } from "./engine/sidebar";
 import { clampContextWidth } from "./engine/context";
+import { clampStudioWidth } from "./engine/studio";
 import type { IShellRoute } from "./engine/routes";
 import type { IShellHydrateInput, IShellState } from "./model/types";
 
@@ -426,6 +427,8 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
     set({ contextCollapsed: !get().contextCollapsed }),
   setContextWidth: (width: number) =>
     set({ contextWidth: clampContextWidth(width) }),
+  setStudioWidth: (width: number) =>
+    set({ studioWidth: clampStudioWidth(width) }),
   openInvite: () => set({ inviteOpen: true }),
   closeInvite: () => set({ inviteOpen: false }),
   openNewThread: () => set({ newThreadOpen: true, sidebarOpen: false }),

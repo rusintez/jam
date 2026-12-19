@@ -33,7 +33,7 @@ export const useShellController = (provided?: IShellTransport) => {
     () => provided ?? createHttpTransport(),
     [provided],
   );
-  useShellUiEffects(viewState.sidebarWidth, viewState.contextWidth);
+  useShellUiEffects(viewState);
   useShellViewport();
   useBootstrapShell(transport, api);
   useAccountEvents(transport, api);

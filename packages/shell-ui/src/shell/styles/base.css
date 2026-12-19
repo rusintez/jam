@@ -154,3 +154,7 @@ body {
 .shell-context-resizer {
   left: -4px;
 }
+
+.shell-studio-resizer {
+  left: -4px;
+}

@@ -5,6 +5,8 @@ import { FileTextIcon, RefreshCwIcon, XIcon } from "lucide-react";
 import { shell } from "../../shell";
 import { capabilitiesForWorkspace } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
+import type { IThreadRun } from "@uikit/shell-api/contracts";
+import { activeRuns } from "../../engine/runs";
 import { ArtifactStudio } from "./ArtifactStudio";
 import { StyleGuideDialog } from "./StyleGuideDialog";
 import { useArtifactDetail, useThreadArtifacts } from "./useStudioData";
@@ -115,39 +117,40 @@ function StudioEmpty({ onRefresh }: { onRefresh: () => void }) {
   );
 }
 
+function StudioLoading({ label }: { label: string }) {
+  return (
+    <div className="shell-empty-state">
+      <span className="shell-spinner" aria-hidden="true" />
+      <p>{label}</p>
+    </div>
+  );
+}
+
+type IStudioBodyProps = {
+  state: ShellState;
+  transport: IShellTransport;
+  artifacts: IArtifactSummary[] | null;
+  selectedId: string | null;
+  refreshKey: number;
+  agentRun: IThreadRun | null;
+  onRefresh: () => void;
+};
+
 function StudioBody({
   state,
   transport,
   artifacts,
   selectedId,
   refreshKey,
+  agentRun,
   onRefresh,
-}: {
-  state: ShellState;
-  transport: IShellTransport;
-  artifacts: IArtifactSummary[] | null;
-  selectedId: string | null;
-  refreshKey: number;
-  onRefresh: () => void;
-}) {
+}: IStudioBodyProps) {
   const detailState = useArtifactDetail(transport, selectedId, refreshKey);
-  if (artifacts === null) {
-    return (
-      <div className="shell-empty-state">
-        <span className="shell-spinner" aria-hidden="true" />
-        <p>Loading Studio…</p>
-      </div>
-    );
-  }
+  if (artifacts === null) return <StudioLoading label="Loading Studio…" />;
   if (artifacts.length === 0) return <StudioEmpty onRefresh={onRefresh} />;
   const detail = detailState.detail;
   if (!detail || detail.artifact.id !== selectedId) {
-    return (
-      <div className="shell-empty-state">
-        <span className="shell-spinner" aria-hidden="true" />
-        <p>Loading preview…</p>
-      </div>
-    );
+    return <StudioLoading label="Loading preview…" />;
   }
   const principal = capabilitiesForWorkspace(state.me, state.home).principal;
   return (
@@ -157,6 +160,7 @@ function StudioBody({
       transport={transport}
       principal={principal}
       meId={state.me?.user.id ?? ""}
+      agentRun={agentRun}
       onChanged={() => {
         onRefresh();
         detailState.refresh();
@@ -173,6 +177,16 @@ const pickSelectedId = (
   if (!preferred || !artifacts) return first;
   const match = artifacts.find(item => item.id === preferred);
   return match ? match.id : first;
+};
+
+const studioThreadId = (state: ShellState) => state.snapshot?.thread.id ?? "";
+
+const studioRefreshKey = (state: ShellState) =>
+  (state.snapshot?.messages.length ?? 0) + state.commentsRevision;
+
+const newestActiveRun = (state: ShellState): IThreadRun | null => {
+  const runs = state.snapshot?.runs;
+  return runs ? (activeRuns(runs).at(-1) ?? null) : null;
 };
 
 const styleGuideTarget = (state: ShellState) => {
@@ -222,15 +236,18 @@ type IStudioPanelProps = {
 
 export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
   const snapshot = state.snapshot;
-  const threadId = snapshot?.thread.id ?? "";
-  const messageCount = snapshot?.messages.length ?? 0;
-  const refreshKey = messageCount + state.commentsRevision;
+  const refreshKey = studioRefreshKey(state);
   const [styleOpen, setStyleOpen] = React.useState(false);
-  const artifactsState = useThreadArtifacts(transport, threadId, refreshKey);
+  const artifactsState = useThreadArtifacts(
+    transport,
+    studioThreadId(state),
+    refreshKey,
+  );
   const selectedId = pickSelectedId(
     artifactsState.artifacts,
     state.studioArtifactId,
   );
+  const agentRun = newestActiveRun(state);
   if (!snapshot) return null;
   return (
     <div className="shell-studio-panel">
@@ -254,6 +271,7 @@ export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
         artifacts={artifactsState.artifacts}
         selectedId={selectedId}
         refreshKey={refreshKey}
+        agentRun={agentRun}
         onRefresh={artifactsState.refresh}
       />
       <StyleGuideModal

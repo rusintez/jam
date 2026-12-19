@@ -25,6 +25,7 @@ export type IShellState = {
   contextOpen: boolean;
   contextCollapsed: boolean;
   contextWidth: number;
+  studioWidth: number;
   studioOpen: boolean;
   studioArtifactId: string | null;
   commentsRevision: number;

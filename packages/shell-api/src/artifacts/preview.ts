@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { injectPreviewBridge } from "./preview-bridge";
 
 const MIME: Record<string, string> = {
   html: "text/html; charset=utf-8",
@@ -59,11 +60,19 @@ const headersFor = (contentType: string) => ({
     "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https: http:; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; font-src 'self' data: https:;",
 });
 
+type IFoundObject = {
+  object: {
+    body: ReadableStream | null;
+    text: () => Promise<string>;
+  };
+  resolved: string;
+};
+
 const findObject = async (
   env: Env,
   version: { r2_prefix: string; entry_path: string },
   relative: string,
-) => {
+): Promise<IFoundObject | null> => {
   let resolved = relative;
   let object = await env.BUCKET.get(`${version.r2_prefix}/${relative}`);
   if (!object && !relative.includes(".")) {
@@ -71,6 +80,19 @@ const findObject = async (
     resolved = version.entry_path;
   }
   return object ? { object, resolved } : null;
+};
+
+const respondWithObject = async (found: IFoundObject, method: string) => {
+  const contentType = mimeFor(found.resolved);
+  const headers = headersFor(contentType);
+  if (!contentType.startsWith("text/html")) {
+    return new Response(method === "HEAD" ? null : found.object.body, {
+      headers,
+    });
+  }
+  if (method === "HEAD") return new Response(null, { headers });
+  const html = await found.object.text();
+  return new Response(injectPreviewBridge(html), { headers });
 };
 
 export const handlePreviewRequest = async (request: Request, env: Env) => {
@@ -92,7 +114,5 @@ export const handlePreviewRequest = async (request: Request, env: Env) => {
     parsed.relative || version.entry_path,
   );
   if (!found) return notFound();
-  return new Response(request.method === "HEAD" ? null : found.object.body, {
-    headers: headersFor(mimeFor(found.resolved)),
-  });
+  return await respondWithObject(found, request.method);
 };

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Button } from "@/components/ui/button";
 import type { IThreadRun } from "@uikit/shell-api/contracts";
 import { SparklesIcon } from "lucide-react";
@@ -27,7 +28,13 @@ function RunHead({
       </span>
       <div className="shell-run-title">
         <strong>Astra</strong>
-        <span>{runStatusText(run)}</span>
+        {active ? (
+          <Shimmer className="shell-run-status-live" duration={1.4}>
+            {runStatusText(run)}
+          </Shimmer>
+        ) : (
+          <span>{runStatusText(run)}</span>
+        )}
       </div>
       {active ? <span className="shell-run-dots" aria-hidden="true" /> : null}
       {active && onCancel ? <Button onClick={onCancel}>Stop</Button> : null}

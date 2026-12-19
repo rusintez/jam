@@ -13,6 +13,7 @@ export type IArtifactType = z.infer<typeof zArtifactType>;
 export const zArtifactAnchor = z.object({
   x: z.number().min(0).max(100).optional(),
   y: z.number().min(0).max(100).optional(),
+  space: z.enum(["document", "viewport"]).optional(),
   selector: z.string().max(500).optional(),
   text: z.string().max(500).optional(),
   width: z.number().min(0).optional(),

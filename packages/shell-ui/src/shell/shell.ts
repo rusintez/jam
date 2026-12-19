@@ -10,6 +10,11 @@ import {
   CONTEXT_DEFAULT_WIDTH,
   CONTEXT_WIDTH_STORAGE_KEY,
 } from "./engine/context";
+import {
+  parseStudioWidth,
+  STUDIO_DEFAULT_WIDTH,
+  STUDIO_WIDTH_STORAGE_KEY,
+} from "./engine/studio";
 import type { IShellState } from "./model/types";
 
 const storedSidebarWidth = () => {
@@ -32,6 +37,16 @@ const storedContextWidth = () => {
   }
 };
 
+const storedStudioWidth = () => {
+  try {
+    return parseStudioWidth(
+      globalThis.localStorage?.getItem(STUDIO_WIDTH_STORAGE_KEY),
+    );
+  } catch {
+    return STUDIO_DEFAULT_WIDTH;
+  }
+};
+
 const initialState = (): IShellState => ({
   me: null,
   home: null,
@@ -45,6 +60,7 @@ const initialState = (): IShellState => ({
   contextOpen: false,
   contextCollapsed: false,
   contextWidth: storedContextWidth(),
+  studioWidth: storedStudioWidth(),
   studioOpen: false,
   studioArtifactId: null,
   commentsRevision: 0,

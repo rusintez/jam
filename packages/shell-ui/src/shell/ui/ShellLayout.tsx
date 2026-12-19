@@ -22,6 +22,11 @@ import {
   CONTEXT_MIN_WIDTH,
   clampContextWidth,
 } from "../engine/context";
+import {
+  STUDIO_MAX_WIDTH,
+  STUDIO_MIN_WIDTH,
+  clampStudioWidth,
+} from "../engine/studio";
 import { Topbar } from "./Topbar";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -272,7 +277,24 @@ function LayoutStudio({
     state.studioOpen;
   if (!show) return null;
   return (
-    <aside className="shell-studio">
+    <aside
+      className="shell-studio"
+      style={
+        {
+          "--shell-studio-width": `${state.studioWidth}px`,
+        } as React.CSSProperties
+      }
+    >
+      <PanelResizer
+        width={state.studioWidth}
+        min={STUDIO_MIN_WIDTH}
+        max={STUDIO_MAX_WIDTH}
+        side="right"
+        label="Resize Studio"
+        className="shell-studio-resizer"
+        clamp={clampStudioWidth}
+        onResize={api.setStudioWidth}
+      />
       <StudioPanel state={state} api={api} transport={transport} />
     </aside>
   );
