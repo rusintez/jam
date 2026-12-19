@@ -294,6 +294,17 @@
   min-width: 64px;
   max-width: 96px;
   flex: none;
+  border-color: transparent;
+  border-radius: var(--radius);
+  background: transparent;
+}
+
+.shell-studio-select:hover,
+.shell-studio-select[data-popup-open],
+.shell-studio-select[aria-expanded="true"] {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--foreground);
 }
 
 .shell-studio-device {
