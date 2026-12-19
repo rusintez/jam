@@ -195,9 +195,10 @@ and event model instead of adopting the AI SDK transport.
   active model.
 - Added `setThreadModel` / `setWorkspaceModel` services and routes with
   principal checks, workspace/thread events and audit entries.
-- Migrated AI Elements **Model Selector** to the Base UI pattern (two
-  DropdownMenu triggers + InputGroupButton in the composer footer) with live
-  thread updates, plus a Default model section in Account settings.
+- Migrated AI Elements **Model Selector** to the Base UI pattern (one
+  icon-only DropdownMenu + InputGroupButton in the composer footer, combining
+  model and thinking groups) with live thread updates, plus a Default model
+  section in Account settings.
 - Added model helpers/types/tests and a missing layout fix for two-field
   settings selects.
 

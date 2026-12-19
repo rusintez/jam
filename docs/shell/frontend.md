@@ -648,7 +648,7 @@ packages/shell-ui/
 
 - The topbar holds the sidebar toggle followed by breadcrumbs (`workspace / project / thread` on threads, `workspace / section` elsewhere; `engine/breadcrumbs.ts`). On narrow screens only the current crumb remains.
 - Thread actions (collaborator count/invite, permalink menu, Studio toggle, context toggle) moved from the removed `ThreadHeader` into the topbar actions to the right of the breadcrumbs; read-only remains a topbar badge.
-- The model selector moved from the topbar into the composer footer as two shadcn Base dropdowns (model + thinking) beside the send button; members see a read-only model badge there instead.
+- The model selector moved from the topbar into the composer footer as a single icon-only shadcn Base dropdown beside the send button; its menu combines Model and Thinking level radio groups. Members see a read-only model badge there instead.
 - The old separate thread header row is gone, giving the timeline/plan more vertical space.
 
 ## Virtualized day-grouped timeline (2026-12-19)
