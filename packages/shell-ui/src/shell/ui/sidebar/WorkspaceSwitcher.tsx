@@ -16,7 +16,6 @@ import {
   PlusIcon,
   SettingsIcon,
 } from "lucide-react";
-import { workspaceRoleLabel } from "../../engine/workspaces";
 
 const ACTION_NEW = "__new_workspace";
 const ACTION_SETTINGS = "__workspace_settings";
@@ -37,18 +36,15 @@ function WorkspaceIcon({ imageUrl }: { imageUrl?: string | null }) {
 function WorkspaceTrigger({
   currentName,
   currentImageUrl,
-  isPrincipal,
 }: {
   currentName: string;
   currentImageUrl?: string | null;
-  isPrincipal: boolean;
 }) {
   return (
     <DropdownMenuTrigger className="shell-workspace-trigger">
       <WorkspaceIcon imageUrl={currentImageUrl} />
       <span className="shell-workspace-label">
         <strong>{currentName || "Workspace"}</strong>
-        <span>{isPrincipal ? "Principal" : "Member"} workspace</span>
       </span>
       <ChevronDownIcon
         className="shell-workspace-chevron"
@@ -79,7 +75,6 @@ function WorkspaceList({
           <WorkspaceIcon imageUrl={workspace.imageUrl} />
           <span className="shell-workspace-menu-copy">
             <strong>{workspace.name}</strong>
-            <span>{workspaceRoleLabel(workspace)}</span>
           </span>
           {workspace.id === currentId ? (
             <CheckIcon size={14} aria-hidden="true" />
@@ -178,7 +173,6 @@ export function WorkspaceSwitcher({
       <WorkspaceTrigger
         currentName={currentName}
         currentImageUrl={currentImageUrl}
-        isPrincipal={isPrincipal}
       />
       <WorkspaceMenuContent
         workspaces={workspaces}

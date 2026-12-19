@@ -9,7 +9,6 @@ import type {
 import {
   resolveWorkspace,
   shouldResetWorkspace,
-  workspaceRoleLabel,
 } from "../src/shell/engine/workspaces";
 import {
   sortInbox,
@@ -82,11 +81,6 @@ describe("workspace selection", () => {
       "shared",
     );
     assert.equal(resolveWorkspace([], "own"), null);
-    assert.equal(
-      workspaceRoleLabel(workspace("own", "principal")),
-      "Principal",
-    );
-    assert.equal(workspaceRoleLabel(workspace("shared", "member")), "Member");
   });
 
   it("detects workspace switches", () => {
