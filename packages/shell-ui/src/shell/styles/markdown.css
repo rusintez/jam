@@ -20,43 +20,6 @@ html.dark {
   --md-syntax-meta: #94a3b8;
 }
 
-.shell-markdown-document {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.shell-markdown-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  gap: 4px;
-}
-
-.shell-markdown-action {
-  display: inline-flex;
-  width: 24px;
-  height: 24px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--muted-foreground);
-  cursor: pointer;
-}
-
-.shell-markdown-action:hover {
-  border-color: var(--border);
-  background: var(--muted);
-  color: var(--foreground);
-}
-
-.shell-markdown-toolbar + .shell-markdown {
-  margin-top: -4px;
-}
-
 .shell-markdown {
   display: flex;
   min-width: 0;

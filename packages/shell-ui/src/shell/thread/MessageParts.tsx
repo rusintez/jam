@@ -39,7 +39,7 @@ import {
   type IActivityPart,
 } from "./ActivityParts";
 import { ImagePreviewDialog } from "./image-preview";
-import { MarkdownDialog, MarkdownDocument } from "./markdown";
+import { MarkdownDialog, MarkdownText } from "./markdown";
 import { WidgetView } from "./Widgets";
 import { detectWeatherWidget } from "./widget-detect";
 import { useApprovalActions } from "./approval-context";
@@ -70,7 +70,7 @@ const MarkdownPart = ({
   part,
   sources,
 }: IPartProps<"markdown"> & { sources?: ReadonlyMap<string, ISource> }) => (
-  <MarkdownDocument markdown={part.markdown} sources={sources} />
+  <MarkdownText markdown={part.markdown} sources={sources} />
 );
 
 const ProgressPart = ({ part }: IPartProps<"progress">) => (

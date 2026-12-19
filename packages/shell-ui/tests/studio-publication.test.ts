@@ -257,12 +257,6 @@ it("opens artifact cards without urls and markdown file cards in Studio", async 
   assert.deepEqual(openFileArtifact.mock.calls[0], ["file-md"]);
   assert.equal(frame(), old.previewUrl);
 });
-it("closes expanded markdown when following a preview link", async () => {
-  await click('[aria-label="Open markdown in popup"]');
-  await click(".shell-markdown-dialog a");
-  assert.equal(document.querySelector(".shell-markdown-dialog"), null);
-  assert.equal(frame(), old.previewUrl);
-});
 it("does not substitute a different version for a missing preview", async () => {
   history.pushState(
     null,

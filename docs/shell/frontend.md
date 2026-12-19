@@ -553,7 +553,7 @@ packages/shell-ui/
   - Fenced code blocks use `highlight.js` core with registered languages and aliases; custom theme-aware token colors in `styles/markdown.css`, language label, and copy button.
   - ` ```mermaid ` fences render diagrams via dynamic-imported `mermaid` (strict security, theme-aware dark/default, loading/error fallback with source).
   - Tables render in horizontally scrollable wrappers with responsive cells.
-- Every agent markdown response renders with a small toolbar: **Open** in a large popup (`MarkdownDialog` with scrollable body, download .md, close) and **Download** as `.md` (filename derived from first heading, blob download). Markdown file attachments also get a **View** button that fetches the file and opens the same popup, alongside Download.
+- Agent markdown responses render inline as plain markdown with no per-response preview/download toolbar. Markdown file attachments keep a **View** button that fetches the file and opens the same popup, alongside Download.
 
 ## Grouped activity trail, mobile tables, concise prompt (2026-12-17)
 
@@ -570,7 +570,7 @@ packages/shell-ui/
 ## Flat asset cards + icon-only action buttons (2026-12-17)
 
 - Removed redundant nested border/padding/background from file, artifact, and resource cards inside message bubbles; they now sit flat on the message surface with only the icon/copy/actions.
-- Converted secondary icon+label buttons to icon-only with tooltips/aria-labels: markdown Open/Download toolbar, markdown dialog Download, code block Copy, file attachment View/Download, artifact Open. Download actions keep full accessible labels.
+- Converted secondary icon+label buttons to icon-only with tooltips/aria-labels: markdown dialog Download, code block Copy, file attachment View/Download, artifact Open. Download actions keep full accessible labels.
 
 ## Fix stale/broken CSS asset fallback + SW v4 (2026-12-17)
 
@@ -646,7 +646,7 @@ packages/shell-ui/
 
 ## Minimal thread styling (2026-12-19)
 
-- Thread turns follow the minimal shadcn AI Elements composition: user messages are right-aligned muted bubbles; assistant messages, run cards, and system notices are borderless plain content; each message keeps a small inline avatar in its meta row for multiplayer identity; chain-of-thought, reasoning, tool, and plan rows use compact borderless trace-like headers with subtle indented content; removed the legacy boxed/bordered thread-card styling.
+- Thread turns follow the minimal shadcn AI Elements composition: user messages are right-aligned muted bubbles; assistant messages, run cards, and system notices are borderless plain content; each message keeps a small inline avatar in its meta row for multiplayer identity; agent markdown responses render inline without preview/download toolbar icons; chain-of-thought, reasoning, tool, and plan rows use compact borderless trace-like headers with subtle indented content; removed the legacy boxed/bordered thread-card styling.
 - Attention stays on content and muted metadata instead of nested card borders, muted fills, and status pills.
 
 ## Topbar breadcrumbs + unified thread actions (2026-12-19)

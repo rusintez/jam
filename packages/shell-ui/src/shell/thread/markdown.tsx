@@ -7,7 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { ISource } from "@uikit/shell-api/contracts";
-import { DownloadIcon, FileTextIcon, Maximize2Icon, XIcon } from "lucide-react";
+import { DownloadIcon, FileTextIcon, XIcon } from "lucide-react";
 import { OnStudioOpen } from "./StudioLink";
 import { MarkdownBlocks } from "./markdown-blocks";
 
@@ -130,46 +130,5 @@ export function MarkdownDialog({
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-export function MarkdownDocument({
-  markdown,
-  sources,
-}: {
-  markdown: string;
-  sources?: ReadonlyMap<string, ISource>;
-}) {
-  const [open, setOpen] = React.useState(false);
-  return (
-    <div className="shell-markdown-document">
-      <div className="shell-markdown-toolbar">
-        <Button
-          className="shell-markdown-action"
-          aria-label="Open markdown in popup"
-          title="Open in popup"
-          onClick={() => setOpen(true)}
-        >
-          <Maximize2Icon size={13} aria-hidden="true" />
-        </Button>
-        <Button
-          className="shell-markdown-action"
-          aria-label="Download markdown"
-          title="Download .md"
-          onClick={() => downloadMarkdown(markdown)}
-        >
-          <DownloadIcon size={13} aria-hidden="true" />
-        </Button>
-      </div>
-      <MarkdownText markdown={markdown} sources={sources} />
-      {open ? (
-        <MarkdownDialog
-          open={open}
-          markdown={markdown}
-          sources={sources}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
-    </div>
   );
 }
