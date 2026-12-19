@@ -95,6 +95,19 @@ and event model instead of adopting the AI SDK transport.
   with input/output/reasoning/cache breakdown, model and cost; hidden when no
   usage exists yet. Old runs remain valid because the field is optional.
 
+### M2.5 — completed
+
+- Added context-aware starter suggestions for empty threads:
+  - regular threads prioritize linked resources, project, and thread title;
+  - CoS threads use inbox count, projects, and resources, with workspace fallbacks.
+- Added CoS follow-up suggestions after agent replies when idle, derived from
+  active/completed plan state, response shape, mentioned projects, inbox count,
+  and follow-up wording; hidden during active runs or after user messages.
+- Suggestion clicks now submit directly through the existing optimistic
+  `sendMessage` route (`useShellSend` accepts an optional text override) rather
+  than only filling the composer.
+- Added `suggestions` engine helpers/tests and mobile/desktop suggestion styling.
+
 ### M2.4 — completed
 
 - Added persistent per-thread plans (`thread_plans`, migration `0017`):

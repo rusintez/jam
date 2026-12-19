@@ -11,18 +11,14 @@ import {
   ApprovalActionsContext,
   type IApprovalActions,
 } from "../../thread/approval-context";
+import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
+import {
+  followUpSuggestions,
+  starterSuggestions,
+} from "../../engine/suggestions";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
-
-const applySuggestion = (api: ShellApi, text: string) => {
-  api.setComposer(text);
-  globalThis.requestAnimationFrame(() => {
-    document
-      .querySelector<HTMLTextAreaElement>(".shell-composer-input")
-      ?.focus();
-  });
-};
 
 const useThreadApprovalActions = (
   state: ShellState,
@@ -57,7 +53,7 @@ export function ThreadView({
   state: ShellState;
   api: ShellApi;
   transport?: IShellTransport;
-  onSend: () => void;
+  onSend: (text?: string) => void;
   onCancelRun?: (threadId: string, runId: string) => void;
 }) {
   const snapshot = state.snapshot;
@@ -76,23 +72,78 @@ export function ThreadView({
   }
   return (
     <ApprovalActionsContext.Provider value={approvalActions}>
-      <div className="shell-thread-view">
-        <ThreadHeader state={state} api={api} transport={transport} />
-        <ThreadPlanCard plan={snapshot.plan} />
-        <ThreadTimeline
-          key={snapshot.thread.id}
-          snapshot={snapshot}
-          transport={transport}
-          onCancelRun={onCancelRun}
-          onSuggestion={text => applySuggestion(api, text)}
-        />
-        <ThreadComposer
-          state={state}
-          api={api}
-          transport={transport}
-          onSend={onSend}
-        />
-      </div>
+      <ThreadViewBody
+        state={state}
+        api={api}
+        transport={transport}
+        snapshot={snapshot}
+        onSend={onSend}
+        onCancelRun={onCancelRun}
+      />
     </ApprovalActionsContext.Provider>
+  );
+}
+
+function FollowUpStrip({
+  suggestions,
+  onSelect,
+}: {
+  suggestions: readonly string[];
+  onSelect: (text: string) => void;
+}) {
+  if (suggestions.length === 0) return null;
+  return (
+    <div className="shell-followups">
+      <Suggestions className="shell-thread-suggestions">
+        {suggestions.map(suggestion => (
+          <Suggestion
+            key={suggestion}
+            suggestion={suggestion}
+            onClick={onSelect}
+          />
+        ))}
+      </Suggestions>
+    </div>
+  );
+}
+
+function ThreadViewBody({
+  state,
+  api,
+  transport,
+  snapshot,
+  onSend,
+  onCancelRun,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  transport?: IShellTransport;
+  snapshot: NonNullable<ShellState["snapshot"]>;
+  onSend: (text?: string) => void;
+  onCancelRun?: (threadId: string, runId: string) => void;
+}) {
+  return (
+    <div className="shell-thread-view">
+      <ThreadHeader state={state} api={api} transport={transport} />
+      <ThreadPlanCard plan={snapshot.plan} />
+      <ThreadTimeline
+        key={snapshot.thread.id}
+        snapshot={snapshot}
+        transport={transport}
+        suggestions={starterSuggestions(snapshot, state.home)}
+        onCancelRun={onCancelRun}
+        onSuggestion={text => onSend(text)}
+      />
+      <FollowUpStrip
+        suggestions={followUpSuggestions(snapshot, state.home)}
+        onSelect={text => onSend(text)}
+      />
+      <ThreadComposer
+        state={state}
+        api={api}
+        transport={transport}
+        onSend={onSend}
+      />
+    </div>
   );
 }

@@ -19,35 +19,38 @@ export const useShellSend = (
   api: ShellApi,
   handle: ShellHandle,
 ) =>
-  React.useCallback(() => {
-    const current = handle.state;
-    const text = current.composer.trim();
-    const snapshot = current.snapshot;
-    const me = current.me;
-    if (!text || !snapshot || !me || snapshot.thread.readOnly) return;
-    const clientMutationId = `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const parts: ISendMessageInput["parts"] = [{ type: "text", text }];
-    const optimistic = createOptimisticMessage({
-      threadId: snapshot.thread.id,
-      clientMutationId,
-      parts,
-      authorId: me.user.id,
-      authorName: me.user.name,
-      authorPicture: me.user.picture,
-      seq: snapshot.seq + 1,
-      now: Date.now(),
-    });
-    api.setComposer("");
-    api.setError(null);
-    api.addOptimisticMessage(optimistic);
-    void transport
-      .sendMessage(snapshot.thread.id, { clientMutationId, parts })
-      .catch(error => {
-        api.removeMessage(optimistic.id);
-        api.setComposer(text);
-        api.setError(errorText(error));
+  React.useCallback(
+    (textOverride?: string) => {
+      const current = handle.state;
+      const text = (textOverride ?? current.composer).trim();
+      const snapshot = current.snapshot;
+      const me = current.me;
+      if (!text || !snapshot || !me || snapshot.thread.readOnly) return;
+      const clientMutationId = `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const parts: ISendMessageInput["parts"] = [{ type: "text", text }];
+      const optimistic = createOptimisticMessage({
+        threadId: snapshot.thread.id,
+        clientMutationId,
+        parts,
+        authorId: me.user.id,
+        authorName: me.user.name,
+        authorPicture: me.user.picture,
+        seq: snapshot.seq + 1,
+        now: Date.now(),
       });
-  }, [api, handle, transport]);
+      api.setComposer("");
+      api.setError(null);
+      api.addOptimisticMessage(optimistic);
+      void transport
+        .sendMessage(snapshot.thread.id, { clientMutationId, parts })
+        .catch(error => {
+          api.removeMessage(optimistic.id);
+          api.setComposer(text);
+          api.setError(errorText(error));
+        });
+    },
+    [api, handle, transport],
+  );
 
 const afterSandboxCreated = async (
   transport: IShellTransport,

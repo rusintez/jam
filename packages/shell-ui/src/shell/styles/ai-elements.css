@@ -108,6 +108,30 @@
   margin: 12px auto 0;
 }
 
+.shell-followups {
+  width: calc(100% - 40px);
+  max-width: 760px;
+  margin: 0 auto 4px;
+  flex: none;
+}
+
+.shell-followups .ai-suggestions {
+  padding: 2px 0;
+}
+
+.shell-followups .ai-suggestions button {
+  height: 28px;
+  padding: 0 11px;
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+}
+
+@media (max-width: 640px) {
+  .shell-followups {
+    width: calc(100% - 16px);
+    margin-bottom: 2px;
+  }
+}
+
 .ai-sources {
   margin-top: 10px;
   color: var(--ui-muted-foreground);

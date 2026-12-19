@@ -75,26 +75,22 @@ function TimelineRows({
   );
 }
 
-const EMPTY_SUGGESTIONS = [
-  "Summarize this thread",
-  "Draft a plan for my project",
-  "What should I focus on today?",
-];
-
 function TimelineEmpty({
   title,
+  suggestions,
   onSuggestion,
 }: {
   title: string;
+  suggestions: readonly string[];
   onSuggestion?: (text: string) => void;
 }) {
   return (
     <div className="shell-empty-thread">
       <h2>{title}</h2>
       <p>Start the conversation with your team and Astra.</p>
-      {onSuggestion ? (
+      {onSuggestion && suggestions.length > 0 ? (
         <Suggestions className="shell-thread-suggestions">
-          {EMPTY_SUGGESTIONS.map(suggestion => (
+          {suggestions.map(suggestion => (
             <Suggestion
               key={suggestion}
               suggestion={suggestion}
@@ -110,6 +106,7 @@ function TimelineEmpty({
 type ITimelineBodyProps = {
   title: string;
   threadId: string;
+  suggestions: readonly string[];
   onSuggestion?: (text: string) => void;
   virtual: Virtualizer;
   view: ITimelineView;
@@ -124,6 +121,7 @@ type ITimelineBodyProps = {
 function TimelineBody({
   title,
   threadId,
+  suggestions,
   onSuggestion,
   virtual,
   view,
@@ -150,7 +148,11 @@ function TimelineBody({
         style={rows.length ? { height: `${view.size}px` } : undefined}
       >
         {rows.length === 0 ? (
-          <TimelineEmpty title={title} onSuggestion={onSuggestion} />
+          <TimelineEmpty
+            title={title}
+            suggestions={suggestions}
+            onSuggestion={onSuggestion}
+          />
         ) : (
           <TimelineRows
             rows={rows}
@@ -211,11 +213,13 @@ const useThreadTimeline = (
 export function ThreadTimeline({
   snapshot,
   transport,
+  suggestions,
   onCancelRun,
   onSuggestion,
 }: {
   snapshot: IThreadSnapshot;
   transport?: IShellTransport;
+  suggestions: readonly string[];
   onCancelRun?: (threadId: string, runId: string) => void;
   onSuggestion?: (text: string) => void;
 }) {
@@ -224,6 +228,7 @@ export function ThreadTimeline({
     <TimelineBody
       title={snapshot.thread.title}
       threadId={snapshot.thread.id}
+      suggestions={suggestions}
       onSuggestion={onSuggestion}
       virtual={timeline.virtual}
       view={timeline.view}

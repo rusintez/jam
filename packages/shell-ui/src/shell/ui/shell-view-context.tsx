@@ -10,7 +10,7 @@ export type IShellViewContext = {
   state: IShellViewState;
   api: IShellViewApi;
   transport: IShellTransport;
-  onSend: () => void;
+  onSend: (text?: string) => void;
   onCancelRun?: (threadId: string, runId: string) => void;
   onCreateSandbox: (
     name: string,
