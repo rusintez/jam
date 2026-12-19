@@ -8,7 +8,7 @@ import {
 export function ProjectGlyph({
   glyph,
   color,
-  className = "size-3.5 shrink-0",
+  className = "size-4 shrink-0",
 }: {
   glyph: IProjectGlyph;
   color: IProjectColor;

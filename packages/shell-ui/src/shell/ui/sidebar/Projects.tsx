@@ -67,8 +67,8 @@ function ProjectMenu({
         render={
           <Button
             variant="ghost"
-            size="icon-xs"
-            className="shrink-0 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
+            size="icon-sm"
+            className="size-8 shrink-0 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
             aria-label={`Actions for ${project.name}`}
           >
             <MoreHorizontalIcon className="size-4" aria-hidden="true" />
@@ -208,11 +208,11 @@ function ProjectGroup({
   return (
     <Collapsible className="shell-project-group" defaultOpen>
       <div className="shell-project-head">
-        <CollapsibleTrigger className="shell-project-trigger flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-xs font-medium text-sidebar-foreground/70 transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+        <CollapsibleTrigger className="shell-project-trigger flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm font-medium text-sidebar-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring">
           <ProjectGlyph glyph={project.glyph} color={project.color} />
           <span className="min-w-0 flex-1 truncate">{project.name}</span>
           <ChevronDownIcon
-            className="shell-project-chevron size-3.5"
+            className="shell-project-chevron size-4"
             aria-hidden="true"
           />
         </CollapsibleTrigger>
