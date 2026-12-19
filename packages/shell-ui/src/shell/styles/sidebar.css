@@ -277,6 +277,13 @@
   margin-top: 4px;
 }
 
+.shell-unfiled-threads {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 4px;
+}
+
 .shell-project-trigger {
   display: flex;
   align-items: center;

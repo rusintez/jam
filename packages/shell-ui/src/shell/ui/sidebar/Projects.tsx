@@ -83,18 +83,20 @@ function ProjectMenu({
   );
 }
 
-function ProjectThreadRows({
-  group,
+function ThreadRows({
+  threads,
   state,
   api,
+  className,
 }: {
-  group: IThreadGroup;
+  threads: IThreadGroup["threads"];
   state: ShellState;
   api: ShellApi;
+  className: string;
 }) {
   return (
-    <div className="shell-project-threads">
-      {group.threads.map(thread => (
+    <div className={className}>
+      {threads.map(thread => (
         <ThreadRow
           key={thread.id}
           thread={thread}
@@ -173,11 +175,9 @@ function ProjectGroup({
             size={13}
             aria-hidden="true"
           />
-          <span className="shell-project-title">
-            {project ? project.name : "Unfiled"}
-          </span>
+          <span className="shell-project-title">{project.name}</span>
         </CollapsibleTrigger>
-        {project && principal ? (
+        {principal ? (
           <ProjectMenu
             project={project}
             onRename={() => onRename(project)}
@@ -186,7 +186,12 @@ function ProjectGroup({
         ) : null}
       </div>
       <CollapsibleContent className="shell-project-panel">
-        <ProjectThreadRows group={group} state={state} api={api} />
+        <ThreadRows
+          threads={group.threads}
+          state={state}
+          api={api}
+          className="shell-project-threads"
+        />
       </CollapsibleContent>
     </Collapsible>
   );
@@ -271,6 +276,89 @@ function ProjectDialogsOverlay({
   );
 }
 
+function ProjectGroups({
+  projects,
+  state,
+  api,
+  principal,
+  onRename,
+  onDelete,
+}: {
+  projects: IThreadGroup[];
+  state: ShellState;
+  api: ShellApi;
+  principal: boolean;
+  onRename: (project: IProject) => void;
+  onDelete: (project: IProject) => void;
+}) {
+  return (
+    <>
+      {projects.map(group => (
+        <ProjectGroup
+          key={group.project.id}
+          group={group}
+          state={state}
+          api={api}
+          principal={principal}
+          onRename={onRename}
+          onDelete={onDelete}
+        />
+      ))}
+    </>
+  );
+}
+
+function ProjectNav({
+  state,
+  api,
+  principal,
+  canCreateThread,
+  unfiled,
+  projects,
+  onNewProject,
+  onRename,
+  onDelete,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  principal: boolean;
+  canCreateThread: boolean;
+  unfiled: IThreadGroup["threads"];
+  projects: IThreadGroup[];
+  onNewProject: () => void;
+  onRename: (project: IProject) => void;
+  onDelete: (project: IProject) => void;
+}) {
+  const empty = unfiled.length === 0 && projects.length === 0;
+  return (
+    <nav className="shell-projects" aria-label="Projects and threads">
+      <ProjectSectionHead
+        api={api}
+        principal={principal}
+        canCreateThread={canCreateThread}
+        onNewProject={onNewProject}
+      />
+      {empty ? <p className="shell-sidebar-empty">No threads yet.</p> : null}
+      {unfiled.length > 0 ? (
+        <ThreadRows
+          threads={unfiled}
+          state={state}
+          api={api}
+          className="shell-unfiled-threads"
+        />
+      ) : null}
+      <ProjectGroups
+        projects={projects}
+        state={state}
+        api={api}
+        principal={principal}
+        onRename={onRename}
+        onDelete={onDelete}
+      />
+    </nav>
+  );
+}
+
 export function ProjectList({
   state,
   api,
@@ -284,37 +372,24 @@ export function ProjectList({
   const home = state.home;
   if (!home) return null;
   const capabilities = capabilitiesForWorkspace(state.me, home);
-  const principal = capabilities.principal;
-  const groups = groupThreads(home.projects, home.threads);
-  const actions = projectActionsFor(home.workspace.id, api, transport);
+  const { unfiled, projects } = groupThreads(home.projects, home.threads);
   return (
     <>
-      <nav className="shell-projects" aria-label="Projects and threads">
-        <ProjectSectionHead
-          api={api}
-          principal={principal}
-          canCreateThread={capabilities.createThread}
-          onNewProject={() => setDialog({ kind: "new" })}
-        />
-        {groups.length === 0 ? (
-          <p className="shell-sidebar-empty">No threads yet.</p>
-        ) : null}
-        {groups.map(group => (
-          <ProjectGroup
-            key={group.project?.id ?? "ungrouped"}
-            group={group}
-            state={state}
-            api={api}
-            principal={principal}
-            onRename={project => setDialog({ kind: "rename", project })}
-            onDelete={project => setDialog({ kind: "delete", project })}
-          />
-        ))}
-      </nav>
+      <ProjectNav
+        state={state}
+        api={api}
+        principal={capabilities.principal}
+        canCreateThread={capabilities.createThread}
+        unfiled={unfiled}
+        projects={projects}
+        onNewProject={() => setDialog({ kind: "new" })}
+        onRename={project => setDialog({ kind: "rename", project })}
+        onDelete={project => setDialog({ kind: "delete", project })}
+      />
       <ProjectDialogsOverlay
         dialog={dialog}
         onClose={() => setDialog(null)}
-        actions={actions}
+        actions={projectActionsFor(home.workspace.id, api, transport)}
       />
     </>
   );

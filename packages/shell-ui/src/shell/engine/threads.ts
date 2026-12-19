@@ -5,25 +5,37 @@ import type {
 } from "@uikit/shell-api/contracts";
 
 export type IThreadGroup = {
-  project: IProject | null;
+  project: IProject;
   threads: IThreadSummary[];
+};
+
+export type IThreadBuckets = {
+  unfiled: IThreadSummary[];
+  projects: IThreadGroup[];
 };
 
 export const groupThreads = (
   projects: readonly IProject[],
   threads: readonly IThreadSummary[],
-): IThreadGroup[] => {
-  const groups: IThreadGroup[] = projects.map(project => ({
-    project,
-    threads: threads.filter(thread => thread.projectId === project.id),
-  }));
-  const known = new Set(projects.map(project => project.id));
-  const ungrouped = threads.filter(
-    thread => !thread.projectId || !known.has(thread.projectId),
+): IThreadBuckets => {
+  const byProject = new Map<string, IThreadSummary[]>(
+    projects.map(project => [project.id, []]),
   );
-  return ungrouped.length
-    ? [...groups, { project: null, threads: ungrouped }]
-    : groups;
+  const unfiled: IThreadSummary[] = [];
+  for (const thread of threads) {
+    const bucket = thread.projectId
+      ? byProject.get(thread.projectId)
+      : undefined;
+    if (bucket) bucket.push(thread);
+    else unfiled.push(thread);
+  }
+  return {
+    unfiled,
+    projects: projects.map(project => ({
+      project,
+      threads: byProject.get(project.id) ?? [],
+    })),
+  };
 };
 
 export const threadsForRole = (

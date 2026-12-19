@@ -210,7 +210,7 @@ export function DeleteProjectDialog({
   return (
     <ProjectDialogFrame
       title={`Delete ${name}?`}
-      description="Threads in this project move to Unfiled. The project itself is removed and this cannot be undone."
+      description="Threads in this project move to the top-level thread list. The project itself is removed and this cannot be undone."
       onClose={onClose}
     >
       {error ? (

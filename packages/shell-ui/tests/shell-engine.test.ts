@@ -124,9 +124,9 @@ describe("inbox selectors", () => {
 });
 
 describe("thread selectors", () => {
-  it("groups threads by project and preserves ungrouped grouping", () => {
+  it("groups threads by project and separates unfiled threads", () => {
     const projects = [project("p1"), project("p2")];
-    const groups = groupThreads(projects, [
+    const buckets = groupThreads(projects, [
       thread("a", { projectId: "p1" }),
       thread("b", { projectId: "p2" }),
       thread("c", { projectId: "missing" }),
@@ -134,20 +134,28 @@ describe("thread selectors", () => {
       thread("e", { projectId: "p1" }),
     ]);
     assert.deepEqual(
-      groups.map(group => [
-        group.project?.id ?? null,
+      buckets.projects.map(group => [
+        group.project.id,
         group.threads.map(t => t.id),
       ]),
       [
         ["p1", ["a", "e"]],
         ["p2", ["b"]],
-        [null, ["c", "d"]],
       ],
     );
-    assert.equal(
-      groupThreads(projects, [thread("a", { projectId: "p1" })]).length,
-      2,
+    assert.deepEqual(
+      buckets.unfiled.map(t => t.id),
+      ["c", "d"],
     );
+  });
+});
+
+describe("thread selectors without unfiled threads", () => {
+  it("keeps all projects even when there are no unfiled threads", () => {
+    const projects = [project("p1"), project("p2")];
+    const buckets = groupThreads(projects, [thread("a", { projectId: "p1" })]);
+    assert.equal(buckets.projects.length, 2);
+    assert.deepEqual(buckets.unfiled, []);
   });
 
   it("excludes CoS from the normal thread list", () => {
