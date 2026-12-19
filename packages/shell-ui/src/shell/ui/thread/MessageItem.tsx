@@ -33,7 +33,7 @@ function SystemNotice({ message }: { message: IThreadMessage }) {
       data-event={parts[0]?.event}
     >
       <span className="shell-system-notice-icon" aria-hidden="true">
-        <InfoIcon size={12} />
+        <InfoIcon size={14} />
       </span>
       <span className="shell-system-notice-text">
         {parts.map(part => part.text).join(" ")}
@@ -74,7 +74,7 @@ function MessageMeta({ message }: { message: IThreadMessage }) {
       <strong>{message.authorName}</strong>
       {message.authorKind === "system" ? (
         <span className="shell-message-tag">
-          <CalendarClockIcon size={12} aria-hidden="true" />
+          <CalendarClockIcon size={14} aria-hidden="true" />
           Scheduled
         </span>
       ) : null}

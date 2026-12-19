@@ -121,8 +121,12 @@ export const PlanContent = ({ className, ...props }: IPlanContentProps) => (
 
 export type IPlanFooterProps = React.ComponentProps<"div">;
 
-export const PlanFooter = (props: IPlanFooterProps) => (
-  <CardFooter data-slot="plan-footer" className="ai-plan-footer" {...props} />
+export const PlanFooter = ({ className, ...props }: IPlanFooterProps) => (
+  <CardFooter
+    data-slot="plan-footer"
+    className={cn("ai-plan-footer", className)}
+    {...props}
+  />
 );
 
 export type IPlanTriggerProps = React.ComponentProps<typeof CollapsibleTrigger>;

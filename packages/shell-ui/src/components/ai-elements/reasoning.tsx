@@ -165,7 +165,9 @@ export function ReasoningContent({
       className={cn("ai-reasoning-content mt-4 text-sm", className)}
       {...props}
     >
-      <MarkdownBlocks markdown={children} />
+      <div className="shell-markdown">
+        <MarkdownBlocks markdown={children} />
+      </div>
     </CollapsibleContent>
   );
 }

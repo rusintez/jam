@@ -53,7 +53,7 @@ export function ThoughtPart({
     >
       <ReasoningTrigger className="shell-activity-trigger">
         <span className="shell-activity-icon" aria-hidden="true">
-          <BrainIcon size={14} />
+          <BrainIcon size={16} />
         </span>
         <span className="shell-activity-label">
           <span>{label.title}</span>
@@ -63,7 +63,7 @@ export function ThoughtPart({
         </span>
         <ChevronDownIcon
           className="shell-activity-chevron"
-          size={14}
+          size={16}
           aria-hidden="true"
         />
       </ReasoningTrigger>

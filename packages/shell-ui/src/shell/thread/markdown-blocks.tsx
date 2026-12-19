@@ -299,7 +299,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
           title={copied ? "Copied" : "Copy code"}
           onClick={() => void copy()}
         >
-          {copied ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
+          {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
         </Button>
       </div>
       <pre>

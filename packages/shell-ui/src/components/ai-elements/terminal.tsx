@@ -24,7 +24,7 @@ export function TerminalHeader({
   return (
     <div
       className={cn(
-        "flex items-center justify-between border-zinc-800 border-b px-4 py-2",
+        "flex items-center justify-between border-zinc-800 border-b px-3 py-2",
         className,
       )}
       {...props}
@@ -39,7 +39,10 @@ export function TerminalTitle({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex items-center gap-2 text-sm text-zinc-400", className)}
+      className={cn(
+        "ai-terminal-title flex items-center gap-2 text-zinc-400",
+        className,
+      )}
       {...props}
     >
       <TerminalIcon className="size-4" />
@@ -159,7 +162,7 @@ export function TerminalContent({
   return (
     <div
       className={cn(
-        "max-h-96 overflow-auto p-4 font-mono text-sm leading-relaxed",
+        "ai-terminal-content max-h-96 overflow-auto p-3 font-mono",
         className,
       )}
       ref={containerRef}

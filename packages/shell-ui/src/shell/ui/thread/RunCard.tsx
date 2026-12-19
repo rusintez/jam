@@ -24,7 +24,7 @@ function RunHead({
   return (
     <div className="shell-run-head">
       <span className="shell-run-spark" aria-hidden="true">
-        <SparklesIcon size={14} />
+        <SparklesIcon size={16} />
       </span>
       <div className="shell-run-title">
         <strong>Astra</strong>

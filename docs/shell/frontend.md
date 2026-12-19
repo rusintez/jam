@@ -647,6 +647,7 @@ packages/shell-ui/
 ## Minimal thread styling (2026-12-19)
 
 - Thread turns follow the minimal shadcn AI Elements composition: user messages are right-aligned muted bubbles; assistant messages, run cards, and system notices are borderless plain content; each message keeps a small inline avatar in its meta row for multiplayer identity; agent markdown responses render inline without preview/download toolbar icons; chain-of-thought, reasoning, tool, and plan rows use compact borderless trace-like headers with subtle indented content; removed the legacy boxed/bordered thread-card styling.
+- Thread typography uses one AI Elements-aligned scale from `--shell-thread-*` tokens: 14px/1.55 body, 13px dense (code, tables, test/stack results), 12px/1.4 captions (metadata, status, counts), 16px primary icons, and 14px inline metadata icons. Timeline rows, activity panels, tool details, plan sections, and markdown blocks share an 8px vertical rhythm with 24px content indentation under activity/plan headers.
 - Attention stays on content and muted metadata instead of nested card borders, muted fills, and status pills.
 
 ## Topbar breadcrumbs + unified thread actions (2026-12-19)

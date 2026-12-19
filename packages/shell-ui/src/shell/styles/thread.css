@@ -4,6 +4,8 @@
   min-height: 0;
   flex-direction: column;
   background: var(--background);
+  font-size: var(--shell-thread-text);
+  line-height: var(--shell-thread-leading);
 }
 
 .shell-timeline {
@@ -12,7 +14,7 @@
   flex: 1;
   overflow-y: auto;
   overflow-anchor: none;
-  padding: 20px;
+  padding: 24px 20px 16px;
 }
 
 .shell-timeline-inner {
@@ -29,18 +31,19 @@
   top: 0;
   right: 0;
   left: 0;
-  padding: 7px 0;
+  padding: 8px 0;
   contain: layout style;
 }
 
 .shell-day-divider {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 0;
+  gap: 12px;
+  padding: 8px 0;
   color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.1875rem);
+  font-size: var(--shell-thread-caption);
   font-weight: 500;
+  line-height: var(--shell-thread-caption-leading);
   letter-spacing: 0.01em;
 }
 
@@ -70,29 +73,33 @@
 }
 
 .shell-timeline-status span {
-  padding: 3px 9px;
+  padding: 4px 10px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--background);
   color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.1875rem);
+  font-size: var(--shell-thread-caption);
+  line-height: var(--shell-thread-caption-leading);
   transform: translateY(-2px);
 }
 
 .shell-empty-thread {
-  padding: 40px 16px;
-  text-align: center;
+  padding: 48px 16px;
   color: var(--muted-foreground);
+  text-align: center;
 }
 
 .shell-empty-thread h2 {
   margin: 0 0 4px;
   color: var(--foreground);
-  font-size: calc(var(--shell-font-size) + 0.5rem);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .shell-empty-thread p {
   margin: 0;
+  font-size: var(--shell-thread-text);
 }
 
 .shell-message {
@@ -136,6 +143,7 @@
   background: transparent;
   color: var(--foreground);
   font-size: inherit;
+  line-height: inherit;
 }
 
 .shell-message:not([data-author="user"]) .shell-message-content {
@@ -145,8 +153,8 @@
 .shell-message[data-author="user"] .shell-message-content {
   width: auto;
   margin-left: auto;
-  padding: 8px 12px;
-  border-radius: 18px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
   background: var(--secondary);
 }
 
@@ -154,9 +162,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
   color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.125rem);
+  font-size: var(--shell-thread-caption);
+  line-height: var(--shell-thread-caption-leading);
 }
 
 .shell-message-meta .shell-avatar--small {
@@ -170,7 +179,9 @@
 
 .shell-message-meta strong {
   color: var(--foreground);
+  font-size: var(--shell-thread-text-dense);
   font-weight: 500;
+  line-height: 1.4;
 }
 
 .shell-message[data-author="user"] .shell-message-meta {
@@ -199,7 +210,7 @@
 
 .shell-message-text {
   margin: 0;
-  line-height: 1.55;
+  line-height: inherit;
   white-space: pre-wrap;
 }
 
@@ -207,14 +218,14 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin: 2px 0;
+  margin: 0;
   padding: 2px 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.0625rem);
-  line-height: 1.45;
+  font-size: var(--shell-thread-caption);
+  line-height: 1.5;
 }
 
 .shell-system-notice-icon {
@@ -232,7 +243,7 @@
 
 .shell-system-notice time {
   flex: none;
-  font-size: calc(var(--shell-font-size) - 0.1875rem);
+  font-size: var(--shell-thread-caption);
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
@@ -240,9 +251,10 @@
 .shell-progress {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.125rem);
+  font-size: var(--shell-thread-caption);
+  line-height: var(--shell-thread-caption-leading);
 }
 
 .shell-progress-label {

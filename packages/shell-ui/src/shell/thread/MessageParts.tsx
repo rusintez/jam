@@ -214,14 +214,14 @@ const ArtifactPart = ({ part }: IPartProps<"artifact">) => {
       label={`Open ${part.title} in Studio`}
     >
       <span className="shell-artifact-icon" aria-hidden="true">
-        <FileTextIcon size={14} />
+        <FileTextIcon size={16} />
       </span>
       <span className="shell-artifact-copy">
         <strong>{part.title}</strong>
         <span>{part.kind.replace("_", " ")}</span>
       </span>
       <span className="shell-artifact-open">
-        <PanelRightOpenIcon size={14} aria-hidden="true" />
+        <PanelRightOpenIcon size={16} aria-hidden="true" />
       </span>
     </StudioLink>
   );
@@ -288,7 +288,7 @@ const DownloadFileLink = ({ part }: IPartProps<"file">) => (
     aria-label={`Download ${part.name}`}
     title="Download"
   >
-    <DownloadIcon size={14} aria-hidden="true" />
+    <DownloadIcon size={16} aria-hidden="true" />
   </a>
 );
 
@@ -313,7 +313,7 @@ const ImageFilePart = ({ part }: IPartProps<"file">) => {
             aria-label={`Preview ${part.name}`}
             title="Preview"
           >
-            <EyeIcon size={14} aria-hidden="true" />
+            <EyeIcon size={16} aria-hidden="true" />
           </Button>
           <DownloadFileLink part={part} />
         </div>
@@ -385,7 +385,7 @@ const MarkdownFilePart = ({ part }: IPartProps<"file">) => {
             aria-label={`View ${part.name}`}
             title={preview.loading ? "Loading…" : "View"}
           >
-            <EyeIcon size={14} aria-hidden="true" />
+            <EyeIcon size={16} aria-hidden="true" />
           </Button>
           <DownloadFileLink part={part} />
         </div>
@@ -412,7 +412,7 @@ const FilePart = ({ part }: IPartProps<"file">) =>
 const ResourceCardPart = ({ part }: IPartProps<"resource_card">) => (
   <div className="shell-resource-card">
     <span className="shell-resource-icon" aria-hidden="true">
-      <BoxIcon size={14} />
+      <BoxIcon size={16} />
     </span>
     <span>
       <strong>{part.title}</strong>

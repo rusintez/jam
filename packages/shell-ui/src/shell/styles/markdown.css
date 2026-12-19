@@ -24,8 +24,9 @@ html.dark {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 7px;
-  line-height: 1.55;
+  gap: 8px;
+  font-size: inherit;
+  line-height: inherit;
   overflow-wrap: anywhere;
 }
 
@@ -38,16 +39,33 @@ html.dark {
 }
 
 .shell-markdown h2 {
-  font-size: calc(var(--shell-font-size) + 0.35rem);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .shell-markdown h3 {
-  font-size: calc(var(--shell-font-size) + 0.125rem);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
-.shell-markdown h4,
+.shell-markdown h4 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 .shell-markdown h5 {
-  font-size: var(--shell-font-size);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.shell-markdown h2:not(:first-child),
+.shell-markdown h3:not(:first-child) {
+  margin-top: 8px;
 }
 
 .shell-markdown a {
@@ -59,10 +77,10 @@ html.dark {
 
 .shell-markdown :not(pre) > code {
   padding: 1px 4px;
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) - 2px);
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
   background: var(--muted);
-  font-size: 0.92em;
+  font-size: 0.9em;
   overflow-wrap: anywhere;
 }
 
@@ -82,6 +100,10 @@ html.dark {
   position: relative;
 }
 
+.shell-md-bullet + .shell-md-bullet {
+  margin-top: -4px;
+}
+
 .shell-md-bullet[data-checked="true"] > span:first-child {
   color: #22c55e;
 }
@@ -96,8 +118,8 @@ html.dark {
 
 .shell-md-quote {
   margin: 0;
-  padding: 2px 0 2px 10px;
-  border-left: 3px solid var(--border);
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--border);
   color: var(--muted-foreground);
 }
 
@@ -124,12 +146,13 @@ html.dark {
   width: max-content;
   min-width: 100%;
   border-collapse: collapse;
-  font-size: calc(var(--shell-font-size) - 0.125rem);
+  font-size: var(--shell-thread-text-dense);
+  line-height: 1.5;
 }
 
 .shell-md-table th,
 .shell-md-table td {
-  padding: 7px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
   text-align: left;
@@ -162,31 +185,29 @@ html.dark {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 4px 6px 4px 10px;
+  padding: 6px 8px 6px 12px;
   border-bottom: 1px solid var(--border);
   color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.3125rem);
+  font-size: var(--shell-thread-caption);
+  line-height: var(--shell-thread-caption-leading);
   font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .shell-md-copy {
   display: inline-flex;
   width: 24px;
-  height: 22px;
+  height: 24px;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: calc(var(--radius) - 1px);
+  border-radius: calc(var(--radius) - 2px);
   background: transparent;
   color: var(--muted-foreground);
   cursor: pointer;
 }
 
 .shell-md-copy:hover {
-  border-color: var(--border);
   background: var(--background);
   color: var(--foreground);
 }
@@ -194,11 +215,11 @@ html.dark {
 .shell-md-code pre {
   max-height: 420px;
   margin: 0;
-  padding: 10px 12px;
+  padding: 12px;
   overflow: auto;
   color: var(--foreground);
-  font-size: calc(var(--shell-font-size) - 0.125rem);
-  line-height: 1.5;
+  font-size: var(--shell-thread-text-dense);
+  line-height: 1.6;
   overscroll-behavior: contain;
 }
 
@@ -272,13 +293,14 @@ html.dark {
 
 .shell-md-mermaid {
   max-width: 100%;
-  padding: 10px;
+  padding: 12px;
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--background);
   color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.125rem);
+  font-size: var(--shell-thread-caption);
+  line-height: var(--shell-thread-caption-leading);
   text-align: center;
   overscroll-behavior: contain;
 }
@@ -368,7 +390,8 @@ html.dark {
 }
 
 .shell-markdown-dialog-body .shell-markdown {
-  font-size: calc(var(--shell-font-size) + 0.0625rem);
+  font-size: var(--shell-thread-text);
+  line-height: var(--shell-thread-leading);
 }
 
 .shell-file-actions {

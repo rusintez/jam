@@ -117,7 +117,7 @@ function ProposedPlanCard({ plan }: { plan: IThreadPlan }) {
       <PlanHeader>
         <div className="shell-plan-heading">
           <span className="shell-plan-kicker">
-            <ListTodoIcon size={13} aria-hidden="true" />
+            <ListTodoIcon size={14} aria-hidden="true" />
             Proposed plan
           </span>
           <PlanTitle>Review plan</PlanTitle>

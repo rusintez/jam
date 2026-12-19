@@ -16,6 +16,7 @@ Every capability of the thread room: timeline, message parts, runs, approvals, p
 ## Timeline & scrolling
 
 - Minimal AI Elements thread styling: right-aligned muted user bubbles, borderless assistant/run/system content, inline per-message avatars, and trace-like reasoning, tool, and plan rows.
+- Thread typography follows the AI Elements scale: 14px body text, 13px code/test/stack data, 12px metadata and status captions, 16px activity/plan icons, 8px vertical rhythm, and 24px indentation for nested activity and plan content.
 
 - Virtualized timeline (`createVirtualizer`) with stable row keys (`day:*`, `message:*`, `run:*`), `measure()`, overscan 6, memoized message/run rows, and markdown parse/highlight LRU caches.
 - Messages grouped by local calendar day with sticky headers (`Today`, `Yesterday`, localized date); day labels recompute when older messages prepend.
