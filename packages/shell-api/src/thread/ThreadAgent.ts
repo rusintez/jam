@@ -42,6 +42,7 @@ import type {
   IWorkspaceEvent,
 } from "../contracts";
 import {
+  AGENT_AUTHOR_NAME,
   AGENT_AUTHOR_USER_ID,
   zApprovalDecisionInput,
   zArtifactComment,
@@ -626,8 +627,8 @@ export class ThreadAgent extends DurableObject<Env> {
       id: `m-${crypto.randomUUID()}`,
       threadId: this.threadId,
       authorKind: "agent",
-      authorId: "agent-astra",
-      authorName: "Astra",
+      authorId: AGENT_AUTHOR_USER_ID,
+      authorName: AGENT_AUTHOR_NAME,
       parts: [file],
       runId: null,
       createdAt: Date.now(),
@@ -885,8 +886,8 @@ export class ThreadAgent extends DurableObject<Env> {
       id: `m-${crypto.randomUUID()}`,
       threadId: this.threadId,
       authorKind: "agent",
-      authorId: "agent-astra",
-      authorName: "Astra",
+      authorId: AGENT_AUTHOR_USER_ID,
+      authorName: AGENT_AUTHOR_NAME,
       parts: [
         {
           type: "artifact",

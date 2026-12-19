@@ -1,6 +1,6 @@
 # Agent runtime & tools
 
-Astra (thread agent) and CoS capabilities: durable runs, system prompts, tool catalog, skills, approvals, plans, and limits.
+Breezy (thread agent) and CoS capabilities: durable runs, system prompts, tool catalog, skills, approvals, plans, and limits.
 
 ## Runtime loop
 
@@ -13,12 +13,12 @@ Astra (thread agent) and CoS capabilities: durable runs, system prompts, tool ca
   - Read-only tool allow-list includes list/read/search tools, `web_search`/`web_fetch`, `activate_skill`/`read_skill_resource`, `schedule_list`, `show_widget`, `update_plan_step`.
 - System prompt sections dynamically composed:
   - CoS custom prompt (triage → delegate → organize → follow up → synthesize).
-  - Sandbox/Astra prompt (build, verify, use tools, cite web URLs, attach files, concise responses).
+  - Sandbox/Breezy prompt (build, verify, use tools, cite web URLs, attach files, concise responses).
   - Workspace/team context (principal team list), project `DESIGN.md` style guide, linked custom skills, open artifact comments, changed-file/context data.
   - Web citation instruction: cite search/fetch results as `[title](url)`; never invent URLs.
   - Concise response instructions; scheduled prompts; system notices excluded.
 
-## Thread agent tools (Astra)
+## Thread agent tools (Breezy)
 
 ### Sandbox / workspace runtime (`sandboxes/tools.ts`)
 
@@ -38,7 +38,7 @@ Astra (thread agent) and CoS capabilities: durable runs, system prompts, tool ca
 - `publish_artifact` — snapshot sandbox directory (default `/workspace/site`, ≤100 files / ≤8 MB, requires `index.html` or entry) into R2 + D1; creates new version or updates existing by `artifactId`/title; appends artifact card, emits preview URL, audits `artifact.published`.
 - `resolve_artifact_comment` — marks an artifact comment resolved; updates thread events/status.
 - Open artifact comments are injected into the agent prompt dynamically (agent-authored replies excluded).
-- Comments created with `@Breezy`/`@Astra`/`@Claude` or `sendToAgent: true` dispatch an internal `comment-agent` ThreadAgent run; an `agent-astra` reply comment is created under the root comment, updated live with run progress, and finalized with the response or failure text.
+- Comments created with `@Breezy`/`@Claude` (legacy `@Astra` accepted) or `sendToAgent: true` dispatch an internal `comment-agent` ThreadAgent run; an `agent-breezy` reply comment is created under the root comment, updated live with run progress, and finalized with the response or failure text.
 
 ### Sites
 

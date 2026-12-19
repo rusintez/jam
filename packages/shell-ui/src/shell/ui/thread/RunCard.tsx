@@ -27,7 +27,7 @@ function RunHead({
         <SparklesIcon size={16} />
       </span>
       <div className="shell-run-title">
-        <strong>Astra</strong>
+        <strong>Breezy</strong>
         {active ? (
           <Shimmer className="shell-run-status-live" duration={1.4}>
             {runStatusText(run)}

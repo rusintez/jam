@@ -122,7 +122,7 @@ function StyleGuideHeader({
           Project style guide
         </DialogTitle>
         <DialogDescription className="shell-dialog-description">
-          Stored as DESIGN.md and injected into Astra for every thread in{" "}
+          Stored as DESIGN.md and injected into Breezy for every thread in{" "}
           {projectName}.
         </DialogDescription>
       </div>

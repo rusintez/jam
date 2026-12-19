@@ -88,7 +88,7 @@ function TimelineEmpty({
   return (
     <div className="shell-empty-thread">
       <h2>{title}</h2>
-      <p>Start the conversation with your team and Astra.</p>
+      <p>Start the conversation with your team and Breezy.</p>
       {onSuggestion && suggestions.length > 0 ? (
         <Suggestions className="shell-thread-suggestions">
           {suggestions.map(suggestion => (

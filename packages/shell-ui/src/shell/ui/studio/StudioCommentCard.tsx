@@ -2,6 +2,7 @@ import * as React from "react";
 import type { IArtifactComment } from "@uikit/shell-api/contracts";
 import { CheckIcon, ReplyIcon, SparklesIcon, XIcon } from "lucide-react";
 import {
+  commentAuthorName,
   commentIsAgent,
   commentWorkingStep,
   relativeCommentTime,
@@ -181,7 +182,7 @@ function CommentHeader({
         working={commentWorkingStep(comment) !== null}
       />
       <strong className="shell-studio-comment-author">
-        {comment.authorName}
+        {commentAuthorName(comment)}
       </strong>
       <span className="shell-studio-comment-time">
         {relativeCommentTime(comment.createdAt)}

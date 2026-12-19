@@ -12,7 +12,7 @@ export function StudioAgentStatus({ run }: { run: IThreadRun | null }) {
     <div className="shell-studio-agent-status" role="status" aria-live="polite">
       <StudioThinkingDots />
       <span className="shell-studio-agent-copy">
-        <strong>Astra</strong>
+        <strong>Breezy</strong>
         <Shimmer duration={1.4}>{friendlyRunStatus(run)}</Shimmer>
       </span>
     </div>

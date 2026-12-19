@@ -1,5 +1,9 @@
 import * as React from "react";
-import type { ISystemPart, IThreadMessage } from "@uikit/shell-api/contracts";
+import {
+  AGENT_AUTHOR_NAME,
+  type ISystemPart,
+  type IThreadMessage,
+} from "@uikit/shell-api/contracts";
 import { CalendarClockIcon, InfoIcon } from "lucide-react";
 import {
   Message,
@@ -63,15 +67,17 @@ function MessageBody({ message }: { message: IThreadMessage }) {
 }
 
 function MessageMeta({ message }: { message: IThreadMessage }) {
+  const authorName =
+    message.authorKind === "agent" ? AGENT_AUTHOR_NAME : message.authorName;
   return (
     <div className="shell-message-meta">
       <Avatar
-        name={message.authorName}
+        name={authorName}
         picture={message.authorPicture}
         agent={message.authorKind === "agent"}
         small
       />
-      <strong>{message.authorName}</strong>
+      <strong>{authorName}</strong>
       {message.authorKind === "system" ? (
         <span className="shell-message-tag">
           <CalendarClockIcon size={14} aria-hidden="true" />

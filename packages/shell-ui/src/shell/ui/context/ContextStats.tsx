@@ -23,7 +23,7 @@ function UsageBreakdown({ usage }: { usage?: ITokenUsage }) {
   if (!usage) {
     return (
       <p className="shell-context-stats-empty">
-        Run stats appear after Astra replies.
+        Run stats appear after Breezy replies.
       </p>
     );
   }

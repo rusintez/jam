@@ -3,6 +3,7 @@ import { describe, it } from "vitest";
 import {
   anchorFromViewportPoint,
   clampPercent,
+  commentAuthorName,
   commentIsAgent,
   commentPinPosition,
   commentPopoverPlacement,
@@ -195,6 +196,16 @@ describe("comment working state", () => {
     assert.equal(
       commentIsAgent({ ...base, authorUserId: "u1", body: "Done" }),
       false,
+    );
+    assert.equal(commentAuthorName({ ...base, body: "Done" }), "Breezy");
+    assert.equal(
+      commentAuthorName({
+        ...base,
+        authorUserId: "u1",
+        authorName: "Ada",
+        body: "Done",
+      }),
+      "Ada",
     );
     assert.equal(commentWorkingStep({ ...base, body: "Working on this…" }), "");
     assert.equal(

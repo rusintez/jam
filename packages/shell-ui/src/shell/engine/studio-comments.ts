@@ -1,6 +1,7 @@
-import type {
-  IArtifactAnchor,
-  IArtifactComment,
+import {
+  AGENT_AUTHOR_NAME,
+  type IArtifactAnchor,
+  type IArtifactComment,
 } from "@uikit/shell-api/contracts";
 
 export type ICommentThread = {
@@ -143,6 +144,9 @@ export const commentWorkingStep = (
 
 export const commentIsAgent = (comment: IArtifactComment) =>
   comment.authorUserId.startsWith("agent-");
+
+export const commentAuthorName = (comment: IArtifactComment) =>
+  commentIsAgent(comment) ? AGENT_AUTHOR_NAME : comment.authorName;
 
 export const groupCommentThreads = (
   comments: readonly IArtifactComment[],

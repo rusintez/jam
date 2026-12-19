@@ -160,7 +160,7 @@ export const sendTestPush = async (env: Env, userId: string) => {
   }
   return deliverPush(env, rows.results, {
     title: "Shell notifications are on",
-    body: "You'll get notified when Astra replies in your threads.",
+    body: "You'll get notified when Breezy replies in your threads.",
     url: "/",
     tag: "shell-test",
   });

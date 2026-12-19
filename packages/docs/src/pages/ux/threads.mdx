@@ -82,7 +82,7 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
 - Terminal tool output (`sandbox_exec`) strips ANSI, shows bounded output with copy action.
 - Run cancel action sends `POST /runs/:runId/cancel`; cancelling marks pending approvals cancelled.
 - Failed runs surface error state; run usage captured from pi-ai assistant usage persists on runs and broadcasts live.
-- Agent working state is mirrored in Studio comments panel (`StudioAgentStatus`: Astra + shimmering live step + dots) while a thread run is active.
+- Agent working state is mirrored in Studio comments panel (`StudioAgentStatus`: Breezy + shimmering live step + dots) while a thread run is active.
 - Studio comment-triggered runs also show live progress and the final response as agent replies in the originating comment thread; the run itself adds a system notice to the thread timeline.
 
 ## Approvals
@@ -113,7 +113,7 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
   - CoS gets inbox/project/resource-aware starters like “Triage my N inbox updates”, “What needs attention across my N projects?”, “Draft a plan for my week”.
   - Clicking a suggestion submits through the existing message route.
 - The composer's icon model/thinking dropdown chooses the model and thinking level; disabled while busy where applicable.
-- CoS composer placeholder differs from regular Astra threads.
+- CoS composer placeholder differs from regular Breezy threads.
 
 ## Attachments, schedules & notices
 

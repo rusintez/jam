@@ -2,6 +2,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { IArtifactComment } from "@uikit/shell-api/contracts";
+import { commentAuthorName } from "../../engine/studio-comments";
 import type { IShellTransport } from "../../transport/types";
 import {
   AgentSendCheckbox,
@@ -114,7 +115,7 @@ function ReplyFields({
       <AgentSendTag autoSend={autoSend} body={reply.body} />
       <Textarea
         aria-label="Reply to comment"
-        placeholder={`Reply to ${comment.authorName}…`}
+        placeholder={`Reply to ${commentAuthorName(comment)}…`}
         rows={2}
         autoFocus
         value={reply.body}

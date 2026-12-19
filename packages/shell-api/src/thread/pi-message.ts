@@ -1,4 +1,9 @@
-import type { IMessagePart, IThreadMessage } from "../contracts";
+import {
+  AGENT_AUTHOR_NAME,
+  AGENT_AUTHOR_USER_ID,
+  type IMessagePart,
+  type IThreadMessage,
+} from "../contracts";
 import { appendMessage, updateMessage, type IThreadSql } from "./store";
 
 export type IRunMessageHost = {
@@ -34,8 +39,8 @@ const persistMessage = (
       id: `m-${host.runId}`,
       threadId: host.threadId,
       authorKind: "agent",
-      authorId: "agent-astra",
-      authorName: "Astra",
+      authorId: AGENT_AUTHOR_USER_ID,
+      authorName: AGENT_AUTHOR_NAME,
       parts: cloneParts(parts),
       runId: host.runId,
       createdAt: now,

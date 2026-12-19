@@ -4,6 +4,7 @@ import type { IArtifactDetail, IThreadRun } from "@uikit/shell-api/contracts";
 import {
   anchorFromViewportPoint,
   clampPercent,
+  commentAuthorName,
   visibleCommentPin,
   EMPTY_PREVIEW_METRICS,
   type ICommentThread,
@@ -42,7 +43,7 @@ function PreviewPins({
             data-selected={selected ? "true" : undefined}
             style={{ left: `${position.left}%`, top: `${position.top}%` }}
             title={comment.body}
-            aria-label={`Comment by ${comment.authorName}`}
+            aria-label={`Comment by ${commentAuthorName(comment)}`}
             aria-pressed={selected}
             onClick={() => onSelectComment(comment.id)}
           >

@@ -114,7 +114,7 @@ function DriveEmpty({
       <p>
         {hasArtifacts
           ? "No artifacts match these filters."
-          : "No artifacts yet. Ask Astra in a thread to build a site, deck, doc, or other preview."}
+          : "No artifacts yet. Ask Breezy in a thread to build a site, deck, doc, or other preview."}
       </p>
       <button type="button" className="shell-library-back" onClick={onRefresh}>
         Refresh

@@ -82,8 +82,8 @@ export const zArtifactList = z.object({
 });
 export type IArtifactList = z.infer<typeof zArtifactList>;
 
-export const AGENT_AUTHOR_USER_ID = "agent-astra";
-export const AGENT_AUTHOR_NAME = "Astra";
+export const AGENT_AUTHOR_USER_ID = "agent-breezy";
+export const AGENT_AUTHOR_NAME = "Breezy";
 export const AGENT_MENTION_RE = /@(?:breezy|astra|claude)\b/i;
 export const commentMentionsAgent = (body: string) =>
   AGENT_MENTION_RE.test(body);

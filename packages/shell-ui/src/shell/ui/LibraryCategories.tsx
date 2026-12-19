@@ -62,7 +62,7 @@ export const LIBRARY_CATEGORIES: ILibraryCategory[] = [
   {
     key: "workspaces",
     label: "Workspaces",
-    description: "Live environments for Astra",
+    description: "Live environments for Breezy",
     icon: TerminalIcon,
   },
   {

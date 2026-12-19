@@ -36,7 +36,7 @@ function NewSkillCard({ onNew }: { onNew: () => void }) {
         <PlusIcon size={15} />
       </span>
       <strong>New skill</strong>
-      <span>Write reusable instructions for Astra.</span>
+      <span>Write reusable instructions for Breezy.</span>
     </button>
   );
 }

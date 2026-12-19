@@ -1,4 +1,8 @@
-import type { IThreadMessage } from "../contracts";
+import {
+  AGENT_AUTHOR_NAME,
+  AGENT_AUTHOR_USER_ID,
+  type IThreadMessage,
+} from "../contracts";
 import type { IThreadRow } from "../db/rows";
 
 const seedKind = (
@@ -24,12 +28,13 @@ export const seedDraft = (
   const kind = seedKind(thread, imported);
   const summary = thread.last_summary ?? "";
   const authorName =
-    thread.last_author_name ?? (kind === "imported" ? "Imported" : "Astra");
+    thread.last_author_name ??
+    (kind === "imported" ? "Imported" : AGENT_AUTHOR_NAME);
   return {
     id: `seed-${thread.id}`,
     threadId: thread.id,
     authorKind: kind,
-    authorId: kind === "imported" ? "imported" : "agent-astra",
+    authorId: kind === "imported" ? "imported" : AGENT_AUTHOR_USER_ID,
     authorName,
     parts: [seedPart(imported, summary)],
     runId: null,

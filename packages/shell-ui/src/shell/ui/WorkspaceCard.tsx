@@ -62,7 +62,7 @@ export function NewWorkspaceCard({ onNew }: { onNew: () => void }) {
         +
       </span>
       <strong>New workspace</strong>
-      <span>Add another workspace for Astra.</span>
+      <span>Add another workspace for Breezy.</span>
     </button>
   );
 }

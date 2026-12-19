@@ -86,7 +86,7 @@ function DialogHeader() {
       <div>
         <DialogTitle className="shell-dialog-title">New thread</DialogTitle>
         <DialogDescription className="shell-dialog-description">
-          Start a shared conversation and choose which workspaces Astra can use
+          Start a shared conversation and choose which workspaces Breezy can use
           in this thread.
         </DialogDescription>
       </div>
@@ -140,7 +140,7 @@ function SandboxPicker({
 }) {
   return (
     <Field>
-      <FieldLabel>Workspaces available to Astra</FieldLabel>
+      <FieldLabel>Workspaces available to Breezy</FieldLabel>
       {sandboxes.length === 0 ? (
         <p className="shell-form-hint">No workspace is set up here yet.</p>
       ) : (
@@ -193,7 +193,7 @@ function FormFields({
           autoFocus
           value={form.title}
           onChange={event => form.setTitle(event.currentTarget.value)}
-          placeholder="What should Astra work on?"
+          placeholder="What should Breezy work on?"
         />
       </Field>
       <ProjectField projects={projects} form={form} />

@@ -91,7 +91,7 @@ Right-side panel on thread routes; URL-synced with `?studio=1` and optional `?ar
 
 ### Opening a preview
 
-- Ask Astra to create a website, deck, doc, design, or other HTML file in a thread with a linked sandbox. The built-in `studio-artifacts` skill guides publishing. Artifacts are classified as `site`, `deck`, `doc`, `design`, `board`, `file`, or `other` from the agent's `kind` parameter or inferred from title, path, and HTML. Studio opens on the right when your preview is ready. Other participants can open it from the conversation.
+- Ask Breezy to create a website, deck, doc, design, or other HTML file in a thread with a linked sandbox. The built-in `studio-artifacts` skill guides publishing. Artifacts are classified as `site`, `deck`, `doc`, `design`, `board`, `file`, or `other` from the agent's `kind` parameter or inferred from title, path, and HTML. Studio opens on the right when your preview is ready. Other participants can open it from the conversation.
 
 Select a live preview URL or artifact card to open the version it links to. Every artifact card opens Studio, including cards without a preview URL; markdown file attachment cards promote the `.md` file into a commentable `doc` artifact and open its rendered preview. Use the version selector to switch to the latest revision. Closing Studio keeps you in the conversation.
 
@@ -121,7 +121,7 @@ Select a live preview URL or artifact card to open the version it links to. Ever
 - Clicking `Reply` on a floating comment card opens a closeable single-thread `Comment thread` overlay with only that thread and its reply composer open; clicking the reply count opens that thread with replies expanded instead of the full All comments list.
 - The Studio topbar comment icon toggles canvas comment placement directly; its down-chevron menu offers `Show all comments N`, `Hide/Show comment pins`, and `Resolve all comments`.
 - Creating a comment sends Web Push to thread recipients except author with a Studio deep link `?studio=1&artifact=<id>`; artifact comment events stream live over thread WS and reload detail/list via `commentsRevision`.
-- Dark new-comment/reply composers show an `@Breezy` mention chip while auto-send is active and a persisted `Send to Breezy` checkbox; checking it sends `sendToAgent: true` (server auto-tags `@Breezy`). Typing `@Breezy`/`@Astra`/`@Claude` also triggers the agent even when unchecked.
+- Dark new-comment/reply composers show an `@Breezy` mention chip while auto-send is active and a persisted `Send to Breezy` checkbox; checking it sends `sendToAgent: true` (server auto-tags `@Breezy`). Typing `@Breezy`/`@Claude` (legacy `@Astra` accepted) also triggers the agent even when unchecked.
 - Agent-triggered Studio comments create an agent reply in the same comment thread with an orange thinking-dot avatar and `Working…` progress (plus current step), then the final response or failure text; selecting the thread expands replies automatically. An animated `Thinking…` pill with Stop overlays the preview while a run is active, and `StudioAgentStatus` appears in the All comments overlay.
 
 ### Project style guide

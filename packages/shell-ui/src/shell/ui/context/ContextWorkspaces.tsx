@@ -78,7 +78,7 @@ function WorkspaceList({
       <div className="shell-context-empty">
         <p>No workspace linked.</p>
         <span>
-          Link a workspace so Astra can run commands and save files for this
+          Link a workspace so Breezy can run commands and save files for this
           thread.
         </span>
       </div>
@@ -200,7 +200,7 @@ function WorkspacesBody({
           open={actions.dialogOpen}
           onClose={() => actions.setDialogOpen(false)}
           onSubmit={name => onCreate(name, true)}
-          description="Add a workspace and link it to this thread so Astra can use it."
+          description="Add a workspace and link it to this thread so Breezy can use it."
         />
       ) : null}
     </section>

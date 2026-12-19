@@ -103,7 +103,7 @@ function SkillEditorFields({
           disabled={readOnly}
           value={form.description}
           onChange={event => form.setDescription(event.currentTarget.value)}
-          placeholder="When and how Astra should use this skill."
+          placeholder="When and how Breezy should use this skill."
           rows={2}
         />
       </Field>
@@ -257,7 +257,7 @@ export function SkillDialog({
       : "New skill";
   const description = readOnly
     ? `${skill?.source ?? "AI Hero"} · available to every thread automatically.`
-    : "Reusable instructions for Astra in this account.";
+    : "Reusable instructions for Breezy in this account.";
   return (
     <Dialog
       open

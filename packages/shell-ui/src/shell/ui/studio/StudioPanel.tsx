@@ -17,8 +17,8 @@ function StudioEmpty({ onRefresh }: { onRefresh: () => void }) {
     <div className="shell-studio-empty">
       <p>No artifacts in this thread yet.</p>
       <span>
-        Ask Astra to create a website, slide deck or HTML file. Its preview will
-        open here.
+        Ask Breezy to create a website, slide deck or HTML file. Its preview
+        will open here.
       </span>
       <button type="button" className="shell-library-back" onClick={onRefresh}>
         Refresh

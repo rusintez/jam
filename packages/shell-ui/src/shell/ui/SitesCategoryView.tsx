@@ -188,7 +188,7 @@ export function SitesCategoryView({
   if (sites.length === 0) {
     return (
       <p className="shell-library-empty">
-        No sites yet. In a thread, ask Astra to start an app in the sandbox and
+        No sites yet. In a thread, ask Breezy to start an app in the sandbox and
         call <code>expose_port</code> to publish it at a public subdomain.
       </p>
     );

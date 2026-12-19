@@ -145,7 +145,7 @@ MessagePart =
 - **Context usage card:** unlabeled AI Elements Context breakdown of the latest run's token usage (used/total, Progress bar, input/output/reasoning/cache rows, cost/model footer).
 - **Participants:** all thread collaborators with avatar and presence status; principal on a writable normal thread gets a `+` in the section header to open `InviteDialog` and a `...` row menu to remove participants (cannot remove the account principal).
 - **Workspaces:** linked workspace runtimes with role/status; principal gets a `+` menu in the header to link an available workspace or create one via `NewSandboxDialog`, and a `...` row menu to remove a linked workspace.
-- **Assets:** automatic aggregate of Drive artifacts created in this thread (sites, decks, docs, designs, boards, files; clicking opens Studio), live exposed sites, and linked non-workspace Library resources. No manual `+` — assets are created or referenced by chatting with Astra / Drive flows.
+- **Assets:** automatic aggregate of Drive artifacts created in this thread (sites, decks, docs, designs, boards, files; clicking opens Studio), live exposed sites, and linked non-workspace Library resources. No manual `+` — assets are created or referenced by chatting with Breezy / Drive flows.
 - **Schedules:** shown when the thread has schedules; rows support cancel for creator or principal and refresh.
 - **Changed files:** File Tree of files changed by runs, with preview/download/copy for principal readers.
 - Member sees only shared context and no management controls; read-only/member notes explain restrictions.
@@ -494,7 +494,7 @@ packages/shell-ui/
 - **Resizable Studio panel:** Studio width is stored in shell state (`studioWidth`, localStorage `shell-studio-width`, clamped 320–760px, default 460px) and dragged via the shared `PanelResizer` on its left edge; hidden on mobile overlays ≤1080px.
 - **Anchored comment popover:** placing a viewport comment opens the composer next to the clicked point on the preview (measured and clamped/flipped inside the stage) instead of a composer at the bottom of the comments panel. Replies open inline inside the selected comment card.
 - **Scroll-stable pins:** `handlePreviewRequest` injects a small scroll/resize bridge script into HTML previews; it posts viewport/scroll dimensions to Studio via `postMessage`. New comments store document-space anchors (`space: "document"`) and pins compute viewport percentages from current scroll metrics, so they stay attached to the same content position while the preview scrolls. Legacy viewport anchors keep rendering at their stored `{x,y}` percentages.
-- **Agent working state:** while a thread run is active, the Studio comments panel shows `StudioAgentStatus` (Astra + friendly current step shimmer + pulsing dots) and the thread `RunCard` renders the live step with shimmer plus an animated skeleton, so both the comment box and left chat surface thinking/progress.
+- **Agent working state:** while a thread run is active, the Studio comments panel shows `StudioAgentStatus` (Breezy + friendly current step shimmer + pulsing dots) and the thread `RunCard` renders the live step with shimmer plus an animated skeleton, so both the comment box and left chat surface thinking/progress.
 
 ## Studio comments modal + floating comment cards (2026-12-19)
 
@@ -507,17 +507,17 @@ packages/shell-ui/
 - **Resolution** — Only open threads have canvas pins. Resolving the root removes its pin and closes its floating card or focused thread. All comments retains the thread and replies with a green check to reopen it.
 - **Readability** — Long comments scroll within the card, and the reply count and Reply action are independently accessible.
 - **Preview pin selection:** pins are interactive buttons; clicking a pin always opens/refreshes the selected comment as a floating dark card anchored near its pin (`commentPopoverPlacement`); clicking the same pin again keeps it open (no toggle-off). The bubble stays inside the stage below any detected sticky or fixed top bar. The pin and bubble hide together when the anchor leaves the viewport or the pin’s touch area would overlap that bar. Both return as the content scrolls back into view.
-- **Send to Breezy:** new-comment and reply composers are dark with a blue focus ring, show an `@Breezy` mention chip when auto-send is active, and include a persisted `Send to Breezy` checkbox (localStorage `shell-studio-auto-send-breezy`, default on) that sends `sendToAgent: true`; the server tags untagged bodies with `@Breezy`. Typing `@Breezy` (or `@Astra`/`@Claude`) also triggers the agent even when unchecked. Agent replies render in the same comment thread with orange thinking-dot avatars/`Working…` progress then the final response, styled with `data-agent="true"`; selecting a thread expands its replies automatically. Animated `Thinking…` pill with Stop overlays the preview while a run is active.
+- **Send to Breezy:** new-comment and reply composers are dark with a blue focus ring, show an `@Breezy` mention chip when auto-send is active, and include a persisted `Send to Breezy` checkbox (localStorage `shell-studio-auto-send-breezy`, default on) that sends `sendToAgent: true`; the server tags untagged bodies with `@Breezy`. Typing `@Breezy` (or `@Claude`; legacy `@Astra` still accepted) also triggers the agent even when unchecked. Agent replies render in the same comment thread with orange thinking-dot avatars/`Working…` progress then the final response, styled with `data-agent="true"`; selecting a thread expands its replies automatically. Animated `Thinking…` pill with Stop overlays the preview while a run is active.
 
 ## Project DESIGN.md style guide UI (2026-12-16)
 
 - Project style guides live in **Library → Style guides** and, when present for the thread's project, as a `DESIGN.md` row in the thread context **Assets** section. Both open `StyleGuideDialog` (Name + `DESIGN.md` markdown textarea, loaded from `GET projects/:id/style-guide`; principal can Save/Clear, members read-only).
 - Library lists one card per project (configured or not) and reads configured guides from `GET /workspaces/:id/style-guides`; thread context only shows the row when the project has a style guide.
-- Dialog copy explains the guide is stored as DESIGN.md and injected into Astra for every thread in the project.
+- Dialog copy explains the guide is stored as DESIGN.md and injected into Breezy for every thread in the project.
 
 ## Library Sites (2026-12-16)
 
-- Library → Sites fetches `GET workspaces/:id/sites` via transport; cards show title, clickable host URL, port, source thread, Copy URL, Remove (principal). Empty state points to asking Astra to start a server and call `expose_port`.
+- Library → Sites fetches `GET workspaces/:id/sites` via transport; cards show title, clickable host URL, port, source thread, Copy URL, Remove (principal). Empty state points to asking Breezy to start a server and call `expose_port`.
 - Sites expose live HTTP/WS ports at `https://<slug>.breezy.zsx.app/`; local dev uses Worker path fallback `http://localhost:8788/__site/<slug>/`.
 
 - Library → Sites cards now include **Edit** (title/slug dialog with host preview) and in-app **Remove site** confirmation dialog, alongside Copy URL / external open.
@@ -565,7 +565,7 @@ packages/shell-ui/
 
 - **Grouped activity summary:** consecutive thought/tool parts (2+) now render as a single collapsed `ActivityGroup` row using the same activity UI, showing the last step's icon/friendly label + step count + status. Expanding the summary reveals the list of step rows (each collapsed); clicking a step expands its thought text or tool input/output. Single activity parts stay as one row. Implemented in `thread/ActivityParts.tsx`; `MessageParts` groups parts via `groupRenderItems`.
 - **Mobile tables:** `.shell-md-table` now uses `width: max-content; min-width: 100%` with `white-space: nowrap` cells inside the existing horizontal scroll wrapper (`-webkit-overflow-scrolling: touch`), so wide tables scroll horizontally instead of squeezing/wrapping unreadably in chat columns.
-- **Concision prompt:** updated `sandboxSystemPrompt` (Astra + CoS) and CoS prompt to default to shortest complete answers, tight bullets, no filler/recaps/tool-log dumps unless asked.
+- **Concision prompt:** updated `sandboxSystemPrompt` (Breezy + CoS) and CoS prompt to default to shortest complete answers, tight bullets, no filler/recaps/tool-log dumps unless asked.
 
 ## Mobile keyboard viewport + composer alignment (2026-12-17)
 

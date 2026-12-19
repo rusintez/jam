@@ -72,7 +72,7 @@ Existing schema anchors: `users`, `accounts`, `account_members`, `workspaces`, `
 
 ### B. Drive tab
 
-**Goal:** A Drive view for every artifact created by agents (Breezy/Astra) in threads the user can access.
+**Goal:** A Drive view for every artifact created by agents (Breezy) in threads the user can access.
 
 - **B1. Navigation/UI**
   - New sidebar nav item **Drive** (accessible to principal and member; contents scoped by role).

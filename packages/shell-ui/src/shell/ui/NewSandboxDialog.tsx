@@ -100,7 +100,7 @@ export function NewSandboxDialog({
   onClose,
   onSubmit,
   title = "New workspace",
-  description = "Add a workspace for your team. It starts idle and wakes when Astra uses it.",
+  description = "Add a workspace for your team. It starts idle and wakes when Breezy uses it.",
 }: IProps) {
   const form = useSandboxForm(onClose, onSubmit);
   return (

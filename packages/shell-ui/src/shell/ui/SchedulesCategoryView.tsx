@@ -109,7 +109,7 @@ export function SchedulesCategoryView({
   if (list.length === 0) {
     return (
       <p className="shell-library-empty">
-        No schedules for this account yet. Ask Astra in a thread to remind you
+        No schedules for this account yet. Ask Breezy in a thread to remind you
         or schedule a prompt — for example “remind me every weekday at 9am”.
       </p>
     );
