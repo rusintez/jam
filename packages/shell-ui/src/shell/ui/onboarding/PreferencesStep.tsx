@@ -260,11 +260,7 @@ export function PreferencesStep({
   };
   return (
     <div className="shell-onboarding-step">
-      <h3>Choose your defaults</h3>
-      <p className="shell-onboarding-lead">
-        Every control saves through its regular setting. Skipping keeps the
-        current value.
-      </p>
+      <p>What would you like to change? You can keep any of these defaults.</p>
       <AppearanceControl />
       <NotificationsControl push={push} error={pushError} />
       {principal ? (
@@ -279,7 +275,7 @@ export function PreferencesStep({
           disabled={busy}
           onClick={() => void advance()}
         >
-          Continue
+          Looks good
         </Button>
       </div>
     </div>

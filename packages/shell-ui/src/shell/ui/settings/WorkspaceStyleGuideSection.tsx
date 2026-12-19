@@ -11,6 +11,7 @@ import { authStatusOf } from "../../transport/http";
 import type { IShellTransport } from "../../transport/types";
 import { MarkdownText } from "../../thread/markdown";
 import { StyleGuidePresetPicker } from "../style-guide/StyleGuidePresets";
+import { StyleGuideUrlForm } from "../style-guide/StyleGuideUrlForm";
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
@@ -254,26 +255,51 @@ function GuideFormFields({
   );
 }
 
+function GuideFormPreview({ content }: { content: string }) {
+  if (!content.trim()) return null;
+  return (
+    <div className="shell-style-guide-preview">
+      <h3>Preview</h3>
+      <MarkdownText markdown={content} />
+    </div>
+  );
+}
+
 function GuideForm({
   state,
   patch,
+  transport,
+  workspaceId,
   onSave,
   onCancel,
 }: {
   state: IGuideState;
   patch: (next: Partial<IGuideState>) => void;
+  transport: IShellTransport;
+  workspaceId: string;
   onSave: () => void;
   onCancel: () => void;
 }) {
   return (
     <>
+      <StyleGuideUrlForm
+        workspaceId={workspaceId}
+        transport={transport}
+        disabled={state.busy}
+        title="Rebuild from website URL"
+        hint="Paste a public website to regenerate the brand guidelines and component library below. Review before saving."
+        buttonLabel="Rebuild from website"
+        onBuilt={result =>
+          patch({
+            name: result.name,
+            content: result.content,
+            saved: "",
+            error: "",
+          })
+        }
+      />
       <GuideFormFields state={state} patch={patch} />
-      {state.content.trim() ? (
-        <div className="shell-style-guide-preview">
-          <h3>Preview</h3>
-          <MarkdownText markdown={state.content} />
-        </div>
-      ) : null}
+      <GuideFormPreview content={state.content} />
       <div className="shell-settings-form">
         <Button disabled={state.busy} onClick={onCancel}>
           Cancel
@@ -336,22 +362,59 @@ function GuideSummaryActions({
   );
 }
 
+function EmptyGuideSummary({
+  patch,
+  transport,
+  workspaceId,
+}: {
+  patch: (next: Partial<IGuideState>) => void;
+  transport: IShellTransport;
+  workspaceId: string;
+}) {
+  return (
+    <>
+      <StyleGuideUrlForm
+        workspaceId={workspaceId}
+        transport={transport}
+        onBuilt={result =>
+          patch({
+            name: result.name,
+            content: result.content,
+            editing: true,
+            saved: "",
+            error: "",
+          })
+        }
+      />
+      <div className="shell-settings-form">
+        <Button variant="ghost" onClick={() => patch({ editing: true })}>
+          Website not available? Create manually
+        </Button>
+      </div>
+    </>
+  );
+}
+
 function GuideSummary({
   state,
   patch,
+  transport,
+  workspaceId,
   onClear,
 }: {
   state: IGuideState;
   patch: (next: Partial<IGuideState>) => void;
+  transport: IShellTransport;
+  workspaceId: string;
   onClear: () => void;
 }) {
   if (!state.guide) {
     return (
-      <div className="shell-settings-form">
-        <Button variant="default" onClick={() => patch({ editing: true })}>
-          Create company style guide
-        </Button>
-      </div>
+      <EmptyGuideSummary
+        patch={patch}
+        transport={transport}
+        workspaceId={workspaceId}
+      />
     );
   }
   return (
@@ -381,6 +444,29 @@ function GuideOverrides({ overrides }: { overrides: IStyleGuideOverride[] }) {
   );
 }
 
+function GuideStatusMessages({
+  error,
+  saved,
+}: {
+  error: string;
+  saved: string;
+}) {
+  return (
+    <>
+      {error ? (
+        <p role="alert" className="shell-form-error">
+          {error}
+        </p>
+      ) : null}
+      {saved ? (
+        <p role="status" className="shell-form-success">
+          {saved}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 function GuideSectionBody({
   state,
   patch,
@@ -395,20 +481,13 @@ function GuideSectionBody({
   return (
     <>
       <GuideOverrides overrides={state.overrides} />
-      {state.error ? (
-        <p role="alert" className="shell-form-error">
-          {state.error}
-        </p>
-      ) : null}
-      {state.saved ? (
-        <p role="status" className="shell-form-success">
-          {state.saved}
-        </p>
-      ) : null}
+      <GuideStatusMessages error={state.error} saved={state.saved} />
       {state.editing ? (
         <GuideForm
           state={state}
           patch={patch}
+          transport={transport}
+          workspaceId={workspaceId}
           onSave={() => void saveGuide(transport, workspaceId, state, patch)}
           onCancel={() =>
             patch({
@@ -422,6 +501,8 @@ function GuideSectionBody({
         <GuideSummary
           state={state}
           patch={patch}
+          transport={transport}
+          workspaceId={workspaceId}
           onClear={() => void clearGuide(transport, workspaceId, state, patch)}
         />
       )}

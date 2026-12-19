@@ -31,6 +31,7 @@ import { copyText } from "../../engine/clipboard";
 import { canInviteToThreadUi } from "../../engine/permissions";
 import { threadPermalink } from "../../engine/routes";
 import { inboxUnread, sortInbox } from "../../engine/inbox";
+import { acknowledgeInbox, openInboxRow } from "../inbox-actions";
 import { useShellTheme } from "../theme";
 import { openProjectDialog, openSessionsDialog } from "../ui-events";
 import { PaletteItem } from "./PaletteItem";
@@ -347,10 +348,7 @@ export function InboxGroup(props: IPaletteProps) {
         onSelect={() =>
           props.run(() => {
             for (const row of unread) {
-              api.markInboxRead(row.threadId, row.lastMessageAt);
-              void transport
-                .markInboxRead?.(row.threadId, row.lastMessageAt)
-                .catch(() => undefined);
+              acknowledgeInbox(api, transport, row.threadId, row.lastMessageAt);
             }
           })
         }
@@ -363,7 +361,9 @@ export function InboxGroup(props: IPaletteProps) {
           hint={row.lastSummary}
           keywords={`${row.lastAuthorName ?? ""} ${row.lastSummary}`}
           icon={<MailIcon size={15} />}
-          onSelect={() => props.run(() => api.openThread(row.threadId))}
+          onSelect={() =>
+            props.run(() => openInboxRow(api, transport, home, row))
+          }
         />
       ))}
     </CommandGroup>

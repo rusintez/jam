@@ -4,13 +4,16 @@ import {
   zProjectStyleGuideList,
   zProjectStyleGuideResponse,
   zThreadStyleGuideResponse,
+  zWorkspaceStyleGuideBuildResponse,
   zWorkspaceStyleGuideInput,
   zWorkspaceStyleGuideResponse,
+  zWorkspaceStyleGuideUrlInput,
 } from "../contracts";
 import { getThreadAccess } from "../db/threads";
 import { getWorkspaceAccess } from "../db/workspaces";
 import type { AppEnv } from "../env";
 import { ShellServiceError } from "../mcp/service/core";
+import { buildBrandGuideFromUrl } from "../style-guides/from-url";
 import {
   deleteProjectStyleGuide,
   deleteWorkspaceStyleGuide,
@@ -157,6 +160,33 @@ styleGuides.get("/workspaces/:workspaceId/style-guide", async c => {
     );
   }
   return c.json(await workspaceResponse(c, workspaceId));
+});
+
+styleGuides.post("/workspaces/:workspaceId/style-guide/from-url", async c => {
+  const workspaceId = c.req.param("workspaceId");
+  const auth = await requireWorkspacePrincipal(c, workspaceId);
+  if (!auth.access) {
+    return c.json(
+      { error: auth.status === 404 ? "Not found" : "Forbidden" },
+      auth.status,
+    );
+  }
+  const parsed = zWorkspaceStyleGuideUrlInput.safeParse(
+    await c.req.json().catch(() => null),
+  );
+  if (!parsed.success) {
+    return c.json({ error: "Enter a website URL" }, 400);
+  }
+  try {
+    const guide = await buildBrandGuideFromUrl(parsed.data.url);
+    return c.json(zWorkspaceStyleGuideBuildResponse.parse(guide));
+  } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Could not build a style guide from that website";
+    return c.json({ error: message }, 422);
+  }
 });
 
 styleGuides.put("/workspaces/:workspaceId/style-guide", async c => {

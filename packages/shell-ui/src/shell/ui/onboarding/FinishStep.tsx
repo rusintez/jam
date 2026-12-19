@@ -65,7 +65,7 @@ function PrincipalFinish({
           Open shared thread
         </Button>
       ) : null}
-      <Button variant="ghost" disabled={busy} onClick={() => void finish()}>
+      <Button disabled={busy} onClick={() => void finish()}>
         Finish
       </Button>
     </div>
@@ -145,12 +145,6 @@ export function FinishStep({
 }) {
   return (
     <div className="shell-onboarding-step">
-      <h3>{principal ? "You're ready" : "You're in"}</h3>
-      <p className="shell-onboarding-lead">
-        {principal
-          ? "Your private profile and shared company guidance are separate. Start a private CoS conversation or open a shared thread — private answers are not copied."
-          : "Your profile is private. You can contribute in the thread you joined or personalize later from the sidebar."}
-      </p>
       {principal ? (
         <PrincipalFinish
           workspaceName={workspaceName}

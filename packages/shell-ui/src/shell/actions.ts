@@ -7,6 +7,7 @@ import type {
   IWorkspaceHome,
   IWorkspaceSummary,
 } from "@uikit/shell-api/contracts";
+import { preserveInboxReads } from "./engine/inbox";
 import { applyAccountEventToHome } from "./engine/home";
 import {
   addOptimisticToSnapshot,
@@ -401,6 +402,8 @@ const nextAccountHome = (
 };
 
 const createAccountActions = (get: IShellGet, set: IShellSet) => ({
+  setHome: (home: IShellState["home"]) =>
+    set({ home: home && preserveInboxReads(get().home, home), loading: false }),
   setMe: (me: IMeResponse) => set({ me }),
   addAccount: (account: IWorkspaceSummary) => {
     const me = get().me;
@@ -462,7 +465,6 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   ...createAccountActions(get, set),
   ...createAccountNavigationActions(get, set),
   hydrate: (input: IShellHydrateInput) => hydrateShell(set, input),
-  setHome: (home: IShellState["home"]) => set({ home, loading: false }),
   markInboxRead: (threadId: string, through: number) =>
     markInboxRead(get, set, threadId, through),
   setSnapshot: (snapshot: IShellState["snapshot"]) =>

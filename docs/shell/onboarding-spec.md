@@ -2,22 +2,24 @@
 
 **Product proposal · 19 December 2026 · Implemented locally**
 
-**Available locally** — Open **Set up Breezy** or **About me** from the sidebar/profile menu. New principal workspaces can auto-open setup; invited teammates see a welcome card above the thread timeline. The flow includes the adaptive rule-based interview with resumable drafts, private editable profile storage, the guided company style guide builder with publication, appearance/notification/approval preference controls, teammate invitations, and private CoS personalization. AI extraction stays optional and rule-based fallback never blocks setup. See the [testing plan](#testing-plan) for remaining browser/mobile validation.
+**Available locally** — Select **Set up Breezy** or **About me**. Setup
+occupies the main conversation area and keeps the current workspace in the
+sidebar. The private setup thread is reconstructed from the caller’s setup
+record. It never creates a shared thread or posts to a teammate’s timeline.
+See the [testing plan](#testing-plan) for remaining browser and device checks.
 
-A principal should leave with a useful first task for their Chief of Staff (CoS),
-a company style guide they can see in action, and a clear way to bring someone
-into the work. A teammate should land in the thread they came for and be able
-to contribute immediately. Neither person has to finish setup to use Breezy.
+## Getting started
 
-## First five minutes
-
-| Moment         | Principal                                                                                                                                         | New teammate                                                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Arrive         | First visit to a newly owned workspace opens “Make Breezy yours” with **Get started** and **Go to workspace**.                                    | After accepting an invite or opening a thread they were added to, show “Welcome to [thread]” above the timeline. Keep the thread usable. |
-| Get acquainted | Ask what they want to get done, then follow the most useful detail. Aim for under two minutes.                                                    | Explain who can read the conversation and what the member can do. Offer **Personalize** or **Jump in**. Aim for under a minute.          |
-| Set defaults   | Review a private profile, create a shared company guide, then choose personal and workspace settings.                                             | Review personal settings and, if available, see the style rules for this thread.                                                         |
-| Collaborate    | Choose a thread and invite people, or skip.                                                                                                       | Offer a suggested first message in the current thread. In read-only threads, offer **Read thread** only.                                 |
-| Start work     | **Start with CoS** opens an editable draft based on the goal. **Open shared thread** goes to the selected thread without copying private answers. | **Use draft** fills an empty composer. The member decides whether to send. Preserve any existing draft.                                  |
+- A new principal sees one question immediately. A teammate can open private
+  setup from the thread welcome card or ignore it and get to work.
+- One answer can be enough. Breezy may ask one optional follow-up. People can
+  skip personalization entirely or jump directly to any available action.
+- **Save and finish** returns to work. **Save profile** keeps the conversation
+  open. Company guidance, preferences and invitations appear as inline actions
+  people can choose in any order. Members see personal preferences only.
+- **Start with CoS** prepares a private draft. **Use draft** suggests a message
+  for a writable shared thread without quoting private notes. Preserve an
+  existing draft and let the user decide whether to send.
 
 Always resolve the requested route and server permissions first. Someone joining
 via Google may also receive a personal workspace. Finish invite acceptance and
@@ -27,69 +29,34 @@ or expired invites stay in the existing invite recovery flow.
 
 Show setup once per person per workspace. Later thread invitations go straight
 to the thread. Existing users get an optional **Set up Breezy** menu item at
-launch. No forced tour. Show the workspace name and audience on every step.
+launch. No forced tour. Keep the workspace name and privacy label visible.
 
-## The interview
+## Writing together
 
-Use one question at a time with suggested answers, free text, **Back**,
-**Skip** and **Review now**. Show “Up to 4 questions” for principals and
-“Up to 2” for members. Let a detailed first answer finish the interview.
-Explain before the first answer what gets saved and where it will be used.
+Ask principals “What’s one thing you’d like me to help with this week?” and
+members “What would you like to contribute here?” Show an editable example
+sentence. Selecting it puts it in the composer. **Help me write** drafts a
+reply from the current context. **Polish my reply** expands rough notes and
+**Undo** restores the original. Only Send or Enter submits a reply. Shift+Enter
+adds a line break.
 
-**Principal opener** — “What’s one thing you’d like Breezy to take off your
-plate this week?” Offer team updates, client deliverables, planning, research,
-and a write-in. **Member opener** — “What are you here to help with?” Offer
-review, create, coordinate, catch up, and a write-in.
+For example, Maya types “founder update Fridays, blockers first” and selects
+**Polish my reply**. She might see “I prepare a Friday update for the founders
+and want to lead with blockers.” She can change the wording before sending.
+Breezy can ask what decisions the founders need to make or go straight to
+confirmation. **That’s enough for now** skips the extra question.
 
-Choose each follow-up from a small question bank. First fill gaps that change
-the first task, then learn about recurring work. Use only answers from this
-setup session. Never mine other threads or infer a job title from an email.
-
-| What Breezy knows                      | Next question                                  | How the answer changes the experience                                 |
-| -------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------- |
-| Goal is broad, e.g. “marketing”        | “What would you like to have ready by Friday?” | Select a concrete deliverable for the first draft.                    |
-| Deliverable is clear, audience missing | “Who will read the launch brief?”              | Tailor the draft to customers, leaders, or another audience.          |
-| Goal and audience are clear            | “Which part is yours to own?”                  | Record the person’s responsibility and focus help there.              |
-| Responsibility is known                | “What would make this easier next time?”       | Capture one repeatable preference, e.g. surface missing decisions.    |
-| Member selects review                  | “What should your review focus on?”            | Offer a draft asking about accuracy, tone, risks, or their own focus. |
-| Member selects catch up                | “What do you need first?”                      | Suggest asking for decisions, open questions, or next steps.          |
-
-For other member paths ask what they plan to deliver or coordinate. On a skip,
-drop that topic for the session. With no usable goal, offer a role question
-once, then review. Stop at the cap or when no useful gap remains. Backtracking
-recomputes dependent questions and flags stale suggestions for removal.
-
-Use structured choices directly. For free text, optionally extract explicit
-facts into the same fields with a bounded, tool-free model call. Validate the
-result against allowed fields. If unavailable, retain the typed answer in
-the draft and offer the next applicable fixed question. Never require a model
-response to proceed.
-
-### Worked example
-
-> **Breezy** — What would you like to take off your plate this week?
->
-> **Maya** — I run operations. I put together the founders’ Friday update.
->
-> **Breezy** — What would make that update easier next time?
->
-> **Maya** — Pull out decisions they need to make. I waste time chasing those.
-
-Go straight to review. Show editable facts “Runs operations” and “Prepares a
-Friday update for founders” plus “Lead with decisions needed.” Preview the CoS
-draft **“Help me prepare Friday’s founder update. Ask me for the relevant
-notes, then list decisions needed before the progress summary.”** Do not create
-a schedule, access files, or send anything.
-
-If a member picks **Review → Risks**, suggest **“Which launch risks still
-need a decision? I can review those first.”** Label it “Visible to everyone
-in this thread when sent.” Never auto-post a welcome message as the user.
+POST `/api/shell/workspaces/:id/onboarding/assist` checks current access and
+uses the existing DeepSeek provider with no tools and a short timeout. Use
+only the supplied profile and rough notes. Accept a bounded reply or one
+question with an example for a missing field. Fall back to local sentences on
+timeout, missing credentials or malformed output. Never execute model output
+or persist a suggested reply as a confirmed answer.
 
 ## What Breezy remembers
 
-On **Review what Breezy learned**, let the user edit or remove each suggestion
-and explicitly **Save profile** or **Discard**. Show a preview of the next
-draft as they edit. Keep personal context separate from company guidance.
+Show answers in the conversation. **Edit my answers** allows changes and
+removal before confirmation. **Discard changes** keeps the previous profile.
 
 - **Only you** — role, responsibilities, goals and preferred help are private
   to the signed-in person in this workspace. Use confirmed facts in the
@@ -106,30 +73,38 @@ draft as they edit. Keep personal context separate from company guidance.
 
 ## Company style guide
 
-The principal sees **“How should work from [workspace] look and sound?”**
-Offer **Start with a preset**, **Paste a guide**, **Build one together** and
-**Later**. Reuse Studio’s preset picker and editable DESIGN.md format.
-“One company” means one workspace in this release. No cross-workspace sync.
+The principal selects **Build my company guide** and sees **“What’s your company website?”** with **Draft my guide**. “One company” means one workspace in this release. No
+cross-workspace sync.
 
-1. Ask for company name, audience, three voice traits, words to use or avoid,
-   and an optional example of good writing. Offer optional brand colors, type,
-   spacing and component rules. Leave unknown details out.
-2. Turn those inputs into editable Markdown with a deterministic template.
-   Show a sample announcement and a small branded card beside the rules.
-   For example, choosing “plain, direct” and avoiding “leverage” changes
-   “Leverage our new dashboard” to “See your weekly numbers in one place.”
-   Render safe Markdown and validated style values only.
-3. **Publish to [workspace]** explains that collaborators in applicable threads
-   can see the guide and its output. Warn against putting confidential notes
-   in it. Save only after confirmation. Keep an unpublished draft private.
-4. In Workspace settings, let the principal edit, preview, replace or clear
-   the default. Show which projects have their own guide. A project DESIGN.md
-   fully overrides the default. Clearing that override restores inheritance.
+1. Accept a public `http(s)` URL (bare domains default to `https://`).
+   Validate the URL and block credentials, loopback, private, link-local and
+   local hostnames, including on redirects. Fetch the HTML and up to four
+   linked stylesheets with timeouts and size caps. Treat all fetched site
+   content as untrusted data: sanitize metadata and never follow instructions
+   found in the site.
+2. Construct a professional, editable DESIGN.md from observed signals. Include
+   brand foundation and voice rules, a semantic color palette with CSS custom
+   properties, typography scale, spacing/radius/motion foundations, and a
+   reusable component library (buttons, inputs, cards, navigation, badges,
+   alerts, dialogs, tables). Include Studio asset generation rules so Breezy
+   applies the same tokens and components to websites, decks, docs, designs
+   and boards. Leave unknown details out rather than inventing claims.
+3. Show the generated draft in the editable Markdown preview. **Publish to
+   [workspace]** explains that collaborators in applicable threads can see the
+   guide and its output. Warn against putting confidential notes in it. Save
+   only after confirmation. Keep an unpublished draft private.
+4. If the website is unavailable, blocked or not HTML, show a clear error and
+   keep manual fallbacks available: **Build manually**, **Use a preset**,
+   **Paste a guide**, and **Later**. In Account settings, let the principal
+   rebuild from a URL, edit, preview, replace or clear the default.
+5. Show which projects have their own guide. A project DESIGN.md fully
+   overrides the default. Clearing that override restores inheritance.
    Unassigned threads use the workspace default. With neither, keep today’s
    behavior. Never copy the default into project records.
-5. Show **Project**, **Company** or **No guide** in thread context. Resolve
+6. Show **Project**, **Company** or **No guide** in thread context. Resolve
    the same guide for preview and each new agent run. Apply voice to company
-   writing and visual rules to design work. Treat guide text as content
+   writing and visual rules to design work, including Studio asset generation.
+   Treat guide text as content
    guidance only. Changes leave existing messages and artifacts intact.
 
 ## Preferences
@@ -176,7 +151,7 @@ The following storage and API additions are proposed.
   A session-scoped `GET/PATCH /api/shell/workspaces/:id/onboarding` reads or
   changes only the caller’s record. Derive identity and role on the server.
   Require current access. Reject unknown fields and unauthorized steps.
-- Save on each Next. **Finish later** pauses and exposes **Resume setup**.
+- Save submitted replies, the pending question and recent setup actions in the private draft. **Finish later** pauses and exposes **Resume setup**.
   **Finish** marks completion even with skips. **Dismiss** clears unconfirmed
   drafts and stops automatic prompts. Preserve already applied settings,
   published guides and access grants. Expire abandoned drafts after 30 days.

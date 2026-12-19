@@ -49,6 +49,23 @@ export type IWorkspaceStyleGuideInput = z.infer<
   typeof zWorkspaceStyleGuideInput
 >;
 
+export const zWorkspaceStyleGuideUrlInput = z.object({
+  url: z.string().trim().min(1).max(2048),
+});
+export type IWorkspaceStyleGuideUrlInput = z.infer<
+  typeof zWorkspaceStyleGuideUrlInput
+>;
+
+export const zWorkspaceStyleGuideBuildResponse = z.object({
+  name: z.string().min(1),
+  content: z.string().min(1).max(60_000),
+  sourceUrl: z.string().url(),
+  warnings: z.array(z.string()),
+});
+export type IWorkspaceStyleGuideBuildResponse = z.infer<
+  typeof zWorkspaceStyleGuideBuildResponse
+>;
+
 export const zStyleGuideOverride = z.object({
   projectId: z.string().min(1),
   projectName: z.string().min(1),

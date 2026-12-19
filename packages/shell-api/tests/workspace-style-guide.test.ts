@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { it } from "vitest";
+import { it, vi } from "vitest";
 import { app } from "../src/app";
 import { hashToken } from "../src/auth/session";
 import type {
   IThreadStyleGuideResponse,
+  IWorkspaceStyleGuideBuildResponse,
   IWorkspaceStyleGuideResponse,
 } from "../src/contracts/style-guides";
 
@@ -20,6 +21,20 @@ const readThread = async (response: Response) =>
   (await response.json()) as IThreadBody;
 const threadPath = (id: string) => `/api/shell/threads/${id}/style-guide`;
 const workspacePath = "/api/shell/workspaces/w/style-guide";
+const fromUrlPath = `${workspacePath}/from-url`;
+const siteFetch = async (input: string | URL | Request) => {
+  const url = String(input);
+  if (url.endsWith("/brand.css")) {
+    return new Response(
+      ":root { --color-primary: #0f766e; --font-heading: Sora, sans-serif; } body { background: #ffffff; color: #111827; }",
+      { status: 200, headers: { "content-type": "text/css" } },
+    );
+  }
+  return new Response(
+    `<!doctype html><html><head><title>Acme — Tools</title><meta property="og:site_name" content="Acme"><link rel="stylesheet" href="/brand.css"></head><body><main>Acme</main></body></html>`,
+    { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
+  );
+};
 
 const seed = (db: DatabaseSync) => {
   db.exec(`
@@ -214,6 +229,60 @@ it("exposes inherited company guidance only to thread members", async () => {
       403,
     );
   } finally {
+    db.close();
+  }
+});
+
+it("builds a company guide preview from a website URL without publishing", async () => {
+  const { db, request } = await fixture();
+  vi.stubGlobal("fetch", siteFetch);
+  try {
+    assert.equal(
+      (await request("guest", "POST", fromUrlPath, { url: "acme.example" }))
+        .status,
+      403,
+    );
+    assert.equal(
+      (await request("owner", "POST", fromUrlPath, { url: "  " })).status,
+      400,
+    );
+    const built = await request("owner", "POST", fromUrlPath, {
+      url: "acme.example",
+    });
+    assert.equal(built.status, 200);
+    const body = (await built.json()) as IWorkspaceStyleGuideBuildResponse;
+    assert.equal(body.name, "DESIGN.md");
+    assert.equal(body.sourceUrl, "https://acme.example/");
+    assert.match(body.content, /# Acme brand guidelines & component library/);
+    assert.match(body.content, /--brand-color-primary: #0f766e/);
+    assert.match(body.content, /brand-btn/);
+    assert.deepEqual(body.warnings, []);
+    const current = await readWorkspace(
+      await request("owner", "GET", workspacePath),
+    );
+    assert.equal(current.styleGuide, null);
+  } finally {
+    vi.unstubAllGlobals();
+    db.close();
+  }
+});
+
+it("returns a clear error when the company website is unavailable", async () => {
+  const { db, request } = await fixture();
+  vi.stubGlobal("fetch", async () => {
+    throw new Error("network down");
+  });
+  try {
+    const response = await request("owner", "POST", fromUrlPath, {
+      url: "acme.example",
+    });
+    assert.equal(response.status, 422);
+    assert.match(
+      (await readWorkspace(response)).error ?? "",
+      /Could not reach/,
+    );
+  } finally {
+    vi.unstubAllGlobals();
     db.close();
   }
 });

@@ -69,3 +69,19 @@ export const visibleInboxReply = (
   if (!last || last.createdAt < row.lastMessageAt) return null;
   return row.lastMessageAt;
 };
+
+// A workspace refresh started before a read was saved can arrive afterwards.
+export const preserveInboxReads = (
+  current: IWorkspaceHome | null,
+  incoming: IWorkspaceHome,
+): IWorkspaceHome => {
+  if (current?.workspace.id !== incoming.workspace.id) return incoming;
+  const reads = { ...incoming.inboxReadThrough };
+  for (const { threadId } of incoming.inbox) {
+    const local = current.inboxReadThrough?.[threadId];
+    if (local !== undefined && local > (reads[threadId] ?? -1)) {
+      reads[threadId] = local;
+    }
+  }
+  return { ...incoming, inboxReadThrough: reads };
+};

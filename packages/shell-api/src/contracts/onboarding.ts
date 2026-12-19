@@ -37,8 +37,22 @@ export const zOnboardingTopic = z.enum([
 ]);
 export type IOnboardingTopic = z.infer<typeof zOnboardingTopic>;
 
+const zField = zProfile.keyof();
+export const zSetupPrompt = z.strictObject({
+  field: zField,
+  question: z.string().trim().min(5).max(220),
+  example: z.string().trim().min(12).max(350),
+});
+export type ISetupPrompt = z.infer<typeof zSetupPrompt>;
+
 export const zOnboardingDraft = z.strictObject({
   profile: zProfile.optional(),
+  followup: zSetupPrompt.nullable().optional(),
+  profileAfter: z.number().int().min(0).max(12).optional(),
+  topics: z
+    .array(z.enum(["style", "preferences", "invite"]))
+    .max(12)
+    .optional(),
   styleGuide: z
     .strictObject({
       name: z.string().trim().max(160),
@@ -71,3 +85,19 @@ export const zOnboardingPatch = z.strictObject({
   profile: zProfile.optional(),
 });
 export type IOnboardingPatch = z.infer<typeof zOnboardingPatch>;
+
+export const zSetupHelp = z.discriminatedUnion("mode", [
+  z.strictObject({ mode: z.literal("followup"), profile: zProfile }),
+  z.strictObject({
+    mode: z.literal("write"),
+    profile: zProfile,
+    field: zField,
+    text: z.string().trim().max(500),
+  }),
+]);
+export const zSetupSuggestion = z.union([
+  z.strictObject({ prompt: zSetupPrompt.nullable() }),
+  z.strictObject({ reply: z.string().trim().min(8).max(500) }),
+]);
+export type ISetupHelp = z.infer<typeof zSetupHelp>;
+export type ISetupSuggestion = z.infer<typeof zSetupSuggestion>;

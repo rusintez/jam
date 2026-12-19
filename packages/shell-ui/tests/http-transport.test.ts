@@ -471,6 +471,22 @@ describe("http transport style guide requests", () => {
   });
 });
 
+it("keeps setup assistance separate from persisted answers", async () => {
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+  installFetch(calls);
+  const input = {
+    mode: "followup" as const,
+    profile: { goal: "Weekly reports" },
+  };
+  await createHttpTransport().assistSetup?.("team id", input);
+  assert.equal(
+    calls[0]?.url,
+    "/api/shell/workspaces/team%20id/onboarding/assist",
+  );
+  assert.equal(calls[0]?.init?.method, "POST");
+  assert.deepEqual(JSON.parse(String(calls[0]?.init?.body)), input);
+});
+
 describe("http transport onboarding and workspace style guide requests", () => {
   it("reads and saves setup records and guide inheritance", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];
@@ -484,13 +500,16 @@ describe("http transport onboarding and workspace style guide requests", () => {
       draft: { profile: { goal: "Planning" } },
     });
     await transport.getWorkspaceStyleGuide?.("w1");
+    await transport.buildWorkspaceStyleGuideFromUrl?.("w1", {
+      url: "https://acme.example",
+    });
     await transport.setWorkspaceStyleGuide?.("w1", {
       content: "# Guide",
       revision: 1,
     });
     await transport.deleteWorkspaceStyleGuide?.("w1");
     await transport.getThreadStyleGuide?.("t1");
-    assert.equal(calls.length, 6);
+    assert.equal(calls.length, 7);
     assert.equal(calls[0]!.url, "/api/shell/workspaces/w1/onboarding");
     assert.equal(calls[1]!.init!.method, "PATCH");
     assert.deepEqual(JSON.parse(String(calls[1]!.init!.body)), {
@@ -500,9 +519,17 @@ describe("http transport onboarding and workspace style guide requests", () => {
       draft: { profile: { goal: "Planning" } },
     });
     assert.equal(calls[2]!.url, "/api/shell/workspaces/w1/style-guide");
-    assert.equal(calls[3]!.init!.method, "PUT");
-    assert.equal(calls[4]!.init!.method, "DELETE");
-    assert.equal(calls[5]!.url, "/api/shell/threads/t1/style-guide");
+    assert.equal(
+      calls[3]!.url,
+      "/api/shell/workspaces/w1/style-guide/from-url",
+    );
+    assert.equal(calls[3]!.init!.method, "POST");
+    assert.deepEqual(JSON.parse(String(calls[3]!.init!.body)), {
+      url: "https://acme.example",
+    });
+    assert.equal(calls[4]!.init!.method, "PUT");
+    assert.equal(calls[5]!.init!.method, "DELETE");
+    assert.equal(calls[6]!.url, "/api/shell/threads/t1/style-guide");
   });
 });
 

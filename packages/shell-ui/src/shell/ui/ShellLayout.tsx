@@ -29,8 +29,11 @@ import {
   clampStudioWidth,
 } from "../engine/studio";
 import { Topbar } from "./Topbar";
-import { OnboardingDialog } from "./onboarding/OnboardingDialog";
-import { OnboardingProvider } from "./onboarding/OnboardingProvider";
+import { SetupThread } from "./onboarding/SetupThread";
+import {
+  OnboardingProvider,
+  useOnboarding,
+} from "./onboarding/OnboardingProvider";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -315,6 +318,25 @@ function LayoutStudio({
 const sidebarStyle = (width: number) =>
   ({ "--sidebar-width": `${width}px` }) as React.CSSProperties;
 
+function WorkspaceContent(props: IShellLayoutProps) {
+  const { state, api } = props;
+  const { open } = useOnboarding();
+  if (open) return <SetupThread />;
+  return (
+    <>
+      <MainColumn state={state} api={api} />
+      <LayoutContext
+        state={state}
+        api={api}
+        transport={props.transport}
+        onCreateSandbox={props.onCreateSandbox}
+        onLinkSandbox={props.onLinkSandbox}
+      />
+      <LayoutStudio state={state} api={api} transport={props.transport} />
+    </>
+  );
+}
+
 function ShellLayoutContent(props: IShellLayoutProps) {
   const { state, api, transport, onInvite } = props;
   return (
@@ -338,15 +360,7 @@ function ShellLayoutContent(props: IShellLayoutProps) {
           onSignOut={props.onSignOut}
         />
         <SidebarInset className="shell-inset">
-          <MainColumn state={state} api={api} />
-          <LayoutContext
-            state={state}
-            api={api}
-            transport={props.transport}
-            onCreateSandbox={props.onCreateSandbox}
-            onLinkSandbox={props.onLinkSandbox}
-          />
-          <LayoutStudio state={state} api={api} transport={props.transport} />
+          <WorkspaceContent {...props} />
         </SidebarInset>
       </SidebarProvider>
       <ShellOverlays
@@ -358,7 +372,6 @@ function ShellLayoutContent(props: IShellLayoutProps) {
         onCreateThread={props.onCreateThread}
         onCreateAccount={props.onCreateAccount}
       />
-      <OnboardingDialog />
     </>
   );
 }

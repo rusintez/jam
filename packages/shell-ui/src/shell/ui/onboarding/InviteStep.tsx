@@ -685,7 +685,7 @@ function InviteFooter({
           })
         }
       >
-        Continue
+        Done with invites
       </Button>
     </div>
   );
@@ -715,10 +715,9 @@ export function InviteStep({
   const snapshot = useThreadSnapshot(selectedId);
   return (
     <div className="shell-onboarding-step">
-      <h3>Invite teammates</h3>
-      <p className="shell-onboarding-lead">
-        Pick a writable thread to share. CoS and read-only threads are excluded.
-        You can skip this and invite people later.
+      <p>
+        Which thread should your teammates join? They’ll see its history and
+        linked resources.
       </p>
       {controller.error ? (
         <p role="alert" className="shell-form-error">

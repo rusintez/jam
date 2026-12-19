@@ -1,9 +1,13 @@
 import type {
   IOnboarding,
   IOnboardingPatch,
+  ISetupHelp,
+  ISetupSuggestion,
   IThreadStyleGuideResponse,
+  IWorkspaceStyleGuideBuildResponse,
   IWorkspaceStyleGuideInput,
   IWorkspaceStyleGuideResponse,
+  IWorkspaceStyleGuideUrlInput,
 } from "@uikit/shell-api/contracts";
 import type {
   IAuditList,
@@ -87,6 +91,7 @@ export type IShellTransport = {
     workspaceId: string,
     input: { name: string },
   ): Promise<IWorkspaceSummary>;
+  assistSetup?(id: string, input: ISetupHelp): Promise<ISetupSuggestion | null>;
   getOnboarding?(id: string): Promise<IOnboarding>;
   saveOnboarding?(id: string, input: IOnboardingPatch): Promise<IOnboarding>;
   setWorkspaceApprovalPolicy?(
@@ -266,6 +271,10 @@ export type IShellTransport = {
   getWorkspaceStyleGuide?(
     workspaceId: string,
   ): Promise<IWorkspaceStyleGuideResponse>;
+  buildWorkspaceStyleGuideFromUrl?(
+    workspaceId: string,
+    input: IWorkspaceStyleGuideUrlInput,
+  ): Promise<IWorkspaceStyleGuideBuildResponse>;
   setWorkspaceStyleGuide?(
     workspaceId: string,
     input: IWorkspaceStyleGuideInput,

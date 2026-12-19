@@ -62,15 +62,15 @@ const fixture = async () => {
       }),
     }),
   };
-  const request = (user: string, data?: unknown, id = "w") =>
+  const request = (user: string, data?: unknown, id = "w", assist = false) =>
     app.request(
-      `/api/shell/workspaces/${id}/onboarding`,
+      `/api/shell/workspaces/${id}/onboarding${assist ? "/assist" : ""}`,
       {
         headers: {
           cookie: `shell_session=${user}`,
           "content-type": "application/json",
         },
-        method: data === undefined ? "GET" : "PATCH",
+        method: assist ? "POST" : data === undefined ? "GET" : "PATCH",
         body: data === undefined ? undefined : JSON.stringify(data),
       },
       { DB } as never,
@@ -247,6 +247,31 @@ it("expires abandoned drafts after 30 days without dropping confirmed profiles",
       (await json(await request("owner", undefined, "n"))).status,
       "completed",
     );
+  } finally {
+    db.close();
+  }
+});
+
+it("restricts writing help to current participants without saving private text", async () => {
+  const { db, request } = await fixture();
+  const input = {
+    mode: "write",
+    profile: {},
+    field: "goal",
+    text: "weekly reporting",
+  };
+  try {
+    assert.equal((await request("unknown", input, "w", true)).status, 401);
+    assert.equal((await request("guest", input, "x", true)).status, 403);
+    assert.equal(
+      (await request("guest", { ...input, tools: ["publish"] }, "w", true))
+        .status,
+      400,
+    );
+    const result = await request("guest", input, "w", true);
+    assert.equal(result.headers.get("cache-control"), "private, no-store");
+    assert.deepEqual(await result.json(), { suggestion: null });
+    assert.deepEqual(await json(await request("guest")), defaults);
   } finally {
     db.close();
   }

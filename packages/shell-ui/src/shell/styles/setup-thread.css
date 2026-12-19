@@ -1,0 +1,116 @@
+.setup-header strong {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.setup-thread {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 18px max(22px, env(safe-area-inset-bottom));
+  line-height: 1.55;
+}
+.setup-feed,
+.setup-current,
+.setup-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.setup-feed {
+  max-width: 700px;
+  margin-inline: auto;
+  padding-top: clamp(20px, 7vh, 72px);
+  overflow-wrap: anywhere;
+}
+.setup-byline,
+.setup-options,
+.setup-compose-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.setup-byline {
+  font-weight: 600;
+}
+.setup-intro,
+.setup-example span {
+  color: var(--ui-muted-foreground);
+  font-size: 0.875rem;
+}
+.setup-user {
+  border-radius: 18px 18px 4px 18px;
+  padding: 10px 16px;
+  width: fit-content;
+  max-width: 87%;
+  justify-self: end;
+  white-space: pre-wrap;
+  background: var(--ui-muted);
+}
+.setup-example {
+  display: grid;
+  gap: 4px;
+  border-left: 2px solid var(--ui-border);
+  padding: 6px 14px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.94rem;
+}
+.setup-example:hover {
+  background: var(--ui-muted);
+}
+.setup-input,
+.setup-edit textarea {
+  border: 1px solid var(--ui-border);
+  border-radius: 18px;
+  padding: 12px;
+}
+.setup-input:focus-within {
+  border-color: var(--ui-muted-foreground);
+}
+.setup-thread textarea {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+  resize: vertical;
+  max-height: 28dvh;
+}
+.setup-input textarea {
+  padding-inline: 6px;
+  outline: none;
+}
+.setup-compose > button {
+  justify-self: start;
+}
+.setup-edit summary {
+  cursor: pointer;
+}
+.setup-edit label {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.setup-thread .shell-onboarding-actions {
+  justify-content: flex-start;
+}
+.setup-thread .shell-style-guide-url {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+@media (max-width: 640px) {
+  .setup-thread button {
+    min-height: 44px;
+    white-space: normal;
+  }
+  .setup-header {
+    gap: 4px;
+  }
+  .setup-thread {
+    padding-inline: 12px;
+  }
+}

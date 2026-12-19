@@ -1,6 +1,8 @@
+import { assistSetup } from "../onboarding/assist";
 import { Hono, type Context } from "hono";
 import {
   zOnboarding,
+  zSetupHelp,
   zOnboardingDraft,
   zOnboardingPatch,
   zProfile,
@@ -169,6 +171,25 @@ const conflict = async (
   const current = row ? toRecord(row, autoStart) : defaultRecord(autoStart);
   return c.json({ error, current }, 409);
 };
+
+const assistPath = `${path}/assist` as const;
+onboarding.post(assistPath, async c => {
+  c.header("Cache-Control", "private, no-store");
+  const access = await getWorkspaceAccess(
+    c.env.DB,
+    c.get("userId"),
+    c.req.param("workspaceId"),
+  );
+  if (!access) return c.json({ error: "Workspace access required" }, 403);
+  const parsed = zSetupHelp.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: "Invalid writing request" }, 400);
+  const suggestion = await assistSetup(
+    c.env.DEEPSEEK_API_KEY,
+    parsed.data,
+    access.isPrincipal,
+  );
+  return c.json({ suggestion });
+});
 
 onboarding.use(path, async (c, next) => {
   c.header("Cache-Control", "private, no-store");

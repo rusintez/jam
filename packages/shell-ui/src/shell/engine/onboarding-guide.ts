@@ -122,3 +122,25 @@ export const styleGuideSummary = (
     name: response.guide.name,
   };
 };
+
+export const guidePreviewInputs = (
+  content: string,
+  inputs: IStyleGuideInputs,
+) => {
+  const preview = { ...inputs };
+  for (const match of content.matchAll(
+    /--brand-color-(primary|secondary|surface|text):\s*(#[\da-f]{6});/gi,
+  )) {
+    const field = match[1]!.toLowerCase() as
+      | "primary"
+      | "secondary"
+      | "surface"
+      | "text";
+    preview[field] = match[2]!;
+  }
+  const brand = content.match(
+    /^# (.+) brand guidelines & component library$/m,
+  )?.[1];
+  if (brand) preview.companyName = brand;
+  return preview;
+};

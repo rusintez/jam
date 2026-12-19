@@ -1,9 +1,13 @@
 import type {
   IOnboarding,
   IOnboardingPatch,
+  ISetupHelp,
+  ISetupSuggestion,
   IThreadStyleGuideResponse,
+  IWorkspaceStyleGuideBuildResponse,
   IWorkspaceStyleGuideInput,
   IWorkspaceStyleGuideResponse,
+  IWorkspaceStyleGuideUrlInput,
 } from "@uikit/shell-api/contracts";
 import {
   zAccountEvent,
@@ -224,6 +228,11 @@ const createHttpSession = (baseUrl: string) => {
 const createHttpOnboarding = (baseUrl: string) => {
   const requestJson = makeRequester(baseUrl);
   return {
+    assistSetup: (id: string, input: ISetupHelp) =>
+      requestJson<{ suggestion: ISetupSuggestion | null }>(
+        `/api/shell/workspaces/${encodeURIComponent(id)}/onboarding/assist`,
+        { method: "POST", headers: jsonHeaders, body: JSON.stringify(input) },
+      ).then(result => result.suggestion),
     getOnboarding: (id: string) =>
       requestJson<IOnboarding>(
         `/api/shell/workspaces/${encodeURIComponent(id)}/onboarding`,
@@ -579,7 +588,7 @@ const createHttpArtifactComments = (requestJson: Requester) => ({
   },
 });
 
-const createHttpStyleGuide = (requestJson: Requester) => ({
+const createHttpProjectStyleGuide = (requestJson: Requester) => ({
   getProjectStyleGuide: (workspaceId: string, projectId: string) =>
     requestJson<IProjectStyleGuideResponse>(
       `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/projects/${encodeURIComponent(projectId)}/style-guide`,
@@ -602,9 +611,20 @@ const createHttpStyleGuide = (requestJson: Requester) => ({
       `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/projects/${encodeURIComponent(projectId)}/style-guide`,
       { method: "DELETE" },
     ),
+});
+
+const createHttpWorkspaceStyleGuide = (requestJson: Requester) => ({
   getWorkspaceStyleGuide: (workspaceId: string) =>
     requestJson<IWorkspaceStyleGuideResponse>(
       `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/style-guide`,
+    ),
+  buildWorkspaceStyleGuideFromUrl: (
+    workspaceId: string,
+    input: IWorkspaceStyleGuideUrlInput,
+  ) =>
+    requestJson<IWorkspaceStyleGuideBuildResponse>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/style-guide/from-url`,
+      { method: "POST", headers: jsonHeaders, body: JSON.stringify(input) },
     ),
   setWorkspaceStyleGuide: (
     workspaceId: string,
@@ -727,7 +747,8 @@ const createHttpWorkspaceRuntime = (baseUrl: string) => {
     ...createHttpSkills(requestJson),
     ...createHttpArtifactReads(requestJson),
     ...createHttpArtifactComments(requestJson),
-    ...createHttpStyleGuide(requestJson),
+    ...createHttpProjectStyleGuide(requestJson),
+    ...createHttpWorkspaceStyleGuide(requestJson),
     ...createHttpSites(requestJson),
     ...createHttpResourceLinks(requestJson),
     ...createHttpTeam(requestJson),

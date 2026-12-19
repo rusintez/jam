@@ -2,6 +2,7 @@ import * as React from "react";
 import type { IThreadSnapshot } from "@uikit/shell-api/contracts";
 import { visibleInboxReply } from "../../engine/inbox";
 import { useShellView } from "../shell-view-context";
+import { acknowledgeInbox } from "../inbox-actions";
 import { atTimelineEnd } from "./useTimelineScroll";
 
 export const useInboxRead = (
@@ -11,16 +12,12 @@ export const useInboxRead = (
   const { state, api, transport } = useShellView();
   const threadId = snapshot.thread.id;
   const through = visibleInboxReply(state.home, snapshot);
-  const markRead = api.markInboxRead;
   React.useEffect(() => {
     const scroller = scrollerRef.current;
     if (through === null || !scroller) return;
     const acknowledge = () => {
       if (document.hidden || !atTimelineEnd(scroller)) return;
-      markRead(threadId, through);
-      void transport.markInboxRead?.(threadId, through).catch(() => {
-        // Keep the local read state if the device goes offline.
-      });
+      acknowledgeInbox(api, transport, threadId, through);
     };
     acknowledge();
     scroller.addEventListener("scroll", acknowledge);
@@ -29,5 +26,5 @@ export const useInboxRead = (
       scroller.removeEventListener("scroll", acknowledge);
       document.removeEventListener("visibilitychange", acknowledge);
     };
-  }, [markRead, scrollerRef, threadId, through, transport]);
+  }, [api, scrollerRef, threadId, through, transport]);
 };

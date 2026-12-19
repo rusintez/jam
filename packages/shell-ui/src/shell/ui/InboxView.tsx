@@ -5,6 +5,8 @@ import type { IInboxRow } from "@uikit/shell-api/contracts";
 import { LockIcon } from "lucide-react";
 import { shell } from "../shell";
 import { inboxTime, inboxUnread, sortInbox } from "../engine/inbox";
+import { openInboxRow } from "./inbox-actions";
+import type { IShellTransport } from "../transport/types";
 import { Avatar } from "./avatar";
 import { useIncrementalList } from "./useIncrementalList";
 
@@ -74,9 +76,11 @@ function InboxRow({ row, unread, now, onOpen }: IInboxRowProps) {
 export function InboxView({
   state,
   api,
+  transport,
 }: {
   state: ShellState;
   api: ShellApi;
+  transport: Pick<IShellTransport, "markInboxRead">;
 }) {
   const now = useInboxClock();
   const home = state.home;
@@ -97,7 +101,7 @@ export function InboxView({
             row={row}
             unread={inboxUnread(home, row)}
             now={now}
-            onOpen={() => api.openThread(row.threadId)}
+            onOpen={() => openInboxRow(api, transport, home, row)}
           />
         ))}
         {visibleCount < rows.length ? (

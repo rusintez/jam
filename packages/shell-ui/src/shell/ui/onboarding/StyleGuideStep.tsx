@@ -11,10 +11,12 @@ import type {
 import {
   buildStyleGuideMarkdown,
   emptyStyleGuideInputs,
+  guidePreviewInputs,
   type IStyleGuideInputs,
 } from "../../engine/onboarding-guide";
 import { authStatusOf } from "../../transport/http";
 import { StyleGuidePresetPicker } from "../style-guide/StyleGuidePresets";
+import { StyleGuideUrlForm } from "../style-guide/StyleGuideUrlForm";
 import { MarkdownText } from "../../thread/markdown";
 import { useOnboarding } from "./OnboardingProvider";
 import {
@@ -27,27 +29,77 @@ type IGuideMode = "choices" | "build" | "preset" | "edit";
 const errorText = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
 
-function GuideChoiceButtons({
-  existing,
-  onMode,
+const applyBuiltGuide = (
+  form: IGuideFields,
+  result: { name: string; content: string },
+) => {
+  form.setName(result.name);
+  form.setContent(result.content);
+  form.setError("");
+  form.setMode("edit");
+};
+
+function GuideUrlIntro({
+  workspaceId,
+  form,
   onLater,
 }: {
-  existing: IWorkspaceStyleGuide | null;
-  onMode: (mode: IGuideMode) => void;
+  workspaceId: string;
+  form: IGuideFields;
   onLater: () => void;
 }) {
-  if (existing) return null;
+  const { transport } = useOnboarding();
   return (
-    <div className="shell-onboarding-choices">
-      <Button variant="default" onClick={() => onMode("build")}>
-        Build one together
-      </Button>
-      <Button onClick={() => onMode("preset")}>Start with a preset</Button>
-      <Button onClick={() => onMode("edit")}>Paste a guide</Button>
-      <Button variant="ghost" onClick={onLater}>
-        Later
-      </Button>
+    <div className="shell-onboarding-guide-source">
+      <StyleGuideUrlForm
+        workspaceId={workspaceId}
+        transport={transport}
+        title="What’s your company website?"
+        hint="I’ll draft a brand guide and components for Studio. You can review everything before publishing."
+        buttonLabel="Draft my guide"
+        onBuilt={result => applyBuiltGuide(form, result)}
+      />
+      <div className="shell-onboarding-fallback">
+        <p className="shell-field-hint">
+          Website not available or no public site?
+        </p>
+        <div className="shell-onboarding-choices">
+          <Button onClick={() => form.setMode("build")}>Build manually</Button>
+          <Button onClick={() => form.setMode("preset")}>Use a preset</Button>
+          <Button onClick={() => form.setMode("edit")}>Paste a guide</Button>
+          <Button variant="ghost" onClick={onLater}>
+            Later
+          </Button>
+        </div>
+      </div>
     </div>
+  );
+}
+
+function GuideUrlDetails({
+  workspaceId,
+  form,
+}: {
+  workspaceId: string;
+  form: IGuideFields;
+}) {
+  const { transport } = useOnboarding();
+  return (
+    <details className="shell-style-guide-url-details">
+      <summary>Rebuild from website URL</summary>
+      <StyleGuideUrlForm
+        workspaceId={workspaceId}
+        transport={transport}
+        title="Replace with a guide built from your website"
+        hint="This replaces the draft below with a fresh brand guide and component library. Review before publishing."
+        buttonLabel="Rebuild from website"
+        onBuilt={result => {
+          form.setName(result.name);
+          form.setContent(result.content);
+          form.setError("");
+        }}
+      />
+    </details>
   );
 }
 
@@ -178,6 +230,7 @@ const useGuideLoad = (
   initialLoaded: boolean,
 ) => {
   const { transport } = useOnboarding();
+  const hasDraft = React.useRef(Boolean(form.content));
   const { setContent, setError, setExisting, setLoaded, setMode, setName } =
     form;
   React.useEffect(() => {
@@ -188,7 +241,7 @@ const useGuideLoad = (
       .then(result => {
         if (!alive) return;
         setExisting(result.styleGuide);
-        if (result.styleGuide) {
+        if (result.styleGuide && !hasDraft.current) {
           setName(result.styleGuide.name);
           setContent(result.styleGuide.content);
           setMode("edit");
@@ -303,7 +356,10 @@ function GuidePreviewPane({
 }) {
   return (
     <div className="shell-onboarding-preview-grid">
-      <StyleGuidePreview inputs={inputs} workspaceName={workspaceName} />
+      <StyleGuidePreview
+        inputs={guidePreviewInputs(content, inputs)}
+        workspaceName={workspaceName}
+      />
       {content.trim() ? (
         <div className="shell-onboarding-markdown-preview">
           <MarkdownText markdown={content} />
@@ -360,14 +416,18 @@ function EditFields({
   form: IGuideFields;
   workspaceName: string;
 }) {
+  const [initiallyEmpty] = React.useState(!form.content);
   return (
     <>
-      <GuideEditorFields
-        name={form.name}
-        setName={form.setName}
-        content={form.content}
-        setContent={form.setContent}
-      />
+      <details open={initiallyEmpty} className="setup-edit">
+        <summary>Edit the guide</summary>
+        <GuideEditorFields
+          name={form.name}
+          setName={form.setName}
+          content={form.content}
+          setContent={form.setContent}
+        />
+      </details>
       <GuidePreviewPane
         inputs={form.inputs}
         workspaceName={workspaceName}
@@ -382,6 +442,7 @@ function EditMode({
   publish,
   advance,
   workspaceName,
+  workspaceId,
   busy,
   onLater,
 }: {
@@ -389,16 +450,18 @@ function EditMode({
   publish: ReturnType<typeof useGuidePublish>;
   advance: ReturnType<typeof useGuideAdvance>;
   workspaceName: string;
+  workspaceId: string;
   busy: boolean;
   onLater: (clearDraft?: boolean) => void;
 }) {
   return (
     <>
+      <GuideUrlDetails workspaceId={workspaceId} form={form} />
       <EditFields form={form} workspaceName={workspaceName} />
       {publish.published ? (
         <div className="shell-onboarding-actions">
           <Button variant="default" onClick={() => onLater(true)}>
-            Continue
+            Done with branding
           </Button>
         </div>
       ) : publish.confirming ? (
@@ -498,6 +561,7 @@ function ModeContent({
   publish,
   advance,
   workspaceName,
+  workspaceId,
   busy,
   later,
 }: {
@@ -505,9 +569,19 @@ function ModeContent({
   publish: ReturnType<typeof useGuidePublish>;
   advance: ReturnType<typeof useGuideAdvance>;
   workspaceName: string;
+  workspaceId: string;
   busy: boolean;
   later: (clearDraft?: boolean) => void;
 }) {
+  if (form.mode === "choices") {
+    return (
+      <GuideUrlIntro
+        workspaceId={workspaceId}
+        form={form}
+        onLater={() => later()}
+      />
+    );
+  }
   if (form.mode === "build") {
     return (
       <BuildMode form={form} workspaceName={workspaceName} onLater={later} />
@@ -523,24 +597,13 @@ function ModeContent({
         publish={publish}
         advance={advance}
         workspaceName={workspaceName}
+        workspaceId={workspaceId}
         busy={busy}
         onLater={later}
       />
     );
   }
   return null;
-}
-
-function StepIntro({ workspaceName }: { workspaceName: string }) {
-  return (
-    <>
-      <h3>How should work from {workspaceName} look and sound?</h3>
-      <p className="shell-onboarding-lead">
-        Company guidance is shared with collaborators in applicable threads. You
-        can edit, replace, or clear it later in Account settings.
-      </p>
-    </>
-  );
 }
 
 export function StyleGuideStep({
@@ -571,22 +634,17 @@ export function StyleGuideStep({
   }
   return (
     <div className="shell-onboarding-step">
-      <StepIntro workspaceName={workspaceName} />
       <StepStatus
         published={publish.published}
         error={form.error}
         workspaceName={workspaceName}
-      />
-      <GuideChoiceButtons
-        existing={form.existing}
-        onMode={form.setMode}
-        onLater={() => void later()}
       />
       <ModeContent
         form={form}
         publish={publish}
         advance={advance}
         workspaceName={workspaceName}
+        workspaceId={workspaceId}
         busy={busy}
         later={clearDraft => void later(clearDraft)}
       />

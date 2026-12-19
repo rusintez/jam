@@ -276,8 +276,8 @@ export function InviteRoute() {
 }
 
 export function InboxRoute() {
-  const { state, api } = useShellView();
-  return <InboxView state={state} api={api} />;
+  const { state, api, transport } = useShellView();
+  return <InboxView state={state} api={api} transport={transport} />;
 }
 
 export function CosRoute() {
