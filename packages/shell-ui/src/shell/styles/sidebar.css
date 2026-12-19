@@ -104,6 +104,25 @@
   gap: 2px;
 }
 
+.shell-project-menu {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.shell-project-head:hover .shell-project-menu,
+.shell-project-head:focus-within .shell-project-menu,
+.shell-project-menu[data-open],
+.shell-project-menu[data-popup-open],
+.shell-project-menu[aria-expanded="true"] {
+  opacity: 1;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .shell-project-menu {
+    opacity: 1;
+  }
+}
+
 .shell-project-chevron {
   flex: none;
   color: var(--muted-foreground);

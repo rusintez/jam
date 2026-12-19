@@ -1,16 +1,32 @@
 import * as React from "react";
 import type { IArtifactSummary } from "@uikit/shell-api/contracts";
 import {
+  BoxIcon,
   ExternalLinkIcon,
+  FileIcon,
   FileTextIcon,
   FolderOpenIcon,
+  LayoutDashboardIcon,
   MessageSquareIcon,
+  PaletteIcon,
   PencilIcon,
+  PresentationIcon,
   Trash2Icon,
+  type LucideIcon,
 } from "lucide-react";
 
-const kindLabelOf = (kind: IArtifactSummary["kind"]) =>
-  kind === "site" ? "Site" : kind.replace(/^./, c => c.toUpperCase());
+const KIND_META: Record<
+  IArtifactSummary["kind"],
+  { label: string; icon: LucideIcon }
+> = {
+  site: { label: "Site", icon: FolderOpenIcon },
+  deck: { label: "Deck", icon: PresentationIcon },
+  doc: { label: "Doc", icon: FileTextIcon },
+  design: { label: "Design", icon: PaletteIcon },
+  board: { label: "Board", icon: LayoutDashboardIcon },
+  file: { label: "File", icon: FileIcon },
+  other: { label: "Other", icon: BoxIcon },
+};
 
 function ArtifactCardActions({
   artifact,
@@ -76,17 +92,17 @@ export function ArtifactCard({
   onRename: () => void;
   onDelete: () => void;
 }) {
+  const kindMeta = KIND_META[artifact.kind] ?? {
+    label: artifact.kind,
+    icon: FileTextIcon,
+  };
   return (
     <article className="shell-drive-card">
       <button type="button" className="shell-drive-card-main" onClick={onOpen}>
         <span className="shell-drive-thumb" aria-hidden="true">
-          {artifact.kind === "site" ? (
-            <FolderOpenIcon size={22} />
-          ) : (
-            <FileTextIcon size={22} />
-          )}
+          {React.createElement(kindMeta.icon, { size: 22 })}
         </span>
-        <span className="shell-drive-kind">{kindLabelOf(artifact.kind)}</span>
+        <span className="shell-drive-kind">{kindMeta.label}</span>
         <strong>{artifact.title}</strong>
         <span className="shell-drive-meta">
           {artifact.threadTitle} · {artifact.creatorName}

@@ -2,10 +2,11 @@ import { z } from "zod";
 
 export const zArtifactType = z.enum([
   "site",
-  "design",
+  "deck",
   "doc",
-  "file",
+  "design",
   "board",
+  "file",
   "other",
 ]);
 export type IArtifactType = z.infer<typeof zArtifactType>;

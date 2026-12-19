@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ToolRegistration } from "@earendil-works/pi-durable";
+import { zArtifactType, type IArtifactType } from "../contracts";
 
 export type IArtifactToolDeps = {
   publish: (args: {
@@ -7,10 +8,12 @@ export type IArtifactToolDeps = {
     title?: string;
     path?: string;
     entry?: string;
+    kind?: IArtifactType;
   }) => Promise<{
     artifactId: string;
     versionId: string;
     title: string;
+    kind: IArtifactType;
     previewUrl: string;
     fileCount: number;
     updated: boolean;
@@ -34,12 +37,13 @@ const errorResult = (prefix: string, error: unknown) => ({
 const publishTool = (deps: IArtifactToolDeps): ToolRegistration => ({
   name: "publish_artifact",
   description:
-    "Publish a website or static artifact from a sandbox directory (default /workspace/site) as a live preview. Requires an index.html entry file (or pass entry). Creates a new artifact, or a new version when artifactId is given (or when the title matches an existing artifact in this thread). Returns artifactId, versionId, and a preview URL. Use for websites, slide decks, presentations, dashboards, prototypes and other HTML deliverables. The preview opens in Studio for the requester.",
+    "Publish a website or static artifact from a sandbox directory (default /workspace/site) as a live preview. Requires an index.html entry file (or pass entry). Creates a new artifact, or a new version when artifactId is given (or when the title matches an existing artifact in this thread). Pass kind to classify the deliverable for Drive: site (website, landing page, web app), deck (slide deck, presentation), doc (document, brief, report, spec), design (visual design, mockup, prototype), board (mood board), or other. If omitted, kind is inferred from the title, path and HTML. Returns artifactId, versionId, kind, and a preview URL. The preview opens in Studio for the requester.",
   parameters: schemaOf({
     artifactId: z.string().min(1).optional(),
     title: z.string().trim().min(1).max(160).optional(),
     path: z.string().trim().min(1).optional(),
     entry: z.string().trim().min(1).optional(),
+    kind: zArtifactType.optional(),
   }),
   replay: "unsafe",
   execute: async (args: Record<string, unknown>) => {
@@ -50,6 +54,7 @@ const publishTool = (deps: IArtifactToolDeps): ToolRegistration => ({
           title: z.string().trim().min(1).max(160).optional(),
           path: z.string().trim().min(1).optional(),
           entry: z.string().trim().min(1).optional(),
+          kind: zArtifactType.optional(),
         })
         .parse(args);
       const result = await deps.publish(parsed);
@@ -57,7 +62,7 @@ const publishTool = (deps: IArtifactToolDeps): ToolRegistration => ({
         output: [
           {
             type: "text" as const,
-            text: `Published "${result.title}" (artifactId ${result.artifactId}, versionId ${result.versionId}, ${result.fileCount} files${result.updated ? ", updated" : ", created"}). Preview: ${result.previewUrl}`,
+            text: `Published "${result.title}" (${result.kind}, artifactId ${result.artifactId}, versionId ${result.versionId}, ${result.fileCount} files${result.updated ? ", updated" : ", created"}). Preview: ${result.previewUrl}`,
           },
         ],
       };

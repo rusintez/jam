@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zArtifactType } from "./artifacts";
 import { zFilePart } from "./files";
 import { zWidget } from "./widgets";
 import { zTimestamp } from "./tenancy";
@@ -75,13 +76,9 @@ export const zApprovalDecisionInput = z.object({
 });
 export type IApprovalDecisionInput = z.infer<typeof zApprovalDecisionInput>;
 
-export const zArtifactKind = z.enum([
-  "file",
-  "site",
-  "design",
-  "jam_board",
-  "image",
-  "other",
+export const zArtifactKind = z.union([
+  zArtifactType,
+  z.enum(["jam_board", "image"]),
 ]);
 
 export const zArtifactPart = z.object({

@@ -7,6 +7,7 @@ import {
   readSandboxFile,
 } from "../sandboxes/client";
 import { listThreadSandboxRows } from "../sandboxes/store";
+import { classifyArtifact } from "./classify";
 import { artifactPreviewUrl } from "./config";
 import { findArtifactByThreadTitle } from "./store";
 
@@ -180,10 +181,16 @@ const upsertArtifactRow = async (env: Env, input: ISaveArtifactInput) => {
   }
   await env.DB.prepare(
     `UPDATE artifacts
-     SET current_version_id = ?, updated_at = ?, project_id = ?
+     SET current_version_id = ?, updated_at = ?, project_id = ?, kind = ?
      WHERE id = ?`,
   )
-    .bind(input.versionId, input.now, input.projectId, input.artifactId)
+    .bind(
+      input.versionId,
+      input.now,
+      input.projectId,
+      input.kind,
+      input.artifactId,
+    )
     .run();
 };
 
@@ -245,6 +252,7 @@ type IPreparedPublish = {
   stats: { fileCount: number; sizeBytes: number };
   thread: IThreadInfo;
   title: string;
+  kind: IArtifactType;
   target: { id: string; exists: boolean };
   versionId: string;
   r2Prefix: string;
@@ -261,6 +269,15 @@ const preparePublish = async (
   const stats = validateFiles(files, dir, entryPath);
   const thread = await loadThreadInfo(env, input.threadId);
   const title = input.title?.trim() || `${thread.title} site`;
+  const html = await readSandboxFile(
+    env,
+    input.workspaceId,
+    sandbox.id,
+    `${dir}/${entryPath}`,
+  );
+  const kind =
+    input.kind ??
+    classifyArtifact({ title, path: dir, entry: entryPath, html });
   const target = await resolveArtifactId(env, input, title);
   const versionId = `ver-${crypto.randomUUID()}`;
   const r2Prefix = `artifacts/${input.workspaceId}/${target.id}/${versionId}`;
@@ -273,6 +290,7 @@ const preparePublish = async (
     stats,
     thread,
     title,
+    kind,
     target,
     versionId,
     r2Prefix,
@@ -280,7 +298,7 @@ const preparePublish = async (
 };
 
 const completePublish = async (env: Env, prepared: IPreparedPublish) => {
-  const { input, thread, target, versionId, entryPath, stats } = prepared;
+  const { input, thread, target, versionId, entryPath, stats, kind } = prepared;
   await storeFiles(
     env,
     { workspaceId: input.workspaceId, sandboxId: prepared.sandboxId },
@@ -295,7 +313,7 @@ const completePublish = async (env: Env, prepared: IPreparedPublish) => {
     workspaceId: input.workspaceId,
     threadId: input.threadId,
     projectId: thread.project_id,
-    kind: input.kind ?? "site",
+    kind,
     title: prepared.title,
     createdBy: input.createdBy,
     entryPath,
@@ -319,7 +337,7 @@ const completePublish = async (env: Env, prepared: IPreparedPublish) => {
     artifactId: target.id,
     versionId,
     title: prepared.title,
-    kind: input.kind ?? "site",
+    kind,
     previewUrl: artifactPreviewUrl(env, target.id, versionId, entryPath),
     fileCount: stats.fileCount,
     sizeBytes: stats.sizeBytes,

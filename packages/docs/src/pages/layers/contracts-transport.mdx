@@ -6,26 +6,26 @@ Browser-safe wire contracts, HTTP/WebSocket protocol behavior, state reconciliat
 
 All contracts are pure TS/Zod with no Worker/Cloudflare imports; exported through `@uikit/shell-api/contracts`.
 
-| Module                 | Key schemas / types                                                                                                                                                              |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tenancy.ts`           | User, account, account roles, approval policy, model IDs (`deepseek-flash`, `deepseek-v4-pro`), thinking levels (`low`, `high`, `max`), workspace summary, capabilities          |
-| `threads.ts`           | Thread kind (`thread`/`cos`), collaborators, thread summary, project, inbox row, workspace, workspace home                                                                       |
-| `transport.ts`         | Presence user, message page, thread snapshot, client frames, thread events, workspace events, account event, WS error                                                            |
-| `messages.ts`          | Message parts: text, markdown, thought, progress, sources, changed files, tool parts, approval part, artifact part, resource card, file, widget, plan reference; message schemas |
-| `plan.ts`              | Plan step/status, thread plan, propose plan input, update plan step input                                                                                                        |
-| `artifacts.ts`         | Artifact types, anchor (`x`, `y`, `space` document/viewport, selector/text), versions, comments, summaries, detail, comment input/update                                         |
-| `resources.ts`         | Resource kinds (`skill`, `connector`, `file`, `site`, `design`, `jam_board`, `mailbox`, `vault`, `secret`, `sandbox`, `other`, `computer`), resource/link/detail/CRUD inputs     |
-| `files.ts`             | File part, thread file metadata, upload result                                                                                                                                   |
-| `sites.ts`             | Site, site list, create/update inputs                                                                                                                                            |
-| `skills.ts`            | Skill input/model/list with built-in flag/source metadata                                                                                                                        |
-| `schedules.ts`         | Weekdays, clock times, recurrence union (`once`, `daily`, `weekdays`, `weekly`, `interval`), schedule create/list/workspace schedule payload                                     |
-| `style-guides.ts`      | Project style guide record/input/response                                                                                                                                        |
-| `workspace-runtime.ts` | Workspace file entries/content, metrics, services, runtime summary, desktop state/session                                                                                        |
-| `widgets.ts`           | Weather conditions/widget, team widget, sites widget, show-widget args parser                                                                                                    |
-| `push.ts`              | Push config, subscribe input/result, test result                                                                                                                                 |
-| `mcp.ts`               | MCP token summary/created/revoked                                                                                                                                                |
-| `auth.ts`              | Auth providers, session metadata/list, invite kind/preview/accept/summary extras                                                                                                 |
-| `audit.ts`             | Audit event/list types                                                                                                                                                           |
+| Module                 | Key schemas / types                                                                                                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tenancy.ts`           | User, account, account roles, approval policy, model IDs (`deepseek-flash`, `deepseek-v4-pro`), thinking levels (`low`, `high`, `max`), workspace summary, capabilities                              |
+| `threads.ts`           | Thread kind (`thread`/`cos`), collaborators, thread summary, project, inbox row, workspace, workspace home                                                                                           |
+| `transport.ts`         | Presence user, message page, thread snapshot, client frames, thread events, workspace events, account event, WS error                                                                                |
+| `messages.ts`          | Message parts: text, markdown, thought, progress, sources, changed files, tool parts, approval part, artifact part, resource card, file, widget, plan reference; message schemas                     |
+| `plan.ts`              | Plan step/status, thread plan, propose plan input, update plan step input                                                                                                                            |
+| `artifacts.ts`         | Artifact types (`site`, `deck`, `doc`, `design`, `board`, `file`, `other`), anchor (`x`, `y`, `space` document/viewport, selector/text), versions, comments, summaries, detail, comment input/update |
+| `resources.ts`         | Resource kinds (`skill`, `connector`, `file`, `site`, `design`, `jam_board`, `mailbox`, `vault`, `secret`, `sandbox`, `other`, `computer`), resource/link/detail/CRUD inputs                         |
+| `files.ts`             | File part, thread file metadata, upload result                                                                                                                                                       |
+| `sites.ts`             | Site, site list, create/update inputs                                                                                                                                                                |
+| `skills.ts`            | Skill input/model/list with built-in flag/source metadata                                                                                                                                            |
+| `schedules.ts`         | Weekdays, clock times, recurrence union (`once`, `daily`, `weekdays`, `weekly`, `interval`), schedule create/list/workspace schedule payload                                                         |
+| `style-guides.ts`      | Project style guide record/input/response                                                                                                                                                            |
+| `workspace-runtime.ts` | Workspace file entries/content, metrics, services, runtime summary, desktop state/session                                                                                                            |
+| `widgets.ts`           | Weather conditions/widget, team widget, sites widget, show-widget args parser                                                                                                                        |
+| `push.ts`              | Push config, subscribe input/result, test result                                                                                                                                                     |
+| `mcp.ts`               | MCP token summary/created/revoked                                                                                                                                                                    |
+| `auth.ts`              | Auth providers, session metadata/list, invite kind/preview/accept/summary extras                                                                                                                     |
+| `audit.ts`             | Audit event/list types                                                                                                                                                                               |
 
 ## Transport behavior (frontend)
 

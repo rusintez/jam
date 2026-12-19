@@ -15,8 +15,10 @@ type ShellApi = TypesOf<typeof shell>["api"];
 const KINDS = [
   { value: "all", label: "All" },
   { value: "site", label: "Sites" },
-  { value: "design", label: "Designs" },
+  { value: "deck", label: "Decks" },
   { value: "doc", label: "Docs" },
+  { value: "design", label: "Designs" },
+  { value: "board", label: "Boards" },
   { value: "file", label: "Files" },
   { value: "other", label: "Other" },
 ] as const;
@@ -112,7 +114,7 @@ function DriveEmpty({
       <p>
         {hasArtifacts
           ? "No artifacts match these filters."
-          : "No artifacts yet. Ask Astra in a thread to build a site and publish a preview."}
+          : "No artifacts yet. Ask Astra in a thread to build a site, deck, doc, or other preview."}
       </p>
       <button type="button" className="shell-library-back" onClick={onRefresh}>
         Refresh

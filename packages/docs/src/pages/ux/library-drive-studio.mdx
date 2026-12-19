@@ -78,7 +78,7 @@ Empty/fallback resource categories show kind-filtered cards and open the shared 
 ## Drive
 
 - Sidebar destination for principals and members; members see artifacts from threads they can access.
-- Controls: search input (`Search artifacts…`) matching title, source thread, creator; kind filter select (All / Sites / Designs / Docs / Files / Other); refresh.
+- Controls: search input (`Search artifacts…`) matching title, source thread, creator; kind filter select (All / Sites / Decks / Docs / Designs / Boards / Files / Other); refresh.
 - Artifact cards show title, kind, source thread, creator, version count, comment count, external preview link.
 - Clicking a card opens its source thread with the Studio panel focused on that artifact.
 - Cards expose icon-only Rename/Delete for principal or artifact creator; dialogs call `PATCH` / `DELETE /artifacts/:id`.
@@ -90,7 +90,7 @@ Right-side panel on thread routes; URL-synced with `?studio=1` and optional `?ar
 
 ### Opening a preview
 
-Ask Astra to create a website, deck, or HTML file in a thread with a linked sandbox. The built-in `studio-artifacts` skill guides publishing. Studio opens on the right when your preview is ready. Other participants can open it from the conversation.
+- Ask Astra to create a website, deck, doc, design, or other HTML file in a thread with a linked sandbox. The built-in `studio-artifacts` skill guides publishing. Artifacts are classified as `site`, `deck`, `doc`, `design`, `board`, `file`, or `other` from the agent's `kind` parameter or inferred from title, path, and HTML. Studio opens on the right when your preview is ready. Other participants can open it from the conversation.
 
 Select a live preview URL or artifact card to open the version it links to. Every artifact card opens Studio, including cards without a preview URL; markdown file attachment cards promote the `.md` file into a commentable `doc` artifact and open its rendered preview. Use the version selector to switch to the latest revision. Closing Studio keeps you in the conversation.
 

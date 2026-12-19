@@ -30,11 +30,25 @@ const artifact = (
 
 const items = [
   artifact("Landing Page", "site", "Marketing", "Astra"),
+  artifact("Q4 Deck", "deck", "Board update", "Astra"),
+  artifact("Featureset Brief", "doc", "Planning", "Astra"),
   artifact("Brand Board", "design", "Identity", "Bob"),
 ];
 
 describe("filterDriveArtifacts", () => {
   it("filters by kind and query", () => {
+    assert.deepEqual(
+      filterDriveArtifacts(items, { kind: "deck", query: "" }).map(
+        item => item.title,
+      ),
+      ["Q4 Deck"],
+    );
+    assert.deepEqual(
+      filterDriveArtifacts(items, { kind: "doc", query: "" }).map(
+        item => item.title,
+      ),
+      ["Featureset Brief"],
+    );
     assert.deepEqual(
       filterDriveArtifacts(items, { kind: "design", query: "" }).map(
         item => item.title,

@@ -68,7 +68,7 @@ function ProjectMenu({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="size-8 shrink-0 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
+            className="shell-project-menu size-8 shrink-0 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
             aria-label={`Actions for ${project.name}`}
           >
             <MoreHorizontalIcon className="size-4" aria-hidden="true" />

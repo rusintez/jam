@@ -30,6 +30,7 @@ import { webFetchTool } from "agents/webfetch/pi";
 import { createShellWebSearchSource } from "../web/search";
 import type {
   IApprovalPart,
+  IArtifactType,
   ISchedule,
   IScheduleInput,
   IScheduledJobPayload,
@@ -869,6 +870,7 @@ export class ThreadAgent extends DurableObject<Env> {
     title?: string;
     path?: string;
     entry?: string;
+    kind?: IArtifactType;
   }) {
     const studioUserId = this.activeActor.id;
     const thread = await getThreadById(this.env.DB, this.threadId);
@@ -890,7 +892,7 @@ export class ThreadAgent extends DurableObject<Env> {
           type: "artifact",
           id: result.artifactId,
           studioUserId,
-          kind: "site",
+          kind: result.kind,
           title: result.title,
           url: result.previewUrl,
         },

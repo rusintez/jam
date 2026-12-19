@@ -123,7 +123,7 @@ MessagePart =
   | progress / status
   | tool_call / tool_result
   | approval_request
-  | artifact { kind: file | site | design | jam_board | ... }
+  | artifact { kind: site | deck | doc | design | board | file | other }
   | resource_card { resourceId }
   | jam_board_embed { resourceId }   (future adapter)
 ```
@@ -478,7 +478,7 @@ packages/shell-ui/
 
 ## Drive + Studio foundation (2026-12-16)
 
-- New sidebar **Drive** nav item for principals and members (API scopes member view to shared threads). `DriveView`: search, kind filters (All/Sites/Designs/Docs/Files/Other), artifact cards with source thread, creator, version count, comment counts, external preview link; clicking a card opens the thread and Studio panel for that artifact.
+- New sidebar **Drive** nav item for principals and members (API scopes member view to shared threads). `DriveView`: search, kind filters (All/Sites/Decks/Docs/Designs/Boards/Files/Other), artifact cards with source thread, creator, version count, comment counts, external preview link; clicking a card opens the thread and Studio panel for that artifact. Artifact kind is `site` (website/landing page/web app), `deck` (slides/presentation), `doc` (document/brief/report/spec), `design` (visual design/mockup/prototype), `board` (mood board), `file`, or `other`; `publish_artifact` accepts `kind` explicitly and falls back to title/path/HTML classification.
 - **Studio panel** (right-side; fixed overlay ≤1080px): artifact selector, refresh/close, version select, device presets (desktop/tablet/mobile), preview reload/open external, sandboxed iframe of the isolated preview URL.
 - **Viewport comments:** comment mode overlays the preview; clicking places an `{x,y}` percent anchor and opens the composer; pins render on the preview; comment list supports replies, resolve/reopen (author or principal), and updates via `artifact.comments`.
 - **Opening a preview** — A fresh `message.created` event with an agent artifact for the signed-in requester opens the right-hand Studio panel in the active thread. Loading history or replaying an event leaves the panel alone. Preview links and artifact cards set `artifact` and `studioVersion` in the thread URL. Every artifact card opens Studio, including cards without a preview URL (selected by artifact id). Markdown attachment cards also open Studio: the first click promotes the `.md` file into a `doc` artifact so it renders as HTML and supports the same viewport comments. The iframe loads the version from the thread’s authorized artifact data. Ordinary external links keep their normal behavior.
