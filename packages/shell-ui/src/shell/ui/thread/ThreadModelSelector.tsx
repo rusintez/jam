@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { InputGroupButton } from "@/components/ui/input-group";
-import { SparklesIcon } from "lucide-react";
+import { Settings2Icon } from "lucide-react";
 import { shell } from "../../shell";
 import type { IShellTransport } from "../../transport/types";
 import { capabilitiesForAccount } from "../../engine/permissions";
@@ -87,7 +87,7 @@ function ModelBadge({ settings }: { settings: IThreadModelSettings }) {
       className="shell-model-badge"
       title={`${option.label} · ${thinking} thinking`}
     >
-      <SparklesIcon size={13} aria-hidden="true" />
+      <Settings2Icon size={13} aria-hidden="true" />
       <span>{option.shortLabel}</span>
       <span>{thinking}</span>
     </span>
@@ -212,7 +212,7 @@ function ModelMenu({ settings, busy, onChoose }: IModelMenuProps) {
           />
         }
       >
-        <SparklesIcon size={15} aria-hidden="true" />
+        <Settings2Icon size={15} aria-hidden="true" />
       </DropdownMenuTrigger>
       <ModelMenuContent settings={settings} busy={busy} onChoose={onChoose} />
     </DropdownMenu>
