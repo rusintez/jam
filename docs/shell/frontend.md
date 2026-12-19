@@ -107,9 +107,9 @@ is convenience only.
 
 ### 2.4 Thread main
 
-- Header: title, read-only badge, collaborator avatars + overflow, Invite
-  button (principal only, hidden/disabled on read-only), context toggle on
-  mobile.
+- Topbar: breadcrumbs, read-only badge, context toggle. Thread context header
+  also exposes collaborator count/invite (principal only, hidden/disabled on
+  read-only), thread permalink copy, and the Studio toggle.
 - Timeline: chronological messages from AI and teammates. Show author,
   avatar, timestamp; streaming/live run block with thoughts, progress, tool
   call cards, approval actions, artifacts; final message content.
@@ -653,7 +653,7 @@ packages/shell-ui/
 ## Topbar breadcrumbs + unified thread actions (2026-12-19)
 
 - The topbar holds the sidebar toggle followed by breadcrumbs (`workspace / project / thread` on threads, `workspace / section` elsewhere; `engine/breadcrumbs.ts`). On narrow screens only the current crumb remains.
-- Thread actions (collaborator count/invite, permalink menu, Studio toggle, context toggle) moved from the removed `ThreadHeader` into the topbar actions to the right of the breadcrumbs; read-only remains a topbar badge.
+- The topbar holds breadcrumbs plus the context toggle; collaborator count/invite, permalink copy, and Studio toggle live in the thread context panel header. Read-only remains a topbar badge.
 - The model selector moved from the topbar into the composer footer as a single icon-only shadcn Base dropdown beside the send button; its menu combines Model and Thinking level radio groups. Members see a read-only model badge there instead.
 - The old separate thread header row is gone, giving the timeline/plan more vertical space.
 

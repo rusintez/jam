@@ -23,24 +23,38 @@ import { ContextLinkedResources } from "./ContextLinkedResources";
 import { ContextSchedules } from "./ContextSchedules";
 import type { IShellTransport } from "../../transport/types";
 import { useContextPanelToggle } from "../use-shell-actions";
+import { ThreadActions } from "../thread/ThreadActions";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
 
-function ContextHeader({ onClose }: { onClose: () => void }) {
+function ContextHeader({
+  state,
+  api,
+  onClose,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  onClose: () => void;
+}) {
   return (
     <div className="shell-context-head">
-      <div>
-        <h2>Thread context</h2>
-        <span>Resources linked to this conversation</span>
+      <div className="shell-context-head-top">
+        <div className="shell-context-head-copy">
+          <h2>Thread context</h2>
+          <span>Resources linked to this conversation</span>
+        </div>
+        <Button
+          className="shell-context-close"
+          aria-label="Close context"
+          onClick={onClose}
+        >
+          <XIcon size={15} />
+        </Button>
       </div>
-      <Button
-        className="shell-context-close"
-        aria-label="Close context"
-        onClick={onClose}
-      >
-        <XIcon size={15} />
-      </Button>
+      <div className="shell-context-head-actions">
+        <ThreadActions state={state} api={api} />
+      </div>
     </div>
   );
 }
@@ -288,7 +302,7 @@ export function ContextPanel({
   const canLink = canLinkResourceUiStub(capabilities, snapshot.thread);
   return (
     <div className="shell-context-inner">
-      <ContextHeader onClose={toggleContext} />
+      <ContextHeader state={state} api={api} onClose={toggleContext} />
       <ScrollArea className="shell-context-scroll">
         <ContextBody
           state={state}

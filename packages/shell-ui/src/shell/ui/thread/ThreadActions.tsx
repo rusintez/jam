@@ -7,18 +7,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import type { IThreadSnapshot } from "@uikit/shell-api/contracts";
 import {
   CheckIcon,
   CopyIcon,
   LinkIcon,
   MonitorIcon,
-  PanelRightIcon,
   UsersIcon,
 } from "lucide-react";
 import { shell } from "../../shell";
@@ -28,7 +22,6 @@ import {
 } from "../../engine/permissions";
 import { threadPermalink } from "../../engine/routes";
 import { copyText } from "../../engine/clipboard";
-import { useContextPanelToggle } from "../use-shell-actions";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -129,7 +122,6 @@ export function ThreadActions({
 }) {
   const me = state.me;
   const thread = state.snapshot?.thread;
-  const toggleContext = useContextPanelToggle(api);
   if (!me || !thread) return null;
   const capabilities = capabilitiesForAccount(me, state.home);
   return (
@@ -149,16 +141,6 @@ export function ThreadActions({
       >
         <MonitorIcon size={14} aria-hidden="true" />
       </Button>
-      <Tooltip>
-        <TooltipTrigger
-          className="shell-context-toggle shell-header-icon-button"
-          aria-label="Toggle thread context"
-          onClick={toggleContext}
-        >
-          <PanelRightIcon size={15} />
-        </TooltipTrigger>
-        <TooltipContent side="bottom">Thread context</TooltipContent>
-      </Tooltip>
     </>
   );
 }

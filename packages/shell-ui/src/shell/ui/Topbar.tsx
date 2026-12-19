@@ -1,10 +1,15 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { ChevronRightIcon, SparklesIcon } from "lucide-react";
+import { ChevronRightIcon, PanelRightIcon, SparklesIcon } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { shell } from "../shell";
 import { shellBreadcrumbs, type IShellBreadcrumb } from "../engine/breadcrumbs";
-import { ThreadActions } from "./thread/ThreadActions";
+import { useContextPanelToggle } from "./use-shell-actions";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -119,8 +124,24 @@ function TopbarBreadcrumbs({
   );
 }
 
+function ContextToggle({ api }: { api: ShellApi }) {
+  const toggleContext = useContextPanelToggle(api);
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        className="shell-context-toggle shell-header-icon-button"
+        aria-label="Toggle thread context"
+        onClick={toggleContext}
+      >
+        <PanelRightIcon size={15} />
+      </TooltipTrigger>
+      <TooltipContent side="bottom">Thread context</TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function Topbar({ state, api }: { state: ShellState; api: ShellApi }) {
-  const showThreadActions =
+  const showThreadContext =
     state.activeNav === "thread" || state.activeNav === "cos";
   return (
     <header className="shell-topbar">
@@ -130,9 +151,9 @@ export function Topbar({ state, api }: { state: ShellState; api: ShellApi }) {
         title="Toggle sidebar"
       />
       <TopbarBreadcrumbs state={state} api={api} />
-      {showThreadActions ? (
+      {showThreadContext ? (
         <div className="shell-topbar-actions">
-          <ThreadActions state={state} api={api} />
+          <ContextToggle api={api} />
         </div>
       ) : null}
     </header>
