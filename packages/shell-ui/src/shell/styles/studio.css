@@ -293,6 +293,37 @@
   padding: 0 4px;
 }
 
+.shell-studio-artifact-trigger {
+  min-width: 0;
+  max-width: 200px;
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 0 6px;
+  font-size: var(--shell-font-size);
+  font-weight: 500;
+}
+
+.shell-studio-artifact-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-studio-artifact-menu-content {
+  min-width: 220px;
+  max-width: 320px;
+}
+
+.shell-studio-artifact-option {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .shell-studio-version-trigger {
   margin-left: auto;
   gap: 2px;

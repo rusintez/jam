@@ -101,6 +101,8 @@ function StudioFixture() {
   if (!state.detail) return null;
   return createElement(ArtifactStudio, {
     detail: state.detail,
+    artifacts: [state.detail.artifact],
+    onSelectArtifact: () => {},
     transport,
     agentRun: null,
     meId: "user",

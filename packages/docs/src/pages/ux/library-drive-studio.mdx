@@ -98,8 +98,8 @@ Select a live preview URL or artifact card to open the version it links to. Ever
 ### Panel shell & preview
 
 - Resizable on desktop via `PanelResizer` on the left edge; width persisted in `shell-studio-width` (`320–760px`, default `460px`). Fixed overlay at `≤1080px`; resizer hidden.
-- Single unified top bar matching the thread topbar height (52px desktop, 50px <=820px): right-aligned version dropdown (`vX`), device dropdown (**Desktop / Tablet / Mobile** icons), comment actions dropdown, open in new tab, and Close, all using the same compact dropdown-trigger style.
-- No separate preview toolbar row, Studio/Artifacts title, artifact selector dropdown, header refresh icon, manual preview reload, or Studio style-guide icon; artifact stale/loading/empty states remain.
+- Single unified top bar matching the thread topbar height (52px desktop, 50px <=820px): left artifact selector dropdown (kind icon, title, chevron) and right-aligned version dropdown (`vX`), device dropdown (**Desktop / Tablet / Mobile** icons), comment actions dropdown, open in new tab, and Close, all using the same compact dropdown-trigger style.
+- No separate preview toolbar row, Studio/Artifacts title, header refresh icon, manual preview reload, or Studio style-guide icon; artifact stale/loading/empty states remain.
 - Sandboxed iframe loads isolated preview origin (`preview.breezy.zsx.app/p/<artifact>/<version>/...`) with `allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads`; open preview in new tab. New versions and version selection auto-reload the iframe.
 - Preview service injects a scroll/resize bridge script into HTML previews; `usePreviewBridge` listens for `shell-preview:metrics` messages from the iframe and tracks scroll/viewport dimensions.
 

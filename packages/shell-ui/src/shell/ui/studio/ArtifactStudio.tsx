@@ -4,11 +4,13 @@ import { studioSearch } from "../../engine/studio-preview";
 import type {
   IArtifactComment,
   IArtifactDetail,
+  IArtifactSummary,
   IArtifactVersion,
   IThreadRun,
 } from "@uikit/shell-api/contracts";
 import type { IShellTransport } from "../../transport/types";
 import { StudioDrafts } from "./StudioCommentComposer";
+import { StudioArtifactMenu } from "./StudioArtifactMenu";
 import { StudioCommentsModal } from "./StudioCommentsModal";
 import { StudioHeader } from "./StudioHeader";
 import { StudioPreview } from "./StudioPreview";
@@ -20,6 +22,8 @@ import {
 
 type IArtifactStudioProps = {
   detail: IArtifactDetail;
+  artifacts: readonly IArtifactSummary[];
+  onSelectArtifact: (artifactId: string) => void;
   transport: IShellTransport;
   principal: boolean;
   meId: string;
@@ -135,16 +139,37 @@ function StudioModalLayer({
   );
 }
 
+function StudioError({ error }: { error?: string }) {
+  if (!error) return null;
+  return (
+    <p className="shell-form-error shell-studio-error" role="alert">
+      {error}
+    </p>
+  );
+}
+
 function UnavailableVersion({
+  detail,
+  artifacts,
+  onSelectArtifact,
   onClose,
   onShowLatest,
 }: {
+  detail: IArtifactDetail;
+  artifacts: readonly IArtifactSummary[];
+  onSelectArtifact: (artifactId: string) => void;
   onClose: () => void;
   onShowLatest: () => void;
 }) {
   return (
     <>
-      <StudioHeader onClose={onClose} />
+      <StudioHeader onClose={onClose}>
+        <StudioArtifactMenu
+          artifacts={artifacts}
+          selectedId={detail.artifact.id}
+          onSelect={onSelectArtifact}
+        />
+      </StudioHeader>
       <div className="shell-studio-empty">
         <p>This preview version is unavailable.</p>
         <button type="button" onClick={onShowLatest}>
@@ -202,6 +227,9 @@ export function ArtifactStudio(props: IArtifactStudioProps) {
   if (studio.version === undefined) {
     return (
       <UnavailableVersion
+        detail={props.detail}
+        artifacts={props.artifacts}
+        onSelectArtifact={props.onSelectArtifact}
         onClose={props.onClose}
         onShowLatest={() => studio.selectVersion(null)}
       />
@@ -214,15 +242,13 @@ export function ArtifactStudio(props: IArtifactStudioProps) {
         version={studio.version}
         device={device}
         comments={comments}
+        artifacts={props.artifacts}
         onVersion={studio.selectVersion}
         onDevice={setDevice}
+        onSelectArtifact={props.onSelectArtifact}
         onClose={props.onClose}
       />
-      {props.error ? (
-        <p className="shell-form-error shell-studio-error" role="alert">
-          {props.error}
-        </p>
-      ) : null}
+      <StudioError error={props.error} />
       <ArtifactPreviewSurface
         props={props}
         comments={comments}

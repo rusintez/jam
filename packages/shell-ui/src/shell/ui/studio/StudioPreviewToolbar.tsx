@@ -1,6 +1,7 @@
 import * as React from "react";
 import type {
   IArtifactDetail,
+  IArtifactSummary,
   IArtifactVersion,
 } from "@uikit/shell-api/contracts";
 import {
@@ -18,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { IStudioCommentsState } from "./useStudioComments";
+import { StudioArtifactMenu } from "./StudioArtifactMenu";
 import { StudioCommentMenu } from "./StudioCommentMenu";
 import { StudioHeader } from "./StudioHeader";
 
@@ -203,18 +205,27 @@ export function StudioPreviewToolbar({
   version,
   device,
   comments,
+  artifacts,
   onVersion,
   onDevice,
+  onSelectArtifact,
   onClose,
 }: IPreviewToolsProps & {
   detail: IArtifactDetail;
   device: IDevice;
+  artifacts: readonly IArtifactSummary[];
   onVersion: (versionId: string) => void;
   onDevice: (device: IDevice) => void;
+  onSelectArtifact: (artifactId: string) => void;
   onClose: () => void;
 }) {
   return (
     <StudioHeader onClose={onClose}>
+      <StudioArtifactMenu
+        artifacts={artifacts}
+        selectedId={detail.artifact.id}
+        onSelect={onSelectArtifact}
+      />
       <VersionSelect detail={detail} version={version} onVersion={onVersion} />
       <DeviceDropdown device={device} onDevice={onDevice} />
       <PreviewTools version={version} comments={comments} />

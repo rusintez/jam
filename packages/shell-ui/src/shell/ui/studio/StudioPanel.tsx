@@ -6,6 +6,7 @@ import { capabilitiesForAccount } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import { activeRuns } from "../../engine/runs";
 import { ArtifactStudio } from "./ArtifactStudio";
+import { StudioArtifactMenu } from "./StudioArtifactMenu";
 import { StudioHeader } from "./StudioHeader";
 import { useArtifactDetail, useThreadArtifacts } from "./useStudioData";
 
@@ -39,15 +40,29 @@ function StudioLoading({ label }: { label: string }) {
 function StudioFallback({
   onClose,
   error,
+  artifacts,
+  selectedId,
+  onSelectArtifact,
   children,
 }: {
   onClose: () => void;
   error?: string;
+  artifacts?: readonly IArtifactSummary[] | null;
+  selectedId?: string | null;
+  onSelectArtifact?: (artifactId: string) => void;
   children: React.ReactNode;
 }) {
   return (
     <>
-      <StudioHeader onClose={onClose} />
+      <StudioHeader onClose={onClose}>
+        {artifacts && onSelectArtifact ? (
+          <StudioArtifactMenu
+            artifacts={artifacts}
+            selectedId={selectedId ?? null}
+            onSelect={onSelectArtifact}
+          />
+        ) : null}
+      </StudioHeader>
       {error ? (
         <p className="shell-form-error shell-studio-error" role="alert">
           {error}
@@ -61,29 +76,39 @@ function StudioFallback({
 type IStudioDetailProps = {
   state: ShellState;
   transport: IShellTransport;
+  artifacts: IArtifactSummary[];
   selectedId: string;
   refreshKey: number | string;
   agentRun: IThreadRun | null;
   error?: string;
   onRefresh: () => void;
+  onSelectArtifact: (artifactId: string) => void;
   onClose: () => void;
 };
 
 function StudioDetail({
   state,
   transport,
+  artifacts,
   selectedId,
   refreshKey,
   agentRun,
   error,
   onRefresh,
+  onSelectArtifact,
   onClose,
 }: IStudioDetailProps) {
   const detailState = useArtifactDetail(transport, selectedId, refreshKey);
   const detail = detailState.detail;
   if (!detail) {
     return (
-      <StudioFallback onClose={onClose} error={error}>
+      <StudioFallback
+        onClose={onClose}
+        error={error}
+        artifacts={artifacts}
+        selectedId={selectedId}
+        onSelectArtifact={onSelectArtifact}
+      >
         <StudioLoading label="Loading preview…" />
       </StudioFallback>
     );
@@ -93,6 +118,8 @@ function StudioDetail({
     <ArtifactStudio
       key={detail.artifact.currentVersionId}
       detail={detail}
+      artifacts={artifacts}
+      onSelectArtifact={onSelectArtifact}
       transport={transport}
       principal={principal}
       meId={state.me?.user.id ?? ""}
@@ -117,20 +144,64 @@ type IStudioBodyProps = {
   agentRun: IThreadRun | null;
   error?: string;
   onRefresh: () => void;
+  onSelectArtifact: (artifactId: string) => void;
   onClose: () => void;
 };
 
-function StudioBody({
-  state,
-  transport,
-  artifacts,
-  selectedId,
-  refreshKey,
-  agentRun,
-  error,
-  onRefresh,
+function StudioMissingSelection({
   onClose,
-}: IStudioBodyProps) {
+  error,
+  artifacts,
+  onSelectArtifact,
+}: Pick<
+  IStudioBodyProps,
+  "onClose" | "error" | "artifacts" | "onSelectArtifact"
+>) {
+  return (
+    <StudioFallback
+      onClose={onClose}
+      error={error}
+      artifacts={artifacts}
+      selectedId={null}
+      onSelectArtifact={onSelectArtifact}
+    >
+      <p role="status">Preview unavailable in this thread.</p>
+    </StudioFallback>
+  );
+}
+
+function StudioReadyBody(
+  props: IStudioBodyProps & { artifacts: IArtifactSummary[] },
+) {
+  const { artifacts, selectedId, error, onClose, onSelectArtifact } = props;
+  if (!selectedId) {
+    return (
+      <StudioMissingSelection
+        onClose={onClose}
+        error={error}
+        artifacts={artifacts}
+        onSelectArtifact={onSelectArtifact}
+      />
+    );
+  }
+  return (
+    <StudioDetail
+      state={props.state}
+      transport={props.transport}
+      artifacts={artifacts}
+      selectedId={selectedId}
+      refreshKey={props.refreshKey}
+      agentRun={props.agentRun}
+      error={error}
+      onRefresh={props.onRefresh}
+      onSelectArtifact={onSelectArtifact}
+      onClose={onClose}
+    />
+  );
+}
+
+function StudioBody(props: IStudioBodyProps) {
+  const { artifacts, error, onClose, onRefresh } = props;
   if (artifacts === null) {
     return (
       <StudioFallback onClose={onClose} error={error}>
@@ -145,25 +216,7 @@ function StudioBody({
       </StudioFallback>
     );
   }
-  if (!selectedId) {
-    return (
-      <StudioFallback onClose={onClose} error={error}>
-        <p role="status">Preview unavailable in this thread.</p>
-      </StudioFallback>
-    );
-  }
-  return (
-    <StudioDetail
-      state={state}
-      transport={transport}
-      selectedId={selectedId}
-      refreshKey={refreshKey}
-      agentRun={agentRun}
-      error={error}
-      onRefresh={onRefresh}
-      onClose={onClose}
-    />
-  );
+  return <StudioReadyBody {...props} artifacts={artifacts} />;
 }
 
 const pickSelectedId = (
@@ -222,6 +275,9 @@ export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
         agentRun={agentRun}
         error={artifactsState.error}
         onRefresh={artifactsState.refresh}
+        onSelectArtifact={artifactId =>
+          api.openArtifact(snapshot.thread.id, artifactId)
+        }
         onClose={() => api.closeStudio()}
       />
     </div>
