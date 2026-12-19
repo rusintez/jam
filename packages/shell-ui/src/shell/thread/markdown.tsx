@@ -6,6 +6,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import type { ISource } from "@uikit/shell-api/contracts";
 import { DownloadIcon, FileTextIcon, Maximize2Icon, XIcon } from "lucide-react";
 import { MarkdownBlocks } from "./markdown-blocks";
 
@@ -36,10 +37,16 @@ export const downloadMarkdown = (markdown: string, fileName?: string) => {
   URL.revokeObjectURL(url);
 };
 
-export function MarkdownText({ markdown }: { markdown: string }) {
+export function MarkdownText({
+  markdown,
+  sources,
+}: {
+  markdown: string;
+  sources?: ReadonlyMap<string, ISource>;
+}) {
   return (
     <div className="shell-markdown">
-      <MarkdownBlocks markdown={markdown} />
+      <MarkdownBlocks markdown={markdown} sources={sources} />
     </div>
   );
 }
@@ -89,11 +96,13 @@ export function MarkdownDialog({
   open,
   markdown,
   fileName,
+  sources,
   onClose,
 }: {
   open: boolean;
   markdown: string;
   fileName?: string;
+  sources?: ReadonlyMap<string, ISource>;
   onClose: () => void;
 }) {
   const name = fileName || markdownFileName(markdown);
@@ -114,14 +123,20 @@ export function MarkdownDialog({
           onClose={onClose}
         />
         <div className="shell-markdown-dialog-body">
-          <MarkdownText markdown={markdown} />
+          <MarkdownText markdown={markdown} sources={sources} />
         </div>
       </DialogContent>
     </Dialog>
   );
 }
 
-export function MarkdownDocument({ markdown }: { markdown: string }) {
+export function MarkdownDocument({
+  markdown,
+  sources,
+}: {
+  markdown: string;
+  sources?: ReadonlyMap<string, ISource>;
+}) {
   const [open, setOpen] = React.useState(false);
   return (
     <div className="shell-markdown-document">
@@ -143,11 +158,12 @@ export function MarkdownDocument({ markdown }: { markdown: string }) {
           <DownloadIcon size={13} aria-hidden="true" />
         </Button>
       </div>
-      <MarkdownText markdown={markdown} />
+      <MarkdownText markdown={markdown} sources={sources} />
       {open ? (
         <MarkdownDialog
           open={open}
           markdown={markdown}
+          sources={sources}
           onClose={() => setOpen(false)}
         />
       ) : null}

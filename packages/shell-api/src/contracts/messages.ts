@@ -25,6 +25,14 @@ export const zProgressPart = z.object({
   percent: z.number().min(0).max(100).optional(),
 });
 
+export const zSource = z.object({
+  url: z.string().min(1),
+  title: z.string(),
+  snippet: z.string().optional(),
+  publishedAt: z.string().optional(),
+});
+export type ISource = z.infer<typeof zSource>;
+
 export const zToolPart = z.object({
   type: z.literal("tool"),
   callId: z.string().min(1),
@@ -32,6 +40,7 @@ export const zToolPart = z.object({
   status: z.enum(["running", "done", "error"]),
   input: z.string().optional(),
   output: z.string().optional(),
+  sources: z.array(zSource).optional(),
 });
 
 export const zApprovalPart = z.object({

@@ -1,5 +1,11 @@
 import * as React from "react";
 import {
+  Sources,
+  SourcesContent,
+  SourcesTrigger,
+  Source,
+} from "@/components/ai-elements/sources";
+import {
   Confirmation,
   ConfirmationAccepted,
   ConfirmationAction,
@@ -12,7 +18,7 @@ import {
 } from "@/components/ai-elements/confirmation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type { IMessagePart } from "@uikit/shell-api/contracts";
+import type { IMessagePart, ISource } from "@uikit/shell-api/contracts";
 import {
   BoxIcon,
   DownloadIcon,
@@ -34,6 +40,7 @@ import { MarkdownDialog, MarkdownDocument } from "./markdown";
 import { WidgetView } from "./Widgets";
 import { detectWeatherWidget } from "./widget-detect";
 import { useApprovalActions } from "./approval-context";
+import { collectMessageSources, sourcesByUrl } from "../engine/sources";
 
 const statusLabel: Record<string, string> = {
   running: "Running",
@@ -54,8 +61,11 @@ const TextPart = ({ part }: IPartProps<"text">) => (
   <p className="shell-message-text">{part.text}</p>
 );
 
-const MarkdownPart = ({ part }: IPartProps<"markdown">) => (
-  <MarkdownDocument markdown={part.markdown} />
+const MarkdownPart = ({
+  part,
+  sources,
+}: IPartProps<"markdown"> & { sources?: ReadonlyMap<string, ISource> }) => (
+  <MarkdownDocument markdown={part.markdown} sources={sources} />
 );
 
 const ProgressPart = ({ part }: IPartProps<"progress">) => (
@@ -423,11 +433,34 @@ const PART_VIEWS: {
   system: SystemPart,
 };
 
-function PartView({ part }: { part: IMessagePart }) {
+function PartView({
+  part,
+  sources,
+}: {
+  part: IMessagePart;
+  sources: ReadonlyMap<string, ISource>;
+}) {
+  if (part.type === "markdown") {
+    return <MarkdownPart part={part} sources={sources} />;
+  }
   const View = PART_VIEWS[part.type] as React.ComponentType<{
     part: IMessagePart;
   }>;
   return <View part={part} />;
+}
+
+function MessageSources({ sources }: { sources: readonly ISource[] }) {
+  if (sources.length === 0) return null;
+  return (
+    <Sources className="shell-message-sources">
+      <SourcesTrigger count={sources.length} />
+      <SourcesContent>
+        {sources.map(source => (
+          <Source key={source.url} href={source.url} title={source.title} />
+        ))}
+      </SourcesContent>
+    </Sources>
+  );
 }
 
 const weatherFallback = (parts: readonly IMessagePart[]) => {
@@ -492,6 +525,8 @@ export function MessageParts({
 }) {
   const fallback = weatherFallback(parts);
   const items = groupRenderItems(parts);
+  const sources = React.useMemo(() => collectMessageSources(parts), [parts]);
+  const sourceMap = React.useMemo(() => sourcesByUrl(sources), [sources]);
   return (
     <div className={`shell-message-parts ${className}`.trim()}>
       {items.map(item => (
@@ -502,10 +537,11 @@ export function MessageParts({
           {item.kind === "activity" ? (
             <ActivityGroup parts={item.parts} />
           ) : (
-            <PartView part={item.part} />
+            <PartView part={item.part} sources={sourceMap} />
           )}
         </React.Fragment>
       ))}
+      <MessageSources sources={sources} />
     </div>
   );
 }

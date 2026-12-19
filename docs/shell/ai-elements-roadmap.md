@@ -69,6 +69,20 @@ and event model instead of adopting the AI SDK transport.
 - Existing durable approvals, redacted args, audit behavior, tool output
   fallbacks and mobile composer behavior remain intact.
 
+### M2.1 — completed
+
+- Added optional `sources` (`url`, `title`, `snippet?`, `publishedAt?`) on
+  tool parts in contracts. `pi-parts` extracts structured sources from
+  `web_search` (`details.output.items`) and `web_fetch` (`details.output`),
+  keeps plain-text fallback for old/failed/unsupported results, and ignores
+  non-HTTP URLs.
+- Ported AI Elements **Sources** and **Inline Citation** (hover-card variant
+  adapted without the Carousel dependency).
+- Agent replies aggregate deduplicated sources from all tool parts, render a
+  collapsible `Used N sources` section under the reply, and enrich matching
+  markdown links with inline citation badges + hover source cards.
+- Added system guidance to cite web results as markdown links.
+
 ### M2.2 — completed
 
 - Ported **Context** primitives (`Context`, `ContextTrigger`, `ContextContent*`,

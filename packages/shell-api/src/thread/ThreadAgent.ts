@@ -262,6 +262,12 @@ export class ThreadAgent extends DurableObject<Env> {
     return [
       { key: "preamble", render: () => sandboxSystemPrompt(), tag: false },
       {
+        key: "web-citations",
+        render: () =>
+          "When you rely on web_search or web_fetch results, cite the source inline as a markdown link [title](url) so the UI can attach source previews. Never invent URLs.",
+        tag: false,
+      },
+      {
         key: "clock",
         render: () =>
           `Current UTC time: ${new Date().toISOString()}. Use this for relative reminders and dates; ask the user for their timezone when unclear.`,

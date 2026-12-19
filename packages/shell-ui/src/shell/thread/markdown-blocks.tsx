@@ -20,7 +20,17 @@ import sql from "highlight.js/lib/languages/sql";
 import typescript from "highlight.js/lib/languages/typescript";
 import xml from "highlight.js/lib/languages/xml";
 import yaml from "highlight.js/lib/languages/yaml";
+import {
+  InlineCitation,
+  InlineCitationCard,
+  InlineCitationCardBody,
+  InlineCitationCardTrigger,
+  InlineCitationSource,
+  InlineCitationText,
+} from "@/components/ai-elements/inline-citation";
+import type { ISource } from "@uikit/shell-api/contracts";
 import { CheckIcon, CopyIcon } from "lucide-react";
+import { normalizeSourceUrl } from "../engine/sources";
 import {
   parseMarkdown,
   type IMarkdownAlign,
@@ -162,15 +172,59 @@ const safeHref = (raw: string) => {
   }
 };
 
+const EMPTY_SOURCES: ReadonlyMap<string, ISource> = new Map();
+const CitationSourcesContext =
+  React.createContext<ReadonlyMap<string, ISource>>(EMPTY_SOURCES);
+
+function CitationLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
+  const sources = React.useContext(CitationSourcesContext);
+  const source = sources.get(normalizeSourceUrl(href));
+  if (!source) {
+    return (
+      <a href={href} target="_blank" rel="noreferrer">
+        {children}
+      </a>
+    );
+  }
+  return (
+    <InlineCitation className="ai-inline-citation">
+      <a
+        href={source.url}
+        target="_blank"
+        rel="noreferrer"
+        title={source.title}
+      >
+        <InlineCitationText>{children}</InlineCitationText>
+      </a>
+      <InlineCitationCard>
+        <InlineCitationCardTrigger sources={[source.url]} />
+        <InlineCitationCardBody>
+          <InlineCitationSource
+            description={source.snippet}
+            title={source.title}
+            url={source.url}
+          />
+        </InlineCitationCardBody>
+      </InlineCitationCard>
+    </InlineCitation>
+  );
+}
+
 const linkNode = (part: string, key: string): React.ReactNode | null => {
   const link = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(part);
   if (!link) return null;
   const href = safeHref(link[2] ?? "");
   if (!href) return null;
   return (
-    <a key={key} href={href} target="_blank" rel="noreferrer">
+    <CitationLink key={key} href={href}>
       {inlineNodes(link[1] ?? href, `${key}-a`)}
-    </a>
+    </CitationLink>
   );
 };
 
@@ -439,13 +493,19 @@ function BlockView({ block }: { block: IMarkdownBlock }) {
   }
   return <TextBlockView block={block} />;
 }
-export function MarkdownBlocks({ markdown }: { markdown: string }) {
+export function MarkdownBlocks({
+  markdown,
+  sources,
+}: {
+  markdown: string;
+  sources?: ReadonlyMap<string, ISource>;
+}) {
   const blocks = React.useMemo(() => parseMarkdownCached(markdown), [markdown]);
   return (
-    <>
+    <CitationSourcesContext.Provider value={sources ?? EMPTY_SOURCES}>
       {blocks.map((block, index) => (
         <BlockView key={index} block={block} />
       ))}
-    </>
+    </CitationSourcesContext.Provider>
   );
 }

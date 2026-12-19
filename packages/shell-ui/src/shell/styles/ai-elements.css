@@ -107,3 +107,121 @@
   max-width: min(680px, 100%);
   margin: 12px auto 0;
 }
+
+.ai-sources {
+  margin-top: 10px;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+}
+
+.ai-sources-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-muted-foreground);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ai-sources-trigger:hover {
+  color: var(--ui-foreground);
+}
+
+.ai-sources-chevron {
+  transition: transform 140ms ease;
+}
+
+[data-slot="collapsible-trigger"][data-panel-open] .ai-sources-chevron {
+  transform: rotate(180deg);
+}
+
+.ai-sources-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ai-source {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-muted-foreground);
+  text-decoration: none;
+}
+
+.ai-source:hover {
+  color: var(--ui-foreground);
+  text-decoration: underline;
+}
+
+.ai-source span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-inline-citation {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.ai-inline-citation-text {
+  transition: color 140ms ease;
+}
+
+.ai-inline-citation:hover .ai-inline-citation-text {
+  color: var(--ui-foreground);
+}
+
+.ai-inline-citation-badge {
+  height: 16px;
+  margin-left: 2px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 1;
+  vertical-align: baseline;
+}
+
+.ai-inline-citation-body {
+  width: min(320px, 80vw);
+  padding: 12px;
+}
+
+.ai-inline-citation-source h4 {
+  margin: 0 0 4px;
+  font-size: var(--ui-font-size);
+  line-height: 1.35;
+}
+
+.ai-inline-citation-source p {
+  margin: 0;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.125rem);
+  line-height: 1.45;
+}
+
+.ai-inline-citation-source-url {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--ui-muted-foreground);
+  font-size: calc(var(--ui-font-size) - 0.1875rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-inline-citation-quote {
+  margin: 8px 0 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--ui-border);
+  color: var(--ui-muted-foreground);
+  font-style: italic;
+}

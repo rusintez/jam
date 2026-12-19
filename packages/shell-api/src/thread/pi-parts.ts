@@ -4,7 +4,7 @@ import type {
   Usage,
 } from "@earendil-works/pi-ai";
 import type { EntryRecord, LiveState } from "@earendil-works/pi-durable";
-import type { IMessagePart, ITokenUsage } from "../contracts";
+import type { IMessagePart, ISource, ITokenUsage } from "../contracts";
 import { parseWidgetArgs } from "../contracts";
 
 type IToolIndex = Map<string, number>;
@@ -86,6 +86,94 @@ const applyAssistant = (
     if (block.type === "toolCall") appendToolCall(parts, index, block);
   }
 };
+type IRecord = Record<string, unknown>;
+
+const recordOf = (value: unknown): IRecord | null =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as IRecord)
+    : null;
+
+const textValue = (value: unknown) => {
+  if (typeof value !== "string") return undefined;
+  const text = value.trim();
+  return text || undefined;
+};
+
+const httpUrlOf = (value: unknown) => {
+  const text = textValue(value);
+  if (!text) return null;
+  try {
+    const url = new URL(text);
+    return url.protocol === "http:" || url.protocol === "https:"
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+const clipSnippet = (value: string | undefined) => {
+  if (!value) return undefined;
+  const compact = value.replace(/\s+/g, " ").trim();
+  if (!compact) return undefined;
+  return compact.length > 280 ? `${compact.slice(0, 279)}…` : compact;
+};
+
+const sourceFromSearchItem = (item: unknown): ISource | null => {
+  const record = recordOf(item);
+  if (!record) return null;
+  const url = httpUrlOf(record.url);
+  if (!url) return null;
+  const title = textValue(record.title) ?? url;
+  const snippet = clipSnippet(textValue(record.description));
+  const publishedAt = textValue(record.lastModifiedDate);
+  return {
+    url,
+    title,
+    ...(snippet ? { snippet } : {}),
+    ...(publishedAt ? { publishedAt } : {}),
+  };
+};
+
+const searchSourcesOf = (output: IRecord) => {
+  const items = Array.isArray(output.items) ? output.items : [];
+  const seen = new Set<string>();
+  const sources: ISource[] = [];
+  for (const item of items) {
+    const source = sourceFromSearchItem(item);
+    if (!source || seen.has(source.url)) continue;
+    seen.add(source.url);
+    sources.push(source);
+  }
+  return sources;
+};
+
+const fetchSourceOf = (output: IRecord) => {
+  const url = httpUrlOf(output.url);
+  if (!url) return [];
+  const title = textValue(output.title) ?? new URL(url).hostname;
+  const content = textValue(output.content)?.replace(
+    /<\/?untrusted_web_content>/g,
+    "",
+  );
+  const snippet = clipSnippet(content);
+  return [{ url, title, ...(snippet ? { snippet } : {}) }];
+};
+
+export const sourcesFromDetails = (
+  toolName: string,
+  details: unknown,
+): ISource[] => {
+  if (toolName !== "web_search" && toolName !== "web_fetch") return [];
+  const root = recordOf(details);
+  if (!root || root.ok !== true) return [];
+  const output = recordOf(root.output);
+  if (!output) return [];
+  return toolName === "web_search"
+    ? searchSourcesOf(output)
+    : fetchSourceOf(output);
+};
+
 const applyToolResult = (
   parts: IMessagePart[],
   index: IToolIndex,
@@ -95,10 +183,12 @@ const applyToolResult = (
   if (position === undefined) return;
   const existing = parts[position];
   if (!existing || existing.type !== "tool") return;
+  const sources = sourcesFromDetails(message.toolName, message.details);
   parts[position] = {
     ...existing,
     status: message.isError ? "error" : "done",
     output: textOfContent(message.content),
+    ...(sources.length > 0 ? { sources } : {}),
   };
 };
 
@@ -122,6 +212,7 @@ const applyLiveTools = (
   for (const slot of tools ?? []) {
     const position = ensureToolPart(parts, index, slot.callId, slot.name, "{}");
     const existing = parts[position] as Extract<IMessagePart, { type: "tool" }>;
+    const sources = sourcesFromDetails(slot.name, slot.details);
     parts[position] = {
       ...existing,
       status:
@@ -129,6 +220,7 @@ const applyLiveTools = (
           ? slot.status
           : "running",
       output: slot.output ?? existing.output,
+      ...(sources.length > 0 ? { sources } : {}),
     };
   }
 };
