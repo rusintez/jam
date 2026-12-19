@@ -5,7 +5,8 @@ import { Button } from "@ui-sdk/react/button";
 import { Outlet } from "react-router-dom";
 import { shell } from "../shell";
 import type { IShellTransport } from "../transport/types";
-import { ShellContext, ShellMain, ShellSidebar } from "../parts";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { ShellContext, ShellMain } from "../parts";
 import { ContextPanel } from "./context/ContextPanel";
 import { InviteDialog } from "./InviteDialog";
 import {
@@ -21,11 +22,6 @@ import {
   CONTEXT_MIN_WIDTH,
   clampContextWidth,
 } from "../engine/context";
-import {
-  SIDEBAR_MAX_WIDTH,
-  SIDEBAR_MIN_WIDTH,
-  clampSidebarWidth,
-} from "../engine/sidebar";
 import { Topbar } from "./Topbar";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -55,10 +51,10 @@ function MainLoading() {
   );
 }
 
-function MainColumn({ state, api }: { state: ShellState; api: ShellApi }) {
+function MainColumn({ state }: { state: ShellState }) {
   return (
     <div className="shell-main-column">
-      <Topbar state={state} api={api} />
+      <Topbar state={state} />
       <ShellMain className="shell-main">
         {state.loading && !state.home ? <MainLoading /> : <Outlet />}
       </ShellMain>
@@ -211,46 +207,6 @@ function ShellOverlays({
     </>
   );
 }
-function LayoutSidebar({
-  state,
-  api,
-  transport,
-  onSignOut,
-}: {
-  state: ShellState;
-  api: ShellApi;
-  transport: IShellTransport;
-  onSignOut: () => Promise<void>;
-}) {
-  return (
-    <ShellSidebar
-      className="shell-sidebar"
-      style={
-        {
-          "--shell-sidebar-width": `${state.sidebarWidth}px`,
-        } as React.CSSProperties
-      }
-    >
-      <Sidebar
-        state={state}
-        api={api}
-        transport={transport}
-        onSignOut={onSignOut}
-      />
-      <PanelResizer
-        width={state.sidebarWidth}
-        min={SIDEBAR_MIN_WIDTH}
-        max={SIDEBAR_MAX_WIDTH}
-        side="left"
-        label="Resize sidebar"
-        className="shell-sidebar-resizer"
-        clamp={clampSidebarWidth}
-        onResize={api.setSidebarWidth}
-      />
-    </ShellSidebar>
-  );
-}
-
 function LayoutContext({
   state,
   api,
@@ -326,28 +282,40 @@ export function ShellLayout(props: IShellLayoutProps) {
   const { state, api, onInvite } = props;
   return (
     <>
-      <button
-        type="button"
-        className="shell-sidebar-backdrop"
-        data-open={state.sidebarOpen ? "" : undefined}
-        aria-label="Close sidebar"
-        onClick={() => api.toggleSidebar()}
-      />
-      <LayoutSidebar
-        state={state}
-        api={api}
-        transport={props.transport}
-        onSignOut={props.onSignOut}
-      />
-      <MainColumn state={state} api={api} />
-      <LayoutContext
-        state={state}
-        api={api}
-        transport={props.transport}
-        onCreateSandbox={props.onCreateSandbox}
-        onLinkSandbox={props.onLinkSandbox}
-      />
-      <LayoutStudio state={state} api={api} transport={props.transport} />
+      <SidebarProvider
+        className="shell-sidebar-provider"
+        open={!state.sidebarCollapsed}
+        onOpenChange={open => {
+          if (open === state.sidebarCollapsed) api.toggleSidebarCollapsed();
+        }}
+        openMobile={state.sidebarOpen}
+        onOpenMobileChange={open => {
+          if (open !== state.sidebarOpen) api.toggleSidebar();
+        }}
+        style={
+          {
+            "--sidebar-width": `${state.sidebarWidth}px`,
+          } as React.CSSProperties
+        }
+      >
+        <Sidebar
+          state={state}
+          api={api}
+          transport={props.transport}
+          onSignOut={props.onSignOut}
+        />
+        <SidebarInset className="shell-inset">
+          <MainColumn state={state} />
+          <LayoutContext
+            state={state}
+            api={api}
+            transport={props.transport}
+            onCreateSandbox={props.onCreateSandbox}
+            onLinkSandbox={props.onLinkSandbox}
+          />
+          <LayoutStudio state={state} api={api} transport={props.transport} />
+        </SidebarInset>
+      </SidebarProvider>
       <ShellOverlays
         state={state}
         api={api}

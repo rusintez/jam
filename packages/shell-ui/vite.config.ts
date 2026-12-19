@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
@@ -45,7 +46,12 @@ const shellVersionPlugin = (): Plugin => ({
 });
 
 export default defineConfig({
-  plugins: [react(), shellVersionPlugin()],
+  plugins: [react(), tailwindcss(), shellVersionPlugin()],
+  resolve: {
+    alias: {
+      "@": resolve(root, "src"),
+    },
+  },
   define: {
     SHELL_BUILD_ID_VALUE: JSON.stringify(buildId),
   },

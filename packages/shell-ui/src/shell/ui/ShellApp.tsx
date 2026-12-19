@@ -1,6 +1,7 @@
 import * as React from "react";
 import { usePart } from "@ui-sdk/react/primitive";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "./theme";
 import { useShellController } from "./use-shell-controller";
 import {
@@ -38,20 +39,25 @@ function ShellAppRoutes({ transport }: { transport?: IShellTransport }) {
         <ShellControllerContext.Provider value={controller}>
           <ShellStateProvider value={current}>
             <ThemeProvider>
-              <Routes>
-                <Route path="/invite/:token" element={<InviteRoute />} />
-                <Route path="/w/:workspaceId" element={<ShellGate />}>
-                  <Route index element={<Navigate to="inbox" replace />} />
-                  <Route path="inbox" element={<InboxRoute />} />
-                  <Route path="cos" element={<CosRoute />} />
-                  <Route path="library" element={<LibraryRoute />} />
-                  <Route path="drive" element={<DriveRoute />} />
-                  <Route path="settings" element={<WorkspaceSettingsRoute />} />
-                  <Route path="threads/:threadId" element={<ThreadRoute />} />
-                  <Route path="*" element={<WorkspaceFallback />} />
-                </Route>
-                <Route path="*" element={<RootGate />} />
-              </Routes>
+              <TooltipProvider delay={200}>
+                <Routes>
+                  <Route path="/invite/:token" element={<InviteRoute />} />
+                  <Route path="/w/:workspaceId" element={<ShellGate />}>
+                    <Route index element={<Navigate to="inbox" replace />} />
+                    <Route path="inbox" element={<InboxRoute />} />
+                    <Route path="cos" element={<CosRoute />} />
+                    <Route path="library" element={<LibraryRoute />} />
+                    <Route path="drive" element={<DriveRoute />} />
+                    <Route
+                      path="settings"
+                      element={<WorkspaceSettingsRoute />}
+                    />
+                    <Route path="threads/:threadId" element={<ThreadRoute />} />
+                    <Route path="*" element={<WorkspaceFallback />} />
+                  </Route>
+                  <Route path="*" element={<RootGate />} />
+                </Routes>
+              </TooltipProvider>
             </ThemeProvider>
           </ShellStateProvider>
         </ShellControllerContext.Provider>

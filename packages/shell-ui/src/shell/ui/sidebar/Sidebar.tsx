@@ -12,12 +12,16 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaScrollbar,
-  ScrollAreaThumb,
-  ScrollAreaViewport,
-} from "@ui-sdk/react/scroll-area";
+  Sidebar as SidebarRoot,
+  SidebarContent,
+  SidebarFooter as SidebarFooterRoot,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar";
 import {
   BellIcon,
   BellOffIcon,
@@ -50,6 +54,12 @@ import { Avatar } from "../avatar";
 import { ProjectList } from "./Projects";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { SessionsDialog } from "../SessionsDialog";
+import { PanelResizer } from "../panel-resizer";
+import {
+  clampSidebarWidth,
+  SIDEBAR_MAX_WIDTH,
+  SIDEBAR_MIN_WIDTH,
+} from "../../engine/sidebar";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -74,26 +84,33 @@ function SidebarNav({
   if (!me) return null;
   const capabilities = capabilitiesForWorkspace(me, state.home);
   return (
-    <div className="shell-sidebar-nav">
-      {visibleNavItems(capabilities).map(item => {
-        const meta = NAV_META[item];
-        const active = state.activeNav === item;
-        return (
-          <Button
-            key={item}
-            className="shell-nav-item"
-            aria-current={active ? "page" : undefined}
-            onClick={() => api.selectNav(item)}
-          >
-            <span className="shell-nav-icon">{meta.icon}</span>
-            <span>{meta.label}</span>
-            {item === "inbox" ? (
-              <span className="shell-nav-count">{inboxCount}</span>
-            ) : null}
-          </Button>
-        );
-      })}
-    </div>
+    <SidebarGroup className="shell-sidebar-nav-group">
+      <SidebarGroupContent>
+        <SidebarMenu className="shell-sidebar-nav">
+          {visibleNavItems(capabilities).map(item => {
+            const meta = NAV_META[item];
+            const active = state.activeNav === item;
+            return (
+              <SidebarMenuItem key={item}>
+                <SidebarMenuButton
+                  className="shell-nav-item"
+                  isActive={active}
+                  aria-current={active ? "page" : undefined}
+                  tooltip={meta.label}
+                  onClick={() => api.selectNav(item)}
+                >
+                  <span className="shell-nav-icon">{meta.icon}</span>
+                  <span>{meta.label}</span>
+                  {item === "inbox" ? (
+                    <span className="shell-nav-count">{inboxCount}</span>
+                  ) : null}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            );
+          })}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
   );
 }
 
@@ -281,7 +298,7 @@ function ProfileMenu({
   );
 }
 
-function SidebarFooter({
+function SidebarProfileFooter({
   state,
   isPrincipal,
   transport,
@@ -299,7 +316,7 @@ function SidebarFooter({
   if (!me) return null;
   const role = isPrincipal ? "Account principal" : "Workspace member";
   return (
-    <div className="shell-sidebar-footer">
+    <>
       <ProfileMenu
         me={me}
         role={role}
@@ -314,7 +331,7 @@ function SidebarFooter({
           onClose={() => setSessionsOpen(false)}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -337,7 +354,35 @@ function NewThreadButton({
   );
 }
 
-function ThreadList({
+function SidebarWorkspaceHeader({
+  state,
+  api,
+  isPrincipal,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  isPrincipal: boolean;
+}) {
+  const me = state.me;
+  const home = state.home;
+  if (!me || !home) return null;
+  return (
+    <SidebarHeader className="shell-sidebar-header">
+      <WorkspaceSwitcher
+        workspaces={me.workspaces}
+        currentId={home.workspace.id}
+        currentName={home.workspace.name}
+        currentImageUrl={home.workspace.imageUrl}
+        isPrincipal={isPrincipal}
+        onSelect={workspaceId => api.selectWorkspace(workspaceId)}
+        onSettings={() => api.openWorkspaceSettings()}
+        onNew={() => api.openNewWorkspace()}
+      />
+    </SidebarHeader>
+  );
+}
+
+function SidebarProjects({
   state,
   api,
   transport,
@@ -347,16 +392,64 @@ function ThreadList({
   transport?: IShellTransport;
 }) {
   return (
-    <ScrollArea className="shell-sidebar-scroll">
-      <ScrollAreaViewport className="shell-sidebar-scroll-viewport">
-        <ScrollAreaContent className="shell-sidebar-scroll-content">
-          <ProjectList state={state} api={api} transport={transport} />
-        </ScrollAreaContent>
-      </ScrollAreaViewport>
-      <ScrollAreaScrollbar orientation="vertical" className="shell-scrollbar">
-        <ScrollAreaThumb className="shell-scrollbar-thumb" />
-      </ScrollAreaScrollbar>
-    </ScrollArea>
+    <SidebarGroup className="shell-sidebar-projects-group">
+      <SidebarGroupContent>
+        <ProjectList state={state} api={api} transport={transport} />
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
+
+function SidebarMainContent({
+  state,
+  api,
+  transport,
+  canCreateThread,
+  isPrincipal,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  transport?: IShellTransport;
+  canCreateThread: boolean;
+  isPrincipal: boolean;
+}) {
+  return (
+    <SidebarContent className="shell-sidebar-content">
+      <SidebarNav
+        state={state}
+        api={api}
+        inboxCount={state.home?.inbox.length ?? 0}
+      />
+      <NewThreadButton api={api} visible={canCreateThread} />
+      {!isPrincipal ? (
+        <p className="shell-access-note" role="note">
+          Member access — CoS, Library, invites, and resource linking are
+          unavailable in this workspace.
+        </p>
+      ) : null}
+      <SidebarProjects state={state} api={api} transport={transport} />
+    </SidebarContent>
+  );
+}
+
+function SidebarResizeHandle({
+  state,
+  api,
+}: {
+  state: ShellState;
+  api: ShellApi;
+}) {
+  return (
+    <PanelResizer
+      width={state.sidebarWidth}
+      min={SIDEBAR_MIN_WIDTH}
+      max={SIDEBAR_MAX_WIDTH}
+      side="left"
+      label="Resize sidebar"
+      className="shell-sidebar-resizer"
+      clamp={clampSidebarWidth}
+      onResize={api.setSidebarWidth}
+    />
   );
 }
 
@@ -377,33 +470,29 @@ export function Sidebar({
   const capabilities = capabilitiesForWorkspace(me, home);
   const isPrincipal = capabilities.principal;
   return (
-    <div className="shell-sidebar-inner">
-      <WorkspaceSwitcher
-        workspaces={me.workspaces}
-        currentId={home.workspace.id}
-        currentName={home.workspace.name}
-        currentImageUrl={home.workspace.imageUrl}
-        isPrincipal={isPrincipal}
-        onSelect={workspaceId => api.selectWorkspace(workspaceId)}
-        onSettings={() => api.openWorkspaceSettings()}
-        onNew={() => api.openNewWorkspace()}
-      />
-      {!isPrincipal ? (
-        <p className="shell-access-note" role="note">
-          Member access — CoS, Library, invites, and resource linking are
-          unavailable in this workspace.
-        </p>
-      ) : null}
-      <SidebarNav state={state} api={api} inboxCount={home.inbox.length} />
-      <NewThreadButton api={api} visible={capabilities.createThread} />
-      <ThreadList state={state} api={api} transport={transport} />
-      <SidebarFooter
+    <SidebarRoot collapsible="offcanvas" className="shell-sidebar-root">
+      <SidebarWorkspaceHeader
         state={state}
+        api={api}
         isPrincipal={isPrincipal}
-        transport={transport}
-        onSignOut={onSignOut}
-        onError={message => api.setError(message)}
       />
-    </div>
+      <SidebarMainContent
+        state={state}
+        api={api}
+        transport={transport}
+        canCreateThread={capabilities.createThread}
+        isPrincipal={isPrincipal}
+      />
+      <SidebarFooterRoot className="shell-sidebar-footer">
+        <SidebarProfileFooter
+          state={state}
+          isPrincipal={isPrincipal}
+          transport={transport}
+          onSignOut={onSignOut}
+          onError={message => api.setError(message)}
+        />
+      </SidebarFooterRoot>
+      <SidebarResizeHandle state={state} api={api} />
+    </SidebarRoot>
   );
 }
