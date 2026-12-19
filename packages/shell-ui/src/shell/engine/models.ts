@@ -68,6 +68,9 @@ export const normalizeThinkingLevel = (
 export const modelOptionOf = (modelId: IModelId): IModelOption =>
   MODEL_OPTIONS.find(option => option.id === modelId) ?? MODEL_OPTIONS[0]!;
 
+export const modelLabelOf = (value: string | undefined) =>
+  isModelId(value) ? modelOptionOf(value).label : value;
+
 export const thinkingLabelOf = (level: IThinkingLevel): string =>
   THINKING_OPTIONS.find(option => option.id === level)?.label ?? level;
 

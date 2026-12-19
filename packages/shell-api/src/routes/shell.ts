@@ -32,6 +32,7 @@ import { ensureSandbox } from "../sandboxes/client";
 import {
   addThreadMember,
   createInvite,
+  removeThreadMember,
   revokeInvite,
 } from "../mcp/service/manage-access";
 import { linkResourceToThread } from "../mcp/service/manage-library";
@@ -381,6 +382,21 @@ shell.post("/threads/:threadId/members", async c => {
       },
       400,
     );
+  }
+});
+
+shell.delete("/threads/:threadId/members/:userId", async c => {
+  try {
+    return c.json(
+      await removeThreadMember(
+        c.env,
+        c.get("user"),
+        c.req.param("threadId") ?? "",
+        c.req.param("userId") ?? "",
+      ),
+    );
+  } catch (error) {
+    return failService(c, error);
   }
 });
 

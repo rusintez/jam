@@ -30,6 +30,7 @@ import type {
   IProject,
   IProjectCreateInput,
   IProjectUpdateInput,
+  IRemoveThreadMemberResult,
   IPushConfig,
   IPushSubscribeInput,
   IPushSubscribeResult,
@@ -133,6 +134,10 @@ export type IShellTransport = {
     threadId: string,
     userId: string,
   ): Promise<{ added: boolean; threadId: string; userId: string }>;
+  removeThreadMember?(
+    threadId: string,
+    userId: string,
+  ): Promise<IRemoveThreadMemberResult>;
   getInvitePreview(token: string): Promise<IInvitePreview>;
   acceptInvite(token: string): Promise<IInviteAcceptResult>;
   uploadFile?(

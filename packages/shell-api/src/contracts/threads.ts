@@ -168,6 +168,15 @@ export const zAddThreadMemberResult = z.object({
 });
 export type IAddThreadMemberResult = z.infer<typeof zAddThreadMemberResult>;
 
+export const zRemoveThreadMemberResult = z.object({
+  removed: z.boolean(),
+  threadId: z.string().min(1),
+  userId: z.string().min(1),
+});
+export type IRemoveThreadMemberResult = z.infer<
+  typeof zRemoveThreadMemberResult
+>;
+
 export const zInviteInput = z.object({
   threadId: z.string().min(1),
   email: z.string().email().nullable().optional(),

@@ -7,64 +7,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { IThreadSnapshot } from "@uikit/shell-api/contracts";
-import {
-  CheckIcon,
-  CopyIcon,
-  LinkIcon,
-  MonitorIcon,
-  UsersIcon,
-} from "lucide-react";
+import { CheckIcon, CopyIcon, LinkIcon, MonitorIcon } from "lucide-react";
 import { shell } from "../../shell";
-import {
-  canInviteToThreadUi,
-  capabilitiesForAccount,
-} from "../../engine/permissions";
 import { threadPermalink } from "../../engine/routes";
 import { copyText } from "../../engine/clipboard";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
-
-function CollaboratorTarget({
-  collaborators,
-  canInvite,
-  onInvite,
-}: {
-  collaborators: IThreadSnapshot["thread"]["collaborators"];
-  canInvite: boolean;
-  onInvite: () => void;
-}) {
-  const count = collaborators.length;
-  const content = (
-    <>
-      <UsersIcon size={14} aria-hidden="true" />
-      <span>{count}</span>
-    </>
-  );
-  if (canInvite) {
-    return (
-      <Button
-        className="shell-collaborators-button"
-        aria-label={`Invite people (${count} in thread)`}
-        title="Invite people"
-        onClick={onInvite}
-      >
-        {content}
-      </Button>
-    );
-  }
-  if (count <= 1) return null;
-  return (
-    <span
-      className="shell-collaborators"
-      aria-label={`${count} collaborators`}
-      title={`${count} collaborators`}
-    >
-      {content}
-    </span>
-  );
-}
 
 function ThreadLinkMenu({
   workspaceId,
@@ -83,7 +32,7 @@ function ThreadLinkMenu({
     void copyText(url).then(ok => {
       if (!ok) return;
       setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
+      setTimeout(() => setCopied(false), 1800);
     });
   }, [threadId, workspaceId]);
   return (
@@ -120,17 +69,10 @@ export function ThreadActions({
   state: ShellState;
   api: ShellApi;
 }) {
-  const me = state.me;
   const thread = state.snapshot?.thread;
-  if (!me || !thread) return null;
-  const capabilities = capabilitiesForAccount(me, state.home);
+  if (!thread) return null;
   return (
     <>
-      <CollaboratorTarget
-        collaborators={thread.collaborators}
-        canInvite={canInviteToThreadUi(thread, capabilities)}
-        onInvite={() => api.openInvite()}
-      />
       <ThreadLinkMenu workspaceId={thread.workspaceId} threadId={thread.id} />
       <Button
         className="shell-studio-toggle shell-header-icon-button"

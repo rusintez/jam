@@ -146,6 +146,7 @@ const fixedResponses: Array<[string, unknown]> = [
     { threadId: "t1", workspaceId: "w1", threadTitle: "Thread" },
   ],
   ["/threads/t1/members", { added: true, threadId: "t1", userId: "u2" }],
+  ["/threads/t1/members/u2", { removed: true, threadId: "t1", userId: "u2" }],
   [
     "/members/invite",
     {
@@ -226,6 +227,20 @@ describe("http transport requests", () => {
     assert.equal(calls[10]!.url, "/api/shell/workspaces/w1/sandboxes");
     assert.equal(calls[11]!.url, "/api/shell/threads/t1/sandboxes");
     assert.equal(calls[13]!.url, "/api/auth/logout");
+  });
+});
+
+describe("http transport membership requests", () => {
+  it("removes thread members with DELETE", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    const result = await transport.removeThreadMember?.("t1", "u2");
+    assert.deepEqual(result, { removed: true, threadId: "t1", userId: "u2" });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]!.url, "/api/shell/threads/t1/members/u2");
+    assert.equal(calls[0]!.init!.method, "DELETE");
+    assert.equal(calls[0]!.init!.credentials, "include");
   });
 });
 

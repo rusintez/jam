@@ -1,28 +1,18 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import {
-  Context,
-  ContextCacheUsage,
-  ContextContentBody,
-  ContextContentFooter,
-  ContextContentHeader,
-  ContextInputUsage,
-  ContextOutputUsage,
-  ContextReasoningUsage,
-} from "@/components/ai-elements/context";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { XIcon } from "lucide-react";
 import { shell } from "../../shell";
 import { capabilitiesForAccount } from "../../engine/permissions";
-import { canLinkResourceUiStub } from "./context-capabilities";
-import { ContextChangedFiles } from "./ContextChangedFiles";
-import { ContextSandboxActions } from "./ContextSandboxActions";
-import { ContextLinkedResources } from "./ContextLinkedResources";
-import { ContextSchedules } from "./ContextSchedules";
 import type { IShellTransport } from "../../transport/types";
 import { ThreadActions } from "../thread/ThreadActions";
+import { ContextAssets } from "./ContextAssets";
+import { ContextChangedFiles } from "./ContextChangedFiles";
+import { ContextParticipants } from "./ContextParticipants";
+import { ContextStats } from "./ContextStats";
+import { ContextSchedules } from "./ContextSchedules";
+import { ContextWorkspaces } from "./ContextWorkspaces";
 import { useContextPanelDismiss } from "./use-context-dismiss";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -59,64 +49,6 @@ function ContextHeader({
   );
 }
 
-function PresenceSection({ state }: { state: ShellState }) {
-  const snapshot = state.snapshot;
-  if (!snapshot) return null;
-  return (
-    <section className="shell-context-section">
-      <div className="shell-context-section-head">
-        <h3>Participants</h3>
-        <span>{snapshot.presence.length}</span>
-      </div>
-      <div className="shell-presence-list">
-        {snapshot.presence.map(person => (
-          <div className="shell-presence-row" key={person.userId}>
-            <span
-              className="shell-presence-dot"
-              style={{ background: person.color ?? "#6d5efc" }}
-            />
-            <span>{person.name}</span>
-            <span className="shell-pill">Online</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function ContextUsageSection({ state }: { state: ShellState }) {
-  const snapshot = state.snapshot;
-  if (!snapshot) return null;
-  const usage = snapshot.runs
-    .toReversed()
-    .find(run => run.usage !== undefined)?.usage;
-  if (!usage) return null;
-  const maxTokens = usage.contextWindow ?? 1_000_000;
-  return (
-    <Context
-      usedTokens={usage.totalTokens}
-      maxTokens={maxTokens}
-      usage={usage}
-      modelId={usage.modelId}
-    >
-      <section className="shell-context-section shell-context-usage">
-        <div className="shell-context-section-head">
-          <h3>Context</h3>
-          <span>{usage.modelId ?? "Run usage"}</span>
-        </div>
-        <ContextContentHeader className="shell-context-usage-header" />
-        <ContextContentBody className="shell-context-usage-body">
-          <ContextInputUsage />
-          <ContextOutputUsage />
-          <ContextReasoningUsage />
-          <ContextCacheUsage />
-        </ContextContentBody>
-        <ContextContentFooter className="shell-context-usage-footer" />
-      </section>
-    </Context>
-  );
-}
-
 function ContextNotes({
   readOnly,
   principal,
@@ -142,54 +74,12 @@ function ContextNotes({
   );
 }
 
-function ContextMiddle({
-  state,
-  transport,
-  capabilities,
-  onCreateSandbox,
-  onLinkSandbox,
-}: {
-  state: ShellState;
-  transport: IShellTransport;
-  capabilities: ReturnType<typeof capabilitiesForAccount>;
-  onCreateSandbox: (
-    name: string,
-    linkToThread: boolean,
-  ) => Promise<string | null>;
-  onLinkSandbox: (sandboxId: string) => Promise<string | null>;
-}) {
-  const snapshot = state.snapshot;
-  if (!snapshot) return null;
-  return (
-    <>
-      {state.home ? (
-        <ContextSandboxActions
-          home={state.home}
-          linkedResourceIds={snapshot.resourceLinks.map(
-            link => link.resourceId,
-          )}
-          canManage={capabilities.principal}
-          onCreate={onCreateSandbox}
-          onLink={onLinkSandbox}
-        />
-      ) : null}
-      <ContextSchedules
-        transport={transport}
-        threadId={snapshot.thread.id}
-        userId={state.me?.user.id ?? ""}
-        principal={capabilities.principal}
-        refreshKey={snapshot.messages.length}
-      />
-    </>
-  );
-}
-
 type IContextBodyProps = {
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
-  canLink: boolean;
-  capabilities: ReturnType<typeof capabilitiesForAccount>;
+  principal: boolean;
+  refreshThread: () => Promise<void>;
   onCreateSandbox: (
     name: string,
     linkToThread: boolean,
@@ -197,83 +87,41 @@ type IContextBodyProps = {
   onLinkSandbox: (sandboxId: string) => Promise<string | null>;
 };
 
-function ContextTopSections({
-  state,
-  api,
-  transport,
-  canLink,
-  capabilities,
-}: Pick<
-  IContextBodyProps,
-  "state" | "api" | "transport" | "canLink" | "capabilities"
->) {
+function ContextBody(props: IContextBodyProps) {
+  const { state, api, transport, principal, refreshThread } = props;
+  const snapshot = state.snapshot;
+  const me = state.me;
+  if (!snapshot || !me) return null;
   return (
-    <>
-      <ContextLinkedResources
+    <div className="shell-context-content">
+      <ContextStats state={state} />
+      <ContextParticipants
         state={state}
         api={api}
         transport={transport}
-        canLink={canLink}
+        onRefresh={refreshThread}
       />
-      <ContextUsageSection state={state} />
+      <ContextWorkspaces
+        state={state}
+        transport={transport}
+        onRefresh={refreshThread}
+        onCreate={props.onCreateSandbox}
+        onLink={props.onLinkSandbox}
+      />
+      <ContextAssets state={state} api={api} transport={transport} />
+      <ContextSchedules
+        transport={transport}
+        threadId={snapshot.thread.id}
+        userId={me.user.id}
+        principal={principal}
+        refreshKey={snapshot.messages.length}
+      />
       <ContextChangedFiles
         state={state}
         transport={transport}
-        canRead={capabilities.principal}
+        canRead={principal}
       />
-    </>
-  );
-}
-
-function ContextBottomSections({
-  state,
-  transport,
-  capabilities,
-  onCreateSandbox,
-  onLinkSandbox,
-}: Pick<
-  IContextBodyProps,
-  "state" | "transport" | "capabilities" | "onCreateSandbox" | "onLinkSandbox"
->) {
-  const snapshot = state.snapshot;
-  if (!snapshot) return null;
-  return (
-    <>
-      <ContextMiddle
-        state={state}
-        transport={transport}
-        capabilities={capabilities}
-        onCreateSandbox={onCreateSandbox}
-        onLinkSandbox={onLinkSandbox}
-      />
-      <Separator className="shell-context-separator" />
-      <PresenceSection state={state} />
-      <ContextNotes
-        readOnly={snapshot.thread.readOnly}
-        principal={capabilities.principal}
-      />
-    </>
-  );
-}
-
-function ContextBody(props: IContextBodyProps) {
-  const { state, api, transport, canLink, capabilities } = props;
-  return (
-    <div className="shell-context-content">
-      <ContextTopSections
-        state={state}
-        api={api}
-        transport={transport}
-        canLink={canLink}
-        capabilities={capabilities}
-      />
-      <ContextBottomSections
-        state={state}
-        transport={transport}
-        capabilities={capabilities}
-        onCreateSandbox={props.onCreateSandbox}
-        onLinkSandbox={props.onLinkSandbox}
-      />
+      <ContextNotes readOnly={snapshot.thread.readOnly} principal={principal} />
     </div>
   );
 }
@@ -296,10 +144,14 @@ export function ContextPanel({
 }) {
   const snapshot = state.snapshot;
   const me = state.me;
+  const threadId = snapshot?.thread.id ?? "";
   useContextPanelDismiss(api.closeContext);
+  const refreshThread = React.useCallback(async () => {
+    if (!threadId || !transport.getThreadSnapshot) return;
+    api.setSnapshot(await transport.getThreadSnapshot(threadId));
+  }, [api, threadId, transport]);
   if (!snapshot || !me) return null;
   const capabilities = capabilitiesForAccount(me, state.home);
-  const canLink = canLinkResourceUiStub(capabilities, snapshot.thread);
   return (
     <div className="shell-context-inner">
       <ContextHeader state={state} api={api} onClose={api.closeContext} />
@@ -308,8 +160,8 @@ export function ContextPanel({
           state={state}
           api={api}
           transport={transport}
-          canLink={canLink}
-          capabilities={capabilities}
+          principal={capabilities.principal}
+          refreshThread={refreshThread}
           onCreateSandbox={onCreateSandbox}
           onLinkSandbox={onLinkSandbox}
         />

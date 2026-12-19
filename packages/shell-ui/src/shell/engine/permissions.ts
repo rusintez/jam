@@ -60,3 +60,12 @@ export const canInviteToThreadUi = (
 
 export const canManageAccountUi = (capabilities: ICapabilities) =>
   capabilities.manageWorkspace;
+
+export const canManageThreadResourcesUi = (
+  thread: Pick<IThreadSummary, "kind" | "readOnly">,
+  capabilities: ICapabilities,
+) =>
+  capabilities.principal &&
+  capabilities.linkResources &&
+  thread.kind === "thread" &&
+  !thread.readOnly;

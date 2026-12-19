@@ -87,16 +87,166 @@
   height: 100%;
 }
 
+.shell-context-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px;
+}
+
+.shell-context-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.shell-context-section-title {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.shell-context-section-head h3 {
+  margin: 0;
+  font: inherit;
+}
+
+.shell-context-section-add {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  padding: 0;
+  color: var(--muted-foreground);
+}
+
+.shell-context-section-add:hover {
+  color: var(--foreground);
+}
+
+.shell-context-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0 -6px;
+}
+
+.shell-context-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px;
+  border-radius: 8px;
+  color: inherit;
+}
+
+.shell-context-row:hover {
+  background: var(--muted);
+}
+
+.shell-context-row[data-busy="true"] {
+  opacity: 0.6;
+}
+
+.shell-context-row-icon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-foreground);
+}
+
+.shell-context-row-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.shell-context-row-copy strong {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-context-row-copy span {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-context-row-trailing {
+  flex: none;
+  color: var(--muted-foreground);
+  opacity: 0.75;
+}
+
+.shell-context-asset-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+a.shell-context-asset {
+  text-decoration: none;
+}
+
+.shell-context-empty {
+  padding: 8px 6px;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.shell-context-empty p {
+  margin: 0 0 2px;
+  color: var(--foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.shell-context-empty span {
+  display: block;
+}
+
+.shell-context-stats-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+}
+
 .shell-context-usage-header,
 .shell-context-usage-body,
 .shell-context-usage-footer {
-  padding: 8px 0;
+  padding: 10px 12px;
 }
 
 .shell-context-usage-body {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding-top: 0;
 }
 
 .shell-context-usage-footer {
@@ -105,144 +255,44 @@
   background: transparent;
 }
 
-.shell-context-usage [data-slot="progress-track"] {
+.shell-context-stats [data-slot="progress-track"] {
   width: 100%;
 }
 
-.shell-context-section + .shell-context-section {
-  margin-top: 16px;
-}
-
-.shell-context-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.125rem);
-}
-
-.shell-context-section-head h3 {
+.shell-context-stats-empty {
   margin: 0;
-  font: inherit;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
-.shell-resource-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.shell-resource-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--muted);
-}
-
-.shell-resource-glyph {
-  display: inline-flex;
+.shell-context-row-menu {
+  width: 24px;
+  height: 24px;
   flex: none;
-}
-
-.shell-resource-copy {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.shell-resource-copy > span {
   color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.125rem);
-  text-transform: capitalize;
+  opacity: 0;
+  transition: opacity 120ms ease;
 }
 
-.shell-resource-access {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 2px;
+.shell-context-row:hover .shell-context-row-menu,
+.shell-context-row:focus-within .shell-context-row-menu,
+.shell-context-row-menu[data-open],
+.shell-context-row-menu[data-popup-open],
+.shell-context-row-menu[aria-expanded="true"] {
+  opacity: 1;
 }
 
-.shell-resource-access span {
-  color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.125rem);
-}
-
-.shell-link-resource-button {
-  width: 100%;
-  margin-top: 8px;
-}
-
-.shell-presence-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.shell-presence-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted-foreground);
-}
-
-.shell-presence-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--foreground) !important;
-}
-
-.shell-presence-row .shell-pill {
-  margin-left: auto;
+@media (hover: none) and (pointer: coarse) {
+  .shell-context-row-menu {
+    opacity: 1;
+  }
 }
 
 .shell-context-note {
-  margin-top: 16px;
+  margin-top: 4px;
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.125rem);
-}
-
-.shell-available-sandboxes {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
-.shell-available-sandbox {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--muted);
-}
-
-.shell-available-sandbox .shell-resource-copy {
-  flex: 1;
-}
-
-.shell-sandbox-link-button {
-  flex: none;
-}
-
-.shell-new-sandbox-button {
-  width: 100%;
-  justify-content: flex-start;
-}
-
-.shell-context-copy {
-  margin: 0 0 8px;
   color: var(--muted-foreground);
   font-size: calc(var(--shell-font-size) - 0.125rem);
 }

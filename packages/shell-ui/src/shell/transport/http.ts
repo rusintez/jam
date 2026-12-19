@@ -48,6 +48,7 @@ import {
   type IProjectStyleGuideInput,
   type IProjectUpdateInput,
   type IProjectStyleGuideResponse,
+  type IRemoveThreadMemberResult,
   type IResource,
   type IResourceDetail,
   type ISite,
@@ -275,6 +276,36 @@ const createHttpWorkspaceImages = (baseUrl: string) => {
   };
 };
 
+const createHttpMemberMutations = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
+    inviteToThread: (input: IInviteInput) =>
+      requestJson<IInviteSummary>(
+        `/api/shell/threads/${encodeURIComponent(input.threadId)}/members/invite`,
+        { method: "POST", headers: jsonHeaders, body: JSON.stringify(input) },
+      ),
+    revokeInvite: async (inviteId: string) => {
+      await requestJson(`/api/shell/invites/${encodeURIComponent(inviteId)}`, {
+        method: "DELETE",
+      });
+    },
+    addThreadMember: (threadId: string, userId: string) =>
+      requestJson<{ added: boolean; threadId: string; userId: string }>(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/members`,
+        {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({ userId }),
+        },
+      ),
+    removeThreadMember: (threadId: string, userId: string) =>
+      requestJson<IRemoveThreadMemberResult>(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/members/${encodeURIComponent(userId)}`,
+        { method: "DELETE" },
+      ),
+  };
+};
+
 const createHttpMutations = (baseUrl: string) => {
   const requestJson = makeRequester(baseUrl);
   return {
@@ -295,25 +326,7 @@ const createHttpMutations = (baseUrl: string) => {
         headers: jsonHeaders,
         body: JSON.stringify(input),
       }),
-    inviteToThread: (input: IInviteInput) =>
-      requestJson<IInviteSummary>(
-        `/api/shell/threads/${encodeURIComponent(input.threadId)}/members/invite`,
-        { method: "POST", headers: jsonHeaders, body: JSON.stringify(input) },
-      ),
-    revokeInvite: async (inviteId: string) => {
-      await requestJson(`/api/shell/invites/${encodeURIComponent(inviteId)}`, {
-        method: "DELETE",
-      });
-    },
-    addThreadMember: (threadId: string, userId: string) =>
-      requestJson<{ added: boolean; threadId: string; userId: string }>(
-        `/api/shell/threads/${encodeURIComponent(threadId)}/members`,
-        {
-          method: "POST",
-          headers: jsonHeaders,
-          body: JSON.stringify({ userId }),
-        },
-      ),
+    ...createHttpMemberMutations(baseUrl),
     cancelRun: async (threadId: string, runId: string) => {
       await requestJson(
         `/api/shell/threads/${encodeURIComponent(threadId)}/runs/${encodeURIComponent(runId)}/cancel`,

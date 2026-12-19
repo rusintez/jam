@@ -45,6 +45,7 @@ Complete route inventory by domain. All `/api/shell/*` routes pass session auth 
 | `POST`   | `/api/shell/workspaces/:workspaceId/sandboxes`         | Create workspace runtime + link to workspace                                      |
 | `POST`   | `/api/shell/threads/:threadId/sandboxes`               | Create/link workspace runtime to thread                                           |
 | `POST`   | `/api/shell/threads/:threadId/members`                 | Add existing workspace member to thread                                           |
+| `DELETE` | `/api/shell/threads/:threadId/members/:userId`         | Remove thread participant (principal; not account principal)                      |
 | `POST`   | `/api/shell/threads/:threadId/members/invite`          | Create email or link invite                                                       |
 | `POST`   | `/api/shell/threads/:threadId/approvals/:approvalId`   | Resolve approval `{ decision, reason? }` (principal)                              |
 | `DELETE` | `/api/shell/invites/:inviteId`                         | Revoke invite                                                                     |

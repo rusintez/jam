@@ -898,68 +898,6 @@
   gap: 8px;
 }
 
-.shell-context-resource-unlink {
-  display: inline-flex;
-  width: 22px;
-  height: 22px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--muted-foreground);
-  cursor: pointer;
-}
-
-.shell-context-resource-unlink:hover {
-  border-color: var(--border);
-  background: var(--background);
-  color: var(--foreground);
-}
-
-.shell-link-dialog {
-  max-width: 520px;
-}
-
-.shell-link-resource-list {
-  display: flex;
-  max-height: 320px;
-  flex-direction: column;
-  gap: 8px;
-  overflow: auto;
-}
-
-.shell-link-resource-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--muted);
-}
-
-.shell-link-resource-row > div {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.shell-link-resource-row strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.shell-link-resource-row span {
-  color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.1875rem);
-}
-
 .shell-skill-readonly-note {
   color: var(--muted-foreground);
   font-size: calc(var(--shell-font-size) - 0.125rem);

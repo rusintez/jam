@@ -7,6 +7,7 @@ import {
   isModelId,
   isThinkingLevel,
   MODEL_OPTIONS,
+  modelLabelOf,
   modelOptionOf,
   normalizeThinkingLevel,
   THINKING_OPTIONS,
@@ -62,5 +63,12 @@ describe("model selector helpers", () => {
     assert.equal(isThinkingLevel(undefined), false);
     assert.equal(MODEL_OPTIONS.length, 2);
     assert.equal(THINKING_OPTIONS.length, 3);
+  });
+});
+
+describe("model label helper", () => {
+  it("labels known models and falls back to raw model ids", () => {
+    assert.equal(modelLabelOf("deepseek-v4-pro"), "DeepSeek V4 Pro");
+    assert.equal(modelLabelOf("custom-model"), "custom-model");
   });
 });

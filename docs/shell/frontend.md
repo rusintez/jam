@@ -111,8 +111,8 @@ is convenience only.
 ### 2.4 Thread main
 
 - Topbar: breadcrumbs, read-only badge, context toggle. Thread context header
-  also exposes collaborator count/invite (principal only, hidden/disabled on
-  read-only), thread permalink copy, and the Studio toggle.
+  exposes permalink copy and the Studio toggle; participants are added from the
+  Participants section `+` and removed from each row's `...` menu.
 - Timeline: chronological messages from AI and teammates. Show author,
   avatar, timestamp; streaming/live run block with thoughts, progress, tool
   call cards, approval actions, artifacts; final message content.
@@ -140,14 +140,14 @@ MessagePart =
 
 ### 2.5 Thread context overlay
 
-- Opens from the topbar toggle as a right-anchored overlay/dropdown below the topbar (closed by default) and can be resized while open; click outside, Escape, or Close dismisses it. Header holds invite/share/Studio actions.
-- Lists `thread_resource_links` (cards: icon/name/kind/status/access).
-- Principal can open link picker and manage access/tools per link; member sees
-  only linked resources shared into this thread, read-only/inspect as allowed.
-- Resource link inspector/panel entrypoints designed as adapter slots; full
-  Library implementation deferred. Jam board eventually renders via resource
-  adapter/embed launcher.
-- Empty state explains linking resources; member does not get add/link button.
+- Opens from the topbar toggle as a right-anchored overlay/dropdown below the topbar (closed by default) and can be resized while open; click outside, Escape, or Close dismisses it. Header holds thread-link copy and Studio actions.
+- **Stats:** AI Elements Context breakdown of the latest run's token usage (used/total, Progress bar, input/output/reasoning/cache rows, cost/model footer).
+- **Participants:** all thread collaborators with avatar and presence status; principal on a writable normal thread gets a `+` in the section header to open `InviteDialog` and a `...` row menu to remove participants (cannot remove the account principal).
+- **Workspaces:** linked workspace runtimes with role/status; principal gets a `+` menu in the header to link an available workspace or create one via `NewSandboxDialog`, and a `...` row menu to remove a linked workspace.
+- **Assets:** automatic aggregate of Drive artifacts created in this thread (sites, decks, docs, designs, boards, files; clicking opens Studio), live exposed sites, and linked non-workspace Library resources. No manual `+` — assets are created or referenced by chatting with Astra / Drive flows.
+- **Schedules:** shown when the thread has schedules; rows support cancel for creator or principal and refresh.
+- **Changed files:** File Tree of files changed by runs, with preview/download/copy for principal readers.
+- Member sees only shared context and no management controls; read-only/member notes explain restrictions.
 
 ### 2.6 Invite flows
 
@@ -657,7 +657,7 @@ packages/shell-ui/
 ## Topbar breadcrumbs + unified thread actions (2026-12-19)
 
 - The topbar holds the sidebar toggle followed by breadcrumbs (`workspace / project / thread` on threads, `workspace / section` elsewhere; `engine/breadcrumbs.ts`). On narrow screens only the current crumb remains.
-- The topbar holds breadcrumbs plus the context toggle; collaborator count/invite, permalink copy, and Studio toggle live in the thread context panel header. Read-only remains a topbar badge. The context panel opens as a right-anchored overlay/dropdown below the topbar toggle rather than a layout column; outside click, Escape, or Close dismisses it, and the Studio action closes it when opening Studio.
+- The topbar holds breadcrumbs plus the context toggle; thread-link copy and Studio toggle live in the thread context panel header, while participant management lives in the context Participants section. Read-only remains a topbar badge. The context panel opens as a right-anchored overlay/dropdown below the topbar toggle rather than a layout column; outside click, Escape, or Close dismisses it, and the Studio action closes it when opening Studio.
 - The model selector moved from the topbar into the composer footer as a single icon-only shadcn Base dropdown beside the send button; its menu combines Model and Thinking level radio groups. Members see a read-only model badge there instead.
 - The old separate thread header row is gone, giving the timeline/plan more vertical space.
 

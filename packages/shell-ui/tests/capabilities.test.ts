@@ -3,6 +3,7 @@ import { describe, it } from "vitest";
 import {
   canInviteToThreadUi,
   canManageAccountUi,
+  canManageThreadResourcesUi,
   canWriteThreadUi,
   visibleNavItems,
 } from "../src/shell/engine/permissions";
@@ -78,6 +79,16 @@ describe("shell UI permissions", () => {
     );
     assert.equal(
       canInviteToThreadUi(thread({ kind: "cos" }), principal),
+      false,
+    );
+    assert.equal(canManageThreadResourcesUi(thread(), principal), true);
+    assert.equal(canManageThreadResourcesUi(thread(), member), false);
+    assert.equal(
+      canManageThreadResourcesUi(thread({ readOnly: true }), principal),
+      false,
+    );
+    assert.equal(
+      canManageThreadResourcesUi(thread({ kind: "cos" }), principal),
       false,
     );
   });

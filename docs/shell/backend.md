@@ -450,8 +450,10 @@ POST /api/shell/accounts/:accountId/workspaces            principal only
 POST /api/shell/threads                                   principal only
 PATCH /api/shell/threads/:threadId                        principal only
 DELETE /api/shell/threads/:threadId                       principal only
+POST /api/shell/threads/:threadId/members                principal only
+DELETE /api/shell/threads/:threadId/members/:userId       principal only
 POST /api/shell/threads/:threadId/members/invite          principal only
-POST /api/shell/threads/:threadId/resources               principal only (stub)
+POST /api/shell/threads/:threadId/resources               principal only
 GET  /api/shell/threads/:threadId/snapshot?after=seq
 POST /api/shell/threads/:threadId/messages                shared non-read-only
 POST /api/shell/threads/:threadId/runs/:runId/cancel

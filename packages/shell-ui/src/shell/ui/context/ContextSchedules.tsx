@@ -141,27 +141,12 @@ function ContextSchedulesBody({
   cancellingId,
   onCancel,
 }: {
-  schedules: ISchedule[] | null;
+  schedules: ISchedule[];
   principal: boolean;
   userId: string;
   cancellingId: string | null;
   onCancel: (schedule: ISchedule) => void;
 }) {
-  if (schedules === null) {
-    return (
-      <div className="shell-context-empty">
-        <p>Loading schedules…</p>
-      </div>
-    );
-  }
-  if (schedules.length === 0) {
-    return (
-      <div className="shell-context-empty">
-        <p>No schedules in this thread.</p>
-        <span>Ask Astra to set a reminder or recurring prompt here.</span>
-      </div>
-    );
-  }
   return (
     <ScheduleEntries
       schedules={schedules}
@@ -210,21 +195,26 @@ export function ContextSchedules({
     refreshKey,
   );
   const cancellation = useScheduleCancellation(cancel);
+  const list = schedules ?? [];
+  const message = cancellation.cancelError || error;
+  if (!message && list.length === 0) return null;
   return (
     <section className="shell-context-section">
-      <ContextSchedulesHead count={schedules?.length ?? 0} onRefresh={load} />
-      {error || cancellation.cancelError ? (
+      <ContextSchedulesHead count={list.length} onRefresh={load} />
+      {message ? (
         <p className="shell-form-error" role="alert">
-          {cancellation.cancelError || error}
+          {message}
         </p>
       ) : null}
-      <ContextSchedulesBody
-        schedules={schedules}
-        principal={principal}
-        userId={userId}
-        cancellingId={cancellation.cancellingId}
-        onCancel={schedule => void cancellation.run(schedule)}
-      />
+      {list.length > 0 ? (
+        <ContextSchedulesBody
+          schedules={list}
+          principal={principal}
+          userId={userId}
+          cancellingId={cancellation.cancellingId}
+          onCancel={schedule => void cancellation.run(schedule)}
+        />
+      ) : null}
     </section>
   );
 }
