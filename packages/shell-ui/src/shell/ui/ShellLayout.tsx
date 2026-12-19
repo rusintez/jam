@@ -56,10 +56,18 @@ function MainLoading() {
   );
 }
 
-function MainColumn({ state }: { state: ShellState }) {
+function MainColumn({
+  state,
+  api,
+  transport,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  transport: IShellTransport;
+}) {
   return (
     <div className="shell-main-column">
-      <Topbar state={state} />
+      <Topbar state={state} api={api} transport={transport} />
       <ShellMain className="shell-main">
         {state.loading && !state.home ? <MainLoading /> : <Outlet />}
       </ShellMain>
@@ -301,7 +309,7 @@ function LayoutStudio({
 }
 
 export function ShellLayout(props: IShellLayoutProps) {
-  const { state, api, onInvite } = props;
+  const { state, api, transport, onInvite } = props;
   return (
     <>
       <SidebarProvider
@@ -323,11 +331,11 @@ export function ShellLayout(props: IShellLayoutProps) {
         <Sidebar
           state={state}
           api={api}
-          transport={props.transport}
+          transport={transport}
           onSignOut={props.onSignOut}
         />
         <SidebarInset className="shell-inset">
-          <MainColumn state={state} />
+          <MainColumn state={state} api={api} transport={transport} />
           <LayoutContext
             state={state}
             api={api}

@@ -17,7 +17,6 @@ import {
   CheckIcon,
   CopyIcon,
   LinkIcon,
-  LockIcon,
   MonitorIcon,
   PanelRightIcon,
   UsersIcon,
@@ -123,7 +122,7 @@ function ThreadLinkMenu({
   );
 }
 
-function ThreadActions({
+export function ThreadActions({
   state,
   api,
   transport,
@@ -138,7 +137,7 @@ function ThreadActions({
   if (!me || !thread) return null;
   const capabilities = capabilitiesForAccount(me, state.home);
   return (
-    <div className="shell-thread-header-actions">
+    <>
       <ThreadModelSelector state={state} api={api} transport={transport} />
       <CollaboratorTarget
         collaborators={thread.collaborators}
@@ -165,33 +164,6 @@ function ThreadActions({
         </TooltipTrigger>
         <TooltipContent side="bottom">Thread context</TooltipContent>
       </Tooltip>
-    </div>
-  );
-}
-
-export function ThreadHeader({
-  state,
-  api,
-  transport,
-}: {
-  state: ShellState;
-  api: ShellApi;
-  transport?: IShellTransport;
-}) {
-  const thread = state.snapshot?.thread;
-  if (!thread) return null;
-  return (
-    <header className="shell-thread-header">
-      <div className="shell-thread-heading">
-        <h1>{thread.title}</h1>
-        {thread.readOnly ? (
-          <span className="shell-readonly-badge">
-            <LockIcon size={11} aria-hidden="true" />
-            Read-only
-          </span>
-        ) : null}
-      </div>
-      <ThreadActions state={state} api={api} transport={transport} />
-    </header>
+    </>
   );
 }

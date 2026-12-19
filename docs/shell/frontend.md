@@ -644,9 +644,14 @@ packages/shell-ui/
 - Library resource cards are buttons opening `ResourceDialog`: Details (name + JSON config, or write-only notice for secret/vault), Linked threads (Link/Unlink), and Remove resource (two-step confirm). Config masking is enforced server-side and verified in UI (no secret value in DOM).
 - Profile menu adds **Devices & sessions** dialog: lists active sessions with device labels, Current pill, per-device Revoke, and Sign out other devices. Refreshes after revoke; current-session revocation is intentionally via Sign out.
 
-## Thread header + virtualized day-grouped timeline (2026-12-19)
+## Topbar breadcrumbs + unified thread actions (2026-12-19)
 
-- Thread header actions: collaborator count and invite are one icon+count button (aria-label `Invite people (N in thread)`); Studio toggle is icon-only; new link-icon menu copies the canonical thread permalink (`origin + /a/:accountId/threads/:threadId`) with clipboard fallback (PWA has no address bar).
+- The topbar holds the sidebar toggle followed by breadcrumbs (`workspace / project / thread` on threads, `workspace / section` elsewhere; `engine/breadcrumbs.ts`). On narrow screens only the current crumb remains.
+- Thread actions (model selector, collaborator count/invite, permalink menu, Studio toggle, context toggle) moved from the removed `ThreadHeader` into the topbar actions to the right of the breadcrumbs; read-only remains a topbar badge.
+- The old separate thread header row is gone, giving the timeline/plan more vertical space.
+
+## Virtualized day-grouped timeline (2026-12-19)
+
 - Timeline uses `@ui-sdk/core` `createVirtualizer`: absolute rows with `measure()`, overscan 6, stable keys (`day:*`, `message:*`, `run:*`), memoized message/run rows, and markdown parse/highlight LRU caches. Only ~18-25 rows render for a 130-message thread.
 - Messages are grouped by local calendar day (`Today`, `Yesterday`, or localized date) with sticky date dividers; day headers are recalculated when older messages prepend.
 - Initial snapshot loads last 50 messages; scrolling near the top when not pinned fetches older pages via `GET /threads/:id/messages?before=` and restores the anchored message position (computed via virtualizer starts, skipping day headers). Pin-to-bottom sticks only while the user is near the bottom; prepending older messages does not jump to bottom.

@@ -2,7 +2,6 @@ import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { shell } from "../../shell";
 import { capabilitiesForAccount } from "../../engine/permissions";
-import { ThreadHeader } from "./ThreadHeader";
 import { ThreadPlanCard } from "./ThreadPlanCard";
 import { ThreadTimeline } from "./ThreadTimeline";
 import { ThreadComposer } from "./ThreadComposer";
@@ -124,7 +123,6 @@ function ThreadViewBody({
 }) {
   return (
     <div className="shell-thread-view">
-      <ThreadHeader state={state} api={api} transport={transport} />
       <ThreadPlanCard plan={snapshot.plan} />
       <ThreadTimeline
         key={snapshot.thread.id}

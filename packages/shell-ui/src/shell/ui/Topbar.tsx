@@ -1,41 +1,136 @@
 import * as React from "react";
-import type { StateOf } from "@ui-sdk/core";
-import { SparklesIcon } from "lucide-react";
+import type { StateOf, TypesOf } from "@ui-sdk/core";
+import { ChevronRightIcon, SparklesIcon } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { shell } from "../shell";
+import { shellBreadcrumbs, type IShellBreadcrumb } from "../engine/breadcrumbs";
+import type { IShellTransport } from "../transport/types";
+import { ThreadActions } from "./thread/ThreadActions";
 
 type ShellState = StateOf<typeof shell, "root">;
+type ShellApi = TypesOf<typeof shell>["api"];
 
-function TopbarTitle({ state }: { state: ShellState }) {
-  if (state.activeNav === "inbox") {
-    return <h1 className="shell-inbox-title">Inbox</h1>;
-  }
-  return <span>{state.home?.workspace.name ?? "Shell"}</span>;
-}
-
-function TopbarIcon({ nav }: { nav: ShellState["activeNav"] }) {
-  if (nav !== "cos") return null;
-  return (
-    <span className="shell-topbar-cos">
-      <SparklesIcon size={14} aria-hidden="true" />
-    </span>
-  );
-}
+const activeThread = (state: ShellState) => {
+  if (state.activeNav === "cos") return null;
+  const threadId = state.activeThreadId;
+  if (!threadId) return null;
+  if (state.snapshot?.thread.id === threadId) return state.snapshot.thread;
+  return state.home?.threads.find(thread => thread.id === threadId) ?? null;
+};
 
 function TopbarBadges({ state }: { state: ShellState }) {
+  const thread = state.snapshot?.thread ?? activeThread(state);
   return (
     <>
       {state.home?.role === "member" ? (
         <span className="shell-topbar-readonly">Member</span>
       ) : null}
-      {state.snapshot?.thread.readOnly ? (
+      {thread?.readOnly ? (
         <span className="shell-topbar-readonly">Read-only</span>
       ) : null}
     </>
   );
 }
 
-export function Topbar({ state }: { state: ShellState }) {
+function CrumbContent({
+  crumb,
+  state,
+  api,
+}: {
+  crumb: IShellBreadcrumb;
+  state: ShellState;
+  api: ShellApi;
+}) {
+  const icon =
+    crumb.id === "cos" ? (
+      <span className="shell-topbar-cos">
+        <SparklesIcon size={14} aria-hidden="true" />
+      </span>
+    ) : null;
+  if (crumb.id === "workspace" && state.activeNav !== "inbox") {
+    return (
+      <>
+        {icon}
+        <button
+          type="button"
+          className="shell-breadcrumb-link"
+          title={crumb.label}
+          onClick={() => api.selectNav("inbox")}
+        >
+          {crumb.label}
+        </button>
+      </>
+    );
+  }
+  if (crumb.current) {
+    return (
+      <span
+        className="shell-breadcrumb-current"
+        aria-current="page"
+        title={crumb.label}
+      >
+        {icon}
+        <span className="shell-breadcrumb-label">{crumb.label}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="shell-breadcrumb-text" title={crumb.label}>
+      {crumb.label}
+    </span>
+  );
+}
+
+function TopbarBreadcrumbs({
+  state,
+  api,
+}: {
+  state: ShellState;
+  api: ShellApi;
+}) {
+  const thread = activeThread(state);
+  const projectName = thread?.projectId
+    ? state.home?.projects.find(project => project.id === thread.projectId)
+        ?.name
+    : null;
+  const crumbs = shellBreadcrumbs({
+    workspaceName: state.home?.workspace.name,
+    nav: state.activeNav,
+    projectName,
+    threadTitle: thread?.title,
+  });
+  return (
+    <nav className="shell-topbar-breadcrumbs" aria-label="Breadcrumb">
+      <ol className="shell-breadcrumbs">
+        {crumbs.map((crumb, index) => (
+          <li key={crumb.id} className="shell-breadcrumb">
+            {index > 0 ? (
+              <ChevronRightIcon
+                className="shell-breadcrumb-sep"
+                size={13}
+                aria-hidden="true"
+              />
+            ) : null}
+            <CrumbContent crumb={crumb} state={state} api={api} />
+          </li>
+        ))}
+      </ol>
+      <TopbarBadges state={state} />
+    </nav>
+  );
+}
+
+export function Topbar({
+  state,
+  api,
+  transport,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  transport?: IShellTransport;
+}) {
+  const showThreadActions =
+    state.activeNav === "thread" || state.activeNav === "cos";
   return (
     <header className="shell-topbar">
       <SidebarTrigger
@@ -43,11 +138,12 @@ export function Topbar({ state }: { state: ShellState }) {
         aria-label="Toggle sidebar"
         title="Toggle sidebar"
       />
-      <div className="shell-topbar-title">
-        <TopbarIcon nav={state.activeNav} />
-        <TopbarTitle state={state} />
-        <TopbarBadges state={state} />
-      </div>
+      <TopbarBreadcrumbs state={state} api={api} />
+      {showThreadActions ? (
+        <div className="shell-topbar-actions">
+          <ThreadActions state={state} api={api} transport={transport} />
+        </div>
+      ) : null}
     </header>
   );
 }

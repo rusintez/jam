@@ -59,10 +59,6 @@
     width: 100%;
   }
 
-  .shell-thread-header {
-    padding: 10px 12px;
-  }
-
   .shell-timeline {
     padding: 16px 12px 8px;
   }
@@ -106,5 +102,16 @@
 
   .shell-library-view {
     padding: 20px 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell-topbar-breadcrumbs .shell-breadcrumb:not(:last-child),
+  .shell-topbar-breadcrumbs .shell-breadcrumb:last-child .shell-breadcrumb-sep {
+    display: none;
+  }
+
+  .shell-topbar-actions {
+    gap: 4px;
   }
 }
