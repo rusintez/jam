@@ -321,6 +321,7 @@ Acceptance:
 | 2026-12-19 | Use the agent’s published artifact message and requester ID to open Studio once in the active thread. Preview links select a version through the router.                                                                                                                                              |
 | 2026-12-19 | Studio groups replies before filtering canvas pins by root status. It applies the saved comment as soon as the update succeeds and refreshes the artifact in the background.                                                                                                                          |
 | 2026-12-19 | Capture preview text and selector at placement in the existing anchor JSON. Preserve the root target for replies. Treat other open comments as context and request clarification for ambiguous pins.                                                                                                  |
+| 2026-12-19 | AI Elements M3.3 landed: Test Results parser (vitest/pytest/node:test), structured sandbox_exec result card with Raw output fallback, and parser tests                                                                                                                                                |
 
 ## Open / deferred decisions
 

@@ -10,6 +10,8 @@ import {
   ReasoningTrigger,
 } from "@/components/ai-elements/reasoning";
 import { Terminal } from "@/components/ai-elements/terminal";
+import { TestResultsCard } from "./TestResultsCard";
+import { parseTestResults } from "../engine/test-results";
 import {
   Tool,
   ToolContent,
@@ -81,13 +83,30 @@ const toolStateOf = (
 type IToolMessagePart = Extract<IMessagePart, { type: "tool" }>;
 
 function SandboxToolDetails({ part }: { part: IToolMessagePart }) {
+  const parsedTests = React.useMemo(
+    () => parseTestResults(part.output ?? ""),
+    [part.output],
+  );
   return (
     <ToolContent className="shell-tool-details">
       {part.input ? <ToolInput input={part.input} /> : null}
-      <Terminal
-        output={part.output ?? ""}
-        isStreaming={part.status === "running"}
-      />
+      {parsedTests ? (
+        <>
+          <TestResultsCard run={parsedTests} />
+          <details className="shell-test-raw">
+            <summary>Raw output</summary>
+            <Terminal
+              output={part.output ?? ""}
+              isStreaming={part.status === "running"}
+            />
+          </details>
+        </>
+      ) : (
+        <Terminal
+          output={part.output ?? ""}
+          isStreaming={part.status === "running"}
+        />
+      )}
     </ToolContent>
   );
 }

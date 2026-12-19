@@ -95,6 +95,25 @@ and event model instead of adopting the AI SDK transport.
   with input/output/reasoning/cache breakdown, model and cost; hidden when no
   usage exists yet. Old runs remain valid because the field is optional.
 
+### M3.3 — completed
+
+- Ported AI Elements **Test Results** (Collapsible suites, summary badges,
+  progress bar, test rows, error blocks) adapted to Base UI Collapsible and
+  shell CSS.
+- Added pure `parseTestResults` parser supporting:
+  - Vitest summary/suites/cases (`Tests N passed ...`, `Duration`, `✓/×/↓`,
+    `→` failure notes);
+  - pytest verbose + summary lines (`PASSED/FAILED/SKIPPED`, `FAILED ... - err`,
+    `=== ... in Xs ===`);
+  - node:test TAP and spec reporters (`ok/not ok`, `✔/✖/﹣`, `#`/`ℹ` counts).
+- Unwraps `sandbox_exec` `exit/stdout/stderr` envelopes before parsing; strips
+  ANSI colors; returns `null` for ordinary command output.
+- `sandbox_exec` tool details now render structured Test Results when parsed,
+  with a **Raw output** collapsible keeping the full terminal output available;
+  parse failure leaves the existing Terminal unchanged.
+- Added parser tests across vitest, pytest, node:test, wrapped output and
+  fallback.
+
 ### M3.1 — completed
 
 - Sandbox `sandbox_write`/`sandbox_delete` results now carry optional
