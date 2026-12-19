@@ -1,6 +1,5 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +15,7 @@ import {
   SidebarFooter as SidebarFooterRoot,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -34,7 +34,6 @@ import {
   LogOutIcon,
   MonitorIcon,
   MoonIcon,
-  PlusIcon,
   SparklesIcon,
   SunIcon,
 } from "lucide-react";
@@ -86,6 +85,9 @@ function SidebarNav({
   const capabilities = capabilitiesForWorkspace(me, state.home);
   return (
     <SidebarGroup className="shell-sidebar-nav-group">
+      <SidebarGroupLabel className="shell-sidebar-section-label">
+        Workspace
+      </SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu className="shell-sidebar-nav">
           {visibleNavItems(capabilities).map(item => {
@@ -351,25 +353,6 @@ function SidebarProfileFooter({
   );
 }
 
-function NewThreadButton({
-  api,
-  visible,
-}: {
-  api: ShellApi;
-  visible: boolean;
-}) {
-  if (!visible) return null;
-  return (
-    <Button
-      className="shell-new-thread-button"
-      onClick={() => api.openNewThread()}
-    >
-      <PlusIcon size={14} aria-hidden="true" />
-      New thread
-    </Button>
-  );
-}
-
 function SidebarWorkspaceHeader({
   state,
   api,
@@ -420,13 +403,11 @@ function SidebarMainContent({
   state,
   api,
   transport,
-  canCreateThread,
   isPrincipal,
 }: {
   state: ShellState;
   api: ShellApi;
   transport?: IShellTransport;
-  canCreateThread: boolean;
   isPrincipal: boolean;
 }) {
   return (
@@ -436,7 +417,6 @@ function SidebarMainContent({
         api={api}
         inboxCount={unreadInboxCount(state.home)}
       />
-      <NewThreadButton api={api} visible={canCreateThread} />
       {!isPrincipal ? (
         <p className="shell-access-note" role="note">
           Member access — CoS, Library, invites, and resource linking are
@@ -496,7 +476,6 @@ export function Sidebar({
         state={state}
         api={api}
         transport={transport}
-        canCreateThread={capabilities.createThread}
         isPrincipal={isPrincipal}
       />
       <SidebarFooterRoot className="shell-sidebar-footer">

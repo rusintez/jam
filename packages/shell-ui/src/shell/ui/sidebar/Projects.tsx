@@ -14,9 +14,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  ChevronDownIcon,
   FolderPlusIcon,
   MoreHorizontalIcon,
   PencilIcon,
+  PlusIcon,
   Trash2Icon,
 } from "lucide-react";
 import { shell } from "../../shell";
@@ -81,6 +83,71 @@ function ProjectMenu({
   );
 }
 
+function ProjectThreadRows({
+  group,
+  state,
+  api,
+}: {
+  group: IThreadGroup;
+  state: ShellState;
+  api: ShellApi;
+}) {
+  return (
+    <div className="shell-project-threads">
+      {group.threads.map(thread => (
+        <ThreadRow
+          key={thread.id}
+          thread={thread}
+          active={
+            state.activeNav === "thread" && state.activeThreadId === thread.id
+          }
+          onOpen={() => api.openThread(thread.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ProjectSectionHead({
+  api,
+  principal,
+  canCreateThread,
+  onNewProject,
+}: {
+  api: ShellApi;
+  principal: boolean;
+  canCreateThread: boolean;
+  onNewProject: () => void;
+}) {
+  return (
+    <div className="shell-sidebar-section-head">
+      <span className="shell-sidebar-section-label">Threads</span>
+      <div className="shell-sidebar-section-actions">
+        {canCreateThread ? (
+          <Button
+            className="shell-sidebar-add-button"
+            aria-label="New thread"
+            title="New thread"
+            onClick={() => api.openNewThread()}
+          >
+            <PlusIcon size={14} aria-hidden="true" />
+          </Button>
+        ) : null}
+        {principal ? (
+          <Button
+            className="shell-sidebar-add-button"
+            aria-label="New project"
+            title="New project"
+            onClick={onNewProject}
+          >
+            <FolderPlusIcon size={14} aria-hidden="true" />
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function ProjectGroup({
   group,
   state,
@@ -101,6 +168,11 @@ function ProjectGroup({
     <Collapsible className="shell-project-group" defaultOpen>
       <div className="shell-project-head">
         <CollapsibleTrigger className="shell-project-trigger">
+          <ChevronDownIcon
+            className="shell-project-chevron"
+            size={13}
+            aria-hidden="true"
+          />
           <span className="shell-project-title">
             {project ? project.name : "Unfiled"}
           </span>
@@ -114,19 +186,7 @@ function ProjectGroup({
         ) : null}
       </div>
       <CollapsibleContent className="shell-project-panel">
-        <div className="shell-project-threads">
-          {group.threads.map(thread => (
-            <ThreadRow
-              key={thread.id}
-              thread={thread}
-              active={
-                state.activeNav === "thread" &&
-                state.activeThreadId === thread.id
-              }
-              onOpen={() => api.openThread(thread.id)}
-            />
-          ))}
-        </div>
+        <ProjectThreadRows group={group} state={state} api={api} />
       </CollapsibleContent>
     </Collapsible>
   );
@@ -223,21 +283,19 @@ export function ProjectList({
   const [dialog, setDialog] = React.useState<IProjectDialog>(null);
   const home = state.home;
   if (!home) return null;
-  const principal = capabilitiesForWorkspace(state.me, home).principal;
+  const capabilities = capabilitiesForWorkspace(state.me, home);
+  const principal = capabilities.principal;
   const groups = groupThreads(home.projects, home.threads);
   const actions = projectActionsFor(home.workspace.id, api, transport);
   return (
     <>
       <nav className="shell-projects" aria-label="Projects and threads">
-        {principal ? (
-          <Button
-            className="shell-new-project-button"
-            onClick={() => setDialog({ kind: "new" })}
-          >
-            <FolderPlusIcon size={14} aria-hidden="true" />
-            New project
-          </Button>
-        ) : null}
+        <ProjectSectionHead
+          api={api}
+          principal={principal}
+          canCreateThread={capabilities.createThread}
+          onNewProject={() => setDialog({ kind: "new" })}
+        />
         {groups.length === 0 ? (
           <p className="shell-sidebar-empty">No threads yet.</p>
         ) : null}
