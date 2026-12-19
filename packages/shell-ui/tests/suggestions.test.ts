@@ -170,13 +170,14 @@ describe("CoS starters", () => {
   });
 });
 
-describe("CoS follow-up gating", () => {
-  it("returns nothing for non-CoS, active runs, or last user messages", () => {
+describe("thread follow-up gating", () => {
+  it("returns fallbacks for regular threads and nothing for active runs or last user messages", () => {
     const message = agentMessage("All set");
-    assert.deepEqual(
-      followUpSuggestions(snapshotOf({ messages: [message] })),
-      [],
-    );
+    assert.deepEqual(followUpSuggestions(snapshotOf({ messages: [message] })), [
+      "What should I do next?",
+      "Draft a follow-up message",
+      "Create a plan from that",
+    ]);
     assert.deepEqual(
       followUpSuggestions(
         snapshotOf({
@@ -207,10 +208,9 @@ describe("CoS follow-up gating", () => {
   });
 });
 
-describe("CoS follow-up context", () => {
+describe("thread follow-up context", () => {
   it("derives plan, project and list follow-ups", () => {
     const snapshot = snapshotOf({
-      thread: { kind: "cos" },
       messages: [
         agentMessage("Website update:\n- Plan is ready\n- Inbox needs triage"),
       ],
@@ -228,7 +228,6 @@ describe("CoS follow-up context", () => {
 
   it("uses inbox context and generic fallbacks", () => {
     const snapshot = snapshotOf({
-      thread: { kind: "cos" },
       messages: [agentMessage("I checked the inbox.")],
     });
     assert.deepEqual(

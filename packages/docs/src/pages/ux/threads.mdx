@@ -111,6 +111,7 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
 - Suggestions (`starterSuggestions` / `followUpSuggestions`):
   - Empty threads get context-aware starters based on project, thread title, and linked resources.
   - CoS gets inbox/project/resource-aware starters like “Triage my N inbox updates”, “What needs attention across my N projects?”, “Draft a plan for my week”.
+  - After an agent reply, any thread shows context-aware follow-up chips (plan/list/project/inbox/schedule cues, then generic fallbacks) that submit directly; active runs and last-user messages do not show them.
   - Clicking a suggestion submits through the existing message route.
 - The composer's icon model/thinking dropdown chooses the model and thinking level; disabled while busy where applicable.
 - CoS composer placeholder differs from regular Breezy threads.

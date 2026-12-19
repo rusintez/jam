@@ -156,7 +156,7 @@ const followUpFromSchedule = (text: string) =>
     ? "Remind me to follow up tomorrow"
     : null;
 
-const cosFollowUps = (
+const threadFollowUps = (
   snapshot: IThreadSnapshot,
   home: IWorkspaceHome | undefined,
   last: IThreadMessage,
@@ -188,9 +188,8 @@ export const followUpSuggestions = (
   snapshot: IThreadSnapshot,
   home?: IWorkspaceHome | null,
 ): string[] => {
-  if (snapshot.thread.kind !== "cos") return [];
   if (activeRuns(snapshot.runs).length > 0) return [];
   const last = snapshot.messages.at(-1);
   if (!last || last.authorKind !== "agent") return [];
-  return cosFollowUps(snapshot, home ?? undefined, last);
+  return threadFollowUps(snapshot, home ?? undefined, last);
 };
