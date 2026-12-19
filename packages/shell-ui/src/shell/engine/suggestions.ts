@@ -40,46 +40,30 @@ const messageTextOf = (message: IThreadMessage) =>
 
 const resourceStarters = (
   resource: IThreadSnapshot["resourceLinks"][number] | undefined,
-) =>
-  resource
-    ? [`Summarize ${resource.name}`, `How should I use ${resource.name} here?`]
-    : [];
+) => (resource ? [`Summarize ${resource.name}`, `Use ${resource.name}?`] : []);
 
 const projectStarters = (
   project: IWorkspaceHome["projects"][number] | undefined,
-) =>
-  project
-    ? [
-        `Draft a plan for ${project.name}`,
-        `What needs attention in ${project.name}?`,
-      ]
-    : [];
+) => (project ? [`Plan ${project.name}`, `Issues in ${project.name}?`] : []);
 
 const titleStarters = (title: string) => {
   const clean = threadTitleOf(title);
-  return clean
-    ? [`Draft a plan for "${clean}"`, `Outline the next steps for "${clean}"`]
-    : [];
+  return clean ? [`Plan "${clean}"`, `Next steps for "${clean}"`] : [];
 };
 
 const cosProjectStarter = (projects: IWorkspaceHome["projects"]) => {
-  if (projects.length === 1)
-    return `Give me a status update on ${projects[0]!.name}`;
-  if (projects.length > 1) {
-    return `What needs attention across my ${projects.length} projects?`;
-  }
-  return "Summarize this account";
+  if (projects.length === 1) return `Status on ${projects[0]!.name}`;
+  if (projects.length > 1) return `Review ${projects.length} projects`;
+  return "Summarize account";
 };
 
-const cosInboxStarter = (inboxCount: number) =>
-  inboxCount > 0
-    ? `Triage my ${inboxCount} inbox updates`
-    : "What should I focus on today?";
+const cosInboxStarter = (inboxCount: number) => {
+  if (inboxCount <= 0) return "Today's priorities?";
+  return `Triage ${inboxCount} ${inboxCount === 1 ? "update" : "updates"}`;
+};
 
 const cosResourceStarter = (resourceCount: number) =>
-  resourceCount > 0
-    ? "Which linked resources should I review?"
-    : "Draft a plan for my week";
+  resourceCount > 0 ? "Review linked resources" : "Plan my week";
 
 const cosStarters = (home?: IWorkspaceHome | null) => {
   const inboxCount = home?.inbox.length ?? 0;
@@ -89,8 +73,8 @@ const cosStarters = (home?: IWorkspaceHome | null) => {
     cosInboxStarter(inboxCount),
     cosProjectStarter(projects),
     cosResourceStarter(resources.length),
-    "What should I focus on today?",
-    "Summarize this account",
+    "Today's priorities?",
+    "Summarize account",
   ];
 };
 
@@ -111,16 +95,16 @@ export const starterSuggestions = (
       ...projectStarters(project),
       ...titleStarters(snapshot.thread.title),
       `Summarize ${accountName}`,
-      "What should I focus on today?",
-      "Draft a plan for my project",
+      "Today's priorities?",
+      "Plan my project",
     ],
     3,
   );
 };
 
 const followUpFromPlan = (plan: IThreadPlan | undefined) => {
-  if (plan?.status === "active") return "What's blocking the current plan?";
-  if (plan?.status === "completed") return "Start a follow-up plan";
+  if (plan?.status === "active") return "Current blockers?";
+  if (plan?.status === "completed") return "Plan next phase";
   return null;
 };
 
@@ -131,8 +115,10 @@ const followUpFromList = (
 ) => {
   if (!hasList && !mentionsPlan) return null;
   return mentionsPlan
-    ? `Turn that plan into action for ${projectName ?? "this account"}`
-    : "Turn that into a plan";
+    ? projectName
+      ? `Start ${projectName} plan`
+      : "Start the plan"
+    : "Make a plan";
 };
 
 const followUpFromProject = (
@@ -141,19 +127,18 @@ const followUpFromProject = (
   mentionsPlan: boolean,
 ) =>
   project && (matchedProject || mentionsPlan)
-    ? `Give me next steps for ${project.name}`
+    ? `Next steps for ${project.name}`
     : null;
 
 const followUpFromInbox = (inboxCount: number, mentionsInbox: boolean) => {
   if (inboxCount <= 0) return null;
-  return mentionsInbox
-    ? "Triage the remaining inbox updates"
-    : `Triage my ${inboxCount} inbox updates`;
+  if (mentionsInbox) return "Triage remaining inbox";
+  return `Triage ${inboxCount} ${inboxCount === 1 ? "update" : "updates"}`;
 };
 
 const followUpFromSchedule = (text: string) =>
   /schedule|remind|follow.?up|today|tomorrow/.test(text)
-    ? "Remind me to follow up tomorrow"
+    ? "Follow up tomorrow"
     : null;
 
 const threadFollowUps = (
@@ -176,9 +161,9 @@ const threadFollowUps = (
       followUpFromProject(project, Boolean(matched), mentionsPlan),
       followUpFromInbox(home?.inbox.length ?? 0, mentionsInbox),
       followUpFromSchedule(text),
-      "What should I do next?",
-      "Draft a follow-up message",
-      "Create a plan from that",
+      "What's next?",
+      "Draft follow-up",
+      "Make a plan",
     ],
     3,
   );

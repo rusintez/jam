@@ -111,7 +111,7 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
 - Suggestions (`starterSuggestions` / `followUpSuggestions` + contextual endpoint):
   - Empty threads get context-aware starters based on project, thread title, and linked resources.
   - CoS gets inbox/project/resource-aware starters like “Triage my N inbox updates”, “What needs attention across my N projects?”, “Draft a plan for my week”.
-  - After an agent reply, `GET /threads/:threadId/suggestions` asks Breezy (DeepSeek flash) for three conversation-grounded follow-ups using recent user/assistant messages, plan state, project, and workspace context; results are cached in the ThreadAgent per conversation fingerprint. Chips show a loading skeleton while generating and fall back to the local heuristic suggestions if generation fails or returns empty. Active runs and last-user messages show none.
+  - After an agent reply, `GET /threads/:threadId/suggestions` asks Breezy (DeepSeek flash) for three short (target 1–4 words) conversation-grounded follow-ups using recent user/assistant messages, plan state, project, and workspace context; results are cached in the ThreadAgent per conversation fingerprint. Chips show a loading skeleton while generating and fall back to the local heuristic suggestions if generation fails or returns empty. Active runs and last-user messages show none.
   - Clicking a suggestion submits through the existing message route.
 - The composer's icon model/thinking dropdown chooses the model and thinking level; disabled while busy where applicable.
 - CoS composer placeholder differs from regular Breezy threads.

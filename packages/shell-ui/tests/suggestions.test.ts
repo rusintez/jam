@@ -122,19 +122,15 @@ describe("regular thread starters", () => {
     });
     assert.deepEqual(
       starterSuggestions(snapshot, homeOf({ projects: [project] })),
-      [
-        "Summarize Launch brief",
-        "How should I use Launch brief here?",
-        "Draft a plan for Website",
-      ],
+      ["Summarize Launch brief", "Use Launch brief?", "Plan Website"],
     );
   });
 
   it("falls back to workspace context", () => {
     assert.deepEqual(starterSuggestions(snapshotOf(), homeOf()), [
       "Summarize Acme",
-      "What should I focus on today?",
-      "Draft a plan for my project",
+      "Today's priorities?",
+      "Plan my project",
     ]);
   });
 });
@@ -150,22 +146,14 @@ describe("CoS starters", () => {
           resources: [resource],
         }),
       ),
-      [
-        "Triage my 1 inbox updates",
-        "Give me a status update on Website",
-        "Which linked resources should I review?",
-      ],
+      ["Triage 1 update", "Status on Website", "Review linked resources"],
     );
   });
 
   it("uses workspace context when empty", () => {
     assert.deepEqual(
       starterSuggestions(snapshotOf({ thread: { kind: "cos" } }), homeOf()),
-      [
-        "What should I focus on today?",
-        "Summarize this account",
-        "Draft a plan for my week",
-      ],
+      ["Today's priorities?", "Summarize account", "Plan my week"],
     );
   });
 });
@@ -174,9 +162,9 @@ describe("thread follow-up gating", () => {
   it("returns fallbacks for regular threads and nothing for active runs or last user messages", () => {
     const message = agentMessage("All set");
     assert.deepEqual(followUpSuggestions(snapshotOf({ messages: [message] })), [
-      "What should I do next?",
-      "Draft a follow-up message",
-      "Create a plan from that",
+      "What's next?",
+      "Draft follow-up",
+      "Make a plan",
     ]);
     assert.deepEqual(
       followUpSuggestions(
@@ -218,11 +206,7 @@ describe("thread follow-up context", () => {
     });
     assert.deepEqual(
       followUpSuggestions(snapshot, homeOf({ projects: [project] })),
-      [
-        "What's blocking the current plan?",
-        "Turn that plan into action for Website",
-        "Give me next steps for Website",
-      ],
+      ["Current blockers?", "Start Website plan", "Next steps for Website"],
     );
   });
 
@@ -232,11 +216,7 @@ describe("thread follow-up context", () => {
     });
     assert.deepEqual(
       followUpSuggestions(snapshot, homeOf({ inbox: [inboxRow] })),
-      [
-        "Triage the remaining inbox updates",
-        "What should I do next?",
-        "Draft a follow-up message",
-      ],
+      ["Triage remaining inbox", "What's next?", "Draft follow-up"],
     );
   });
 });

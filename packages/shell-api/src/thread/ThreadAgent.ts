@@ -1513,7 +1513,7 @@ export class ThreadAgent extends DurableObject<Env> {
   }
 
   private cachedSuggestions(fingerprint: string): string[] | null {
-    const cached = parseSuggestionCache(getMeta(this.sql, "suggestions:v1"));
+    const cached = parseSuggestionCache(getMeta(this.sql, "suggestions:v2"));
     if (cached?.fingerprint === fingerprint) return cached.suggestions;
     return null;
   }
@@ -1562,7 +1562,7 @@ export class ThreadAgent extends DurableObject<Env> {
     if (suggestions.length > 0) {
       setMeta(
         this.sql,
-        "suggestions:v1",
+        "suggestions:v2",
         JSON.stringify({ fingerprint, suggestions }),
       );
     }

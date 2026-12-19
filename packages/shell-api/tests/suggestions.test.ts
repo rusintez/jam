@@ -80,6 +80,17 @@ describe("thread suggestion response parsing", () => {
     );
   });
 
+  it("drops overly long suggestions", () => {
+    assert.deepEqual(
+      parseSuggestionResponse(
+        '["Rewrite the entire hero headline for launch"]',
+      ),
+      [],
+    );
+  });
+});
+
+describe("thread suggestion fallback and cache", () => {
   it("falls back to cleaned lines and rejects filler headers", () => {
     assert.deepEqual(
       parseSuggestionResponse(
