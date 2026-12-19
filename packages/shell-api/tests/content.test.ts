@@ -20,12 +20,8 @@ const rowOf = (patch: Partial<IThreadFileRow> = {}): IThreadFileRow => ({
   ...patch,
 });
 
-const fakeEnv = (
-  row: IThreadFileRow | null,
-  bytes = new Uint8Array([1, 2, 3]),
-) => {
-  let reads = 0;
-  const env = {
+const fakeEnv = (row: IThreadFileRow | null) =>
+  ({
     DB: {
       prepare: () => ({
         bind: () => ({
@@ -35,17 +31,14 @@ const fakeEnv = (
     },
     BUCKET: {
       get: async () => {
-        reads += 1;
-        return { arrayBuffer: async () => new Uint8Array(bytes).buffer };
+        throw new Error("R2 should not be read for model input");
       },
     },
-  } as unknown as Env;
-  return { env, reads: () => reads };
-};
+  }) as unknown as Env;
 
 describe("model image content", () => {
-  it("turns owned image attachments into image content with a text label", async () => {
-    const { env } = fakeEnv(rowOf());
+  it("turns owned image attachments into marker image content with a text label", async () => {
+    const env = fakeEnv(rowOf());
     const content = await contentFromParts(env, "t1", [
       {
         type: "file",
@@ -58,15 +51,15 @@ describe("model image content", () => {
     ]);
     assert.deepEqual(content, [
       { type: "text", text: "[Attached image: picture.png]" },
-      { type: "image", mimeType: "image/png", data: "AQID" },
+      { type: "image", mimeType: "image/png", data: "shell-file:file-1" },
       { type: "text", text: "What is this?" },
     ]);
   });
 });
 
 describe("model file content safety", () => {
-  it("never reads files owned by another thread", async () => {
-    const { env, reads } = fakeEnv(rowOf({ thread_id: "t2" }));
+  it("does not reference files owned by another thread", async () => {
+    const env = fakeEnv(rowOf({ thread_id: "t2" }));
     const content = await contentFromParts(env, "t1", [
       {
         type: "file",
@@ -77,22 +70,25 @@ describe("model file content safety", () => {
       },
     ]);
     assert.equal(content, "[File: picture.png]");
-    assert.equal(reads(), 0);
   });
-});
 
-describe("model text and unsupported files", () => {
-  it("keeps text-only messages as plain strings and skips unsupported images", async () => {
-    const { env } = fakeEnv(rowOf({ name: "icon.svg", mime: "image/svg+xml" }));
+  it("rejects oversized images and unsupported formats", async () => {
+    const env = fakeEnv(rowOf({ size: 33 * 1024 * 1024 }));
     assert.equal(
       await contentFromParts(env, "t1", [
-        { type: "text", text: "hello" },
-        { type: "markdown", markdown: "**world**" },
+        {
+          type: "file",
+          id: FILE_ID,
+          name: "huge.png",
+          mime: "image/png",
+          size: 33 * 1024 * 1024,
+        },
       ]),
-      "hello **world**",
+      "[File: huge.png]",
     );
+    const svgEnv = fakeEnv(rowOf({ name: "icon.svg", mime: "image/svg+xml" }));
     assert.equal(
-      await contentFromParts(env, "t1", [
+      await contentFromParts(svgEnv, "t1", [
         {
           type: "file",
           id: FILE_ID,
@@ -102,6 +98,19 @@ describe("model text and unsupported files", () => {
         },
       ]),
       "[File: icon.svg]",
+    );
+  });
+});
+
+describe("model text content", () => {
+  it("keeps text-only messages as plain strings", async () => {
+    const env = fakeEnv(null);
+    assert.equal(
+      await contentFromParts(env, "t1", [
+        { type: "text", text: "hello" },
+        { type: "markdown", markdown: "**world**" },
+      ]),
+      "hello **world**",
     );
   });
 });

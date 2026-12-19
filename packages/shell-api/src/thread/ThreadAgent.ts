@@ -5,6 +5,7 @@ import type { UserMessage } from "@earendil-works/pi-ai";
 import {
   createRegistry,
   defineExtension,
+  GenerationTask,
   hook,
   Harness,
   ToolTask,
@@ -81,6 +82,7 @@ import { notifyWorkspace } from "../workspace/notify";
 import { createDeepSeekModels } from "./models";
 import { contentFromParts } from "./content";
 import { MAX_TURNS_PER_RUN } from "./limits";
+import { rewriteProviderPayload } from "./provider-payload";
 import { runPiTurn } from "./pi-turn";
 import {
   createSandboxToolRegistrations,
@@ -351,6 +353,17 @@ export class ThreadAgent extends DurableObject<Env> {
           hook(ToolTask, {
             beforeTool: (call, api, context) =>
               this.approvalBeforeTool(call, api, context),
+          }),
+          hook(GenerationTask, {
+            beforeProviderRequest: async request => {
+              if (request.model.api !== "openai-completions") return undefined;
+              const payload = await rewriteProviderPayload(
+                this.env,
+                this.threadId,
+                request.payload,
+              );
+              return payload === request.payload ? undefined : { payload };
+            },
           }),
         ],
       }),

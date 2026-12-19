@@ -4,6 +4,7 @@ import { authMiddleware } from "./auth/middleware";
 import type { AppEnv, Env } from "./env";
 import { oauthRoutes } from "./auth/oauth";
 import { files } from "./routes/files";
+import { publicFiles } from "./routes/public-files";
 import { push } from "./routes/push";
 import { artifacts } from "./routes/artifacts";
 import { auditRoutes } from "./routes/audit";
@@ -48,6 +49,7 @@ const app = new Hono<AppEnv>()
   .all("/api/mcp/", c => handleMcpRequest(c.req.raw, c.env))
   .route("/api/auth", oauthRoutes)
   .route("/api/invites", invites)
+  .route("/api/public", publicFiles)
   .use("/api/shell/*", authMiddleware)
   .route("/api/shell/mcp-tokens", mcpTokens)
   .route("/api/shell/push", push)
