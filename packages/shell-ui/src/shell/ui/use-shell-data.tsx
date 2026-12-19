@@ -160,7 +160,9 @@ const keyboardVisible = () => {
 const syncViewportHeight = (root: HTMLElement) => {
   const viewport = globalThis.visualViewport;
   const height = viewport?.height ?? globalThis.innerHeight;
+  const top = viewport?.offsetTop ?? 0;
   root.style.setProperty("--shell-vh", `${Math.round(height)}px`);
+  root.style.setProperty("--shell-vv-top", `${Math.round(top)}px`);
 };
 
 export const useShellViewport = () => {
@@ -175,6 +177,7 @@ export const useShellViewport = () => {
     };
     update();
     globalThis.addEventListener("resize", update);
+    globalThis.addEventListener("scroll", update);
     globalThis.addEventListener("orientationchange", update);
     globalThis.visualViewport?.addEventListener("resize", update);
     globalThis.visualViewport?.addEventListener("scroll", update);
@@ -182,12 +185,14 @@ export const useShellViewport = () => {
     document.addEventListener("focusout", update);
     return () => {
       globalThis.removeEventListener("resize", update);
+      globalThis.removeEventListener("scroll", update);
       globalThis.removeEventListener("orientationchange", update);
       globalThis.visualViewport?.removeEventListener("resize", update);
       globalThis.visualViewport?.removeEventListener("scroll", update);
       document.removeEventListener("focusin", update);
       document.removeEventListener("focusout", update);
       root.style.removeProperty("--shell-vh");
+      root.style.removeProperty("--shell-vv-top");
       delete root.dataset.keyboard;
     };
   }, []);
