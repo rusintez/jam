@@ -69,6 +69,18 @@ and event model instead of adopting the AI SDK transport.
 - Existing durable approvals, redacted args, audit behavior, tool output
   fallbacks and mobile composer behavior remain intact.
 
+### M2.2 — completed
+
+- Ported **Context** primitives (`Context`, `ContextTrigger`, `ContextContent*`,
+  usage rows) from AI Elements, adapted without `ai`/`tokenlens`.
+- Captured `ITokenUsage` from the latest assistant message on each run
+  (`inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`,
+  `reasoningTokens`, `totalTokens`, `costUsd`, `modelId`, `contextWindow`).
+- Persisted optional usage on `IThreadRun`, broadcast it in terminal run events,
+  and folded it into live runs. Context panel now shows an inline usage meter
+  with input/output/reasoning/cache breakdown, model and cost; hidden when no
+  usage exists yet. Old runs remain valid because the field is optional.
+
 ### M1.2 — completed
 
 - Ported **Message** primitives (`Message`, `MessageContent`, `MessageActions`,

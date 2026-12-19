@@ -106,6 +106,7 @@ const finishRun = (
           : "error",
     finishedAt: event.finishedAt,
     error: event.type === "run.error" ? event.error : null,
+    usage: event.usage ?? run.usage,
   }));
 
 const PART_EVENT_TYPES = new Set<string>([

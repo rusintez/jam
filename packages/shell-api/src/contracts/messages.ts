@@ -157,6 +157,19 @@ export const zRunStatus = z.enum([
 ]);
 export type IRunStatus = z.infer<typeof zRunStatus>;
 
+export const zTokenUsage = z.object({
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  cacheReadTokens: z.number().int().nonnegative(),
+  cacheWriteTokens: z.number().int().nonnegative(),
+  reasoningTokens: z.number().int().nonnegative().optional(),
+  totalTokens: z.number().int().nonnegative(),
+  costUsd: z.number().nonnegative().optional(),
+  modelId: z.string().min(1).optional(),
+  contextWindow: z.number().int().positive().optional(),
+});
+export type ITokenUsage = z.infer<typeof zTokenUsage>;
+
 export const zThreadRun = z.object({
   id: z.string().min(1),
   threadId: z.string().min(1),
@@ -166,5 +179,6 @@ export const zThreadRun = z.object({
   finishedAt: zTimestamp.nullable().optional(),
   error: z.string().nullable().optional(),
   parts: z.array(zMessagePart),
+  usage: zTokenUsage.optional(),
 });
 export type IThreadRun = z.infer<typeof zThreadRun>;

@@ -7,6 +7,7 @@ import {
   zThoughtPart,
   zThreadMessage,
   zThreadRun,
+  zTokenUsage,
   zToolPart,
 } from "./messages";
 import { zInboxRow, zProject, zThreadSummary, zWorkspace } from "./threads";
@@ -139,6 +140,7 @@ export const zThreadEvent = z.discriminatedUnion("type", [
     type: z.literal("run.completed"),
     runId: z.string().min(1),
     finishedAt: z.number().int().nonnegative(),
+    usage: zTokenUsage.optional(),
   }),
   z.object({
     ...eventBase,
@@ -146,12 +148,14 @@ export const zThreadEvent = z.discriminatedUnion("type", [
     runId: z.string().min(1),
     error: z.string(),
     finishedAt: z.number().int().nonnegative(),
+    usage: zTokenUsage.optional(),
   }),
   z.object({
     ...eventBase,
     type: z.literal("run.aborted"),
     runId: z.string().min(1),
     finishedAt: z.number().int().nonnegative(),
+    usage: zTokenUsage.optional(),
   }),
   z.object({
     ...eventBase,

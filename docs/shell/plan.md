@@ -301,6 +301,7 @@ Acceptance:
 | 2026-12-19 | AI Elements adoption roadmap recorded in `docs/shell/ai-elements-roadmap.md` (M1 chat vocabulary through M3 introspection, guardrails preserved)                                                                                                                                                      |
 | 2026-12-19 | AI Elements M1.1 landed: Suggestion, Confirmation, Reasoning, Chain of Thought, Tool and Terminal integrated with existing thread/approval contracts; Chat/Message/Prompt Input remain M1.2                                                                                                           |
 | 2026-12-19 | AI Elements M1.2 landed: Message primitives and PromptInput subset wired into thread messages/composer; provider-independent adaptations preserve virtualization, widgets, uploads and mobile keyboard behavior; Conversation/Chat remain deferred                                                    |
+| 2026-12-19 | AI Elements M2.2 landed: run token usage captured from pi-ai assistant usage, persisted optionally on runs, broadcast live, and rendered with AI Elements Context in the context panel                                                                                                                |
 
 ## Open / deferred decisions
 

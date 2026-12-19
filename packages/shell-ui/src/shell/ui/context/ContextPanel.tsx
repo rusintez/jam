@@ -1,5 +1,15 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
+import {
+  Context,
+  ContextCacheUsage,
+  ContextContentBody,
+  ContextContentFooter,
+  ContextContentHeader,
+  ContextInputUsage,
+  ContextOutputUsage,
+  ContextReasoningUsage,
+} from "@/components/ai-elements/context";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
@@ -56,6 +66,39 @@ function PresenceSection({ state }: { state: ShellState }) {
         ))}
       </div>
     </section>
+  );
+}
+
+function ContextUsageSection({ state }: { state: ShellState }) {
+  const snapshot = state.snapshot;
+  if (!snapshot) return null;
+  const usage = snapshot.runs
+    .toReversed()
+    .find(run => run.usage !== undefined)?.usage;
+  if (!usage) return null;
+  const maxTokens = usage.contextWindow ?? 1_000_000;
+  return (
+    <Context
+      usedTokens={usage.totalTokens}
+      maxTokens={maxTokens}
+      usage={usage}
+      modelId={usage.modelId}
+    >
+      <section className="shell-context-section shell-context-usage">
+        <div className="shell-context-section-head">
+          <h3>Context</h3>
+          <span>{usage.modelId ?? "Run usage"}</span>
+        </div>
+        <ContextContentHeader className="shell-context-usage-header" />
+        <ContextContentBody className="shell-context-usage-body">
+          <ContextInputUsage />
+          <ContextOutputUsage />
+          <ContextReasoningUsage />
+          <ContextCacheUsage />
+        </ContextContentBody>
+        <ContextContentFooter className="shell-context-usage-footer" />
+      </section>
+    </Context>
   );
 }
 
@@ -156,6 +199,7 @@ function ContextBody({
         transport={transport}
         canLink={canLink}
       />
+      <ContextUsageSection state={state} />
       <ContextMiddle
         state={state}
         transport={transport}

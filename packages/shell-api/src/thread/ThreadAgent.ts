@@ -84,6 +84,7 @@ import { contentFromParts } from "./content";
 import { MAX_TURNS_PER_RUN } from "./limits";
 import { rewriteProviderPayload } from "./provider-payload";
 import { runPiTurn } from "./pi-turn";
+import type { IModelInfo } from "./pi-parts";
 import {
   createSandboxToolRegistrations,
   sandboxSystemPrompt,
@@ -229,15 +230,26 @@ export class ThreadAgent extends DurableObject<Env> {
     defaults: {
       model: {
         provider: "deepseek",
-        id:
-          this.env.DEEPSEEK_MODEL === "deepseek-v4-pro"
-            ? "deepseek-v4-pro"
-            : "deepseek-flash",
+        id: this.modelId(),
       },
       thinkingLevel: "low",
       maxTurns: MAX_TURNS_PER_RUN,
     },
   });
+
+  private modelId() {
+    return this.env.DEEPSEEK_MODEL === "deepseek-v4-pro"
+      ? "deepseek-v4-pro"
+      : "deepseek-flash";
+  }
+
+  private modelInfo(): IModelInfo {
+    const id = this.modelId();
+    return {
+      id,
+      contextWindow: this.models.getModel("deepseek", id)?.contextWindow ?? 0,
+    };
+  }
 
   private readonly lifecycle = Lifecycle.install(this).use(this.harness);
 
@@ -1245,6 +1257,7 @@ export class ThreadAgent extends DurableObject<Env> {
       requestId,
       userMessageId: message.id,
       userInput,
+      modelInfo: this.modelInfo(),
       broadcast: event => this.broadcast(event),
       commitSummary: msg => this.notifySummary(thread, msg),
       submitOptions: options?.submitOptions,

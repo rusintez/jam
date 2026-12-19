@@ -46,6 +46,28 @@
   height: 100%;
 }
 
+.shell-context-usage-header,
+.shell-context-usage-body,
+.shell-context-usage-footer {
+  padding: 8px 0;
+}
+
+.shell-context-usage-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shell-context-usage-footer {
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-border);
+  background: transparent;
+}
+
+.shell-context-usage [data-slot="progress-track"] {
+  width: 100%;
+}
+
 .shell-context-section + .shell-context-section {
   margin-top: 16px;
 }

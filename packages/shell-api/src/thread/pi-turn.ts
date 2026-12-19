@@ -7,13 +7,23 @@ import type {
 import type { Message, UserMessage } from "@earendil-works/pi-ai";
 import type { ConversationView } from "@earendil-works/pi-durable";
 import type { PiHarness } from "agents/harness/pi";
-import type { IThreadEvent, IThreadMessage, IThreadRun } from "../contracts";
+import type {
+  IThreadEvent,
+  IThreadMessage,
+  IThreadRun,
+  ITokenUsage,
+} from "../contracts";
 import type { IThreadRow } from "../db/rows";
 import type { Env } from "../env";
 import { loadPiMessages } from "./context";
 import type { PiSubmitOptions } from "agents/harness/pi";
 import { MAX_TURNS_PER_RUN } from "./limits";
-import { activeToolName, partsFrom } from "./pi-parts";
+import {
+  activeToolName,
+  partsFrom,
+  usageFrom,
+  type IModelInfo,
+} from "./pi-parts";
 import {
   createRunMessageState,
   syncRunMessage,
@@ -30,6 +40,7 @@ export type IPiTurnHost = {
   requestId: string;
   userMessageId: string;
   userInput: UserMessage["content"];
+  modelInfo: IModelInfo;
   broadcast: (event: IThreadEvent) => void;
   commitSummary: (message: IThreadMessage) => Promise<void>;
   submitOptions?: Pick<PiSubmitOptions, "entry" | "onAbort">;
@@ -94,10 +105,12 @@ const finishRun = (
   run: IThreadRun,
   status: IThreadRun["status"],
   error: string | null,
+  usage?: ITokenUsage,
 ) => {
   run.status = status;
   run.finishedAt = Date.now();
   run.error = error;
+  if (usage) run.usage = usage;
   run.parts =
     status === "completed"
       ? [{ type: "thought", text: "Completed response.", status: "done" }]
@@ -122,7 +135,12 @@ const finishRun = (
             error: error ?? "Run failed",
             finishedAt: run.finishedAt,
           };
-  host.broadcast(appendEvent(host.sql, event.type, event));
+  host.broadcast(
+    appendEvent(host.sql, event.type, {
+      ...event,
+      ...(usage ? { usage } : {}),
+    }),
+  );
 };
 
 const liveDocOf = (docs: Readonly<Record<string, unknown>>) =>
@@ -179,9 +197,10 @@ const finishResult = async (
   run: IThreadRun,
   result: { status: string; reason?: string; text?: string },
   messageState: IRunMessageState,
+  usage?: ITokenUsage,
 ) => {
   if (result.status === "done") {
-    finishRun(host, run, "completed", null);
+    finishRun(host, run, "completed", null, usage);
     if (messageState.message) await host.commitSummary(messageState.message);
     return;
   }
@@ -193,6 +212,7 @@ const finishResult = async (
     aborted
       ? null
       : `${result.reason ?? "error"}${result.text ? `: ${result.text}` : ""}`,
+    usage,
   );
 };
 
@@ -247,7 +267,8 @@ const executeSession = async (
       progress,
       true,
     );
-    await finishResult(host, run, result, messageState);
+    const usage = usageFrom(entries, undefined, host.modelInfo);
+    await finishResult(host, run, result, messageState, usage);
   } catch (error) {
     await watch.stop().catch(() => undefined);
     finishRun(

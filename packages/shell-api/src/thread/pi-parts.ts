@@ -1,9 +1,10 @@
 import type {
   AssistantMessage,
   ToolResultMessage,
+  Usage,
 } from "@earendil-works/pi-ai";
 import type { EntryRecord, LiveState } from "@earendil-works/pi-durable";
-import type { IMessagePart } from "../contracts";
+import type { IMessagePart, ITokenUsage } from "../contracts";
 import { parseWidgetArgs } from "../contracts";
 
 type IToolIndex = Map<string, number>;
@@ -146,6 +147,90 @@ export const partsFrom = (
   if (partial) applyAssistant(parts, index, partial, true);
   applyLiveTools(parts, index, live?.tools);
   return parts;
+};
+
+export type IModelInfo = { id: string; contextWindow: number };
+
+const isAssistantMessage = (
+  message: { role: string } | undefined,
+): message is AssistantMessage => message?.role === "assistant";
+
+const assistantMessagesOf = (
+  entries: readonly EntryRecord[],
+  live: LiveState | undefined,
+) => {
+  const messages = entries.flatMap(entry =>
+    (entry.model ?? []).filter(isAssistantMessage),
+  );
+  const partial = live?.generation?.message as AssistantMessage | undefined;
+  if (isAssistantMessage(partial)) messages.push(partial);
+  return messages;
+};
+
+const latestAssistantUsage = (
+  entries: readonly EntryRecord[],
+  live: LiveState | undefined,
+) => {
+  const messages = assistantMessagesOf(entries, live);
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (!message?.usage || message.usage.totalTokens <= 0) continue;
+    return { model: message.model, usage: message.usage };
+  }
+  return null;
+};
+
+const costFieldsOf = (usage: Usage): Partial<ITokenUsage> => {
+  const total = usage.cost?.total;
+  return typeof total === "number" ? { costUsd: total } : {};
+};
+
+const identityFieldsOf = (
+  model: string | undefined,
+  modelInfo: IModelInfo | undefined,
+): Partial<ITokenUsage> => {
+  const id = modelInfo?.id ?? model;
+  const fields: Partial<ITokenUsage> = {};
+  if (id) fields.modelId = id;
+  if (modelInfo && modelInfo.contextWindow > 0) {
+    fields.contextWindow = modelInfo.contextWindow;
+  }
+  return fields;
+};
+
+const optionalUsageFields = (
+  usage: Usage,
+  model: string | undefined,
+  modelInfo: IModelInfo | undefined,
+): Partial<ITokenUsage> => ({
+  ...(usage.reasoning === undefined
+    ? {}
+    : { reasoningTokens: usage.reasoning }),
+  ...costFieldsOf(usage),
+  ...identityFieldsOf(model, modelInfo),
+});
+
+const tokenUsageOf = (
+  usage: Usage,
+  model: string | undefined,
+  modelInfo: IModelInfo | undefined,
+): ITokenUsage => ({
+  inputTokens: usage.input,
+  outputTokens: usage.output,
+  cacheReadTokens: usage.cacheRead,
+  cacheWriteTokens: usage.cacheWrite,
+  totalTokens: usage.totalTokens,
+  ...optionalUsageFields(usage, model, modelInfo),
+});
+
+export const usageFrom = (
+  entries: readonly EntryRecord[],
+  live: LiveState | undefined,
+  modelInfo?: IModelInfo,
+): ITokenUsage | undefined => {
+  const latest = latestAssistantUsage(entries, live);
+  if (!latest) return undefined;
+  return tokenUsageOf(latest.usage, latest.model, modelInfo);
 };
 
 export const activeToolName = (live: LiveState | undefined): string | null => {
