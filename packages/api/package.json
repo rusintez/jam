@@ -11,6 +11,10 @@
     "./app": {
       "types": "./src/app.ts",
       "import": "./src/app.ts"
+    },
+    "./agent/eval-surface": {
+      "types": "./src/agent/eval-surface.ts",
+      "import": "./src/agent/eval-surface.ts"
     }
   },
   "scripts": {

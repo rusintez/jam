@@ -1,7 +1,9 @@
 import type { IAgentAction } from "@uikit/protocol";
+import type { IAgentAttachment } from "../attachments";
 import type { Context } from "@earendil-works/chord/context";
 import type { ToolRegistration } from "@earendil-works/pi-durable";
 import { appOrigin, insertImageResult, searchImages } from "./tools/images";
+import { generateImageResult } from "./tools/image-gen";
 import { insertIconResult } from "./tools/icons";
 import { startPreviewResult } from "./tools/preview";
 import { shellResult } from "./tools/shell";
@@ -10,6 +12,7 @@ import { createBoardTools, type IBoardToolsHost } from "./board-tools";
 import {
   delegateDefinition,
   editBoardDefinition,
+  generateImageDefinition,
   insertIconDefinition,
   insertImageDefinition,
   searchImagesDefinition,
@@ -23,6 +26,7 @@ type ToolApi = Parameters<ToolRegistration["execute"]>[1];
 
 export type IToolHost = IBoardToolsHost & {
   canEdit: () => boolean;
+  attachments: () => readonly IAgentAttachment[];
   onImageAction: (action: IAgentAction) => void;
   propose: (args: unknown) => Awaited<ReturnType<ToolRegistration["execute"]>>;
   spawn: (
@@ -53,16 +57,7 @@ const previewTools = (host: IToolHost): ToolRegistration[] => [
   },
 ];
 
-const mediaTools = (host: IToolHost): ToolRegistration[] => [
-  {
-    ...shellDefinition,
-    execute: async args =>
-      shellResult(host.env, host.docId(), host.canEdit(), args),
-  },
-  {
-    ...spriteSkillDefinition,
-    execute: async args => spriteSkillResult(host.env, host.docId(), args),
-  },
+const imageTools = (host: IToolHost): ToolRegistration[] => [
   {
     ...searchImagesDefinition,
     execute: async args => searchImages(args, appOrigin(host.env)),
@@ -81,6 +76,22 @@ const mediaTools = (host: IToolHost): ToolRegistration[] => [
     },
   },
   {
+    ...generateImageDefinition,
+    execute: async args => {
+      const board = await host.currentBoard();
+      const { result, actions } = await generateImageResult(
+        host.env,
+        host.docId(),
+        host.canEdit(),
+        args,
+        board,
+        host.attachments(),
+      );
+      for (const action of actions) host.onImageAction(action);
+      return result;
+    },
+  },
+  {
     ...insertImageDefinition,
     execute: async args => {
       const { result, action } = await insertImageResult(
@@ -95,6 +106,19 @@ const mediaTools = (host: IToolHost): ToolRegistration[] => [
   },
 ];
 
+const runtimeTools = (host: IToolHost): ToolRegistration[] => [
+  {
+    ...shellDefinition,
+    execute: async args =>
+      shellResult(host.env, host.docId(), host.canEdit(), args),
+  },
+  {
+    ...spriteSkillDefinition,
+    execute: async args => spriteSkillResult(host.env, host.docId(), args),
+  },
+  ...imageTools(host),
+];
+
 export const createAgentTools = (host: IToolHost): ToolRegistration[] => {
   const boardTools = createBoardTools(host);
   return [
@@ -103,7 +127,7 @@ export const createAgentTools = (host: IToolHost): ToolRegistration[] => {
       execute: async args => host.propose(args),
     },
     ...previewTools(host),
-    ...mediaTools(host),
+    ...runtimeTools(host),
     // memory, recall, and board-sense tools keep their existing order.
     ...boardTools,
   ];

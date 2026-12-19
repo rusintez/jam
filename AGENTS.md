@@ -117,6 +117,10 @@ Read concrete modules and verify with tests before editing.
 - `pnpm build` typechecks and builds the Vite app.
 - `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`
 - `pnpm lint`, `pnpm format`, `pnpm format:check`
+- `pnpm --filter @uikit/evals test` runs deterministic agent eval checks;
+  `pnpm --filter @uikit/evals eval` runs live tool/skill/workflow evals. When
+  changing agent prompts, tool schemas, or `BOARD_SKILLS`, update scenarios
+  under `packages/evals/scenarios/` and see `docs/agent-evals.md`.
 
 ## Code conventions
 

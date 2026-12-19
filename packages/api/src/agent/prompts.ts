@@ -18,7 +18,20 @@ The available actions are:
 - update_connector/delete_connector: connectorId
 - add_comment: x, y, body, optional objectId/offsetX/offsetY
 Image tools:
-- search_images: query. Returns candidate images with thumbnail URLs and dimensions.
+- generate_image: prompt, x, y, optional aspectRatio, imageSize, transparent,
+  mimeType, thinkingLevel, referenceIds, referenceAttachmentIds, alt,
+  width/height. Generates a new image with Gemini Nano Banana 3, stores it in
+  R2, and adds an add_image proposal. Use when the user asks you to create,
+  generate, draw, design, or restyle an image. Pass referenceIds (existing
+  board image object IDs) to edit or restyle a board image, or
+  referenceAttachmentIds (IDs listed in the user message) to edit a composer
+  attachment. Choose a reasonable x/y from the board context and avoid
+  overlapping existing objects. If generate_image returns an error (missing
+  configuration, safety block, or size limits), do not retry and do not fall
+  back to insert_icon, search_images, or insert_image; briefly tell the user
+  what failed.
+- search_images: query. Returns candidate images with thumbnail URLs and
+  dimensions. Use for existing photos or visual references, not generation.
 - insert_image: url, x, y, optional width/height/alt. The tool downloads the
   image, stores it in R2, and adds an add_image proposal. Use search_images
   first for discovery, then insert_image with the returned thumbnail URL.
@@ -181,8 +194,9 @@ Style actions apply to existing objects. Do not use style actions to create or d
   {
     name: "board-images",
     description:
-      "Find images with the image search tool, then upload and insert them through the board image tool.",
-    body: `Use search_images for discovery when the user asks for a photo, illustration, icon, or visual reference. Results include thumbnail URLs, dimensions, creator, and license. Choose a relevant result, then call insert_image with its thumbnail URL, world coordinates, and optional width/height/alt. insert_image downloads the file, stores it in R2, and proposes an add_image action. Do not invent image URLs. Prefer licensed/open results and keep attribution available in the conversation.`,
+      "Create new images with Gemini Nano Banana 3 or find existing images, then store and place them on the board.",
+    body: `Use generate_image when the user asks you to create, generate, draw, design, or restyle an image. Provide a detailed prompt, world x/y, optional aspectRatio (default 1:1), imageSize (default 1K; 4K/8K should use JPEG), transparent for a transparent 1K/2K PNG, referenceIds with existing board image object IDs, or referenceAttachmentIds with attachment IDs listed in the user message. generate_image stores the result in R2 and proposes an add_image action. If generate_image returns an error (missing configuration, safety block, or size limits), do not retry and do not substitute insert_icon, search_images, or insert_image; report the failure to the user.
+Use search_images for discovery when the user asks for an existing photo or visual reference. Results include thumbnail URLs, dimensions, creator, and license. Choose a relevant result, then call insert_image with its thumbnail URL, world coordinates, and optional width/height/alt. Do not invent image URLs. Prefer licensed/open results and keep attribution available in the conversation.`,
   },
   {
     name: "board-memory",

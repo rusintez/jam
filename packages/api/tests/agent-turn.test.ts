@@ -39,6 +39,7 @@ const makeHost = () => ({
   addEvent: vi.fn(),
   startRun: vi.fn(async () => undefined),
   resetActions: vi.fn(),
+  setAttachments: vi.fn(),
   configureRoot: vi.fn(async () => undefined),
   pendingSubagentResults: vi.fn(() => ({ ids: ["sub-1"], text: "subagent" })),
   promptInput: vi.fn(async (text: string) => text),

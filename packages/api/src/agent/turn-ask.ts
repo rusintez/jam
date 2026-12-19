@@ -13,6 +13,7 @@ export type IAskHost = IAgentAddActivityHost &
     save: (message: AgentMessage) => void;
     startRun: (runId: string, messageId: string) => Promise<void>;
     resetActions: () => void;
+    setAttachments: (attachments: IAgentAttachment[]) => void;
     configureRoot: () => Promise<void>;
     pendingSubagentResults: () => { ids: string[]; text: string };
     promptInput: (
@@ -75,6 +76,7 @@ export const askAgent = async (
   host.addEvent("run", { status: "running", runId });
   await host.startRun(runId, user.id);
   host.resetActions();
+  host.setAttachments(attachments);
   await host.configureRoot();
   const background = host.pendingSubagentResults();
   const prompt = await host.promptInput(

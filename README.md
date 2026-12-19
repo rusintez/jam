@@ -127,6 +127,7 @@ pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
 Optional secrets:
 
 - `DEEPSEEK_API_KEY` — board copilot chat
+- `GEMINI_API_KEY` — board agent image generation (`generate_image`, Gemini Nano Banana 3); optional `GEMINI_IMAGE_MODEL` overrides the model
 - `SPRITE_TOKEN`, `SPRITE_API_URL` — required for agent shell and preview tools; without them the copilot can still chat and edit the board
 
 `SESSION_SECRET` must be a long random value. Google OAuth redirect URI for the

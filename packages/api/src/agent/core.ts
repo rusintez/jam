@@ -5,6 +5,7 @@ import {
 } from "@uikit/protocol";
 import { eventPayload } from "../events";
 import type { Env } from "../env";
+import type { IAgentAttachment } from "../attachments";
 import type { FinalAgentRunStatus } from "../agent-run-state";
 import type { AgentActivityStatus } from "./status";
 import type { IBoardLoaderHost } from "./board-loader";
@@ -50,6 +51,7 @@ export class AgentCore {
   boardWire = "";
   boardSelected: string[] = [];
   boardViewport: [number, number, number] = [0, 0, 1];
+  attachments: IAgentAttachment[] = [];
 
   constructor(deps: IAgentCoreDeps) {
     this.env = deps.env;
@@ -244,6 +246,10 @@ export class AgentCore {
 
   saveTimeoutReply(userMessageId: string) {
     saveTimeoutReply(this.sql(), userMessageId, this.allActions());
+  }
+
+  setAttachments(attachments: IAgentAttachment[]) {
+    this.attachments = attachments;
   }
 
   resetActions() {

@@ -13,7 +13,9 @@ SESSION_SECRET=dev-only-session-secret-change-me
 # GOOGLE_CLIENT_ID=
 # GOOGLE_CLIENT_SECRET=
 
-# Optional: board copilot and Fly.io Sprites execution.
+# Optional: board copilot, image generation, and Fly.io Sprites execution.
 # DEEPSEEK_API_KEY=
+# GEMINI_API_KEY=
+# GEMINI_IMAGE_MODEL=gemini-nano-banana-3
 # SPRITE_TOKEN=
 # SPRITE_API_URL=

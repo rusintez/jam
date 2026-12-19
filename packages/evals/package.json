@@ -1,0 +1,26 @@
+{
+  "name": "@uikit/evals",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "eval": "EVAL_LIVE=1 vitest run --config vitest.eval.config.ts",
+    "eval:image": "EVAL_LIVE_IMAGE=1 vitest run tests/live-image-gen.test.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.8.0",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@earendil-works/pi-durable": "1.8.0",
+    "@uikit/api": "workspace:*",
+    "@uikit/protocol": "workspace:*",
+    "agents": "0.35.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251206.0",
+    "@types/node": "^26.6.11",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

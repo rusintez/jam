@@ -1,6 +1,6 @@
 import type { IBoardSnapshot } from "@uikit/protocol";
 import type { Env } from "../env";
-import type { IAgentAttachment } from "../attachments";
+import { attachmentFilename, type IAgentAttachment } from "../attachments";
 
 type PromptPart =
   | { type: "text"; text: string }
@@ -71,6 +71,21 @@ export async function buildPromptInput(
 ): Promise<string | PromptPart[]> {
   if (!attachments.length) return text;
   const parts: PromptPart[] = [{ type: "text", text }];
+  const imageAttachments = attachments.filter(attachment =>
+    attachment.mime.startsWith("image/"),
+  );
+  if (imageAttachments.length) {
+    const ids = imageAttachments
+      .map(
+        attachment =>
+          `${attachment.id} (${attachmentFilename(attachment.name)}, ${attachment.mime})`,
+      )
+      .join("; ");
+    parts.push({
+      type: "text",
+      text: `Attached image IDs (pass as referenceAttachmentIds to generate_image to edit them): ${ids}`,
+    });
+  }
   for (const attachment of attachments.slice(0, 5)) {
     const object = await workspaces.get(`agent/${docId}/${attachment.id}`);
     if (!object) continue;

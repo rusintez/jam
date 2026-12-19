@@ -1,4 +1,10 @@
 import type { ToolRegistration } from "@earendil-works/pi-durable";
+import {
+  ASPECT_RATIOS,
+  IMAGE_MIME_TYPES,
+  IMAGE_SIZES,
+  THINKING_LEVELS,
+} from "../image-gen";
 import { proposalSchema } from "./prompts";
 
 export type IToolDefinition = Pick<
@@ -255,6 +261,53 @@ export const insertIconDefinition = {
       },
     },
     required: ["query", "x", "y"],
+    additionalProperties: false,
+  },
+  replay: "unsafe",
+} satisfies IToolDefinition;
+
+export const generateImageDefinition = {
+  name: "generate_image",
+  description:
+    "Generate a new image with Gemini Nano Banana 3 and add it to the board. Use for illustrations, icons, logos, textures, photos, and restyling existing board images (pass their object IDs as referenceIds). Do not use search_images when the user asks you to create or generate an image. Stores the image in board R2 and emits an add_image action.",
+  parameters: {
+    type: "object",
+    properties: {
+      prompt: {
+        type: "string",
+        minLength: 1,
+        maxLength: 4_000,
+        description: "Detailed description of the image to create or edit.",
+      },
+      x: { type: "number", description: "Top-left world x." },
+      y: { type: "number", description: "Top-left world y." },
+      alt: { type: "string", maxLength: 300 },
+      width: { type: "number" },
+      height: { type: "number" },
+      aspectRatio: { type: "string", enum: [...ASPECT_RATIOS] },
+      imageSize: { type: "string", enum: [...IMAGE_SIZES] },
+      transparent: {
+        type: "boolean",
+        description: "Transparent background (forces image/png).",
+      },
+      mimeType: { type: "string", enum: [...IMAGE_MIME_TYPES] },
+      thinkingLevel: { type: "string", enum: [...THINKING_LEVELS] },
+      referenceIds: {
+        type: "array",
+        items: { type: "string" },
+        maxItems: 14,
+        description:
+          "Board image object IDs to use as references for editing or restyling.",
+      },
+      referenceAttachmentIds: {
+        type: "array",
+        items: { type: "string" },
+        maxItems: 5,
+        description:
+          "Composer attachment IDs (listed in the user message) to use as image references.",
+      },
+    },
+    required: ["prompt", "x", "y"],
     additionalProperties: false,
   },
   replay: "unsafe",

@@ -155,6 +155,8 @@ export class AgentService extends AgentCore {
       startRun: (runId: string, messageId: string) =>
         this.startRun(runId, messageId),
       resetActions: () => this.resetActions(),
+      setAttachments: (attachments: IAgentAttachment[]) =>
+        this.setAttachments(attachments),
       configureRoot: () => this.configureRoot(),
       pendingSubagentResults: () => this.pendingSubagentResults(),
       promptInput: (text: string, attachments: IAgentAttachment[]) =>
@@ -238,6 +240,7 @@ export class AgentService extends AgentCore {
         viewport: this.boardViewport,
       }),
       canEdit: () => this.canEdit(),
+      attachments: () => this.attachments,
       onImageAction: action => {
         this.pushImageAction(action);
       },

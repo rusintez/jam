@@ -9,6 +9,8 @@ export type Env = {
   WORKSPACES: R2Bucket;
   AI: Ai;
   DEEPSEEK_API_KEY?: string;
+  GEMINI_API_KEY?: string;
+  GEMINI_IMAGE_MODEL?: string;
   SPRITE_TOKEN?: string;
   SPRITE_API_URL?: string;
   ENVIRONMENT?: string;
