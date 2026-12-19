@@ -1,5 +1,4 @@
 import * as React from "react";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,11 +8,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { IWorkspaceSummary } from "@uikit/shell-api/contracts";
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import type {
+  IAccountMemberRole,
+  IWorkspaceSummary,
+} from "@uikit/shell-api/contracts";
 import {
   Building2Icon,
   CheckIcon,
-  ChevronDownIcon,
+  ChevronsUpDownIcon,
   PlusIcon,
   SettingsIcon,
 } from "lucide-react";
@@ -21,42 +29,39 @@ import {
 const ACTION_NEW = "__new_account";
 const ACTION_SETTINGS = "__account_settings";
 
-function AccountIcon({ imageUrl }: { imageUrl?: string | null }) {
-  return imageUrl ? (
-    <img
-      className="shell-account-image"
-      src={imageUrl}
-      alt=""
-      aria-hidden="true"
-    />
-  ) : (
-    <Building2Icon size={15} aria-hidden="true" />
-  );
-}
-
-function AccountTrigger({
-  currentAccountName,
-  currentAccountImageUrl,
-  ...props
-}: React.ComponentProps<typeof Button> & {
-  currentAccountName: string;
-  currentAccountImageUrl?: string | null;
-}) {
-  return (
-    <Button
-      variant="ghost"
-      {...props}
-      className="h-auto w-full justify-start gap-2 border-0 px-2 py-1.5 font-medium hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground aria-expanded:bg-background aria-expanded:font-semibold aria-expanded:text-foreground aria-expanded:shadow-sm data-popup-open:bg-background data-popup-open:font-semibold data-popup-open:text-foreground data-popup-open:shadow-sm"
-    >
-      <AccountIcon imageUrl={currentAccountImageUrl} />
-      <span className="min-w-0 flex-1 truncate text-left font-medium">
-        {currentAccountName || "Account"}
-      </span>
-      <ChevronDownIcon
-        className="size-3.5 shrink-0 text-muted-foreground"
+function AccountLogo({ imageUrl }: { imageUrl?: string | null }) {
+  if (imageUrl) {
+    return (
+      <img
+        className="size-full object-cover"
+        src={imageUrl}
+        alt=""
         aria-hidden="true"
       />
-    </Button>
+    );
+  }
+  return <Building2Icon aria-hidden="true" />;
+}
+
+function AccountLogoBox({
+  imageUrl,
+  size = "lg",
+}: {
+  imageUrl?: string | null;
+  size?: "lg" | "sm";
+}) {
+  const box =
+    size === "lg"
+      ? imageUrl
+        ? "aspect-square size-8 rounded-lg border border-sidebar-border"
+        : "aspect-square size-8 rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"
+      : "size-6 rounded-md border";
+  return (
+    <div
+      className={`flex shrink-0 items-center justify-center overflow-hidden ${box} [&_svg]:size-4`}
+    >
+      <AccountLogo imageUrl={imageUrl} />
+    </div>
   );
 }
 
@@ -71,10 +76,16 @@ function AccountList({
 }) {
   return (
     <DropdownMenuGroup>
-      <DropdownMenuLabel>Accounts</DropdownMenuLabel>
+      <DropdownMenuLabel className="text-xs text-muted-foreground">
+        Accounts
+      </DropdownMenuLabel>
       {accounts.map(account => (
-        <DropdownMenuItem key={account.id} onClick={() => onAction(account.id)}>
-          <AccountIcon imageUrl={account.imageUrl} />
+        <DropdownMenuItem
+          key={account.id}
+          className="gap-2 p-2"
+          onClick={() => onAction(account.id)}
+        >
+          <AccountLogoBox size="sm" imageUrl={account.imageUrl} />
           <span className="min-w-0 flex-1 truncate font-medium">
             {account.name}
           </span>
@@ -96,13 +107,25 @@ function AccountMenuActions({
     <>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
-        <DropdownMenuLabel>Manage</DropdownMenuLabel>
-        <DropdownMenuItem onClick={() => onAction(ACTION_NEW)}>
-          <PlusIcon className="size-4" />
-          New account
+        <DropdownMenuLabel className="text-xs text-muted-foreground">
+          Manage
+        </DropdownMenuLabel>
+        <DropdownMenuItem
+          className="gap-2 p-2"
+          onClick={() => onAction(ACTION_NEW)}
+        >
+          <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
+            <PlusIcon className="size-4" />
+          </div>
+          <span className="font-medium text-muted-foreground">New account</span>
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onAction(ACTION_SETTINGS)}>
-          <SettingsIcon className="size-4" />
+        <DropdownMenuItem
+          className="gap-2 p-2"
+          onClick={() => onAction(ACTION_SETTINGS)}
+        >
+          <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
+            <SettingsIcon className="size-4" />
+          </div>
           Settings
         </DropdownMenuItem>
       </DropdownMenuGroup>
@@ -114,15 +137,22 @@ function AccountMenuContent({
   accounts,
   currentAccountId,
   isPrincipal,
+  isMobile,
   onAction,
 }: {
   accounts: readonly IWorkspaceSummary[];
   currentAccountId: string | null;
   isPrincipal: boolean;
+  isMobile: boolean;
   onAction: (value: string) => void;
 }) {
   return (
-    <DropdownMenuContent className="w-60" align="start" sideOffset={6}>
+    <DropdownMenuContent
+      className="w-60"
+      align="start"
+      side={isMobile ? "bottom" : "right"}
+      sideOffset={4}
+    >
       <AccountList
         accounts={accounts}
         currentAccountId={currentAccountId}
@@ -142,11 +172,83 @@ function AccountMenuContent({
   );
 }
 
+function AccountTriggerBody({
+  currentAccountName,
+  currentAccountImageUrl,
+  currentAccountRole,
+}: {
+  currentAccountName: string;
+  currentAccountImageUrl?: string | null;
+  currentAccountRole: IAccountMemberRole;
+}) {
+  return (
+    <>
+      <AccountLogoBox imageUrl={currentAccountImageUrl} />
+      <div className="grid flex-1 text-left text-sm leading-tight">
+        <span className="truncate font-medium">
+          {currentAccountName || "Account"}
+        </span>
+        <span className="truncate text-xs text-muted-foreground">
+          {currentAccountRole === "principal" ? "Principal" : "Member"}
+        </span>
+      </div>
+      <ChevronsUpDownIcon className="ml-auto" aria-hidden="true" />
+    </>
+  );
+}
+
+function AccountMenu({
+  accounts,
+  currentAccountId,
+  currentAccountName,
+  currentAccountImageUrl,
+  currentAccountRole,
+  isPrincipal,
+  isMobile,
+  onAction,
+}: {
+  accounts: readonly IWorkspaceSummary[];
+  currentAccountId: string | null;
+  currentAccountName: string;
+  currentAccountImageUrl?: string | null;
+  currentAccountRole: IAccountMemberRole;
+  isPrincipal: boolean;
+  isMobile: boolean;
+  onAction: (value: string) => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <SidebarMenuButton
+            size="lg"
+            className="aria-expanded:bg-background aria-expanded:font-semibold aria-expanded:text-foreground aria-expanded:shadow-sm data-open:bg-background data-open:font-semibold data-open:text-foreground data-open:shadow-sm data-popup-open:bg-background data-popup-open:font-semibold data-popup-open:text-foreground data-popup-open:shadow-sm"
+          />
+        }
+      >
+        <AccountTriggerBody
+          currentAccountName={currentAccountName}
+          currentAccountImageUrl={currentAccountImageUrl}
+          currentAccountRole={currentAccountRole}
+        />
+      </DropdownMenuTrigger>
+      <AccountMenuContent
+        accounts={accounts}
+        currentAccountId={currentAccountId}
+        isPrincipal={isPrincipal}
+        isMobile={isMobile}
+        onAction={onAction}
+      />
+    </DropdownMenu>
+  );
+}
+
 export function AccountSwitcher({
   accounts,
   currentAccountId,
   currentAccountName,
   currentAccountImageUrl,
+  currentAccountRole,
   isPrincipal,
   onSelect,
   onSettings,
@@ -156,32 +258,32 @@ export function AccountSwitcher({
   currentAccountId: string | null;
   currentAccountName: string;
   currentAccountImageUrl?: string | null;
+  currentAccountRole: IAccountMemberRole;
   isPrincipal: boolean;
   onSelect: (accountId: string) => void;
   onSettings: () => void;
   onNewAccount: () => void;
 }) {
+  const { isMobile } = useSidebar();
   const onAction = (value: string) => {
     if (value === ACTION_NEW) return onNewAccount();
     if (value === ACTION_SETTINGS) return onSettings();
     onSelect(value);
   };
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <AccountTrigger
-            currentAccountName={currentAccountName}
-            currentAccountImageUrl={currentAccountImageUrl}
-          />
-        }
-      />
-      <AccountMenuContent
-        accounts={accounts}
-        currentAccountId={currentAccountId}
-        isPrincipal={isPrincipal}
-        onAction={onAction}
-      />
-    </DropdownMenu>
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <AccountMenu
+          accounts={accounts}
+          currentAccountId={currentAccountId}
+          currentAccountName={currentAccountName}
+          currentAccountImageUrl={currentAccountImageUrl}
+          currentAccountRole={currentAccountRole}
+          isPrincipal={isPrincipal}
+          isMobile={isMobile}
+          onAction={onAction}
+        />
+      </SidebarMenuItem>
+    </SidebarMenu>
   );
 }

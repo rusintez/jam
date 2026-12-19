@@ -394,6 +394,7 @@ function SidebarAccountHeader({
         currentAccountId={home.workspace.id}
         currentAccountName={home.workspace.name}
         currentAccountImageUrl={home.workspace.imageUrl}
+        currentAccountRole={home.role}
         isPrincipal={isPrincipal}
         onSelect={accountId => api.selectAccount(accountId)}
         onSettings={() => api.openAccountSettings()}
