@@ -10,7 +10,9 @@ import {
   ReasoningTrigger,
 } from "@/components/ai-elements/reasoning";
 import { Terminal } from "@/components/ai-elements/terminal";
+import { StackTraceCard } from "./StackTraceCard";
 import { TestResultsCard } from "./TestResultsCard";
+import { parseStackTrace } from "../engine/stack-trace";
 import { parseTestResults } from "../engine/test-results";
 import {
   Tool,
@@ -83,29 +85,27 @@ const toolStateOf = (
 type IToolMessagePart = Extract<IMessagePart, { type: "tool" }>;
 
 function SandboxToolDetails({ part }: { part: IToolMessagePart }) {
-  const parsedTests = React.useMemo(
-    () => parseTestResults(part.output ?? ""),
-    [part.output],
-  );
+  const output = part.output ?? "";
+  const parsedTests = React.useMemo(() => parseTestResults(output), [output]);
+  const parsedStack = React.useMemo(() => parseStackTrace(output), [output]);
+  const structured = parsedTests ?? parsedStack;
   return (
     <ToolContent className="shell-tool-details">
       {part.input ? <ToolInput input={part.input} /> : null}
-      {parsedTests ? (
+      {structured ? (
         <>
-          <TestResultsCard run={parsedTests} />
+          {parsedTests ? (
+            <TestResultsCard run={parsedTests} />
+          ) : (
+            <StackTraceCard trace={parsedStack?.raw ?? output} />
+          )}
           <details className="shell-test-raw">
             <summary>Raw output</summary>
-            <Terminal
-              output={part.output ?? ""}
-              isStreaming={part.status === "running"}
-            />
+            <Terminal output={output} isStreaming={part.status === "running"} />
           </details>
         </>
       ) : (
-        <Terminal
-          output={part.output ?? ""}
-          isStreaming={part.status === "running"}
-        />
+        <Terminal output={output} isStreaming={part.status === "running"} />
       )}
     </ToolContent>
   );

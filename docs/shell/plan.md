@@ -324,6 +324,7 @@ Acceptance:
 | 2026-12-19 | Capture preview text and selector at placement in the existing anchor JSON. Preserve the root target for replies. Treat other open comments as context and request clarification for ambiguous pins.                                                                                                  |
 | 2026-12-19 | AI Elements M3.3 landed: Test Results parser (vitest/pytest/node:test), structured sandbox_exec result card with Raw output fallback, and parser tests                                                                                                                                                |
 | 2026-12-19 | Theme migration: dropped `@ui-sdk/core` CSS imports; native shadcn `:root`/`.dark` theme tokens in `tailwind-theme.css`; shell CSS renamed from `--ui-*` aliases to shadcn/shell tokens; Geist font vars moved into Tailwind theme                                                                    |
+| 2026-12-19 | AI Elements M3.4 landed: Stack Trace parser (V8/Python/sandbox envelope), structured sandbox_exec error card with copy/expand/raw fallback, and parser tests                                                                                                                                          |
 
 ## Open / deferred decisions
 

@@ -1166,3 +1166,120 @@
     padding: 8px 10px;
   }
 }
+
+.ai-stack-trace {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  font-family: var(--font-mono);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
+}
+
+.ai-stack-trace-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.ai-stack-trace-error {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--destructive);
+}
+
+.ai-stack-trace-error-type {
+  flex: none;
+  font-weight: 600;
+  color: var(--destructive);
+}
+
+.ai-stack-trace-error-message {
+  overflow: hidden;
+  color: var(--foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ai-stack-trace-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.ai-stack-trace-expand {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted-foreground);
+}
+
+.ai-stack-trace-chevron {
+  transition: transform 140ms ease;
+}
+
+.ai-stack-trace-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.ai-stack-trace-content {
+  overflow: auto;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 35%, transparent);
+}
+
+.ai-stack-trace-frames {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+}
+
+.ai-stack-trace-frame {
+  color: var(--foreground);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ai-stack-trace-frame[data-internal="true"] {
+  color: color-mix(in srgb, var(--muted-foreground) 55%, transparent);
+}
+
+.ai-stack-trace-at,
+.ai-stack-trace-paren {
+  color: var(--muted-foreground);
+}
+
+.ai-stack-trace-function {
+  color: inherit;
+}
+
+.ai-stack-trace-path {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+button.ai-stack-trace-path:hover {
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.ai-stack-trace-empty {
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.1875rem);
+}

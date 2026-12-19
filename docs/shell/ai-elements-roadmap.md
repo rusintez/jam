@@ -99,6 +99,21 @@ and event model instead of adopting the AI SDK transport.
   with input/output/reasoning/cache breakdown, model and cost; hidden when no
   usage exists yet. Old runs remain valid because the field is optional.
 
+### M3.4 — completed
+
+- Ported AI Elements **Stack Trace** (`StackTrace`, header/error/actions,
+  copy button, expand button, content, frames) adapted to Base UI Collapsible
+  - shell theme tokens.
+- Added pure `parseStackTrace` parser supporting:
+  - V8/Node `Error: message` + `at fn (file:line:col)` and `at file:line:col`
+    frames, ANSI stripping, internal-frame detection;
+  - Python traceback `File "path", line N, in fn` frames + exception lines;
+  - `sandbox_exec` JSON `{exit, stdout, stderr}` envelopes.
+- `sandbox_exec` details now render structured Stack Trace on error output with
+  a copy action and **Raw output** fallback; Test Results keeps precedence when
+  test output is present; ordinary output stays Terminal.
+- Added parser tests for V8, Python, sandbox envelope/ANSI and non-stack output.
+
 ### M3.3 — completed
 
 - Ported AI Elements **Test Results** (Collapsible suites, summary badges,
