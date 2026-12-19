@@ -4,9 +4,12 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -25,7 +28,6 @@ import {
   BellIcon,
   BellOffIcon,
   BellRingIcon,
-  CheckIcon,
   ChevronsUpDownIcon,
   FolderOpenIcon,
   InboxIcon,
@@ -35,6 +37,7 @@ import {
   MoonIcon,
   SparklesIcon,
   SunIcon,
+  SunMoonIcon,
 } from "lucide-react";
 import { unreadInboxCount } from "../../engine/inbox";
 import { shell } from "../../shell";
@@ -144,33 +147,33 @@ function ProfileBody({
   );
 }
 
-function AppearanceItems({
+function AppearanceMenu({
   preference,
-  onAction,
+  onThemeChange,
 }: {
   preference: IThemePreference;
-  onAction: (value: string) => void;
+  onThemeChange: (preference: IThemePreference) => void;
 }) {
   return (
-    <DropdownMenuGroup>
-      <DropdownMenuLabel>Appearance</DropdownMenuLabel>
-      {THEME_OPTIONS.map(option => (
-        <DropdownMenuItem
-          key={option.value}
-          onClick={() => onAction(`theme:${option.value}`)}
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <SunMoonIcon className="size-4" />
+        Appearance
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="min-w-40">
+        <DropdownMenuRadioGroup
+          value={preference}
+          onValueChange={value => onThemeChange(parseThemePreference(value))}
         >
-          {option.icon}
-          {option.label}
-          {preference === option.value ? (
-            <CheckIcon
-              className="shell-profile-check"
-              size={14}
-              aria-hidden="true"
-            />
-          ) : null}
-        </DropdownMenuItem>
-      ))}
-    </DropdownMenuGroup>
+          {THEME_OPTIONS.map(option => (
+            <DropdownMenuRadioItem key={option.value} value={option.value}>
+              {option.icon}
+              {option.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
 }
 
@@ -183,55 +186,72 @@ function NotificationItems({
   push: IPushControls;
   onAction: (value: string) => void;
 }) {
-  let body: React.ReactNode;
   if (!push.supported) {
-    body = (
+    return (
       <DropdownMenuItem disabled>
         {push.needsIosInstall
           ? "Add to Home Screen to enable"
           : "Not supported here"}
       </DropdownMenuItem>
     );
-  } else if (push.permission === "denied") {
-    body = <DropdownMenuItem disabled>Blocked in browser</DropdownMenuItem>;
-  } else if (!push.configured) {
-    body = <DropdownMenuItem disabled>Not configured</DropdownMenuItem>;
-  } else if (push.subscribed) {
-    body = (
-      <>
-        <DropdownMenuItem onClick={() => onAction("notifications:test")}>
-          <BellRingIcon size={14} />
-          Send test notification
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onAction("notifications:disable")}>
-          <BellOffIcon size={14} />
-          Turn off notifications
-        </DropdownMenuItem>
-      </>
-    );
-  } else {
-    body = (
+  }
+  if (push.permission === "denied") {
+    return <DropdownMenuItem disabled>Blocked in browser</DropdownMenuItem>;
+  }
+  if (!push.configured) {
+    return <DropdownMenuItem disabled>Not configured</DropdownMenuItem>;
+  }
+  if (!push.subscribed) {
+    return (
       <DropdownMenuItem onClick={() => onAction("notifications:enable")}>
-        <BellIcon size={14} />
+        <BellIcon className="size-4" />
         Enable notifications
       </DropdownMenuItem>
     );
   }
   return (
-    <DropdownMenuGroup>
-      <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-      {body}
-    </DropdownMenuGroup>
+    <>
+      <DropdownMenuItem onClick={() => onAction("notifications:test")}>
+        <BellRingIcon className="size-4" />
+        Send test notification
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => onAction("notifications:disable")}>
+        <BellOffIcon className="size-4" />
+        Turn off notifications
+      </DropdownMenuItem>
+    </>
+  );
+}
+
+function NotificationsMenu({
+  push,
+  onAction,
+}: {
+  push: IPushControls;
+  onAction: (value: string) => void;
+}) {
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <BellIcon className="size-4" />
+        Notifications
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="min-w-48">
+        <NotificationItems push={push} onAction={onAction} />
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
 }
 
 function ProfileMenuContent({
   preference,
   push,
+  onThemeChange,
   onAction,
 }: {
   preference: IThemePreference;
   push: IPushControls;
+  onThemeChange: (preference: IThemePreference) => void;
   onAction: (value: string) => void;
 }) {
   return (
@@ -241,17 +261,16 @@ function ProfileMenuContent({
       align="start"
       sideOffset={8}
     >
-      <AppearanceItems preference={preference} onAction={onAction} />
-      <DropdownMenuSeparator className="shell-menu-separator" />
-      <NotificationItems push={push} onAction={onAction} />
-      <DropdownMenuSeparator className="shell-menu-separator" />
+      <AppearanceMenu preference={preference} onThemeChange={onThemeChange} />
+      <NotificationsMenu push={push} onAction={onAction} />
+      <DropdownMenuSeparator />
       <DropdownMenuItem onClick={() => onAction("sessions")}>
-        <MonitorIcon size={14} />
+        <MonitorIcon className="size-4" />
         Devices &amp; sessions
       </DropdownMenuItem>
-      <DropdownMenuSeparator className="shell-menu-separator" />
+      <DropdownMenuSeparator />
       <DropdownMenuItem onClick={() => onAction("signout")}>
-        <LogOutIcon size={14} />
+        <LogOutIcon className="size-4" />
         Sign out
       </DropdownMenuItem>
     </DropdownMenuContent>
@@ -276,10 +295,6 @@ function ProfileMenu({
   const { preference, setPreference } = useShellTheme();
   const push = usePushNotifications(transport, onError);
   const onAction = (value: string) => {
-    if (value.startsWith("theme:")) {
-      setPreference(parseThemePreference(value.slice("theme:".length)));
-      return;
-    }
     if (value === "notifications:enable") void push.enable();
     if (value === "notifications:disable") void push.disable();
     if (value === "notifications:test") void push.test();
@@ -301,6 +316,7 @@ function ProfileMenu({
       <ProfileMenuContent
         preference={preference}
         push={push}
+        onThemeChange={setPreference}
         onAction={onAction}
       />
     </DropdownMenu>
@@ -324,7 +340,7 @@ function SidebarProfileFooter({
   const { isMobile, setOpenMobile } = useSidebar();
   const me = state.me;
   if (!me) return null;
-  const role = isPrincipal ? "Account principal" : "Workspace member";
+  const role = isPrincipal ? "Principal" : "Member";
   const openSessions = () => {
     if (isMobile) setOpenMobile(false);
     setSessionsOpen(true);

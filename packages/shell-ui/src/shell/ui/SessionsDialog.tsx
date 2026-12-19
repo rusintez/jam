@@ -1,14 +1,16 @@
 import * as React from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import type { IUserSession } from "@uikit/shell-api/contracts";
-import { XIcon } from "lucide-react";
 import type { IShellTransport } from "../transport/types";
 
 const errorText = (error: unknown) =>
@@ -23,21 +25,14 @@ const dateText = (timestamp: number | null | undefined) => {
   }
 };
 
-function SessionsHeader({ onClose }: { onClose: () => void }) {
+function SessionsHeader() {
   return (
-    <header className="shell-dialog-head">
-      <div>
-        <DialogTitle className="shell-dialog-title">
-          Devices &amp; sessions
-        </DialogTitle>
-        <DialogDescription className="shell-dialog-description">
-          Review active sign-ins and revoke devices you no longer use.
-        </DialogDescription>
-      </div>
-      <DialogClose aria-label="Close sessions" onClick={onClose}>
-        <XIcon size={15} />
-      </DialogClose>
-    </header>
+    <DialogHeader>
+      <DialogTitle>Devices &amp; sessions</DialogTitle>
+      <DialogDescription>
+        Review active sign-ins and revoke devices you no longer use.
+      </DialogDescription>
+    </DialogHeader>
   );
 }
 
@@ -51,18 +46,20 @@ function SessionRow({
   onRevoke: () => void;
 }) {
   return (
-    <div className="shell-resource-thread-row">
-      <div>
-        <strong>{session.device}</strong>
-        <span className="shell-session-meta">
+    <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <strong className="truncate text-sm font-medium">
+          {session.device}
+        </strong>
+        <span className="text-xs text-muted-foreground">
           Signed in {dateText(session.createdAt)} · expires{" "}
           {dateText(session.expiresAt)}
         </span>
       </div>
       {session.current ? (
-        <span className="shell-pill">Current</span>
+        <Badge variant="secondary">Current</Badge>
       ) : (
-        <Button disabled={busy} onClick={onRevoke}>
+        <Button variant="outline" disabled={busy} onClick={onRevoke}>
           {busy ? "Revoking…" : "Revoke"}
         </Button>
       )}
@@ -132,25 +129,27 @@ function SessionsList({
   const otherCount = sessions.filter(session => !session.current).length;
   return (
     <>
-      <div className="shell-resource-thread-list">
-        {sessions.map(session => (
-          <SessionRow
-            key={session.id}
-            session={session}
-            busy={busyId === session.id}
-            onRevoke={() => onRevoke(session.id)}
-          />
-        ))}
-      </div>
-      <div className="shell-modal-actions">
-        <span />
+      <ScrollArea className="max-h-60">
+        <div className="flex flex-col gap-2 pr-3">
+          {sessions.map(session => (
+            <SessionRow
+              key={session.id}
+              session={session}
+              busy={busyId === session.id}
+              onRevoke={() => onRevoke(session.id)}
+            />
+          ))}
+        </div>
+      </ScrollArea>
+      <DialogFooter className="shell-sessions-footer">
         <Button
+          variant="outline"
           disabled={Boolean(busyId) || otherCount === 0}
           onClick={onRevokeOthers}
         >
           {busyId === "others" ? "Signing out…" : "Sign out other devices"}
         </Button>
-      </div>
+      </DialogFooter>
     </>
   );
 }
@@ -170,18 +169,15 @@ export function SessionsDialog({
         if (!next) onClose();
       }}
     >
-      <DialogContent
-        showCloseButton={false}
-        className="shell-dialog shell-resource-dialog"
-      >
-        <SessionsHeader onClose={onClose} />
+      <DialogContent className="shell-dialog shell-resource-dialog">
+        <SessionsHeader />
         {sessions.error ? (
-          <p className="shell-form-error" role="alert">
+          <p className="text-xs text-destructive" role="alert">
             {sessions.error}
           </p>
         ) : null}
         {!sessions.sessions && !sessions.error ? (
-          <p className="shell-settings-note">Loading sessions…</p>
+          <p className="text-sm text-muted-foreground">Loading sessions…</p>
         ) : null}
         {sessions.sessions ? (
           <SessionsList

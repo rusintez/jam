@@ -30,6 +30,14 @@
   gap: 8px;
 }
 
+.shell-sessions-footer {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 8px;
+}
+
 .shell-sandbox-picker {
   display: flex;
   flex-direction: column;
