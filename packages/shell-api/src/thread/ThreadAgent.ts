@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { z } from "zod";
 import type { Context } from "@earendil-works/chord/context";
+import type { UserMessage } from "@earendil-works/pi-ai";
 import {
   createRegistry,
   defineExtension,
@@ -78,6 +79,7 @@ import { cosSystemPrompt, createCosToolRegistrations } from "../mcp/cos";
 import { writeAudit, type IMcpActor } from "../mcp/service/core";
 import { notifyWorkspace } from "../workspace/notify";
 import { createDeepSeekModels } from "./models";
+import { contentFromParts } from "./content";
 import { MAX_TURNS_PER_RUN } from "./limits";
 import { runPiTurn } from "./pi-turn";
 import {
@@ -153,6 +155,16 @@ const SYSTEM_ACTOR: IMcpActor = {
 };
 
 const SNAPSHOT_MESSAGE_LIMIT = 50;
+
+const duplicateMessageResponse = (
+  message: IThreadMessage,
+  clientMutationId: string,
+) =>
+  Response.json({
+    clientMutationId,
+    messageId: message.id,
+    seq: message.seq,
+  });
 
 const zSystemMessageBody = z.object({
   text: z.string().trim().min(1).max(1000),
@@ -1204,7 +1216,7 @@ export class ThreadAgent extends DurableObject<Env> {
     thread: IThreadRow,
     requestId: string,
     message: IThreadMessage,
-    userText: string,
+    userInput: UserMessage["content"],
     options?: {
       runId?: string;
       submitOptions?: Pick<PiSubmitOptions, "entry" | "onAbort">;
@@ -1219,7 +1231,7 @@ export class ThreadAgent extends DurableObject<Env> {
       runId,
       requestId,
       userMessageId: message.id,
-      userText,
+      userInput,
       broadcast: event => this.broadcast(event),
       commitSummary: msg => this.notifySummary(thread, msg),
       submitOptions: options?.submitOptions,
@@ -1243,11 +1255,7 @@ export class ThreadAgent extends DurableObject<Env> {
     const body = (await request.json()) as ISendBody;
     const existing = findMessageByMutation(this.sql, body.clientMutationId);
     if (existing) {
-      return Response.json({
-        clientMutationId: body.clientMutationId,
-        messageId: existing.id,
-        seq: existing.seq,
-      });
+      return duplicateMessageResponse(existing, body.clientMutationId);
     }
     await this.ensureSeeded(thread);
     await this.reconcileRuns();
@@ -1269,8 +1277,12 @@ export class ThreadAgent extends DurableObject<Env> {
     const created = appendMessage(this.sql, message);
     this.broadcast(created.event);
     await this.notifySummary(thread, created.message);
-    const userText = messageText(created.message.parts);
-    this.startRun(thread, body.clientMutationId, created.message, userText);
+    const userInput = await contentFromParts(
+      this.env,
+      threadId,
+      created.message.parts,
+    );
+    this.startRun(thread, body.clientMutationId, created.message, userInput);
     return Response.json({
       clientMutationId: body.clientMutationId,
       messageId: created.message.id,

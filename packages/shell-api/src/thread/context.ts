@@ -5,6 +5,8 @@ import type {
   UserMessage,
 } from "@earendil-works/pi-ai";
 import type { IThreadMessage } from "../contracts";
+import type { Env } from "../env";
+import { contentFromParts } from "./content";
 import { getMeta, listMessages, setMeta, type IThreadSql } from "./store";
 
 const PI_MESSAGES_KEY = "pi.messages";
@@ -43,24 +45,32 @@ export const makeAssistantMessage = (
   timestamp,
 });
 
-const toSeedMessage = (message: IThreadMessage): Message | null => {
-  const text = textOf(message);
-  if (!text) return null;
+const toSeedMessage = async (
+  env: Env,
+  threadId: string,
+  message: IThreadMessage,
+): Promise<Message | null> => {
   if (message.authorKind === "agent") {
-    return makeAssistantMessage(text, message.createdAt);
+    const text = textOf(message);
+    return text ? makeAssistantMessage(text, message.createdAt) : null;
   }
+  const content = await contentFromParts(env, threadId, message.parts);
+  const empty = typeof content === "string" ? !content : content.length === 0;
+  if (empty) return null;
   const user: UserMessage = {
     role: "user",
-    content: text,
+    content,
     timestamp: message.createdAt,
   };
   return user;
 };
 
-export const loadPiMessages = (
+export const loadPiMessages = async (
+  env: Env,
+  threadId: string,
   sql: IThreadSql,
   excludeMessageId: string | null,
-): Message[] => {
+): Promise<Message[]> => {
   const stored = getMeta(sql, PI_MESSAGES_KEY);
   if (stored) {
     try {
@@ -70,10 +80,13 @@ export const loadPiMessages = (
       // Fall through and seed from the thread log.
     }
   }
-  return listMessages(sql)
-    .filter(message => message.id !== excludeMessageId)
-    .map(toSeedMessage)
-    .filter((message): message is Message => message !== null);
+  const seeded: Message[] = [];
+  for (const message of listMessages(sql)) {
+    if (message.id === excludeMessageId) continue;
+    const seed = await toSeedMessage(env, threadId, message);
+    if (seed) seeded.push(seed);
+  }
+  return seeded;
 };
 
 export const savePiMessages = (sql: IThreadSql, messages: Message[]) => {

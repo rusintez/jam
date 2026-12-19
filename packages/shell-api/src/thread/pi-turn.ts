@@ -4,7 +4,7 @@ import type {
   EntryRecord,
   LiveState,
 } from "@earendil-works/pi-durable";
-import type { Message } from "@earendil-works/pi-ai";
+import type { Message, UserMessage } from "@earendil-works/pi-ai";
 import type { ConversationView } from "@earendil-works/pi-durable";
 import type { PiHarness } from "agents/harness/pi";
 import type { IThreadEvent, IThreadMessage, IThreadRun } from "../contracts";
@@ -29,14 +29,19 @@ export type IPiTurnHost = {
   runId: string;
   requestId: string;
   userMessageId: string;
-  userText: string;
+  userInput: UserMessage["content"];
   broadcast: (event: IThreadEvent) => void;
   commitSummary: (message: IThreadMessage) => Promise<void>;
   submitOptions?: Pick<PiSubmitOptions, "entry" | "onAbort">;
 };
 
 const seedRoot = async (host: IPiTurnHost, harness: PiHarness) => {
-  const prior = loadPiMessages(host.sql, host.userMessageId);
+  const prior = await loadPiMessages(
+    host.env,
+    host.thread.id,
+    host.sql,
+    host.userMessageId,
+  );
   const seed = prior
     .filter(
       (message): message is Message =>
@@ -225,7 +230,7 @@ const executeSession = async (
     }
   });
   try {
-    await harness.submit(host.userText, {
+    await harness.submit(host.userInput, {
       operationId: host.runId,
       whenBusy: "followUp",
       ...host.submitOptions,
