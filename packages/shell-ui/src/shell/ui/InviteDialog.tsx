@@ -1,15 +1,14 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import type { ITeamMember } from "@uikit/shell-api/contracts";
 import { CheckIcon, CopyIcon, XIcon } from "lucide-react";
 import type { IShellTransport } from "../transport/types";
@@ -162,7 +161,7 @@ function InviteSuccess({ inviteUrl }: { inviteUrl: string }) {
   };
   return (
     <>
-      <Field name="invite-link">
+      <Field>
         <FieldLabel>Invite link</FieldLabel>
         <Input
           value={inviteUrl}
@@ -208,7 +207,7 @@ function InviteMemberRow({
         {member.role === "principal" ? "Principal" : "Member"}
       </span>
       <Button
-        data-variant="solid"
+        variant="default"
         disabled={disabled}
         onClick={onAdd}
         aria-label={`Add ${name} to thread ${threadId}`}
@@ -286,7 +285,7 @@ function InviteFields({ form }: { form: IInviteForm }) {
       ) : null}
       <div className="shell-modal-actions">
         <DialogClose>Cancel</DialogClose>
-        <Button data-variant="solid" disabled={form.busy} onClick={form.submit}>
+        <Button variant="default" disabled={form.busy} onClick={form.submit}>
           {form.busy ? "Creating…" : "Create invite link"}
         </Button>
       </div>
@@ -364,8 +363,10 @@ export function InviteDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent className="shell-dialog shell-invite-dialog">
+      <DialogContent
+        showCloseButton={false}
+        className="shell-dialog shell-invite-dialog"
+      >
         <InviteHeader />
         <InviteBody
           success={success}

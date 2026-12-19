@@ -1,3 +1,16 @@
+.shell-dialog {
+  padding: calc(var(--ui-spacing) * 6);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-slot="dialog-overlay"],
+[data-slot="alert-dialog-overlay"] {
+  background: var(--ui-overlay);
+  backdrop-filter: none;
+}
+
 .shell-dialog-head {
   display: flex;
   align-items: flex-start;

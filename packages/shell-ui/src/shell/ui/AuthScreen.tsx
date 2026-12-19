@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import type { IAuthProviders } from "@uikit/shell-api/contracts";
 import { LogInIcon, SparklesIcon } from "lucide-react";
 import type { IShellTransport } from "../transport/types";
@@ -91,7 +91,7 @@ function AuthActions({
     <div className="shell-auth-actions">
       {providers.google ? (
         <Button
-          data-variant="solid"
+          variant="default"
           className="shell-auth-button"
           onClick={() => globalThis.location.assign(googleStartUrl())}
         >

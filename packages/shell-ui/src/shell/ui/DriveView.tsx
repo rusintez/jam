@@ -1,6 +1,6 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Input } from "@ui-sdk/react/input";
+import { Input } from "@/components/ui/input";
 import type { IArtifactSummary } from "@uikit/shell-api/contracts";
 import { SearchIcon } from "lucide-react";
 import { shell } from "../shell";
@@ -67,7 +67,7 @@ function DriveControls({
           aria-label="Search artifacts"
           placeholder="Search artifacts…"
           value={query}
-          onValueChange={onQuery}
+          onChange={event => onQuery(event.currentTarget.value)}
         />
       </div>
       <div

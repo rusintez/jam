@@ -1,13 +1,12 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
+} from "@/components/ui/dialog";
 import { XIcon } from "lucide-react";
 
 function DeleteHeader({
@@ -33,15 +32,10 @@ function DeleteHeader({
   );
 }
 
-export function DeleteWorkspaceDialog({
-  name,
-  onClose,
-  onConfirm,
-}: {
-  name: string;
-  onClose: () => void;
-  onConfirm: () => Promise<string | null>;
-}) {
+const useDeleteWorkspace = (
+  onClose: () => void,
+  onConfirm: () => Promise<string | null>,
+) => {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const confirm = () => {
@@ -54,6 +48,19 @@ export function DeleteWorkspaceDialog({
       else onClose();
     });
   };
+  return { busy, error, confirm };
+};
+
+export function DeleteWorkspaceDialog({
+  name,
+  onClose,
+  onConfirm,
+}: {
+  name: string;
+  onClose: () => void;
+  onConfirm: () => Promise<string | null>;
+}) {
+  const { busy, error, confirm } = useDeleteWorkspace(onClose, onConfirm);
   return (
     <Dialog
       open
@@ -61,8 +68,10 @@ export function DeleteWorkspaceDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent className="shell-dialog shell-site-dialog">
+      <DialogContent
+        showCloseButton={false}
+        className="shell-dialog shell-site-dialog"
+      >
         <DeleteHeader name={name} onClose={onClose} />
         {error ? (
           <p className="shell-form-error" role="alert">

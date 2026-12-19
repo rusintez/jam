@@ -1,14 +1,8 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Button } from "@ui-sdk/react/button";
-import {
-  ScrollArea,
-  ScrollAreaContent,
-  ScrollAreaScrollbar,
-  ScrollAreaThumb,
-  ScrollAreaViewport,
-} from "@ui-sdk/react/scroll-area";
-import { Separator } from "@ui-sdk/react/separator";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import { XIcon } from "lucide-react";
 import { shell } from "../../shell";
 import { capabilitiesForWorkspace } from "../../engine/permissions";
@@ -155,29 +149,27 @@ function ContextBody({
   const snapshot = state.snapshot;
   if (!snapshot) return null;
   return (
-    <ScrollAreaViewport className="shell-context-viewport">
-      <ScrollAreaContent className="shell-context-content">
-        <ContextLinkedResources
-          state={state}
-          api={api}
-          transport={transport}
-          canLink={canLink}
-        />
-        <ContextMiddle
-          state={state}
-          transport={transport}
-          capabilities={capabilities}
-          onCreateSandbox={onCreateSandbox}
-          onLinkSandbox={onLinkSandbox}
-        />
-        <Separator className="shell-context-separator" />
-        <PresenceSection state={state} />
-        <ContextNotes
-          readOnly={snapshot.thread.readOnly}
-          principal={capabilities.principal}
-        />
-      </ScrollAreaContent>
-    </ScrollAreaViewport>
+    <div className="shell-context-content">
+      <ContextLinkedResources
+        state={state}
+        api={api}
+        transport={transport}
+        canLink={canLink}
+      />
+      <ContextMiddle
+        state={state}
+        transport={transport}
+        capabilities={capabilities}
+        onCreateSandbox={onCreateSandbox}
+        onLinkSandbox={onLinkSandbox}
+      />
+      <Separator className="shell-context-separator" />
+      <PresenceSection state={state} />
+      <ContextNotes
+        readOnly={snapshot.thread.readOnly}
+        principal={capabilities.principal}
+      />
+    </div>
   );
 }
 
@@ -216,9 +208,6 @@ export function ContextPanel({
           onCreateSandbox={onCreateSandbox}
           onLinkSandbox={onLinkSandbox}
         />
-        <ScrollAreaScrollbar orientation="vertical" className="shell-scrollbar">
-          <ScrollAreaThumb className="shell-scrollbar-thumb" />
-        </ScrollAreaScrollbar>
       </ScrollArea>
     </div>
   );

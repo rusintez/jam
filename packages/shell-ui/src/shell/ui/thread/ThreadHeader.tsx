@@ -1,14 +1,17 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuItemIcon,
-  MenuTrigger,
-} from "@ui-sdk/react/menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import type { IThreadSnapshot } from "@uikit/shell-api/contracts";
 import {
   CheckIcon,
@@ -92,32 +95,25 @@ function ThreadLinkMenu({
     });
   }, [threadId, workspaceId]);
   return (
-    <Menu
-      onAction={value => {
-        if (value === "copy-link") copy();
-      }}
-    >
-      <MenuTrigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         className="shell-header-icon-button"
         aria-label="Share thread link"
         title="Share thread link"
       >
         <LinkIcon size={14} aria-hidden="true" />
-      </MenuTrigger>
-      <MenuContent
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
         className="shell-profile-menu"
         align="end"
         sideOffset={6}
-        collisionPadding={10}
       >
-        <MenuItem value="copy-link">
-          <MenuItemIcon>
-            {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-          </MenuItemIcon>
+        <DropdownMenuItem onClick={copy}>
+          {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
           {copied ? "Thread link copied" : "Copy thread link"}
-        </MenuItem>
-      </MenuContent>
-    </Menu>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

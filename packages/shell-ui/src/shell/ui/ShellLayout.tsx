@@ -1,7 +1,7 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type { IInviteSubmitResult } from "./use-shell-actions";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import { Outlet } from "react-router-dom";
 import { shell } from "../shell";
 import type { IShellTransport } from "../transport/types";

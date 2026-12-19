@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import type { IWorkspaceHome } from "@uikit/shell-api/contracts";
 import { PlusIcon, TerminalIcon } from "lucide-react";
 import { sandboxRoleLabel, sandboxStatusLabel } from "../../engine/sandboxes";

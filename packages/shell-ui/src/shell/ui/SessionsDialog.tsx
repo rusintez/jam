@@ -1,13 +1,12 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
+} from "@/components/ui/dialog";
 import type { IUserSession } from "@uikit/shell-api/contracts";
 import { XIcon } from "lucide-react";
 import type { IShellTransport } from "../transport/types";
@@ -171,8 +170,10 @@ export function SessionsDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent className="shell-dialog shell-resource-dialog">
+      <DialogContent
+        showCloseButton={false}
+        className="shell-dialog shell-resource-dialog"
+      >
         <SessionsHeader onClose={onClose} />
         {sessions.error ? (
           <p className="shell-form-error" role="alert">

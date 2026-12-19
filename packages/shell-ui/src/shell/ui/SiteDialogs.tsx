@@ -1,15 +1,14 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import type { ISite } from "@uikit/shell-api/contracts";
 import { XIcon } from "lucide-react";
 import type { IShellTransport } from "../transport/types";
@@ -77,20 +76,20 @@ function EditSiteFields({
 }) {
   return (
     <>
-      <Field name="site-title">
+      <Field>
         <FieldLabel>Title</FieldLabel>
         <Input
           name="site-title"
           value={form.title}
-          onValueChange={form.setTitle}
+          onChange={event => form.setTitle(event.currentTarget.value)}
         />
       </Field>
-      <Field name="site-slug">
+      <Field>
         <FieldLabel>Slug</FieldLabel>
         <Input
           name="site-slug"
           value={form.slug}
-          onValueChange={form.setSlug}
+          onChange={event => form.setSlug(event.currentTarget.value)}
         />
         <span className="shell-field-hint">
           Host: {form.slug.trim() || site.slug}.breezy.zsx.app
@@ -124,8 +123,10 @@ export function EditSiteDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent className="shell-dialog shell-site-dialog">
+      <DialogContent
+        showCloseButton={false}
+        className="shell-dialog shell-site-dialog"
+      >
         <DialogHeader
           title="Edit site"
           description="Title and public subdomain slug for this live site."
@@ -137,7 +138,7 @@ export function EditSiteDialog({
           <div className="shell-skill-actions-right">
             <DialogClose>Cancel</DialogClose>
             <Button
-              data-variant="solid"
+              variant="default"
               disabled={form.busy || !form.title.trim() || !form.slug.trim()}
               onClick={form.save}
             >
@@ -193,8 +194,10 @@ export function DeleteSiteDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent className="shell-dialog shell-site-dialog">
+      <DialogContent
+        showCloseButton={false}
+        className="shell-dialog shell-site-dialog"
+      >
         <DialogHeader
           title="Remove site"
           description={`Remove ${site.title} from ${site.slug}.breezy.zsx.app? The server in the sandbox keeps running.`}

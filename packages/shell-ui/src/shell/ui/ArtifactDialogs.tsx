@@ -1,15 +1,14 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import type { IArtifactSummary } from "@uikit/shell-api/contracts";
 import { XIcon } from "lucide-react";
 import type { IShellTransport } from "../transport/types";
@@ -78,12 +77,12 @@ const useRenameArtifact = (
 function RenameArtifactFields({ form }: { form: IRenameArtifactForm }) {
   return (
     <>
-      <Field name="artifact-title">
+      <Field>
         <FieldLabel>Title</FieldLabel>
         <Input
           name="artifact-title"
           value={form.title}
-          onValueChange={form.setTitle}
+          onChange={event => form.setTitle(event.currentTarget.value)}
         />
       </Field>
       {form.error ? (
@@ -96,7 +95,7 @@ function RenameArtifactFields({ form }: { form: IRenameArtifactForm }) {
         <div className="shell-skill-actions-right">
           <DialogClose>Cancel</DialogClose>
           <Button
-            data-variant="solid"
+            variant="default"
             disabled={form.busy || !form.title.trim()}
             onClick={form.save}
           >
@@ -127,8 +126,10 @@ export function RenameArtifactDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent className="shell-dialog shell-site-dialog">
+      <DialogContent
+        showCloseButton={false}
+        className="shell-dialog shell-site-dialog"
+      >
         <ArtifactDialogHeader
           title="Rename artifact"
           description="Change the display name shown in Drive and Studio."
@@ -184,8 +185,10 @@ export function DeleteArtifactDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent className="shell-dialog shell-site-dialog">
+      <DialogContent
+        showCloseButton={false}
+        className="shell-dialog shell-site-dialog"
+      >
         <ArtifactDialogHeader
           title="Delete artifact"
           description={`Delete ${artifact.title} and all of its stored versions and comments? This cannot be undone.`}

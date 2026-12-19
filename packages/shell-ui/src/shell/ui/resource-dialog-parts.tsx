@@ -1,7 +1,7 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import type {
   IResource,
   IResourceDetail,
@@ -117,17 +117,17 @@ function ResourceNameField({
 }) {
   return (
     <div className="shell-settings-form">
-      <Field name="resource-name">
+      <Field>
         <FieldLabel>Name</FieldLabel>
         <Input
           name="resource-name"
           value={form.name}
-          onValueChange={form.editName}
+          onChange={event => form.editName(event.currentTarget.value)}
           placeholder="Resource name"
         />
       </Field>
       <Button
-        data-variant="solid"
+        variant="default"
         disabled={form.busy || form.name.trim() === resource.name}
         onClick={() => void form.save()}
       >
@@ -153,7 +153,7 @@ function ResourceConfigField({
     );
   }
   return (
-    <Field name="resource-config">
+    <Field>
       <FieldLabel>Config JSON</FieldLabel>
       <textarea
         className="shell-resource-textarea"

@@ -1,15 +1,14 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { XIcon } from "lucide-react";
 
 type INameSubmit = (name: string) => Promise<string | null>;
@@ -32,10 +31,9 @@ function ProjectDialogFrame({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
       <DialogContent
+        showCloseButton={false}
         className="shell-dialog shell-site-dialog"
-        initialFocus="[name='project-name']"
       >
         <header className="shell-dialog-head">
           <div>
@@ -107,13 +105,13 @@ function ProjectNameForm({
 }) {
   return (
     <>
-      <Field name="project-name" invalid={Boolean(form.error)}>
+      <Field data-invalid={Boolean(form.error) || undefined}>
         <FieldLabel>{label}</FieldLabel>
         <Input
           name="project-name"
           autoFocus
           value={form.name}
-          onValueChange={form.setName}
+          onChange={event => form.setName(event.currentTarget.value)}
           placeholder={placeholder}
         />
       </Field>
@@ -125,7 +123,7 @@ function ProjectNameForm({
       <div className="shell-modal-actions">
         <DialogClose>Cancel</DialogClose>
         <Button
-          data-variant="solid"
+          variant="default"
           disabled={form.busy || !form.name.trim()}
           onClick={form.submit}
         >

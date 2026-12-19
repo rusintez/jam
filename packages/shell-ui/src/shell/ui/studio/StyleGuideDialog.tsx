@@ -1,12 +1,11 @@
 import * as React from "react";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
+} from "@/components/ui/dialog";
 import type { IProjectStyleGuide } from "@uikit/shell-api/contracts";
 import { XIcon } from "lucide-react";
 import type { IShellTransport } from "../../transport/types";
@@ -158,8 +157,10 @@ export function StyleGuideDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent className="shell-dialog shell-style-guide-dialog">
+      <DialogContent
+        showCloseButton={false}
+        className="shell-dialog shell-style-guide-dialog"
+      >
         <StyleGuideHeader projectName={projectName} onClose={onClose} />
         {!data.loaded ? (
           <div className="shell-workspace-loading">

@@ -1,15 +1,14 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { PlusIcon, XIcon } from "lucide-react";
 
 type IProps = {
@@ -66,13 +65,13 @@ function SandboxFormBody({
 }) {
   return (
     <>
-      <Field name="new-sandbox-name" invalid={Boolean(form.error)}>
+      <Field data-invalid={Boolean(form.error) || undefined}>
         <FieldLabel>Workspace name</FieldLabel>
         <Input
           name="new-sandbox-name"
           autoFocus
           value={form.name}
-          onValueChange={value => form.setName(value)}
+          onChange={event => form.setName(event.currentTarget.value)}
           placeholder="Research workspace"
         />
       </Field>
@@ -84,7 +83,7 @@ function SandboxFormBody({
       <div className="shell-modal-actions">
         <DialogClose>Cancel</DialogClose>
         <Button
-          data-variant="solid"
+          variant="default"
           disabled={form.busy || !form.name.trim()}
           onClick={form.submit}
         >
@@ -111,11 +110,7 @@ export function NewSandboxDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent
-        className="shell-dialog"
-        initialFocus="[name='new-sandbox-name']"
-      >
+      <DialogContent showCloseButton={false} className="shell-dialog">
         <SandboxDialogHeader title={title} description={description} />
         <SandboxFormBody form={form} />
       </DialogContent>

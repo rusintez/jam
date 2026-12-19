@@ -1,7 +1,7 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import type {
   IAuthProviders,
   IInviteAcceptResult,
@@ -112,7 +112,7 @@ function InviteSignIn({
           : "Sign in with the Google account this invite was sent to."}
       </p>
       <Button
-        data-variant="solid"
+        variant="default"
         className="shell-auth-button"
         onClick={() => googleSignIn(token)}
       >
@@ -149,7 +149,7 @@ function InviteSummary({ preview }: { preview: IInvitePreview }) {
 
 function SignedInAs({ user }: { user: IUser }) {
   return (
-    <Field name="invite-signed-in">
+    <Field>
       <FieldLabel>Signed in as</FieldLabel>
       <Input value={`${user.name} · ${user.email}`} readOnly />
     </Field>
@@ -227,7 +227,7 @@ function AcceptInviteButton({
         </p>
       ) : null}
       <Button
-        data-variant="solid"
+        variant="default"
         className="shell-auth-button"
         disabled={busy}
         onClick={() => void accept()}
@@ -324,7 +324,7 @@ function AcceptedPanel({ accepted }: { accepted: IInviteAcceptResult }) {
       </div>
       <div className="shell-auth-actions">
         <Button
-          data-variant="solid"
+          variant="default"
           className="shell-auth-button"
           onClick={() =>
             globalThis.location.assign(

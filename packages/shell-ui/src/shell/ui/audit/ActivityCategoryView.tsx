@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import type { IAuditEvent, IWorkspaceTeam } from "@uikit/shell-api/contracts";
 import type { IShellTransport } from "../../transport/types";
 import { AUDIT_CATEGORIES } from "../../engine/audit";

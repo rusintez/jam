@@ -49,14 +49,14 @@
   outline-offset: -2px;
 }
 
-.shell-composer > button[data-variant="solid"],
-.shell-composer > [data-slot="button"][data-variant="solid"] {
+.shell-composer > button[data-variant="default"],
+.shell-composer > [data-slot="button"][data-variant="default"] {
   background: var(--ui-foreground);
   color: var(--ui-background);
 }
 
-.shell-composer > button[data-variant="solid"]:disabled,
-.shell-composer > [data-slot="button"][data-variant="solid"]:disabled {
+.shell-composer > button[data-variant="default"]:disabled,
+.shell-composer > [data-slot="button"][data-variant="default"]:disabled {
   background: color-mix(in srgb, var(--ui-foreground) 10%, transparent);
   color: var(--ui-muted-foreground);
   opacity: 1;

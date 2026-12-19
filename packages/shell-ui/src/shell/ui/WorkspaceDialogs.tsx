@@ -1,15 +1,14 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { XIcon } from "lucide-react";
 
 type ISubmit = (value: string) => Promise<string | null>;
@@ -53,11 +52,7 @@ function DialogFrame({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent
-        className="shell-dialog"
-        initialFocus="[name='workspace-name']"
-      >
+      <DialogContent showCloseButton={false} className="shell-dialog">
         <header className="shell-dialog-head">
           <div>
             <DialogTitle className="shell-dialog-title">{title}</DialogTitle>
@@ -91,13 +86,13 @@ export function RenameWorkspaceDialog({
       description="Give this workspace a clearer name for your team."
       onClose={onClose}
     >
-      <Field name="workspace-name" invalid={Boolean(form.error)}>
+      <Field data-invalid={Boolean(form.error) || undefined}>
         <FieldLabel>Workspace name</FieldLabel>
         <Input
           name="workspace-name"
           autoFocus
           value={form.name}
-          onValueChange={value => form.setName(value)}
+          onChange={event => form.setName(event.currentTarget.value)}
         />
       </Field>
       {form.error ? (
@@ -108,7 +103,7 @@ export function RenameWorkspaceDialog({
       <div className="shell-modal-actions">
         <DialogClose>Cancel</DialogClose>
         <Button
-          data-variant="solid"
+          variant="default"
           disabled={form.busy || !form.name.trim()}
           onClick={form.submit}
         >

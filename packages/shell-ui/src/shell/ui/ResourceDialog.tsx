@@ -1,12 +1,11 @@
 import * as React from "react";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
+} from "@/components/ui/dialog";
 import type {
   IResource,
   IResourceDetail,
@@ -139,7 +138,10 @@ function ResourceDialogContent({
   error: string;
 }) {
   return (
-    <DialogContent className="shell-dialog shell-resource-dialog">
+    <DialogContent
+      showCloseButton={false}
+      className="shell-dialog shell-resource-dialog"
+    >
       <ResourceHeader resource={resource} onClose={onClose} />
       {error ? (
         <p className="shell-form-error" role="alert">
@@ -191,7 +193,6 @@ export function ResourceDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
       <ResourceDialogContent
         resource={resource}
         workspaceId={workspaceId}

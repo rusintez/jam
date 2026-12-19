@@ -1,14 +1,13 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
+} from "@/components/ui/dialog";
 import type { IThreadResourceLink } from "@uikit/shell-api/contracts";
 import {
   BoxIcon,
@@ -184,8 +183,10 @@ function LinkResourceDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent className="shell-dialog shell-link-dialog">
+      <DialogContent
+        showCloseButton={false}
+        className="shell-dialog shell-link-dialog"
+      >
         <header className="shell-dialog-head">
           <div>
             <DialogTitle className="shell-dialog-title">

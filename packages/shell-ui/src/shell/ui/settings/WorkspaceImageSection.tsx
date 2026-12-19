@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import type { IWorkspace, IWorkspaceSummary } from "@uikit/shell-api/contracts";
 import { Building2Icon, ImageIcon } from "lucide-react";
 import type { IShellTransport } from "../../transport/types";

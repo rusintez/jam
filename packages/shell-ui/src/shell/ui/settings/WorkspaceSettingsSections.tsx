@@ -1,13 +1,14 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@ui-sdk/react/select";
+} from "@/components/ui/select";
 import type {
   IWorkspaceHome,
   IWorkspaceTeam,
@@ -79,7 +80,7 @@ const APPROVAL_POLICY_ITEMS = [
 function ApprovalPolicyField({ form }: { form: IWorkspaceApprovalForm }) {
   return (
     <div className="shell-settings-form">
-      <Field name="workspace-approval-policy">
+      <Field>
         <FieldLabel>Require approval for</FieldLabel>
         <Select
           items={APPROVAL_POLICY_ITEMS}
@@ -93,11 +94,17 @@ function ApprovalPolicyField({ form }: { form: IWorkspaceApprovalForm }) {
           <SelectTrigger aria-label="Approval policy">
             <SelectValue placeholder="Destructive & external actions" />
           </SelectTrigger>
-          <SelectContent />
+          <SelectContent>
+            {APPROVAL_POLICY_ITEMS.map(item => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
       </Field>
       <Button
-        data-variant="solid"
+        variant="default"
         disabled={form.busy || !form.dirty}
         onClick={form.submit}
       >
@@ -150,17 +157,17 @@ export function WorkspaceRenameSection({
         <span>Shown in the switcher and top bar</span>
       </div>
       <div className="shell-settings-form">
-        <Field name="workspace-rename" invalid={Boolean(form.error)}>
+        <Field data-invalid={Boolean(form.error) || undefined}>
           <FieldLabel>Name</FieldLabel>
           <Input
             name="workspace-rename"
             value={form.name}
-            onValueChange={form.setName}
+            onChange={event => form.setName(event.currentTarget.value)}
             placeholder="Workspace name"
           />
         </Field>
         <Button
-          data-variant="solid"
+          variant="default"
           disabled={form.busy || !form.dirty}
           onClick={form.submit}
         >

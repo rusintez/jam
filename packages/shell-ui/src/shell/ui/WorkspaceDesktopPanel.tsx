@@ -1,6 +1,6 @@
 /* oxlint-disable react/iframe-missing-sandbox */
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import type { IWorkspaceDesktopState } from "@uikit/shell-api/contracts";
 import { ExternalLinkIcon, MonitorIcon, RefreshCwIcon } from "lucide-react";
 import type { IShellTransport } from "../transport/types";

@@ -1,6 +1,6 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import type { IInboxRow } from "@uikit/shell-api/contracts";
 import { LockIcon } from "lucide-react";
 import { shell } from "../shell";

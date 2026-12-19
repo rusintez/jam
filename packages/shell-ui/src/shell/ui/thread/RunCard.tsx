@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import type { IThreadRun } from "@uikit/shell-api/contracts";
 import { SparklesIcon } from "lucide-react";
 import { friendlyRunStatus } from "../../engine/friendly";

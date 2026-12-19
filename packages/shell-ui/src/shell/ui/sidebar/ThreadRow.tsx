@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import type { IThreadSummary } from "@uikit/shell-api/contracts";
 import { LockIcon, UsersIcon } from "lucide-react";
 

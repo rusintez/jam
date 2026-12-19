@@ -1,12 +1,11 @@
 import * as React from "react";
 import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuItemIcon,
-  MenuSeparator,
-  MenuTrigger,
-} from "@ui-sdk/react/menu";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   ExternalLinkIcon,
   MonitorIcon,
@@ -15,36 +14,34 @@ import {
   Trash2Icon,
 } from "lucide-react";
 
-function MenuItems({ includeOpen }: { includeOpen?: boolean }) {
+function MenuItems({
+  includeOpen,
+  onAction,
+}: {
+  includeOpen?: boolean;
+  onAction: (value: string) => void;
+}) {
   return (
     <>
       {includeOpen ? (
-        <MenuItem value="open">
-          <MenuItemIcon>
-            <ExternalLinkIcon size={14} />
-          </MenuItemIcon>
+        <DropdownMenuItem onClick={() => onAction("open")}>
+          <ExternalLinkIcon size={14} />
           Open workspace
-        </MenuItem>
+        </DropdownMenuItem>
       ) : null}
-      <MenuItem value="desktop">
-        <MenuItemIcon>
-          <MonitorIcon size={14} />
-        </MenuItemIcon>
+      <DropdownMenuItem onClick={() => onAction("desktop")}>
+        <MonitorIcon size={14} />
         Open desktop
-      </MenuItem>
-      <MenuSeparator className="shell-menu-separator" />
-      <MenuItem value="rename">
-        <MenuItemIcon>
-          <PencilIcon size={14} />
-        </MenuItemIcon>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator className="shell-menu-separator" />
+      <DropdownMenuItem onClick={() => onAction("rename")}>
+        <PencilIcon size={14} />
         Rename
-      </MenuItem>
-      <MenuItem value="delete">
-        <MenuItemIcon>
-          <Trash2Icon size={14} />
-        </MenuItemIcon>
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => onAction("delete")}>
+        <Trash2Icon size={14} />
         Delete
-      </MenuItem>
+      </DropdownMenuItem>
     </>
   );
 }
@@ -71,21 +68,20 @@ export function WorkspaceActionsMenu({
     if (value === "delete") onDelete();
   };
   return (
-    <Menu onAction={onAction}>
-      <MenuTrigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         className="shell-workspace-menu-trigger"
         aria-label={`Actions for ${name}`}
       >
         <MoreHorizontalIcon size={16} aria-hidden="true" />
-      </MenuTrigger>
-      <MenuContent
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
         className="shell-profile-menu"
         align="end"
         sideOffset={6}
-        collisionPadding={10}
       >
-        <MenuItems includeOpen={includeOpen} />
-      </MenuContent>
-    </Menu>
+        <MenuItems includeOpen={includeOpen} onAction={onAction} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

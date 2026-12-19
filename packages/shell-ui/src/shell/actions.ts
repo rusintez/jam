@@ -380,6 +380,14 @@ const createWorkspaceActions = (get: IShellGet, set: IShellSet) => ({
   },
 });
 
+const openWorkspaceSettings = (set: IShellSet) =>
+  set({
+    activeNav: "settings",
+    activeThreadId: null,
+    snapshot: null,
+    sidebarOpen: false,
+  });
+
 export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   ...createWorkspaceActions(get, set),
   hydrate: (input: IShellHydrateInput) => hydrateShell(set, input),
@@ -420,10 +428,9 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
     set({ contextWidth: clampContextWidth(width) }),
   openInvite: () => set({ inviteOpen: true }),
   closeInvite: () => set({ inviteOpen: false }),
-  openNewThread: () => set({ newThreadOpen: true }),
+  openNewThread: () => set({ newThreadOpen: true, sidebarOpen: false }),
   closeNewThread: () => set({ newThreadOpen: false }),
-  openNewWorkspace: () => set({ newWorkspaceOpen: true }),
+  openNewWorkspace: () => set({ newWorkspaceOpen: true, sidebarOpen: false }),
   closeNewWorkspace: () => set({ newWorkspaceOpen: false }),
-  openWorkspaceSettings: () =>
-    set({ activeNav: "settings", activeThreadId: null, snapshot: null }),
+  openWorkspaceSettings: () => openWorkspaceSettings(set),
 });

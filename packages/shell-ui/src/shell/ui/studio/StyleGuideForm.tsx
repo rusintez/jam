@@ -1,9 +1,9 @@
 import type * as React from "react";
-import { Button } from "@ui-sdk/react/button";
-import { DialogClose } from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
-import { Textarea } from "@ui-sdk/react/textarea";
+import { Button } from "@/components/ui/button";
+import { DialogClose } from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import type { IProjectStyleGuide } from "@uikit/shell-api/contracts";
 import { StyleGuidePresetPicker } from "./StyleGuidePresets";
 
@@ -64,7 +64,7 @@ function StyleGuidePresetField({
   onPick: (content: string) => void;
 }) {
   return (
-    <Field name="style-guide-preset">
+    <Field>
       <FieldLabel>Design system preset</FieldLabel>
       <StyleGuidePresetPicker
         disabled={false}
@@ -88,16 +88,16 @@ export function StyleGuideFields({
   return (
     <>
       {canEdit ? <StyleGuidePresetField onPick={data.setContent} /> : null}
-      <Field name="style-guide-name">
+      <Field>
         <FieldLabel>Name</FieldLabel>
         <Input
           name="style-guide-name"
           disabled={!canEdit}
           value={data.name}
-          onValueChange={data.setName}
+          onChange={event => data.setName(event.currentTarget.value)}
         />
       </Field>
-      <Field name="style-guide-content">
+      <Field>
         <FieldLabel>DESIGN.md</FieldLabel>
         <Textarea
           name="style-guide-content"
@@ -105,7 +105,7 @@ export function StyleGuideFields({
           disabled={!canEdit}
           rows={16}
           value={data.content}
-          onValueChange={data.setContent}
+          onChange={event => data.setContent(event.currentTarget.value)}
           placeholder={PLACEHOLDER}
         />
       </Field>
@@ -140,7 +140,7 @@ export function StyleGuideActions({
         <DialogClose>{canEdit ? "Cancel" : "Close"}</DialogClose>
         {canEdit ? (
           <Button
-            data-variant="solid"
+            variant="default"
             disabled={actions.busy || !data.content.trim()}
             onClick={actions.save}
           >

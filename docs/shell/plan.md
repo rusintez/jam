@@ -268,8 +268,11 @@ Acceptance:
 4. **No core AI SDK/Chat SDK/`@cloudflare/ai-chat` runtime** unless a new
    recorded decision changes it. Keep custom HTTP+WebSocket shell transport
    and pi-durable/agents backend.
-5. **No Tailwind/Radix runtime** by default; ui-sdk + plain CSS; AI
-   Elements/shadcn only as reference/source inspiration.
+5. **UI stack:** `@ui-sdk/core` remains for shell state/composition primitives
+   and `--ui-*` theme tokens; rendered controls use source-owned shadcn Base
+   (`base-nova`, Base UI + Tailwind v4) components in `shell-ui`. No Radix
+   runtime; AI Elements are source-copied compositions (see
+   [ai-elements-roadmap.md](ai-elements-roadmap.md)).
 6. **No secrets in prompts/messages/browser/logs**; secret injection only
    server-side. No client trust for identity/role; Worker authz + DO re-check.
 7. **Data scoping:** all queries/DO IDs/R2 keys scoped by account/workspace;
@@ -280,19 +283,22 @@ Acceptance:
 
 ## Decision log
 
-| Date       | Decision                                                                                                                                                                                                                      |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-15 | Library name; principal-only Library/CoS; resources deferred                                                                                                                                                                  |
-| 2026-12-15 | Packages `shell-ui` + `shell-api`; isolated Vite dev host in shell-ui; browser-safe contracts from shell-api/contracts                                                                                                        |
-| 2026-12-15 | Tenancy: one account principal + members; membership role fields; members invited to individual threads only; no team CoS                                                                                                     |
-| 2026-12-15 | Read-only threads non-interactive but linkable as reference context                                                                                                                                                           |
-| 2026-12-15 | UI: ui-sdk actual components styled with web.css + token overrides; AI Elements/shadcn references; no AI SDK/Chat SDK/ai-chat core                                                                                            |
-| 2026-12-15 | Backend: Worker/Hono/D1/R2/DOs, WorkspaceDO/ThreadAgent/CoSAgent/ComputerDO, pi-durable + agents, custom WS protocol, Fly Sprites later                                                                                       |
-| 2026-12-15 | PWA deferred; workspace-scoped cache isolation planned                                                                                                                                                                        |
-| 2026-12-15 | Docs set created (`docs/shell/*`) as durable compaction record                                                                                                                                                                |
-| 2026-12-15 | M0/M1/M3 fixture slice implemented on local `feat/shell`: ui-sdk Shell primitive + fixture transport; pure engine tested; real API routes/DOs next                                                                            |
-| 2026-12-15 | UI refresh: use ui-sdk default component styling (`layer.css` + `web.css`) for everything; layout-only CSS on `--ui-*` tokens; light/dark/system color-scheme provider; Geist fonts + lucide icons; no Tailwind/Radix runtime |
-| 2026-12-15 | Fixture demo adds Northwind Studio as a member-role workspace alongside the principal's Acme/Personal workspaces; UI derives capabilities per workspace role                                                                  |
+| Date       | Decision                                                                                                                                                                                                                                                                                              |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-15 | Library name; principal-only Library/CoS; resources deferred                                                                                                                                                                                                                                          |
+| 2026-12-15 | Packages `shell-ui` + `shell-api`; isolated Vite dev host in shell-ui; browser-safe contracts from shell-api/contracts                                                                                                                                                                                |
+| 2026-12-15 | Tenancy: one account principal + members; membership role fields; members invited to individual threads only; no team CoS                                                                                                                                                                             |
+| 2026-12-15 | Read-only threads non-interactive but linkable as reference context                                                                                                                                                                                                                                   |
+| 2026-12-15 | UI: ui-sdk actual components styled with web.css + token overrides; AI Elements/shadcn references; no AI SDK/Chat SDK/ai-chat core                                                                                                                                                                    |
+| 2026-12-15 | Backend: Worker/Hono/D1/R2/DOs, WorkspaceDO/ThreadAgent/CoSAgent/ComputerDO, pi-durable + agents, custom WS protocol, Fly Sprites later                                                                                                                                                               |
+| 2026-12-15 | PWA deferred; workspace-scoped cache isolation planned                                                                                                                                                                                                                                                |
+| 2026-12-15 | Docs set created (`docs/shell/*`) as durable compaction record                                                                                                                                                                                                                                        |
+| 2026-12-15 | M0/M1/M3 fixture slice implemented on local `feat/shell`: ui-sdk Shell primitive + fixture transport; pure engine tested; real API routes/DOs next                                                                                                                                                    |
+| 2026-12-15 | UI refresh: use ui-sdk default component styling (`layer.css` + `web.css`) for everything; layout-only CSS on `--ui-*` tokens; light/dark/system color-scheme provider; Geist fonts + lucide icons; no Tailwind/Radix runtime                                                                         |
+| 2026-12-15 | Fixture demo adds Northwind Studio as a member-role workspace alongside the principal's Acme/Personal workspaces; UI derives capabilities per workspace role                                                                                                                                          |
+| 2026-12-19 | Adopted shadcn Base Sidebar (`base-nova`) with Tailwind v4 + Base UI in `shell-ui`; preserved shell logic/tokens and width resizing                                                                                                                                                                   |
+| 2026-12-19 | Ported all currently applicable shadcn Base components (Button/Input/Textarea/Dialog/DropdownMenu/Select/Checkbox/Field/Collapsible/ScrollArea/Avatar/Tooltip/Separator + Sidebar/Sheet/AlertDialog/Badge/Spinner/Empty/Kbd/Skeleton) and migrated shell call sites; ui-sdk now only state/primitives |
+| 2026-12-19 | AI Elements adoption roadmap recorded in `docs/shell/ai-elements-roadmap.md` (M1 chat vocabulary through M3 introspection, guardrails preserved)                                                                                                                                                      |
 
 ## Open / deferred decisions
 

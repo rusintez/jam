@@ -1,19 +1,18 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type { IProject } from "@uikit/shell-api/contracts";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Collapsible,
-  CollapsiblePanel,
+  CollapsibleContent,
   CollapsibleTrigger,
-} from "@ui-sdk/react/collapsible";
+} from "@/components/ui/collapsible";
 import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuItemIcon,
-  MenuTrigger,
-} from "@ui-sdk/react/menu";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   FolderPlusIcon,
   MoreHorizontalIcon,
@@ -57,33 +56,28 @@ function ProjectMenu({
     if (value === "delete") onDelete();
   };
   return (
-    <Menu onAction={onAction}>
-      <MenuTrigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         className="shell-project-menu-trigger"
         aria-label={`Actions for ${project.name}`}
       >
         <MoreHorizontalIcon size={15} aria-hidden="true" />
-      </MenuTrigger>
-      <MenuContent
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
         className="shell-profile-menu"
         align="end"
         sideOffset={6}
-        collisionPadding={10}
       >
-        <MenuItem value="rename">
-          <MenuItemIcon>
-            <PencilIcon size={14} />
-          </MenuItemIcon>
+        <DropdownMenuItem onClick={() => onAction("rename")}>
+          <PencilIcon size={14} />
           Rename
-        </MenuItem>
-        <MenuItem value="delete">
-          <MenuItemIcon>
-            <Trash2Icon size={14} />
-          </MenuItemIcon>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onAction("delete")}>
+          <Trash2Icon size={14} />
           Delete
-        </MenuItem>
-      </MenuContent>
-    </Menu>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -119,7 +113,7 @@ function ProjectGroup({
           />
         ) : null}
       </div>
-      <CollapsiblePanel className="shell-project-panel">
+      <CollapsibleContent className="shell-project-panel">
         <div className="shell-project-threads">
           {group.threads.map(thread => (
             <ThreadRow
@@ -133,7 +127,7 @@ function ProjectGroup({
             />
           ))}
         </div>
-      </CollapsiblePanel>
+      </CollapsibleContent>
     </Collapsible>
   );
 }

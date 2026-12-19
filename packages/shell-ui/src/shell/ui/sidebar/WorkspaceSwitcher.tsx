@@ -1,14 +1,13 @@
 import * as React from "react";
 import {
-  Menu,
-  MenuContent,
-  MenuGroup,
-  MenuGroupLabel,
-  MenuItem,
-  MenuItemIcon,
-  MenuSeparator,
-  MenuTrigger,
-} from "@ui-sdk/react/menu";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { IWorkspaceSummary } from "@uikit/shell-api/contracts";
 import {
   Building2Icon,
@@ -45,7 +44,7 @@ function WorkspaceTrigger({
   isPrincipal: boolean;
 }) {
   return (
-    <MenuTrigger className="shell-workspace-trigger">
+    <DropdownMenuTrigger className="shell-workspace-trigger">
       <WorkspaceIcon imageUrl={currentImageUrl} />
       <span className="shell-workspace-label">
         <strong>{currentName || "Workspace"}</strong>
@@ -56,25 +55,26 @@ function WorkspaceTrigger({
         size={14}
         aria-hidden="true"
       />
-    </MenuTrigger>
+    </DropdownMenuTrigger>
   );
 }
 
 function WorkspaceList({
   workspaces,
   currentId,
+  onAction,
 }: {
   workspaces: readonly IWorkspaceSummary[];
   currentId: string | null;
+  onAction: (value: string) => void;
 }) {
   return (
-    <MenuGroup>
-      <MenuGroupLabel>Workspaces</MenuGroupLabel>
+    <DropdownMenuGroup>
+      <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
       {workspaces.map(workspace => (
-        <MenuItem
+        <DropdownMenuItem
           key={workspace.id}
-          value={workspace.id}
-          label={workspace.name}
+          onClick={() => onAction(workspace.id)}
         >
           <WorkspaceIcon imageUrl={workspace.imageUrl} />
           <span className="shell-workspace-menu-copy">
@@ -84,31 +84,31 @@ function WorkspaceList({
           {workspace.id === currentId ? (
             <CheckIcon size={14} aria-hidden="true" />
           ) : null}
-        </MenuItem>
+        </DropdownMenuItem>
       ))}
-    </MenuGroup>
+    </DropdownMenuGroup>
   );
 }
 
-function WorkspaceMenuActions() {
+function WorkspaceMenuActions({
+  onAction,
+}: {
+  onAction: (value: string) => void;
+}) {
   return (
     <>
-      <MenuSeparator className="shell-menu-separator" />
-      <MenuGroup>
-        <MenuGroupLabel>Manage</MenuGroupLabel>
-        <MenuItem value={ACTION_NEW}>
-          <MenuItemIcon>
-            <PlusIcon size={14} />
-          </MenuItemIcon>
+      <DropdownMenuSeparator className="shell-menu-separator" />
+      <DropdownMenuGroup>
+        <DropdownMenuLabel>Manage</DropdownMenuLabel>
+        <DropdownMenuItem onClick={() => onAction(ACTION_NEW)}>
+          <PlusIcon size={14} />
           New workspace
-        </MenuItem>
-        <MenuItem value={ACTION_SETTINGS}>
-          <MenuItemIcon>
-            <SettingsIcon size={14} />
-          </MenuItemIcon>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onAction(ACTION_SETTINGS)}>
+          <SettingsIcon size={14} />
           Workspace settings
-        </MenuItem>
-      </MenuGroup>
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
     </>
   );
 }
@@ -117,30 +117,35 @@ function WorkspaceMenuContent({
   workspaces,
   currentId,
   isPrincipal,
+  onAction,
 }: {
   workspaces: readonly IWorkspaceSummary[];
   currentId: string | null;
   isPrincipal: boolean;
+  onAction: (value: string) => void;
 }) {
   return (
-    <MenuContent
+    <DropdownMenuContent
       className="shell-workspace-menu"
       align="start"
       sideOffset={6}
-      collisionPadding={10}
     >
-      <WorkspaceList workspaces={workspaces} currentId={currentId} />
+      <WorkspaceList
+        workspaces={workspaces}
+        currentId={currentId}
+        onAction={onAction}
+      />
       {isPrincipal ? (
-        <WorkspaceMenuActions />
+        <WorkspaceMenuActions onAction={onAction} />
       ) : (
         <>
-          <MenuSeparator className="shell-menu-separator" />
+          <DropdownMenuSeparator className="shell-menu-separator" />
           <p className="shell-menu-note">
             You only see workspaces with threads shared with you.
           </p>
         </>
       )}
-    </MenuContent>
+    </DropdownMenuContent>
   );
 }
 
@@ -169,7 +174,7 @@ export function WorkspaceSwitcher({
     onSelect(value);
   };
   return (
-    <Menu onAction={onAction}>
+    <DropdownMenu>
       <WorkspaceTrigger
         currentName={currentName}
         currentImageUrl={currentImageUrl}
@@ -179,7 +184,8 @@ export function WorkspaceSwitcher({
         workspaces={workspaces}
         currentId={currentId}
         isPrincipal={isPrincipal}
+        onAction={onAction}
       />
-    </Menu>
+    </DropdownMenu>
   );
 }

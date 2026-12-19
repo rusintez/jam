@@ -70,7 +70,8 @@
 }
 
 [data-slot="button"].shell-header-icon-button,
-[data-slot="menu-trigger"].shell-header-icon-button {
+[data-slot="dropdown-menu-trigger"].shell-header-icon-button,
+[data-slot="tooltip-trigger"].shell-header-icon-button {
   width: 28px;
   height: 28px;
   justify-content: center;

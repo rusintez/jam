@@ -1,16 +1,15 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
-  Menu,
-  MenuContent,
-  MenuGroup,
-  MenuGroupLabel,
-  MenuItem,
-  MenuItemIcon,
-  MenuSeparator,
-  MenuTrigger,
-} from "@ui-sdk/react/menu";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sidebar as SidebarRoot,
   SidebarContent,
@@ -21,6 +20,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   BellIcon,
@@ -145,13 +145,22 @@ function ProfileBody({
   );
 }
 
-function AppearanceItems({ preference }: { preference: IThemePreference }) {
+function AppearanceItems({
+  preference,
+  onAction,
+}: {
+  preference: IThemePreference;
+  onAction: (value: string) => void;
+}) {
   return (
-    <MenuGroup>
-      <MenuGroupLabel>Appearance</MenuGroupLabel>
+    <DropdownMenuGroup>
+      <DropdownMenuLabel>Appearance</DropdownMenuLabel>
       {THEME_OPTIONS.map(option => (
-        <MenuItem key={option.value} value={`theme:${option.value}`}>
-          <MenuItemIcon>{option.icon}</MenuItemIcon>
+        <DropdownMenuItem
+          key={option.value}
+          onClick={() => onAction(`theme:${option.value}`)}
+        >
+          {option.icon}
           {option.label}
           {preference === option.value ? (
             <CheckIcon
@@ -160,96 +169,93 @@ function AppearanceItems({ preference }: { preference: IThemePreference }) {
               aria-hidden="true"
             />
           ) : null}
-        </MenuItem>
+        </DropdownMenuItem>
       ))}
-    </MenuGroup>
+    </DropdownMenuGroup>
   );
 }
 
 type IPushControls = ReturnType<typeof usePushNotifications>;
 
-function NotificationItems({ push }: { push: IPushControls }) {
+function NotificationItems({
+  push,
+  onAction,
+}: {
+  push: IPushControls;
+  onAction: (value: string) => void;
+}) {
   let body: React.ReactNode;
   if (!push.supported) {
     body = (
-      <MenuItem value="notifications:noop">
+      <DropdownMenuItem disabled>
         {push.needsIosInstall
           ? "Add to Home Screen to enable"
           : "Not supported here"}
-      </MenuItem>
+      </DropdownMenuItem>
     );
   } else if (push.permission === "denied") {
-    body = <MenuItem value="notifications:noop">Blocked in browser</MenuItem>;
+    body = <DropdownMenuItem disabled>Blocked in browser</DropdownMenuItem>;
   } else if (!push.configured) {
-    body = <MenuItem value="notifications:noop">Not configured</MenuItem>;
+    body = <DropdownMenuItem disabled>Not configured</DropdownMenuItem>;
   } else if (push.subscribed) {
     body = (
       <>
-        <MenuItem value="notifications:test">
-          <MenuItemIcon>
-            <BellRingIcon size={14} />
-          </MenuItemIcon>
+        <DropdownMenuItem onClick={() => onAction("notifications:test")}>
+          <BellRingIcon size={14} />
           Send test notification
-        </MenuItem>
-        <MenuItem value="notifications:disable">
-          <MenuItemIcon>
-            <BellOffIcon size={14} />
-          </MenuItemIcon>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => onAction("notifications:disable")}>
+          <BellOffIcon size={14} />
           Turn off notifications
-        </MenuItem>
+        </DropdownMenuItem>
       </>
     );
   } else {
     body = (
-      <MenuItem value="notifications:enable">
-        <MenuItemIcon>
-          <BellIcon size={14} />
-        </MenuItemIcon>
+      <DropdownMenuItem onClick={() => onAction("notifications:enable")}>
+        <BellIcon size={14} />
         Enable notifications
-      </MenuItem>
+      </DropdownMenuItem>
     );
   }
   return (
-    <MenuGroup>
-      <MenuGroupLabel>Notifications</MenuGroupLabel>
+    <DropdownMenuGroup>
+      <DropdownMenuLabel>Notifications</DropdownMenuLabel>
       {body}
-    </MenuGroup>
+    </DropdownMenuGroup>
   );
 }
 
 function ProfileMenuContent({
   preference,
   push,
+  onAction,
 }: {
   preference: IThemePreference;
   push: IPushControls;
+  onAction: (value: string) => void;
 }) {
   return (
-    <MenuContent
+    <DropdownMenuContent
       className="shell-profile-menu"
       side="top"
       align="start"
       sideOffset={8}
-      collisionPadding={10}
     >
-      <AppearanceItems preference={preference} />
-      <MenuSeparator className="shell-menu-separator" />
-      <NotificationItems push={push} />
-      <MenuSeparator className="shell-menu-separator" />
-      <MenuItem value="sessions">
-        <MenuItemIcon>
-          <MonitorIcon size={14} />
-        </MenuItemIcon>
+      <AppearanceItems preference={preference} onAction={onAction} />
+      <DropdownMenuSeparator className="shell-menu-separator" />
+      <NotificationItems push={push} onAction={onAction} />
+      <DropdownMenuSeparator className="shell-menu-separator" />
+      <DropdownMenuItem onClick={() => onAction("sessions")}>
+        <MonitorIcon size={14} />
         Devices &amp; sessions
-      </MenuItem>
-      <MenuSeparator className="shell-menu-separator" />
-      <MenuItem value="signout">
-        <MenuItemIcon>
-          <LogOutIcon size={14} />
-        </MenuItemIcon>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator className="shell-menu-separator" />
+      <DropdownMenuItem onClick={() => onAction("signout")}>
+        <LogOutIcon size={14} />
         Sign out
-      </MenuItem>
-    </MenuContent>
+      </DropdownMenuItem>
+    </DropdownMenuContent>
   );
 }
 
@@ -282,8 +288,8 @@ function ProfileMenu({
     if (value === "signout") void onSignOut();
   };
   return (
-    <Menu onAction={onAction}>
-      <MenuTrigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         className="shell-profile-trigger"
         aria-label={`Account: ${me.user.name}`}
       >
@@ -292,9 +298,13 @@ function ProfileMenu({
           picture={me.user.picture}
           role={role}
         />
-      </MenuTrigger>
-      <ProfileMenuContent preference={preference} push={push} />
-    </Menu>
+      </DropdownMenuTrigger>
+      <ProfileMenuContent
+        preference={preference}
+        push={push}
+        onAction={onAction}
+      />
+    </DropdownMenu>
   );
 }
 
@@ -312,9 +322,14 @@ function SidebarProfileFooter({
   onError: (message: string) => void;
 }) {
   const [sessionsOpen, setSessionsOpen] = React.useState(false);
+  const { isMobile, setOpenMobile } = useSidebar();
   const me = state.me;
   if (!me) return null;
   const role = isPrincipal ? "Account principal" : "Workspace member";
+  const openSessions = () => {
+    if (isMobile) setOpenMobile(false);
+    setSessionsOpen(true);
+  };
   return (
     <>
       <ProfileMenu
@@ -322,7 +337,7 @@ function SidebarProfileFooter({
         role={role}
         transport={transport}
         onSignOut={onSignOut}
-        onSessions={() => setSessionsOpen(true)}
+        onSessions={openSessions}
         onError={onError}
       />
       {sessionsOpen && transport ? (

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import type { IMessagePart } from "@uikit/shell-api/contracts";
 import {
   BoxIcon,
@@ -83,7 +83,7 @@ function ApprovalActionsRow({
   return (
     <div className="shell-approval-actions">
       <Button
-        data-variant="solid"
+        variant="default"
         disabled={Boolean(busy)}
         onClick={() => decide("approved")}
       >

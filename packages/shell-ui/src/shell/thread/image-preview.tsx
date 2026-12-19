@@ -1,12 +1,11 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBackdrop,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
+} from "@/components/ui/dialog";
 import {
   DownloadIcon,
   ImageIcon,
@@ -577,8 +576,10 @@ export function ImagePreviewDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent className="shell-dialog shell-image-dialog">
+      <DialogContent
+        showCloseButton={false}
+        className="shell-dialog shell-image-dialog"
+      >
         <ImageDialogHeader
           name={name}
           subtitle={subtitle}

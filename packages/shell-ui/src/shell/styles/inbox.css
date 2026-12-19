@@ -137,6 +137,7 @@
 
 .shell-resource-dialog {
   width: min(680px, calc(100vw - 32px));
+  max-width: min(680px, calc(100vw - 32px));
   max-height: min(86vh, 760px);
   overflow-y: auto;
 }

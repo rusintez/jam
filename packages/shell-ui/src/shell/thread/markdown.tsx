@@ -1,12 +1,11 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBackdrop,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
+} from "@/components/ui/dialog";
 import { DownloadIcon, FileTextIcon, Maximize2Icon, XIcon } from "lucide-react";
 import { MarkdownBlocks } from "./markdown-blocks";
 
@@ -105,8 +104,10 @@ export function MarkdownDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent className="shell-dialog shell-markdown-dialog">
+      <DialogContent
+        showCloseButton={false}
+        className="shell-dialog shell-markdown-dialog"
+      >
         <MarkdownDialogHeader
           name={name}
           markdown={markdown}

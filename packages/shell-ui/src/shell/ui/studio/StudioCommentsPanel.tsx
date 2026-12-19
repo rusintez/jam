@@ -1,6 +1,6 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
-import { Textarea } from "@ui-sdk/react/textarea";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import type { IArtifactComment } from "@uikit/shell-api/contracts";
 import { CheckIcon, ReplyIcon } from "lucide-react";
 import type { IShellTransport } from "../../transport/types";
@@ -201,11 +201,11 @@ function CommentComposer({
         placeholder="Add a comment on the preview…"
         rows={2}
         value={body}
-        onValueChange={onBody}
+        onChange={event => onBody(event.currentTarget.value)}
       />
       <div className="shell-studio-composer-actions">
         <Button
-          data-variant="solid"
+          variant="default"
           disabled={busy || !body.trim()}
           onClick={onSubmit}
         >

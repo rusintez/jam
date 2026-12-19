@@ -1,22 +1,22 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
-import { Checkbox } from "@ui-sdk/react/checkbox";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@ui-sdk/react/select";
+} from "@/components/ui/select";
 import type { IProject, ISandboxSummary } from "@uikit/shell-api/contracts";
 import { PlusIcon, TerminalIcon, XIcon } from "lucide-react";
 import {
@@ -109,7 +109,7 @@ function ProjectField({
     ...projects.map(project => ({ value: project.id, label: project.name })),
   ];
   return (
-    <Field name="new-thread-project">
+    <Field>
       <FieldLabel>Project</FieldLabel>
       <Select
         items={items}
@@ -119,7 +119,13 @@ function ProjectField({
         <SelectTrigger aria-label="Project">
           <SelectValue placeholder="Unfiled" />
         </SelectTrigger>
-        <SelectContent />
+        <SelectContent>
+          {items.map(item => (
+            <SelectItem key={item.value} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
       </Select>
     </Field>
   );
@@ -133,7 +139,7 @@ function SandboxPicker({
   form: IForm;
 }) {
   return (
-    <Field name="new-thread-sandboxes">
+    <Field>
       <FieldLabel>Workspaces available to Astra</FieldLabel>
       {sandboxes.length === 0 ? (
         <p className="shell-form-hint">No workspace is set up here yet.</p>
@@ -180,13 +186,13 @@ function FormFields({
 }) {
   return (
     <>
-      <Field name="new-thread-title" invalid={Boolean(form.error)}>
+      <Field data-invalid={Boolean(form.error) || undefined}>
         <FieldLabel>Thread name</FieldLabel>
         <Input
           name="new-thread-title"
           autoFocus
           value={form.title}
-          onValueChange={value => form.setTitle(value)}
+          onChange={event => form.setTitle(event.currentTarget.value)}
           placeholder="What should Astra work on?"
         />
       </Field>
@@ -200,7 +206,7 @@ function FormFields({
       <div className="shell-modal-actions">
         <DialogClose>Cancel</DialogClose>
         <Button
-          data-variant="solid"
+          variant="default"
           disabled={form.busy || !form.title.trim()}
           onClick={form.submit}
         >
@@ -227,11 +233,7 @@ export function NewThreadDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
-      <DialogContent
-        className="shell-dialog"
-        initialFocus="[name='new-thread-title']"
-      >
+      <DialogContent showCloseButton={false} className="shell-dialog">
         <DialogHeader />
         <FormFields projects={projects} sandboxes={sandboxes} form={form} />
       </DialogContent>

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Input } from "@ui-sdk/react/input";
+import { Input } from "@/components/ui/input";
 import { SearchIcon } from "lucide-react";
 import {
   filterDesignPresets,
@@ -98,7 +98,7 @@ function PresetPickerControls({
           aria-label="Search design system presets"
           placeholder="Search presets (e.g. Stripe, editorial)…"
           value={query}
-          onValueChange={onQuery}
+          onChange={event => onQuery(event.currentTarget.value)}
         />
       </div>
       <select

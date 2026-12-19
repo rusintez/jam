@@ -1,7 +1,7 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Button } from "@ui-sdk/react/button";
-import { Textarea } from "@ui-sdk/react/textarea";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { LockIcon, PaperclipIcon, SendIcon } from "lucide-react";
 import { shell } from "../../shell";
 import {
@@ -29,6 +29,18 @@ function ReadOnlyBanner() {
   );
 }
 
+const useComposerAutoResize = (value: string) => {
+  const ref = React.useRef<HTMLTextAreaElement>(null);
+  React.useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    if (element.value !== value) element.value = value;
+    element.style.height = "auto";
+    element.style.height = `${Math.min(element.scrollHeight, 160)}px`;
+  }, [value]);
+  return ref;
+};
+
 function ComposerField({
   state,
   api,
@@ -38,12 +50,26 @@ function ComposerField({
   api: ShellApi;
   onSend: () => void;
 }) {
+  const inputRef = useComposerAutoResize(state.composer);
+  const onKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (
+      event.key !== "Enter" ||
+      event.shiftKey ||
+      event.nativeEvent.isComposing
+    ) {
+      return;
+    }
+    event.preventDefault();
+    onSend();
+  };
   return (
     <>
       <Textarea
+        ref={inputRef}
         className="shell-composer-input"
         value={state.composer}
-        onValueChange={value => api.setComposer(value)}
+        onChange={event => api.setComposer(event.currentTarget.value)}
+        onKeyDown={onKeyDown}
         placeholder={
           state.snapshot?.thread.kind === "cos"
             ? "Ask your Chief of Staff to delegate, organize, or brief you…"
@@ -51,12 +77,9 @@ function ComposerField({
         }
         aria-label="Message"
         rows={1}
-        autoResize
-        submitShortcut="enter"
-        onSubmit={() => onSend()}
       />
       <Button
-        data-variant="solid"
+        variant="default"
         aria-label="Send message"
         disabled={!state.composer.trim()}
         onClick={onSend}

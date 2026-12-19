@@ -1,7 +1,7 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import type { IMcpToken, IMcpTokenCreated } from "@uikit/shell-api/contracts";
 import { CheckIcon, CopyIcon, KeyRoundIcon, Trash2Icon } from "lucide-react";
 import type { IShellTransport } from "../transport/types";
@@ -18,21 +18,13 @@ const copyText = async (value: string) => {
   }
 };
 
-function CopyField({
-  label,
-  value,
-  name,
-}: {
-  label: string;
-  value: string;
-  name: string;
-}) {
+function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = React.useState(false);
   const copy = async () => {
     setCopied(await copyText(value));
   };
   return (
-    <Field name={name}>
+    <Field>
       <FieldLabel>{label}</FieldLabel>
       <div className="shell-mcp-copy">
         <Input
@@ -56,8 +48,8 @@ function CreatedToken({ created }: { created: IMcpTokenCreated }) {
         Connected via Streamable HTTP MCP. This token is shown once; keep it
         secret.
       </p>
-      <CopyField label="MCP server URL" value={created.url} name="mcp-url" />
-      <CopyField label="Bearer token" value={created.token} name="mcp-token" />
+      <CopyField label="MCP server URL" value={created.url} />
+      <CopyField label="Bearer token" value={created.token} />
     </div>
   );
 }
@@ -181,7 +173,7 @@ export function McpAccessSection({
       </p>
       <div className="shell-library-actions">
         <Button
-          data-variant="solid"
+          variant="default"
           disabled={model.busy}
           onClick={() => void model.create()}
         >

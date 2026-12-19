@@ -1,9 +1,9 @@
 import * as React from "react";
 import {
   Collapsible,
-  CollapsiblePanel,
+  CollapsibleContent,
   CollapsibleTrigger,
-} from "@ui-sdk/react/collapsible";
+} from "@/components/ui/collapsible";
 import type { IMessagePart } from "@uikit/shell-api/contracts";
 import {
   CalendarClockIcon,
@@ -80,9 +80,9 @@ export function ThoughtPart({
           aria-hidden="true"
         />
       </CollapsibleTrigger>
-      <CollapsiblePanel className="shell-activity-panel">
+      <CollapsibleContent className="shell-activity-panel">
         <p>{part.text}</p>
-      </CollapsiblePanel>
+      </CollapsibleContent>
     </Collapsible>
   );
 }
@@ -93,7 +93,7 @@ function ToolDetails({
   part: Extract<IMessagePart, { type: "tool" }>;
 }) {
   return (
-    <CollapsiblePanel className="shell-tool-details">
+    <CollapsibleContent className="shell-tool-details">
       {part.input ? (
         <pre className="shell-tool-code">
           <span className="shell-tool-key">in</span>
@@ -109,7 +109,7 @@ function ToolDetails({
       {!part.input && !part.output ? (
         <p className="shell-tool-empty">No extra details.</p>
       ) : null}
-    </CollapsiblePanel>
+    </CollapsibleContent>
   );
 }
 
@@ -215,7 +215,7 @@ export function ActivityGroup({ parts }: { parts: readonly IActivityPart[] }) {
           aria-hidden="true"
         />
       </CollapsibleTrigger>
-      <CollapsiblePanel className="shell-activity-group-panel">
+      <CollapsibleContent className="shell-activity-group-panel">
         <div className="shell-activity-steps">
           {parts.map((part, index) =>
             part.type === "thought" ? (
@@ -225,7 +225,7 @@ export function ActivityGroup({ parts }: { parts: readonly IActivityPart[] }) {
             ),
           )}
         </div>
-      </CollapsiblePanel>
+      </CollapsibleContent>
     </Collapsible>
   );
 }

@@ -3,7 +3,7 @@ import {
   Avatar as UIAvatar,
   AvatarFallback,
   AvatarImage,
-} from "@ui-sdk/react/avatar";
+} from "@/components/ui/avatar";
 import { BotIcon } from "lucide-react";
 
 export const initials = (name: string) => {

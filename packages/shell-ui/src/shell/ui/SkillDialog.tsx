@@ -1,16 +1,15 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBackdrop,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
-import { Textarea } from "@ui-sdk/react/textarea";
+} from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import type { ISkill, ISkillInput } from "@uikit/shell-api/contracts";
 import { Trash2Icon, XIcon } from "lucide-react";
 
@@ -60,14 +59,14 @@ function SkillInstructionField({
   readOnly: boolean;
 }) {
   return (
-    <Field name="skill-instructions" invalid={Boolean(error)}>
+    <Field data-invalid={Boolean(error) || undefined}>
       <FieldLabel>Instructions</FieldLabel>
       <Textarea
         name="skill-instructions"
         className="shell-skill-instructions"
         disabled={readOnly}
         value={form.instructions}
-        onValueChange={value => form.setInstructions(value)}
+        onChange={event => form.setInstructions(event.currentTarget.value)}
         placeholder="Step-by-step guidance, checks, examples, or output format."
         rows={10}
       />
@@ -86,24 +85,24 @@ function SkillEditorFields({
 }) {
   return (
     <>
-      <Field name="skill-name" invalid={Boolean(error)}>
+      <Field data-invalid={Boolean(error) || undefined}>
         <FieldLabel>Name</FieldLabel>
         <Input
           name="skill-name"
           autoFocus={!readOnly}
           disabled={readOnly}
           value={form.name}
-          onValueChange={value => form.setName(value)}
+          onChange={event => form.setName(event.currentTarget.value)}
           placeholder="Code review"
         />
       </Field>
-      <Field name="skill-description" invalid={Boolean(error)}>
+      <Field data-invalid={Boolean(error) || undefined}>
         <FieldLabel>Description</FieldLabel>
         <Textarea
           name="skill-description"
           disabled={readOnly}
           value={form.description}
-          onValueChange={value => form.setDescription(value)}
+          onChange={event => form.setDescription(event.currentTarget.value)}
           placeholder="When and how Astra should use this skill."
           rows={2}
         />
@@ -208,7 +207,7 @@ function SkillActions({
       <div className="shell-skill-actions-right">
         <DialogClose>Cancel</DialogClose>
         <Button
-          data-variant="solid"
+          variant="default"
           disabled={actions.busy || !form.canSubmit}
           onClick={() => actions.submit(form.trimmed)}
         >
@@ -265,10 +264,9 @@ export function SkillDialog({
         if (!next) onClose();
       }}
     >
-      <DialogBackdrop className="shell-dialog-backdrop" />
       <DialogContent
+        showCloseButton={false}
         className="shell-dialog shell-skill-dialog"
-        initialFocus="[name='skill-name']"
       >
         <SkillDialogHeader title={title} description={description} />
         <SkillEditorFields

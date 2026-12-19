@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "@ui-sdk/react/button";
+import { Button } from "@/components/ui/button";
 import type { IWorkspaceSchedule } from "@uikit/shell-api/contracts";
 import { CalendarClockIcon } from "lucide-react";
 import { scheduleRecurrenceLabel, scheduleRunText } from "../engine/schedules";
