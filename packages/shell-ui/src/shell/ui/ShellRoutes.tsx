@@ -303,8 +303,10 @@ export function DriveRoute() {
 
 export function LibraryRoute() {
   const { state, api, transport, onCreateSandbox } = useShellView();
+  const location = useLocation();
   return (
     <LibraryView
+      key={location.search}
       state={state}
       api={api}
       transport={transport}

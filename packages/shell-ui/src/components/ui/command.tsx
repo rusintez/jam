@@ -52,7 +52,7 @@ function CommandDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </div>
-        {children}
+        <Command>{children}</Command>
       </DialogContent>
     </Dialog>
   );

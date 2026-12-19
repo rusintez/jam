@@ -13,6 +13,7 @@
 @import "./context.css";
 @import "./inbox.css";
 @import "./dialog.css";
+@import "./command.css";
 @import "./auth.css";
 @import "./workspaces.css";
 @import "./studio.css";

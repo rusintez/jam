@@ -115,6 +115,15 @@ is convenience only.
   deep-linked thread is always included.
 - **Perf HUD:** `PerfStats` mounts mrdoob `stats.js` in the top-right below the
   topbar (80×48, default FPS panel; click cycles panels).
+- **Command palette (`⌘K` / `Ctrl+K`):** `CommandPalette` is mounted once in
+  `ShellLayout` and uses shadcn Base `CommandDialog` for global control:
+  navigation, session/account settings, devices/sessions, themes, test push,
+  sign out/switch user, account switching/creation, inbox unread management,
+  projects (open latest thread, new/edit/delete dialogs), all threads, current
+  thread actions, workspaces (new/open detail), async workspace assets (open in
+  Studio), and every Library category/resource. Library actions use
+  `?category=…&workspace=…&resource=…&new=1` deep-link queries; project and
+  session dialogs are triggered through `ui-events.ts` shell events.
 
 ### 2.4 Thread main
 

@@ -1,0 +1,37 @@
+import type { IProject } from "@uikit/shell-api/contracts";
+
+export type IShellProjectDialog =
+  | { kind: "new" }
+  | { kind: "edit"; project: IProject }
+  | { kind: "delete"; project: IProject };
+
+const PROJECT_DIALOG_EVENT = "shell:project-dialog";
+const SESSIONS_DIALOG_EVENT = "shell:sessions-dialog";
+
+export const openProjectDialog = (dialog: IShellProjectDialog) => {
+  window.dispatchEvent(
+    new CustomEvent<IShellProjectDialog>(PROJECT_DIALOG_EVENT, {
+      detail: dialog,
+    }),
+  );
+};
+
+export const onProjectDialog = (
+  handler: (dialog: IShellProjectDialog) => void,
+) => {
+  const listener = (event: Event) => {
+    const dialog = (event as CustomEvent<IShellProjectDialog>).detail;
+    if (dialog) handler(dialog);
+  };
+  window.addEventListener(PROJECT_DIALOG_EVENT, listener);
+  return () => window.removeEventListener(PROJECT_DIALOG_EVENT, listener);
+};
+
+export const openSessionsDialog = () => {
+  window.dispatchEvent(new Event(SESSIONS_DIALOG_EVENT));
+};
+
+export const onSessionsDialog = (handler: () => void) => {
+  window.addEventListener(SESSIONS_DIALOG_EVENT, handler);
+  return () => window.removeEventListener(SESSIONS_DIALOG_EVENT, handler);
+};

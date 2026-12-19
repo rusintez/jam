@@ -16,6 +16,7 @@ import {
 import { NewAccountDialog } from "./NewAccountDialog";
 import { StudioPanel } from "./studio/StudioPanel";
 import { Sidebar } from "./sidebar/Sidebar";
+import { CommandPalette } from "./command-palette/CommandPalette";
 import { PanelResizer } from "./panel-resizer";
 import {
   CONTEXT_MAX_WIDTH,
@@ -178,6 +179,7 @@ function ShellOverlays({
   api,
   transport,
   onInvite,
+  onSignOut,
   onCreateThread,
   onCreateAccount,
 }: {
@@ -185,6 +187,7 @@ function ShellOverlays({
   api: ShellApi;
   transport: IShellTransport;
   onInvite: () => Promise<IInviteSubmitResult>;
+  onSignOut: () => Promise<void>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
   onCreateAccount: (name: string) => Promise<string | null>;
 }) {
@@ -209,6 +212,12 @@ function ShellOverlays({
       {state.error ? (
         <ErrorToast error={state.error} onDismiss={() => api.setError(null)} />
       ) : null}
+      <CommandPalette
+        state={state}
+        api={api}
+        transport={transport}
+        onSignOut={onSignOut}
+      />
     </>
   );
 }
@@ -344,6 +353,7 @@ export function ShellLayout(props: IShellLayoutProps) {
         api={api}
         transport={props.transport}
         onInvite={onInvite}
+        onSignOut={props.onSignOut}
         onCreateThread={props.onCreateThread}
         onCreateAccount={props.onCreateAccount}
       />

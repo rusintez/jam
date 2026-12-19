@@ -59,18 +59,24 @@ function ResourceCard({
   );
 }
 
+type ILibraryResourceCategoryViewProps = {
+  category: ILibraryCategory;
+  home: IWorkspaceHome;
+  transport: IShellTransport;
+  initialSelectedId?: string | null;
+  onEvent: (event: IWorkspaceEvent) => void;
+};
+
 export function LibraryResourceCategoryView({
   category,
   home,
   transport,
+  initialSelectedId,
   onEvent,
-}: {
-  category: ILibraryCategory;
-  home: IWorkspaceHome;
-  transport: IShellTransport;
-  onEvent: (event: IWorkspaceEvent) => void;
-}) {
-  const [selectedId, setSelectedId] = React.useState<string | null>(null);
+}: ILibraryResourceCategoryViewProps) {
+  const [selectedId, setSelectedId] = React.useState<string | null>(
+    initialSelectedId ?? null,
+  );
   const resources = category.kinds
     ? resourceChildren(home, category.kinds)
     : [];

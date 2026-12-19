@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useLocation } from "react-router-dom";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type {
   IProjectStyleGuide,
@@ -261,12 +262,21 @@ const useLibraryActions = (
   return { rename, remove };
 };
 
-const useLibrarySelection = () => {
-  const [selectedId, setSelectedId] = React.useState<string | null>(null);
-  const [category, setCategory] = React.useState<LibraryCategoryKey | null>(
-    null,
+const useLibrarySelection = (search: string) => {
+  const params = React.useMemo(() => new URLSearchParams(search), [search]);
+  const resourceId = params.get("resource");
+  const [selectedId, setSelectedId] = React.useState<string | null>(() =>
+    params.get("workspace"),
   );
-  const [newOpen, setNewOpen] = React.useState(false);
+  const [category, setCategory] = React.useState<LibraryCategoryKey | null>(
+    () => {
+      const requested = params.get("category");
+      return LIBRARY_CATEGORIES.some(item => item.key === requested)
+        ? (requested as LibraryCategoryKey)
+        : null;
+    },
+  );
+  const [newOpen, setNewOpen] = React.useState(() => params.get("new") === "1");
   const [renameId, setRenameId] = React.useState<string | null>(null);
   const [deleteId, setDeleteId] = React.useState<string | null>(null);
   return {
@@ -280,6 +290,7 @@ const useLibrarySelection = () => {
     setRenameId,
     deleteId,
     setDeleteId,
+    resourceId,
   };
 };
 
@@ -455,6 +466,7 @@ function ResourceCategoryFallback({
       category={descriptor}
       home={data.home}
       transport={data.transport}
+      initialSelectedId={data.selection.resourceId}
       onEvent={event => data.api.applyAccountEvent(event)}
     />
   );
@@ -735,8 +747,9 @@ export function LibraryView({
     linkToThread: boolean,
   ) => Promise<string | null>;
 }) {
+  const location = useLocation();
   const home = state.home;
-  const selection = useLibrarySelection();
+  const selection = useLibrarySelection(location.search);
   const actions = useLibraryActions(home, api, transport);
   const feed = useLibraryFeed(
     transport,

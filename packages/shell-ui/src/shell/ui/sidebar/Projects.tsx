@@ -40,15 +40,10 @@ import {
 } from "./ProjectDialogs";
 import { ProjectGlyph } from "../ProjectGlyph";
 import { useIncrementalList } from "../useIncrementalList";
+import { onProjectDialog, type IShellProjectDialog } from "../ui-events";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
-
-type IProjectDialog =
-  | { kind: "new" }
-  | { kind: "edit"; project: IProject }
-  | { kind: "delete"; project: IProject }
-  | null;
 
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong";
@@ -314,7 +309,7 @@ function ProjectDialogsOverlay({
   onClose,
   actions,
 }: {
-  dialog: IProjectDialog;
+  dialog: IShellProjectDialog | null;
   onClose: () => void;
   actions: IProjectActions;
 }) {
@@ -438,7 +433,8 @@ export function ProjectList({
   api: ShellApi;
   transport?: IShellTransport;
 }) {
-  const [dialog, setDialog] = React.useState<IProjectDialog>(null);
+  const [dialog, setDialog] = React.useState<IShellProjectDialog | null>(null);
+  React.useEffect(() => onProjectDialog(setDialog), []);
   const home = state.home;
   if (!home) return null;
   const capabilities = capabilitiesForAccount(state.me, home);

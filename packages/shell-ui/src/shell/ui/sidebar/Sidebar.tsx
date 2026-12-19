@@ -48,6 +48,7 @@ import {
 } from "../../engine/theme";
 import { useShellTheme } from "../theme";
 import { usePushNotifications } from "../usePushNotifications";
+import { onSessionsDialog } from "../ui-events";
 import type { IShellTransport } from "../../transport/types";
 import {
   capabilitiesForAccount,
@@ -344,6 +345,7 @@ function SidebarProfileFooter({
 }) {
   const [sessionsOpen, setSessionsOpen] = React.useState(false);
   const { isMobile, setOpenMobile } = useSidebar();
+  React.useEffect(() => onSessionsDialog(() => setSessionsOpen(true)), []);
   const push = usePushNotifications(
     transport,
     onError,
