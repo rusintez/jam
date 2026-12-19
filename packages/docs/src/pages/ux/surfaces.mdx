@@ -6,13 +6,13 @@ Every browser surface, layout region, route, dialog, and permission projection i
 
 Desktop is a three-column workspace shell with a top bar:
 
-| Region              | Contents                                                                                                                                                     | Resizing                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Top bar             | Sidebar toggle, workspace/project/thread breadcrumbs, thread actions (model selector, invite/collaborator count, permalink copy, Studio and context toggles) | Fixed height including safe-area inset                                                 |
-| Left sidebar        | Account switcher, primary nav, projects, threads, New thread / New project controls                                                                          | `240–480px`, default `272px`, persisted in `shell-sidebar-width`                       |
-| Main column         | Inbox, CoS, Library, Drive, Thread, or Settings route                                                                                                        | Flexible                                                                               |
-| Right context aside | Linked resources, context token usage, changed files, workspace actions, schedules, participants                                                             | `240–480px`, default `292px`, persisted in `shell-context-width`                       |
-| Studio panel        | Artifact preview, versions, devices, comments, style guide                                                                                                   | `320–760px`, default `460px`, persisted in `shell-studio-width`; overlays at `≤1080px` |
+| Region              | Contents                                                                                                                                     | Resizing                                                                               |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Top bar             | Sidebar toggle, workspace/project/thread breadcrumbs, thread actions (invite/collaborator count, permalink copy, Studio and context toggles) | Fixed height including safe-area inset                                                 |
+| Left sidebar        | Account switcher, primary nav, projects, threads, New thread / New project controls                                                          | `240–480px`, default `272px`, persisted in `shell-sidebar-width`                       |
+| Main column         | Inbox, CoS, Library, Drive, Thread, or Settings route                                                                                        | Flexible                                                                               |
+| Right context aside | Linked resources, context token usage, changed files, workspace actions, schedules, participants                                             | `240–480px`, default `292px`, persisted in `shell-context-width`                       |
+| Studio panel        | Artifact preview, versions, devices, comments, style guide                                                                                   | `320–760px`, default `460px`, persisted in `shell-studio-width`; overlays at `≤1080px` |
 
 Mobile replaces the sidebar with a drawer and the context/Studio panels with slide-over sheets. See [Mobile & PWA](/ux/mobile-pwa).
 
@@ -42,7 +42,7 @@ Route parsing and builders live in `shell/engine/routes.ts`. Route → state syn
   - **Library** — principal only.
   - **Drive** — principal and members (member scope limited to shared threads).
 - **Projects and threads:** principal gets New project + per-project Rename/Delete menu; projects group threads, unfiled threads sit below; thread rows display title, read-only marker, collaborator avatars with `+N` overflow, active state. Members see only «Shared with me» threads grouped by project/Unfiled.
-- **Top bar:** sidebar toggle, breadcrumbs beside it (`workspace / project / thread` on threads; `workspace / section` on Inbox, CoS, Library, Drive, Settings). On thread routes, all thread actions (model selector, collaborator count/invite, permalink copy, Studio toggle, context toggle) sit to the right of the breadcrumbs. On narrow screens only the current crumb is shown.
+- **Top bar:** sidebar toggle, breadcrumbs beside it (`workspace / project / thread` on threads; `workspace / section` on Inbox, CoS, Library, Drive, Settings). On thread routes, thread actions (collaborator count/invite, permalink copy, Studio toggle, context toggle) sit to the right of the breadcrumbs. On narrow screens only the current crumb is shown.
 - **Profile menu:** theme choices (`light` / `dark` / `system`), notification controls (Enable, Turn off, Send test notification), Devices & sessions, Sign out.
 - **New thread:** principal-only dialog with prompt, project picker (Unfiled or project), default workspace sandbox preselected, additional workspace sandboxes toggleable.
 - **Live sidebar updates:** workspace WS events mutate home state for projects/threads/invites/resources/workspaces; account WS refreshes `/me` for workspace membership changes; `workspace.refresh` refetches home for sandbox/library invalidations.
@@ -57,9 +57,9 @@ Route parsing and builders live in `shell/engine/routes.ts`. Route → state syn
 
 ## Thread surface
 
-- **Topbar:** thread breadcrumbs, read-only badge when applicable, collaborator count/invite button (`Invite people (N in thread)`), link/permalink menu, Studio button, model selector, context toggle. The separate thread header row was removed.
+- **Topbar:** thread breadcrumbs, read-only badge when applicable, collaborator count/invite button (`Invite people (N in thread)`), link/permalink menu, Studio button, context toggle. The separate thread header row was removed.
 - **Timeline:** day-grouped virtualized message list with sticky date dividers, lazy older-message pagination, single active run card, live run/thought/tool parts, approval cards, plan cards, artifacts, files, widgets, schedules, and system notices.
-- **Composer:** auto-resizing message input, Enter-to-send / Shift+Enter-newline, attach file, send/stop states, model/thinking selector, suggestions, read-only/composer-hidden states. Details in [Threads, chat & agent runs](/ux/threads).
+- **Composer:** auto-resizing message input, Enter-to-send / Shift+Enter-newline, attach file, send/stop states, model and thinking dropdowns in the input footer (shadcn Base Model Selector pattern), suggestions, read-only/composer-hidden states. Details in [Threads, chat & agent runs](/ux/threads).
 - **Context aside:** linked resources, context token usage, changed files per run, workspace sandbox link/create actions, thread schedules, online participants, read-only/member notes. Details in [shell-ui frontend](/layers/shell-ui).
 - **Studio panel:** opened from the topbar or artifact/comment links; shows preview, versions, devices, viewport comments, and project style guide. Details in [Library, Drive & Studio](/ux/library-drive-studio).
 

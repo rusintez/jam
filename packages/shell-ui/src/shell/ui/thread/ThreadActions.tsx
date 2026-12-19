@@ -29,8 +29,6 @@ import {
 import { threadPermalink } from "../../engine/routes";
 import { copyText } from "../../engine/clipboard";
 import { useContextPanelToggle } from "../use-shell-actions";
-import type { IShellTransport } from "../../transport/types";
-import { ThreadModelSelector } from "./ThreadModelSelector";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -125,11 +123,9 @@ function ThreadLinkMenu({
 export function ThreadActions({
   state,
   api,
-  transport,
 }: {
   state: ShellState;
   api: ShellApi;
-  transport?: IShellTransport;
 }) {
   const me = state.me;
   const thread = state.snapshot?.thread;
@@ -138,7 +134,6 @@ export function ThreadActions({
   const capabilities = capabilitiesForAccount(me, state.home);
   return (
     <>
-      <ThreadModelSelector state={state} api={api} transport={transport} />
       <CollaboratorTarget
         collaborators={thread.collaborators}
         canInvite={canInviteToThreadUi(thread, capabilities)}

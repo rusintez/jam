@@ -250,81 +250,48 @@
   font-style: italic;
 }
 
-.ai-model-selector-content {
-  width: min(420px, calc(100vw - 32px));
-  max-width: min(420px, calc(100vw - 32px));
-  padding: 0;
-}
-
-.ai-model-selector-command {
-  border: 0;
-  background: transparent;
-}
-
-.ai-model-selector-input {
-  font-size: 13px;
-}
-
-.ai-model-logo {
-  display: inline-flex;
-  width: 20px;
-  height: 20px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--muted);
-  color: var(--muted-foreground);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.ai-model-logo-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.ai-model-name {
-  overflow: hidden;
-  flex: 1;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .shell-model-trigger,
 .shell-model-badge {
   display: inline-flex;
-  height: 28px;
   align-items: center;
-  gap: 5px;
-  padding: 0 7px;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--foreground);
+  gap: 4px;
+  color: var(--muted-foreground);
   font-size: calc(var(--shell-font-size) - 0.1875rem);
   white-space: nowrap;
 }
 
-.shell-model-trigger:hover {
-  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+.shell-model-trigger {
+  height: 28px;
+  padding: 0 7px;
+  border-radius: var(--radius);
+}
+
+.shell-model-badge {
+  height: 28px;
+  padding: 0 7px;
+  border-radius: var(--radius);
 }
 
 .shell-model-trigger-label {
   font-weight: 500;
 }
 
-.shell-model-trigger-thinking,
-.shell-model-badge > span:last-child {
-  color: var(--muted-foreground);
+.shell-composer .shell-model-trigger,
+.shell-composer .shell-model-badge {
+  height: 36px;
+  flex: none;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: calc(var(--shell-font-size) - 0.25rem);
 }
 
-.shell-model-badge {
-  color: var(--muted-foreground);
+.shell-composer .shell-model-trigger:hover:not(:disabled) {
+  color: var(--foreground);
+}
+
+.shell-model-menu {
+  width: 220px;
 }
 
 .shell-model-option {
@@ -335,27 +302,13 @@
   gap: 1px;
 }
 
+.shell-model-option-name {
+  font-weight: 500;
+}
+
 .shell-model-option-description {
   color: var(--muted-foreground);
-  font-size: calc(var(--shell-font-size) - 0.1875rem);
-}
-
-.shell-model-check {
-  flex: none;
-}
-
-.shell-model-error {
-  margin: 0;
-  padding: 8px 12px 10px;
-  border-top: 1px solid var(--border);
-  color: var(--destructive);
-  font-size: calc(var(--shell-font-size) - 0.125rem);
-}
-
-@media (max-width: 640px) {
-  .shell-model-trigger-thinking {
-    display: none;
-  }
+  font-size: calc(var(--shell-font-size) - 0.25rem);
 }
 
 .ai-task,

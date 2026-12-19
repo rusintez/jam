@@ -2,10 +2,10 @@
 
 Every capability of the thread room: timeline, message parts, runs, approvals, plans, composer, attachments, sources, widgets, and read-only behavior.
 
-## Thread header & lifecycle
+## Thread topbar & lifecycle
 
-- Title, read-only badge, collaborator count + invite action (`Invite people (N in thread)`), copy thread permalink, Studio toggle.
-- Model selector in header for choosing per-thread model and thinking level; workspace defaults are set in settings; per-thread value overrides.
+- Topbar: breadcrumbs, read-only badge, collaborator count + invite action (`Invite people (N in thread)`), copy thread permalink, Studio toggle.
+- Model selector in the composer footer for choosing per-thread model and thinking level; workspace defaults are set in settings; per-thread value overrides.
 - Model choices:
   - **DeepSeek V4.1 Flash** — fast, vision, 1M context; thinking levels Low / High / Max.
   - **DeepSeek V4 Pro** — reasoning, text-only, 1M context; thinking levels High / Max.
@@ -108,7 +108,7 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
   - Empty threads get context-aware starters based on project, thread title, and linked resources.
   - CoS gets inbox/project/resource-aware starters like “Triage my N inbox updates”, “What needs attention across my N projects?”, “Draft a plan for my week”.
   - Clicking a suggestion submits through the existing message route.
-- Model selector in the thread topbar chooses model and thinking level; disabled while busy where applicable.
+- Model and thinking dropdowns in the composer footer choose the model and thinking level; disabled while busy where applicable.
 - CoS composer placeholder differs from regular Astra threads.
 
 ## Attachments, schedules & notices

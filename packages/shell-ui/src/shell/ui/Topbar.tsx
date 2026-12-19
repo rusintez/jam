@@ -4,7 +4,6 @@ import { ChevronRightIcon, SparklesIcon } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { shell } from "../shell";
 import { shellBreadcrumbs, type IShellBreadcrumb } from "../engine/breadcrumbs";
-import type { IShellTransport } from "../transport/types";
 import { ThreadActions } from "./thread/ThreadActions";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -120,15 +119,7 @@ function TopbarBreadcrumbs({
   );
 }
 
-export function Topbar({
-  state,
-  api,
-  transport,
-}: {
-  state: ShellState;
-  api: ShellApi;
-  transport?: IShellTransport;
-}) {
+export function Topbar({ state, api }: { state: ShellState; api: ShellApi }) {
   const showThreadActions =
     state.activeNav === "thread" || state.activeNav === "cos";
   return (
@@ -141,7 +132,7 @@ export function Topbar({
       <TopbarBreadcrumbs state={state} api={api} />
       {showThreadActions ? (
         <div className="shell-topbar-actions">
-          <ThreadActions state={state} api={api} transport={transport} />
+          <ThreadActions state={state} api={api} />
         </div>
       ) : null}
     </header>

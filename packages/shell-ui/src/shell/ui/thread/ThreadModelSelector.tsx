@@ -2,25 +2,23 @@ import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type { IModelId, IThinkingLevel } from "@uikit/shell-api/contracts";
 import {
-  ModelSelector,
-  ModelSelectorContent,
-  ModelSelectorEmpty,
-  ModelSelectorGroup,
-  ModelSelectorInput,
-  ModelSelectorItem,
-  ModelSelectorList,
-  ModelSelectorLogo,
-  ModelSelectorName,
-  ModelSelectorSeparator,
-  ModelSelectorTrigger,
-} from "@/components/ai-elements/model-selector";
-import { Button } from "@/components/ui/button";
-import { CheckIcon, ChevronDownIcon, SparklesIcon } from "lucide-react";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { InputGroupButton } from "@/components/ui/input-group";
+import { ChevronDownIcon, SparklesIcon } from "lucide-react";
 import { shell } from "../../shell";
 import type { IShellTransport } from "../../transport/types";
 import { capabilitiesForAccount } from "../../engine/permissions";
 import {
   effectiveModelSettings,
+  isModelId,
+  isThinkingLevel,
   MODEL_OPTIONS,
   modelOptionOf,
   normalizeThinkingLevel,
@@ -37,144 +35,42 @@ type IThreadModelSettings = {
   thinkingLevel: IThinkingLevel;
 };
 
-function ModelOptions({
-  modelId,
-  thinkingLevel,
-  busy,
-  onChoose,
-}: IThreadModelSettings & {
-  busy: boolean;
-  onChoose: (next: IThreadModelSettings) => void;
-}) {
-  return (
-    <ModelSelectorGroup heading="Models">
-      {MODEL_OPTIONS.map(option => (
-        <ModelSelectorItem
-          key={option.id}
-          disabled={busy}
-          value={`${option.label} ${option.shortLabel} ${option.id}`}
-          onSelect={() =>
-            onChoose({
-              modelId: option.id,
-              thinkingLevel: normalizeThinkingLevel(option.id, thinkingLevel),
-            })
-          }
-        >
-          <ModelSelectorLogo provider="deepseek" />
-          <span className="shell-model-option">
-            <ModelSelectorName>{option.label}</ModelSelectorName>
-            <span className="shell-model-option-description">
-              {option.description}
-            </span>
-          </span>
-          {modelId === option.id ? (
-            <CheckIcon className="shell-model-check" size={14} />
-          ) : null}
-        </ModelSelectorItem>
-      ))}
-    </ModelSelectorGroup>
-  );
-}
+const useThreadModelPicker = (
+  threadId: string | undefined,
+  transport: IShellTransport | undefined,
+  api: ShellApi,
+) => {
+  const [busy, setBusy] = React.useState(false);
+  const choose = (next: IThreadModelSettings) => {
+    if (!threadId || !transport?.setThreadModel || busy) return;
+    setBusy(true);
+    void transport
+      .setThreadModel(threadId, next)
+      .then(updated => {
+        api.applyAccountEvent({ type: "thread.updated", thread: updated });
+      })
+      .catch(cause => {
+        api.setError(
+          cause instanceof Error ? cause.message : "Could not update model",
+        );
+      })
+      .finally(() => setBusy(false));
+  };
+  return { busy, choose };
+};
 
-function ThinkingOptions({
-  modelId,
-  thinkingLevel,
-  busy,
-  onChoose,
-}: IThreadModelSettings & {
-  busy: boolean;
-  onChoose: (next: IThreadModelSettings) => void;
-}) {
-  return (
-    <ModelSelectorGroup heading="Thinking level">
-      {THINKING_OPTIONS.filter(option =>
-        thinkingLevelsFor(modelId).includes(option.id),
-      ).map(option => (
-        <ModelSelectorItem
-          key={option.id}
-          disabled={busy}
-          value={`thinking ${option.label}`}
-          onSelect={() => onChoose({ modelId, thinkingLevel: option.id })}
-        >
-          <span className="shell-model-option">
-            <ModelSelectorName>{option.label}</ModelSelectorName>
-            <span className="shell-model-option-description">
-              {option.description}
-            </span>
-          </span>
-          {thinkingLevel === option.id ? (
-            <CheckIcon className="shell-model-check" size={14} />
-          ) : null}
-        </ModelSelectorItem>
-      ))}
-    </ModelSelectorGroup>
+const canEditThreadModel = (
+  state: ShellState,
+  thread: NonNullable<ShellState["snapshot"]>["thread"],
+  transport?: IShellTransport,
+) =>
+  Boolean(
+    state.me &&
+    state.home &&
+    capabilitiesForAccount(state.me, state.home).principal &&
+    !thread.readOnly &&
+    transport?.setThreadModel,
   );
-}
-
-function ModelPickerContent({
-  settings,
-  busy,
-  error,
-  onChoose,
-}: {
-  settings: IThreadModelSettings;
-  busy: boolean;
-  error: string;
-  onChoose: (next: IThreadModelSettings) => void;
-}) {
-  return (
-    <ModelSelectorContent title="Model and thinking level">
-      <ModelSelectorInput placeholder="Search models…" />
-      <ModelSelectorList>
-        <ModelSelectorEmpty>No models found.</ModelSelectorEmpty>
-        <ModelOptions
-          busy={busy}
-          modelId={settings.modelId}
-          thinkingLevel={settings.thinkingLevel}
-          onChoose={onChoose}
-        />
-        <ModelSelectorSeparator />
-        <ThinkingOptions
-          busy={busy}
-          modelId={settings.modelId}
-          thinkingLevel={settings.thinkingLevel}
-          onChoose={onChoose}
-        />
-      </ModelSelectorList>
-      {error ? (
-        <p className="shell-model-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </ModelSelectorContent>
-  );
-}
-
-function ModelTrigger({
-  settings,
-  busy,
-  ...props
-}: React.ComponentProps<typeof Button> & {
-  settings: IThreadModelSettings;
-  busy: boolean;
-}) {
-  const option = modelOptionOf(settings.modelId);
-  const thinking = thinkingLabelOf(settings.thinkingLevel);
-  return (
-    <Button
-      className="shell-model-trigger"
-      aria-label={`Model: ${option.label}, thinking level ${thinking}`}
-      title={`${option.label} · ${thinking} thinking`}
-      disabled={busy}
-      {...props}
-    >
-      <SparklesIcon size={13} aria-hidden="true" />
-      <span className="shell-model-trigger-label">{option.shortLabel}</span>
-      <span className="shell-model-trigger-thinking">{thinking}</span>
-      <ChevronDownIcon size={12} aria-hidden="true" />
-    </Button>
-  );
-}
 
 function ModelBadge({ settings }: { settings: IThreadModelSettings }) {
   const option = modelOptionOf(settings.modelId);
@@ -191,46 +87,188 @@ function ModelBadge({ settings }: { settings: IThreadModelSettings }) {
   );
 }
 
-const useThreadModelPicker = (
-  threadId: string | undefined,
-  transport: IShellTransport | undefined,
-  api: ShellApi,
-) => {
-  const [open, setOpen] = React.useState(false);
-  const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState("");
-  const choose = (next: IThreadModelSettings) => {
-    if (!threadId || !transport?.setThreadModel || busy) return;
-    setBusy(true);
-    setError("");
-    void transport
-      .setThreadModel(threadId, next)
-      .then(updated => {
-        api.applyAccountEvent({ type: "thread.updated", thread: updated });
-        setOpen(false);
-      })
-      .catch(cause => {
-        setError(
-          cause instanceof Error ? cause.message : "Could not update model",
-        );
-      })
-      .finally(() => setBusy(false));
-  };
-  return { open, setOpen, busy, error, choose };
-};
-
-const canEditThreadModel = (
-  state: ShellState,
-  thread: NonNullable<ShellState["snapshot"]>["thread"],
-  transport?: IShellTransport,
-) =>
-  Boolean(
-    state.me &&
-    state.home &&
-    capabilitiesForAccount(state.me, state.home).principal &&
-    !thread.readOnly &&
-    transport?.setThreadModel,
+function ModelOptionItem({
+  value,
+  label,
+  description,
+  busy,
+}: {
+  value: string;
+  label: string;
+  description: string;
+  busy: boolean;
+}) {
+  return (
+    <DropdownMenuRadioItem value={value} disabled={busy} closeOnClick>
+      <span className="shell-model-option">
+        <span className="shell-model-option-name">{label}</span>
+        <span className="shell-model-option-description">{description}</span>
+      </span>
+    </DropdownMenuRadioItem>
   );
+}
+
+function ModelMenuContent({
+  settings,
+  busy,
+  onChoose,
+}: {
+  settings: IThreadModelSettings;
+  busy: boolean;
+  onChoose: (next: IThreadModelSettings) => void;
+}) {
+  return (
+    <DropdownMenuContent
+      className="shell-model-menu"
+      align="start"
+      side="top"
+      sideOffset={6}
+    >
+      <DropdownMenuGroup>
+        <DropdownMenuLabel>Model</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={settings.modelId}
+          onValueChange={value => {
+            if (!isModelId(value)) return;
+            onChoose({
+              modelId: value,
+              thinkingLevel: normalizeThinkingLevel(
+                value,
+                settings.thinkingLevel,
+              ),
+            });
+          }}
+        >
+          {MODEL_OPTIONS.map(model => (
+            <ModelOptionItem
+              key={model.id}
+              value={model.id}
+              label={model.label}
+              description={model.description}
+              busy={busy}
+            />
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuGroup>
+    </DropdownMenuContent>
+  );
+}
+
+function ModelMenu({
+  settings,
+  busy,
+  onChoose,
+}: {
+  settings: IThreadModelSettings;
+  busy: boolean;
+  onChoose: (next: IThreadModelSettings) => void;
+}) {
+  const option = modelOptionOf(settings.modelId);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <InputGroupButton
+            size="sm"
+            variant="ghost"
+            className="shell-model-trigger"
+            disabled={busy}
+            aria-label={`Model: ${option.label}`}
+            title={`${option.label} · ${thinkingLabelOf(settings.thinkingLevel)} thinking`}
+          />
+        }
+      >
+        <span className="shell-model-trigger-label">{option.shortLabel}</span>
+        <ChevronDownIcon size={12} aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <ModelMenuContent settings={settings} busy={busy} onChoose={onChoose} />
+    </DropdownMenu>
+  );
+}
+
+function ThinkingMenuContent({
+  settings,
+  busy,
+  onChoose,
+}: {
+  settings: IThreadModelSettings;
+  busy: boolean;
+  onChoose: (next: IThreadModelSettings) => void;
+}) {
+  const levels = THINKING_OPTIONS.filter(item =>
+    thinkingLevelsFor(settings.modelId).includes(item.id),
+  );
+  return (
+    <DropdownMenuContent
+      className="shell-model-menu"
+      align="start"
+      side="top"
+      sideOffset={6}
+    >
+      <DropdownMenuGroup>
+        <DropdownMenuLabel>Thinking level</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={settings.thinkingLevel}
+          onValueChange={value => {
+            if (
+              !isThinkingLevel(value) ||
+              !thinkingLevelsFor(settings.modelId).includes(value)
+            ) {
+              return;
+            }
+            onChoose({ modelId: settings.modelId, thinkingLevel: value });
+          }}
+        >
+          {levels.map(level => (
+            <ModelOptionItem
+              key={level.id}
+              value={level.id}
+              label={level.label}
+              description={level.description}
+              busy={busy}
+            />
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuGroup>
+    </DropdownMenuContent>
+  );
+}
+
+function ThinkingMenu({
+  settings,
+  busy,
+  onChoose,
+}: {
+  settings: IThreadModelSettings;
+  busy: boolean;
+  onChoose: (next: IThreadModelSettings) => void;
+}) {
+  const thinking = thinkingLabelOf(settings.thinkingLevel);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <InputGroupButton
+            size="sm"
+            variant="ghost"
+            className="shell-model-trigger"
+            disabled={busy}
+            aria-label={`Thinking level: ${thinking}`}
+            title={`Thinking level: ${thinking}`}
+          />
+        }
+      >
+        <span className="shell-model-trigger-label">{thinking}</span>
+        <ChevronDownIcon size={12} aria-hidden="true" />
+      </DropdownMenuTrigger>
+      <ThinkingMenuContent
+        settings={settings}
+        busy={busy}
+        onChoose={onChoose}
+      />
+    </DropdownMenu>
+  );
+}
 
 export function ThreadModelSelector({
   state,
@@ -249,16 +287,17 @@ export function ThreadModelSelector({
     return <ModelBadge settings={settings} />;
   }
   return (
-    <ModelSelector open={picker.open} onOpenChange={picker.setOpen}>
-      <ModelSelectorTrigger
-        render={<ModelTrigger busy={picker.busy} settings={settings} />}
-      />
-      <ModelPickerContent
-        busy={picker.busy}
-        error={picker.error}
+    <>
+      <ModelMenu
         settings={settings}
+        busy={picker.busy}
         onChoose={picker.choose}
       />
-    </ModelSelector>
+      <ThinkingMenu
+        settings={settings}
+        busy={picker.busy}
+        onChoose={picker.choose}
+      />
+    </>
   );
 }

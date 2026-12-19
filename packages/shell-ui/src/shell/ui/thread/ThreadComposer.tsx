@@ -17,6 +17,7 @@ import {
   capabilitiesForAccount,
 } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
+import { ThreadModelSelector } from "./ThreadModelSelector";
 import { useFileUpload } from "./useFileUpload";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -189,6 +190,31 @@ function ComposerTools({
   );
 }
 
+function ComposerFooter({
+  state,
+  api,
+  transport,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  transport?: IShellTransport;
+}) {
+  return (
+    <PromptInputFooter className="ai-prompt-footer">
+      <PromptInputTools className="shell-composer-models">
+        <ThreadModelSelector state={state} api={api} transport={transport} />
+      </PromptInputTools>
+      <PromptInputSubmit
+        className="shell-composer-button"
+        disabled={!state.composer.trim()}
+        aria-label="Send message"
+      >
+        <SendIcon size={15} aria-hidden="true" />
+      </PromptInputSubmit>
+    </PromptInputFooter>
+  );
+}
+
 function ComposerForm({
   state,
   api,
@@ -220,15 +246,7 @@ function ComposerForm({
         <PromptInputBody>
           <ComposerField state={state} api={api} inputRef={inputRef} />
         </PromptInputBody>
-        <PromptInputFooter className="ai-prompt-footer">
-          <PromptInputSubmit
-            className="shell-composer-button"
-            disabled={!state.composer.trim()}
-            aria-label="Send message"
-          >
-            <SendIcon size={15} aria-hidden="true" />
-          </PromptInputSubmit>
-        </PromptInputFooter>
+        <ComposerFooter state={state} api={api} transport={transport} />
       </PromptInput>
       <span className="shell-composer-hint">
         {file.busy ? "Uploading…" : "Enter to send · Shift+Enter for newline"}

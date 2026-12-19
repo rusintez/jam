@@ -31,6 +31,10 @@
   align-items: center;
 }
 
+.shell-composer-models {
+  gap: 2px;
+}
+
 .shell-composer > button,
 .shell-composer > [data-slot="button"],
 .shell-composer .shell-composer-button {
