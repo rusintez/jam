@@ -96,6 +96,7 @@ export function ThreadContextDetails(props: IContextBodyProps) {
       />
       <ContextWorkspaces
         state={state}
+        api={api}
         transport={transport}
         onRefresh={refreshThread}
         onCreate={props.onCreateSandbox}

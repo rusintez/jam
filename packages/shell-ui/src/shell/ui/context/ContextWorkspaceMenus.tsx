@@ -24,11 +24,13 @@ import { CONTEXT_MENU_COLLISION_AVOIDANCE } from "../../engine/context";
 export function WorkspaceMenu({
   workspace,
   busy,
+  onOpenShell,
   onRemove,
 }: {
   workspace: IThreadResourceLink;
   busy: boolean;
-  onRemove: () => void;
+  onOpenShell: () => void;
+  onRemove?: () => void;
 }) {
   return (
     <DropdownMenu>
@@ -51,14 +53,20 @@ export function WorkspaceMenu({
         sideOffset={6}
         collisionAvoidance={CONTEXT_MENU_COLLISION_AVOIDANCE}
       >
-        <DropdownMenuItem
-          variant="destructive"
-          disabled={busy}
-          onClick={onRemove}
-        >
-          <XIcon size={14} />
-          {busy ? "Removing…" : "Remove from thread"}
+        <DropdownMenuItem disabled={busy} onClick={onOpenShell}>
+          <TerminalIcon size={14} />
+          Shell
         </DropdownMenuItem>
+        {onRemove ? (
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={busy}
+            onClick={onRemove}
+          >
+            <XIcon size={14} />
+            {busy ? "Removing…" : "Remove from thread"}
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

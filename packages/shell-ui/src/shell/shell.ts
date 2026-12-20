@@ -15,6 +15,11 @@ import {
   STUDIO_DEFAULT_WIDTH,
   STUDIO_WIDTH_STORAGE_KEY,
 } from "./engine/studio";
+import {
+  parseTerminalHeight,
+  TERMINAL_DEFAULT_HEIGHT,
+  TERMINAL_HEIGHT_STORAGE_KEY,
+} from "./engine/terminal";
 import type { IShellState } from "./model/types";
 
 const storedSidebarWidth = () => {
@@ -47,6 +52,16 @@ const storedStudioWidth = () => {
   }
 };
 
+const storedTerminalHeight = () => {
+  try {
+    return parseTerminalHeight(
+      globalThis.localStorage?.getItem(TERMINAL_HEIGHT_STORAGE_KEY),
+    );
+  } catch {
+    return TERMINAL_DEFAULT_HEIGHT;
+  }
+};
+
 const initialState = (): IShellState => ({
   me: null,
   home: null,
@@ -62,6 +77,9 @@ const initialState = (): IShellState => ({
   studioWidth: storedStudioWidth(),
   studioOpen: false,
   studioArtifactId: null,
+  terminalOpen: false,
+  terminalHeight: storedTerminalHeight(),
+  terminalSandboxId: null,
   commentsRevision: 0,
   teamRevision: 0,
   composer: "",

@@ -7,6 +7,7 @@ import {
 import type { AppEnv } from "../env";
 import { writeAudit } from "../mcp/service/core";
 import { deleteSprite, readSandboxFile } from "../sandboxes/client";
+import { openShellBridge, requireShellSandboxAccess } from "../sandboxes/shell";
 import {
   deleteSandboxRows,
   listWorkspaceSandboxRows,
@@ -28,7 +29,14 @@ const sandboxes = new Hono<AppEnv>();
 
 const errorStatus = (error: ShellServiceError) => {
   const status = error.status;
-  if (status === 401 || status === 403 || status === 404 || status === 409) {
+  if (
+    status === 401 ||
+    status === 403 ||
+    status === 404 ||
+    status === 409 ||
+    status === 502 ||
+    status === 503
+  ) {
     return status;
   }
   return 400;
@@ -48,6 +56,26 @@ const requireAccess = (c: Context<AppEnv>) =>
     c.req.param("workspaceId") ?? "",
     c.req.param("sandboxId") ?? "",
   );
+
+sandboxes.get(
+  "/workspaces/:workspaceId/sandboxes/:sandboxId/shell/ws",
+  async c => {
+    try {
+      const access = await requireShellSandboxAccess(
+        c.env,
+        c.get("userId"),
+        c.req.param("workspaceId") ?? "",
+        c.req.param("sandboxId") ?? "",
+      );
+      return await openShellBridge(c.env, access, c.get("user"), {
+        rows: c.req.query("rows"),
+        cols: c.req.query("cols"),
+      });
+    } catch (error) {
+      return fail(c, error);
+    }
+  },
+);
 
 sandboxes.get(
   "/workspaces/:workspaceId/sandboxes/:sandboxId/files",

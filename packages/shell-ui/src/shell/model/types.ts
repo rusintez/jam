@@ -28,6 +28,9 @@ export type IShellState = {
   studioWidth: number;
   studioOpen: boolean;
   studioArtifactId: string | null;
+  terminalOpen: boolean;
+  terminalHeight: number;
+  terminalSandboxId: string | null;
   commentsRevision: number;
   teamRevision: number;
   composer: string;

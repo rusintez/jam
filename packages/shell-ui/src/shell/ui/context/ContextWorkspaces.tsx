@@ -1,5 +1,5 @@
 import * as React from "react";
-import type { StateOf } from "@ui-sdk/core";
+import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type {
   ISandboxSummary,
   IThreadResourceLink,
@@ -20,6 +20,7 @@ import { NewSandboxDialog } from "../NewSandboxDialog";
 import { WorkspaceAddMenu, WorkspaceMenu } from "./ContextWorkspaceMenus";
 
 type ShellState = StateOf<typeof shell, "root">;
+type ShellApi = TypesOf<typeof shell>["api"];
 
 type IWorkspaceActions = {
   dialogOpen: boolean;
@@ -37,11 +38,13 @@ function WorkspaceRow({
   workspace,
   canManage,
   busy,
+  onOpenShell,
   onRemove,
 }: {
   workspace: IThreadResourceLink;
   canManage: boolean;
   busy: boolean;
+  onOpenShell: () => void;
   onRemove: () => void;
 }) {
   return (
@@ -55,9 +58,12 @@ function WorkspaceRow({
           {sandboxRoleLabel(workspace)} · {sandboxStatusLabel(workspace.status)}
         </span>
       </div>
-      {canManage ? (
-        <WorkspaceMenu workspace={workspace} busy={busy} onRemove={onRemove} />
-      ) : null}
+      <WorkspaceMenu
+        workspace={workspace}
+        busy={busy}
+        onOpenShell={onOpenShell}
+        onRemove={canManage ? onRemove : undefined}
+      />
     </div>
   );
 }
@@ -66,11 +72,13 @@ function WorkspaceList({
   workspaces,
   canManage,
   busyId,
+  onOpenShell,
   onRemove,
 }: {
   workspaces: readonly IThreadResourceLink[];
   canManage: boolean;
   busyId: string | null;
+  onOpenShell: (workspace: IThreadResourceLink) => void;
   onRemove: (workspace: IThreadResourceLink) => void;
 }) {
   if (workspaces.length === 0) {
@@ -92,6 +100,7 @@ function WorkspaceList({
           workspace={workspace}
           canManage={canManage}
           busy={busyId === workspace.resourceId}
+          onOpenShell={() => onOpenShell(workspace)}
           onRemove={() => onRemove(workspace)}
         />
       ))}
@@ -166,12 +175,14 @@ function WorkspacesBody({
   available,
   canManage,
   actions,
+  onOpenShell,
   onCreate,
 }: {
   workspaces: readonly IThreadResourceLink[];
   available: readonly ISandboxSummary[];
   canManage: boolean;
   actions: IWorkspaceActions;
+  onOpenShell: (workspace: IThreadResourceLink) => void;
   onCreate: (name: string, linkToThread: boolean) => Promise<string | null>;
 }) {
   return (
@@ -192,6 +203,7 @@ function WorkspacesBody({
         workspaces={workspaces}
         canManage={canManage}
         busyId={actions.busyId}
+        onOpenShell={onOpenShell}
         onRemove={workspace => void actions.remove(workspace)}
       />
       {canManage ? (
@@ -209,12 +221,14 @@ function WorkspacesBody({
 
 export function ContextWorkspaces({
   state,
+  api,
   transport,
   onRefresh,
   onCreate,
   onLink,
 }: {
   state: ShellState;
+  api: ShellApi;
   transport: IShellTransport;
   onRefresh: () => Promise<void>;
   onCreate: (name: string, linkToThread: boolean) => Promise<string | null>;
@@ -238,6 +252,7 @@ export function ContextWorkspaces({
       available={available}
       canManage={canManage}
       actions={actions}
+      onOpenShell={workspace => api.openTerminal(workspace.resourceId)}
       onCreate={onCreate}
     />
   );

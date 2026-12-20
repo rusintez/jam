@@ -15,6 +15,7 @@ import type { IShellTransport } from "../transport/types";
 import { SIDEBAR_WIDTH_STORAGE_KEY } from "../engine/sidebar";
 import { CONTEXT_WIDTH_STORAGE_KEY } from "../engine/context";
 import { STUDIO_WIDTH_STORAGE_KEY } from "../engine/studio";
+import { TERMINAL_HEIGHT_STORAGE_KEY } from "../engine/terminal";
 
 type ShellApi = TypesOf<typeof shell>["api"];
 
@@ -237,6 +238,7 @@ export const useShellUiEffects = (state: {
   sidebarWidth: number;
   contextWidth: number;
   studioWidth: number;
+  terminalHeight: number;
 }) => {
   useDocumentTitle();
   React.useEffect(() => {
@@ -253,8 +255,17 @@ export const useShellUiEffects = (state: {
         STUDIO_WIDTH_STORAGE_KEY,
         String(state.studioWidth),
       );
+      globalThis.localStorage?.setItem(
+        TERMINAL_HEIGHT_STORAGE_KEY,
+        String(state.terminalHeight),
+      );
     } catch {
       // Storage can be unavailable in private or embedded contexts.
     }
-  }, [state.sidebarWidth, state.contextWidth, state.studioWidth]);
+  }, [
+    state.sidebarWidth,
+    state.contextWidth,
+    state.studioWidth,
+    state.terminalHeight,
+  ]);
 };

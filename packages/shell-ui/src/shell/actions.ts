@@ -18,6 +18,7 @@ import type { IShellNavItem } from "./engine/permissions";
 import { clampSidebarWidth } from "./engine/sidebar";
 import { clampContextWidth } from "./engine/context";
 import { clampStudioWidth } from "./engine/studio";
+import { clampTerminalHeight } from "./engine/terminal";
 import type { IShellRoute } from "./engine/routes";
 import type { IShellHydrateInput, IShellState } from "./model/types";
 
@@ -40,6 +41,8 @@ const hydrateShell = (set: IShellSet, input: IShellHydrateInput) => {
     contextOpen: false,
     studioOpen: false,
     studioArtifactId: null,
+    terminalOpen: false,
+    terminalSandboxId: null,
     teamRevision: 0,
     loading: false,
     signedOut: false,
@@ -63,6 +66,8 @@ const markSignedOut = (set: IShellSet) => {
     contextOpen: false,
     studioOpen: false,
     studioArtifactId: null,
+    terminalOpen: false,
+    terminalSandboxId: null,
     loading: false,
     signedOut: true,
     error: null,
@@ -86,6 +91,8 @@ const selectShellAccount = (
     newThreadOpen: false,
     studioOpen: false,
     studioArtifactId: null,
+    terminalOpen: false,
+    terminalSandboxId: null,
     error: null,
   });
 };
@@ -102,6 +109,8 @@ const selectShellNav = (get: IShellGet, set: IShellSet, nav: IShellNavItem) => {
       sidebarOpen: false,
       studioOpen: false,
       studioArtifactId: null,
+      terminalOpen: false,
+      terminalSandboxId: null,
     });
     return;
   }
@@ -112,6 +121,8 @@ const selectShellNav = (get: IShellGet, set: IShellSet, nav: IShellNavItem) => {
     sidebarOpen: false,
     studioOpen: false,
     studioArtifactId: null,
+    terminalOpen: false,
+    terminalSandboxId: null,
   });
 };
 
@@ -127,6 +138,8 @@ const openShellThread = (set: IShellSet, threadId: string) => {
     newThreadOpen: false,
     studioOpen: false,
     studioArtifactId: null,
+    terminalOpen: false,
+    terminalSandboxId: null,
   });
 };
 
@@ -147,6 +160,8 @@ const openShellThreadPrefilled = (
     newThreadOpen: false,
     studioOpen: false,
     studioArtifactId: null,
+    terminalOpen: false,
+    terminalSandboxId: null,
   });
 };
 
@@ -166,6 +181,8 @@ const openShellArtifact = (
     newThreadOpen: false,
     studioOpen: true,
     studioArtifactId: artifactId,
+    terminalOpen: false,
+    terminalSandboxId: null,
   });
 };
 
@@ -179,6 +196,8 @@ const applyShellRoute = (
   const patch: Partial<IShellState> = {};
   if (current.activeAccountId !== route.accountId) {
     patch.activeAccountId = route.accountId;
+    patch.terminalOpen = false;
+    patch.terminalSandboxId = null;
   }
   if (current.activeNav !== route.view) {
     patch.activeNav = route.view;
@@ -191,6 +210,8 @@ const applyShellRoute = (
     patch.contextOpen = false;
     patch.inviteOpen = false;
     patch.newThreadOpen = false;
+    patch.terminalOpen = false;
+    patch.terminalSandboxId = null;
   }
   if (current.studioOpen !== route.studioOpen) {
     patch.studioOpen = route.studioOpen;
@@ -464,6 +485,8 @@ const createAccountNavigationActions = (get: IShellGet, set: IShellSet) => ({
       newThreadOpen: false,
       studioOpen: false,
       studioArtifactId: null,
+      terminalOpen: false,
+      terminalSandboxId: null,
     }),
   openThreadPrefilled: (
     threadId: string,
@@ -509,6 +532,11 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
     set({ contextWidth: clampContextWidth(width) }),
   setStudioWidth: (width: number) =>
     set({ studioWidth: clampStudioWidth(width) }),
+  openTerminal: (sandboxId: string) =>
+    set({ terminalOpen: true, terminalSandboxId: sandboxId }),
+  closeTerminal: () => set({ terminalOpen: false, terminalSandboxId: null }),
+  setTerminalHeight: (height: number) =>
+    set({ terminalHeight: clampTerminalHeight(height) }),
   openInvite: () => set({ inviteOpen: true }),
   closeInvite: () => set({ inviteOpen: false }),
   openNewThread: () => set({ newThreadOpen: true, sidebarOpen: false }),

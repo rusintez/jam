@@ -38,6 +38,13 @@ import {
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
 
+// xterm.js and the dock load only after the user opens a workspace shell.
+const TerminalDock = React.lazy(() =>
+  import("./terminal/TerminalDock").then(module => ({
+    default: module.TerminalDock,
+  })),
+);
+
 export type IShellLayoutProps = {
   state: ShellState;
   api: ShellApi;
@@ -69,6 +76,11 @@ function MainColumn({ state, api }: { state: ShellState; api: ShellApi }) {
       <ShellMain className="shell-main">
         {state.loading && !state.home ? <MainLoading /> : <Outlet />}
       </ShellMain>
+      {state.terminalOpen && state.terminalSandboxId ? (
+        <React.Suspense fallback={null}>
+          <TerminalDock state={state} api={api} />
+        </React.Suspense>
+      ) : null}
     </div>
   );
 }
