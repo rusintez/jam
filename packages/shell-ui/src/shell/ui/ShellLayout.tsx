@@ -176,6 +176,7 @@ function NewThreadOverlay({
       onClose={() => api.closeNewThread()}
       projects={state.home.projects}
       sandboxes={state.home.sandboxes}
+      initialProjectId={state.newThreadProjectId}
       onSubmit={onCreateThread}
     />
   );

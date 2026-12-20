@@ -57,22 +57,22 @@ type ShellApi = TypesOf<typeof shell>["api"];
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong";
 
+type IProjectMenuProps = {
+  project: IProject;
+  rowKey: string;
+  onNewThread: () => void;
+  onEdit: () => void;
+  onArchive: () => void;
+};
+
 function ProjectMenu({
   project,
   rowKey,
+  onNewThread,
   onEdit,
   onArchive,
-}: {
-  project: IProject;
-  rowKey: string;
-  onEdit: () => void;
-  onArchive: () => void;
-}) {
+}: IProjectMenuProps) {
   const keyboard = useSidebarKeyboardContext();
-  const onAction = (value: string) => {
-    if (value === "edit") onEdit();
-    if (value === "archive") onArchive();
-  };
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -94,11 +94,15 @@ function ProjectMenu({
         align="end"
         sideOffset={6}
       >
-        <DropdownMenuItem onClick={() => onAction("edit")}>
+        <DropdownMenuItem onClick={onNewThread}>
+          <MessageSquarePlusIcon size={14} />
+          New thread
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onEdit}>
           <PencilIcon size={14} />
           Edit project
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onAction("archive")}>
+        <DropdownMenuItem onClick={onArchive}>
           <ArchiveIcon size={14} />
           Archive
         </DropdownMenuItem>
@@ -231,12 +235,14 @@ function ProjectGroupHead({
   project,
   projectKey,
   principal,
+  onNewThread,
   onEdit,
   onArchive,
 }: {
   project: IProject;
   projectKey: string;
   principal: boolean;
+  onNewThread: () => void;
   onEdit: () => void;
   onArchive: () => void;
 }) {
@@ -261,6 +267,7 @@ function ProjectGroupHead({
         <ProjectMenu
           project={project}
           rowKey={projectKey}
+          onNewThread={onNewThread}
           onEdit={onEdit}
           onArchive={onArchive}
         />
@@ -273,6 +280,7 @@ function ProjectGroup({
   state,
   api,
   principal,
+  onNewThread,
   onEdit,
   onArchive,
 }: {
@@ -280,6 +288,7 @@ function ProjectGroup({
   state: ShellState;
   api: ShellApi;
   principal: boolean;
+  onNewThread: (project: IProject) => void;
   onEdit: (project: IProject) => void;
   onArchive: (project: IProject) => void;
 }) {
@@ -295,6 +304,7 @@ function ProjectGroup({
         project={project}
         projectKey={sidebarRowKeys.project(project.id)}
         principal={principal}
+        onNewThread={() => onNewThread(project)}
         onEdit={() => onEdit(project)}
         onArchive={() => onArchive(project)}
       />
@@ -400,6 +410,7 @@ function ProjectGroups({
   state,
   api,
   principal,
+  onNewThread,
   onEdit,
   onArchive,
 }: {
@@ -407,6 +418,7 @@ function ProjectGroups({
   state: ShellState;
   api: ShellApi;
   principal: boolean;
+  onNewThread: (project: IProject) => void;
   onEdit: (project: IProject) => void;
   onArchive: (project: IProject) => void;
 }) {
@@ -419,6 +431,7 @@ function ProjectGroups({
           state={state}
           api={api}
           principal={principal}
+          onNewThread={onNewThread}
           onEdit={onEdit}
           onArchive={onArchive}
         />
@@ -426,6 +439,19 @@ function ProjectGroups({
     </>
   );
 }
+
+type IProjectNavProps = {
+  state: ShellState;
+  api: ShellApi;
+  principal: boolean;
+  canCreateThread: boolean;
+  unfiled: IThreadGroup["threads"];
+  projects: IThreadGroup[];
+  onNewProject: () => void;
+  onNewThread: (project: IProject) => void;
+  onEdit: (project: IProject) => void;
+  onArchive: (project: IProject) => void;
+};
 
 function ProjectNav({
   state,
@@ -435,19 +461,10 @@ function ProjectNav({
   unfiled,
   projects,
   onNewProject,
+  onNewThread,
   onEdit,
   onArchive,
-}: {
-  state: ShellState;
-  api: ShellApi;
-  principal: boolean;
-  canCreateThread: boolean;
-  unfiled: IThreadGroup["threads"];
-  projects: IThreadGroup[];
-  onNewProject: () => void;
-  onEdit: (project: IProject) => void;
-  onArchive: (project: IProject) => void;
-}) {
+}: IProjectNavProps) {
   const empty = unfiled.length === 0 && projects.length === 0;
   return (
     <nav className="shell-projects" aria-label="Projects and threads">
@@ -463,6 +480,7 @@ function ProjectNav({
         state={state}
         api={api}
         principal={principal}
+        onNewThread={onNewThread}
         onEdit={onEdit}
         onArchive={onArchive}
       />
@@ -543,6 +561,7 @@ export function ProjectList({
         unfiled={unfiled}
         projects={projects}
         onNewProject={() => setDialog({ kind: "new" })}
+        onNewThread={project => api.openNewThread(project.id)}
         onEdit={project => setDialog({ kind: "edit", project })}
         onArchive={project => setDialog({ kind: "archive", project })}
       />

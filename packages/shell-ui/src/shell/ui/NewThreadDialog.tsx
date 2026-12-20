@@ -36,6 +36,7 @@ type IProps = {
   onClose: () => void;
   projects: readonly IProject[];
   sandboxes: readonly ISandboxSummary[];
+  initialProjectId?: string | null;
   onSubmit: (input: ICreateThreadFormInput) => Promise<string | null>;
 };
 
@@ -43,9 +44,10 @@ const useThreadForm = (
   sandboxes: readonly ISandboxSummary[],
   onClose: () => void,
   onSubmit: IProps["onSubmit"],
+  initialProjectId?: string | null,
 ) => {
   const [title, setTitle] = React.useState("");
-  const [projectId, setProjectId] = React.useState("none");
+  const [projectId, setProjectId] = React.useState(initialProjectId ?? "none");
   const [sandboxIds, setSandboxIds] = React.useState<string[]>(() =>
     defaultSandboxIds(sandboxes),
   );
@@ -223,9 +225,10 @@ export function NewThreadDialog({
   onClose,
   projects,
   sandboxes,
+  initialProjectId,
   onSubmit,
 }: IProps) {
-  const form = useThreadForm(sandboxes, onClose, onSubmit);
+  const form = useThreadForm(sandboxes, onClose, onSubmit, initialProjectId);
   return (
     <Dialog
       open={open}

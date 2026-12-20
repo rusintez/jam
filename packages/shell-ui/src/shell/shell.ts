@@ -86,6 +86,7 @@ const initialState = (): IShellState => ({
   composer: "",
   inviteOpen: false,
   newThreadOpen: false,
+  newThreadProjectId: null,
   newAccountOpen: false,
   loading: true,
   signedOut: false,

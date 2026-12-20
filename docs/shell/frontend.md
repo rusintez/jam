@@ -396,9 +396,11 @@ packages/shell-ui/
 
 ## Sandbox context and streaming (2026-12-16)
 
-- The sidebar exposes **New thread** for workspace principals. `NewThreadDialog`
-  uses ui-sdk Dialog/Field/Input/Select/Checkbox; the default workspace sandbox
-  is preselected and other workspace sandboxes can be included or removed.
+- The sidebar exposes **New thread** for workspace principals. In addition to the
+  Threads section `+` menu, each project's `...` menu exposes **New thread**,
+  opening `NewThreadDialog` with that project preselected. The dialog uses
+  ui-sdk Dialog/Field/Input/Select/Checkbox; the default workspace sandbox is
+  preselected and other workspace sandboxes can be included or removed.
 - The right thread context sidebar renders sandbox links (kind `sandbox`) with
   `Default workspace sandbox` / `Workspace sandbox` role labels and normalized
   status pills (`Idle`, `Ready`, `Starting`, `Unavailable`); vendor names never

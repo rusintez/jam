@@ -36,6 +36,7 @@ const hydrateShell = (set: IShellSet, input: IShellHydrateInput) => {
     composer: "",
     inviteOpen: false,
     newThreadOpen: false,
+    newThreadProjectId: null,
     newAccountOpen: false,
     sidebarOpen: false,
     contextOpen: false,
@@ -62,6 +63,7 @@ const markSignedOut = (set: IShellSet) => {
     composer: "",
     inviteOpen: false,
     newThreadOpen: false,
+    newThreadProjectId: null,
     newAccountOpen: false,
     sidebarOpen: false,
     contextOpen: false,
@@ -91,6 +93,7 @@ const selectShellAccount = (
     sidebarOpen: false,
     inviteOpen: false,
     newThreadOpen: false,
+    newThreadProjectId: null,
     studioOpen: false,
     studioArtifactId: null,
     terminalOpen: false,
@@ -141,6 +144,7 @@ const openShellThread = (set: IShellSet, threadId: string) => {
     sidebarOpen: false,
     inviteOpen: false,
     newThreadOpen: false,
+    newThreadProjectId: null,
     studioOpen: false,
     studioArtifactId: null,
     terminalOpen: false,
@@ -164,6 +168,7 @@ const openShellThreadPrefilled = (
     sidebarOpen: false,
     inviteOpen: false,
     newThreadOpen: false,
+    newThreadProjectId: null,
     studioOpen: false,
     studioArtifactId: null,
     terminalOpen: false,
@@ -186,6 +191,7 @@ const openShellArtifact = (
     sidebarOpen: false,
     inviteOpen: false,
     newThreadOpen: false,
+    newThreadProjectId: null,
     studioOpen: true,
     studioArtifactId: artifactId,
     terminalOpen: false,
@@ -204,6 +210,7 @@ const openShellBoard = (set: IShellSet, threadId: string, boardId: string) => {
     sidebarOpen: false,
     inviteOpen: false,
     newThreadOpen: false,
+    newThreadProjectId: null,
     studioOpen: true,
     studioArtifactId: null,
     studioBoardId: boardId,
@@ -252,6 +259,7 @@ const applyShellRoute = (
     patch.contextOpen = false;
     patch.inviteOpen = false;
     patch.newThreadOpen = false;
+    patch.newThreadProjectId = null;
     patch.terminalOpen = false;
     patch.terminalSandboxId = null;
   }
@@ -520,6 +528,7 @@ const createAccountNavigationActions = (get: IShellGet, set: IShellSet) => ({
       sidebarOpen: false,
       inviteOpen: false,
       newThreadOpen: false,
+      newThreadProjectId: null,
       studioOpen: false,
       studioArtifactId: null,
       terminalOpen: false,
@@ -537,9 +546,20 @@ const createAccountNavigationActions = (get: IShellGet, set: IShellSet) => ({
     openShellBoard(set, threadId, boardId),
 });
 
+const threadDialogActions = (set: IShellSet) => ({
+  openNewThread: (projectId?: string | null) =>
+    set({
+      newThreadOpen: true,
+      newThreadProjectId: projectId ?? null,
+      sidebarOpen: false,
+    }),
+  closeNewThread: () => set({ newThreadOpen: false, newThreadProjectId: null }),
+});
+
 export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   ...createAccountActions(get, set),
   ...createAccountNavigationActions(get, set),
+  ...threadDialogActions(set),
   hydrate: (input: IShellHydrateInput) => hydrateShell(set, input),
   markInboxRead: (threadId: string, through: number) =>
     markInboxRead(get, set, threadId, through),
@@ -581,8 +601,6 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
     set({ terminalHeight: clampTerminalHeight(height) }),
   openInvite: () => set({ inviteOpen: true }),
   closeInvite: () => set({ inviteOpen: false }),
-  openNewThread: () => set({ newThreadOpen: true, sidebarOpen: false }),
-  closeNewThread: () => set({ newThreadOpen: false }),
   openNewAccount: () => set({ newAccountOpen: true, sidebarOpen: false }),
   closeNewAccount: () => set({ newAccountOpen: false }),
   openAccountSettings: () => openAccountSettings(set),

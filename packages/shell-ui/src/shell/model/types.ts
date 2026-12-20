@@ -37,6 +37,7 @@ export type IShellState = {
   composer: string;
   inviteOpen: boolean;
   newThreadOpen: boolean;
+  newThreadProjectId: string | null;
   newAccountOpen: boolean;
   loading: boolean;
   signedOut: boolean;
