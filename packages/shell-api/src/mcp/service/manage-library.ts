@@ -142,6 +142,34 @@ const recordResourceCreated = async (
   });
 };
 
+const insertResourceRow = async (
+  env: Env,
+  input: {
+    id: string;
+    workspaceId: string;
+    kind: string;
+    name: string;
+    config: Record<string, unknown>;
+    ownerId: string;
+    createdAt: number;
+  },
+) => {
+  await env.DB.prepare(
+    `INSERT INTO resources (id, workspace_id, kind, name, config_json, owner_user_id, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      input.id,
+      input.workspaceId,
+      input.kind,
+      input.name,
+      JSON.stringify(input.config),
+      input.ownerId,
+      input.createdAt,
+    )
+    .run();
+};
+
 export const createResource = async (
   env: Env,
   actor: IMcpActor,
@@ -159,24 +187,21 @@ export const createResource = async (
   if (kind.data === "sandbox") {
     throw new Error("Use create_sandbox to create sandbox resources");
   }
+  if (kind.data === "jam_board") {
+    throw new Error("Use create_board to create Jam boards");
+  }
   const id = `res-${crypto.randomUUID()}`;
   const createdAt = Date.now();
   const name = cleanName(input.name);
-  const config = input.config ?? {};
-  await env.DB.prepare(
-    `INSERT INTO resources (id, workspace_id, kind, name, config_json, owner_user_id, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      id,
-      input.workspaceId,
-      kind.data,
-      name,
-      JSON.stringify(config),
-      actor.id,
-      createdAt,
-    )
-    .run();
+  await insertResourceRow(env, {
+    id,
+    workspaceId: input.workspaceId,
+    kind: kind.data,
+    name,
+    config: input.config ?? {},
+    ownerId: actor.id,
+    createdAt,
+  });
   const resource: IResource = {
     id,
     workspaceId: input.workspaceId,
@@ -265,6 +290,9 @@ export const updateResource = async (
     input.workspaceId,
     input.resourceId,
   );
+  if (row.kind === "jam_board") {
+    throw new Error("Use rename_board to rename Jam boards");
+  }
   const name = input.name === undefined ? row.name : cleanName(input.name);
   const config =
     input.config === undefined ? row.config_json : JSON.stringify(input.config);
@@ -307,6 +335,9 @@ export const archiveResource = async (
   const row = await resourceForWorkspace(env, workspaceId, resourceId);
   if (row.kind === "sandbox") {
     throw new Error("Sandboxes are managed through sandbox controls");
+  }
+  if (row.kind === "jam_board") {
+    throw new Error("Use archive_board to archive Jam boards");
   }
   const archivedAt = Date.now();
   await env.DB.prepare("UPDATE resources SET archived_at = ? WHERE id = ?")
@@ -352,7 +383,7 @@ const requireLinkThread = async (
 ) => {
   const threadAccess = await requireThread(env, actor, threadId);
   ensureThreadPrincipal(threadAccess);
-  if (threadAccess.thread.kind !== "thread" || threadAccess.thread.read_only) {
+  if (threadAccess.thread.read_only) {
     throw new Error("Thread is read-only");
   }
   return threadAccess;

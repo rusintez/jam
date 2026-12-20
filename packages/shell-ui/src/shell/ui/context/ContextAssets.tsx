@@ -2,6 +2,7 @@ import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type {
   IArtifactSummary,
+  IBoardSummary,
   IProjectStyleGuide,
   ISite,
   IThreadResourceLink,
@@ -21,45 +22,84 @@ type ShellApi = TypesOf<typeof shell>["api"];
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Could not load assets";
 
+type IThreadAssets = {
+  artifacts: IArtifactSummary[] | null;
+  boards: IBoardSummary[] | null;
+  sites: ISite[] | null;
+};
+
+type ISettledAssets = [
+  PromiseSettledResult<IArtifactSummary[]>,
+  PromiseSettledResult<ISite[]>,
+  PromiseSettledResult<IBoardSummary[]>,
+];
+
+const loadThreadAssets = async (
+  transport: IShellTransport,
+  threadId: string,
+): Promise<{ assets: IThreadAssets; errors: string[] }> => {
+  const results = (await Promise.allSettled([
+    transport.listThreadArtifacts
+      ? transport.listThreadArtifacts(threadId).then(next => next.artifacts)
+      : Promise.resolve([]),
+    transport.listThreadSites
+      ? transport.listThreadSites(threadId).then(next => next.sites)
+      : Promise.resolve([]),
+    transport.listThreadBoards
+      ? transport.listThreadBoards(threadId).then(next => next.boards)
+      : Promise.resolve([]),
+  ])) as ISettledAssets;
+  const errors = results
+    .filter(result => result.status === "rejected")
+    .map(result => errorText((result as PromiseRejectedResult).reason));
+  return {
+    assets: {
+      artifacts: results[0].status === "fulfilled" ? results[0].value : [],
+      sites: results[1].status === "fulfilled" ? results[1].value : [],
+      boards: results[2].status === "fulfilled" ? results[2].value : [],
+    },
+    errors,
+  };
+};
+
 const useThreadAssets = (
   transport: IShellTransport,
   threadId: string,
-  refreshKey: number,
+  refreshKey: number | string,
 ) => {
-  const [artifacts, setArtifacts] = React.useState<IArtifactSummary[] | null>(
-    null,
-  );
-  const [sites, setSites] = React.useState<ISite[] | null>(null);
+  const [assets, setAssets] = React.useState<IThreadAssets>({
+    artifacts: null,
+    sites: null,
+    boards: null,
+  });
   const [error, setError] = React.useState("");
   React.useEffect(() => {
-    if (!threadId || refreshKey < 0) return;
+    if (!threadId) return;
+    if (typeof refreshKey === "number" && refreshKey < 0) return;
     let alive = true;
-    const loadArtifacts = transport.listThreadArtifacts
-      ? transport.listThreadArtifacts(threadId).then(next => next.artifacts)
-      : Promise.resolve([]);
-    const loadSites = transport.listThreadSites
-      ? transport.listThreadSites(threadId).then(next => next.sites)
-      : Promise.resolve([]);
-    void Promise.allSettled([loadArtifacts, loadSites]).then(results => {
+    void loadThreadAssets(transport, threadId).then(result => {
       if (!alive) return;
-      const errors: string[] = [];
-      if (results[0].status === "fulfilled") setArtifacts(results[0].value);
-      else {
-        setArtifacts(current => current ?? []);
-        errors.push(errorText(results[0].reason));
-      }
-      if (results[1].status === "fulfilled") setSites(results[1].value);
-      else {
-        setSites(current => current ?? []);
-        errors.push(errorText(results[1].reason));
-      }
-      setError(errors.join(" · "));
+      setAssets(result.assets);
+      setError(result.errors.join(" · "));
     });
     return () => {
       alive = false;
     };
   }, [refreshKey, threadId, transport]);
-  return { artifacts, sites, error };
+  return { ...assets, error };
+};
+
+type IAssetsBodyProps = {
+  loading: boolean;
+  count: number;
+  styleGuide: IProjectStyleGuide | null;
+  artifacts: readonly IArtifactSummary[];
+  boards: readonly IBoardSummary[];
+  sites: readonly ISite[];
+  resources: readonly IThreadResourceLink[];
+  onOpenArtifact: (artifactId: string) => void;
+  onOpenBoard: (boardId: string) => void;
+  onOpenStyleGuide: () => void;
 };
 
 function AssetsSectionBody({
@@ -67,20 +107,13 @@ function AssetsSectionBody({
   count,
   styleGuide,
   artifacts,
+  boards,
   sites,
   resources,
   onOpenArtifact,
+  onOpenBoard,
   onOpenStyleGuide,
-}: {
-  loading: boolean;
-  count: number;
-  styleGuide: IProjectStyleGuide | null;
-  artifacts: readonly IArtifactSummary[];
-  sites: readonly ISite[];
-  resources: readonly IThreadResourceLink[];
-  onOpenArtifact: (artifactId: string) => void;
-  onOpenStyleGuide: () => void;
-}) {
+}: IAssetsBodyProps) {
   if (loading && count === 0) {
     return (
       <div className="shell-context-empty">
@@ -103,38 +136,49 @@ function AssetsSectionBody({
     <AssetRows
       styleGuide={styleGuide}
       artifacts={artifacts}
+      boards={boards}
       sites={sites}
       resources={resources}
       onOpenArtifact={onOpenArtifact}
+      onOpenBoard={onOpenBoard}
       onOpenStyleGuide={onOpenStyleGuide}
     />
   );
 }
+
+type IAssetsSectionProps = {
+  snapshot: NonNullable<ShellState["snapshot"]>;
+  api: ShellApi;
+  styleGuide: IProjectStyleGuide | null;
+  artifacts: IArtifactSummary[] | null;
+  boards: IBoardSummary[] | null;
+  sites: ISite[] | null;
+  error: string;
+  onOpenStyleGuide: () => void;
+};
 
 function AssetsSection({
   snapshot,
   api,
   styleGuide,
   artifacts,
+  boards,
   sites,
   error,
   onOpenStyleGuide,
-}: {
-  snapshot: NonNullable<ShellState["snapshot"]>;
-  api: ShellApi;
-  styleGuide: IProjectStyleGuide | null;
-  artifacts: IArtifactSummary[] | null;
-  sites: ISite[] | null;
-  error: string;
-  onOpenStyleGuide: () => void;
-}) {
+}: IAssetsSectionProps) {
   const resources = splitThreadResourceLinks(snapshot.resourceLinks).assets;
   const artifactList = artifacts ?? [];
+  const boardList = boards ?? [];
   const siteList = sites ?? [];
+  const nonBoardResources = resources.filter(
+    resource => resource.kind !== "jam_board",
+  );
   const count =
     artifactList.length +
+    boardList.length +
     siteList.length +
-    resources.length +
+    nonBoardResources.length +
     (styleGuide ? 1 : 0);
   return (
     <section className="shell-context-section shell-context-assets">
@@ -147,15 +191,17 @@ function AssetsSection({
         </p>
       ) : null}
       <AssetsSectionBody
-        loading={artifacts === null || sites === null}
+        loading={artifacts === null || sites === null || boards === null}
         count={count}
         styleGuide={styleGuide}
         artifacts={artifactList}
+        boards={boardList}
         sites={siteList}
-        resources={resources}
+        resources={nonBoardResources}
         onOpenArtifact={artifactId =>
           api.openArtifact(snapshot.thread.id, artifactId)
         }
+        onOpenBoard={boardId => api.openBoard(snapshot.thread.id, boardId)}
         onOpenStyleGuide={onOpenStyleGuide}
       />
     </section>
@@ -175,8 +221,8 @@ function ContextAssetsReady({
 }) {
   const [styleOpen, setStyleOpen] = React.useState(false);
   const [styleRevision, setStyleRevision] = React.useState(0);
-  const refreshKey = snapshot.messages.length;
-  const { artifacts, sites, error } = useThreadAssets(
+  const refreshKey = `${snapshot.messages.length}:${snapshot.resourceLinks.length}`;
+  const { artifacts, boards, sites, error } = useThreadAssets(
     transport,
     snapshot.thread.id,
     refreshKey,
@@ -194,6 +240,7 @@ function ContextAssetsReady({
         api={api}
         styleGuide={styleGuide}
         artifacts={artifacts}
+        boards={boards}
         sites={sites}
         error={error}
         onOpenStyleGuide={() => setStyleOpen(true)}

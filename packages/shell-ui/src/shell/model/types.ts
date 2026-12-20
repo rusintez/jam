@@ -31,6 +31,7 @@ export type IShellState = {
   terminalOpen: boolean;
   terminalHeight: number;
   terminalSandboxId: string | null;
+  studioBoardId: string | null;
   commentsRevision: number;
   teamRevision: number;
   composer: string;

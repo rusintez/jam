@@ -9,23 +9,29 @@ export function DocumentStatus(props: DocumentStatusProps) {
   return (
     <div className="board-top">
       <div className="board-pill board-title-pill board-title-pill--status">
-        <a
-          className="board-back-arrow"
-          href="/"
-          aria-label="Back to files"
-          title="Back to files"
-        >
-          ←
-        </a>
+        {props.showBack === false ? null : (
+          <a
+            className="board-back-arrow"
+            href="/"
+            aria-label="Back to files"
+            title="Back to files"
+          >
+            ←
+          </a>
+        )}
         <BoardTitle
           title={props.title}
-          readOnly={props.readOnly}
+          readOnly={props.readOnly || props.canRenameTitle === false}
           onTitleChange={props.onTitleChange}
         />
         <BoardActions {...props} />
         <BoardPresence users={props.users} user={props.user} />
-        <span className="board-status-divider" aria-hidden="true" />
-        <BoardAccount user={props.user} signInHref={props.signInHref} />
+        {props.showAccount === false ? null : (
+          <>
+            <span className="board-status-divider" aria-hidden="true" />
+            <BoardAccount user={props.user} signInHref={props.signInHref} />
+          </>
+        )}
       </div>
     </div>
   );

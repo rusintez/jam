@@ -35,6 +35,18 @@ import { createOverlaySlots } from "./render/overlay-slots";
 const boardPrimitive = definePrimitive({
   name: "board",
   state: createInitialBoardState,
+  controlled: ["selected", "tool"],
+  agent: {
+    actions: [
+      "applyAgentActions",
+      "selectObject",
+      "setTool",
+      "setTitle",
+      "undo",
+      "redo",
+      "fitAll",
+    ],
+  },
   live: ["viewport", "moving", "settling", "positions", "guides", "gapGuides"],
   api: context => {
     const change = createChange(context);

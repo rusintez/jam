@@ -15,8 +15,11 @@ function usePaletteResults(
   onSearchImages: () => void,
   onSearchIcons: () => void,
   query: string,
+  images?: boolean,
 ) {
-  const commands = buildCommands(state, api, onSearchImages, onSearchIcons);
+  const commands = buildCommands(state, api, onSearchImages, onSearchIcons, {
+    images,
+  });
   const withIcons = commands.map(command => ({
     ...command,
     icon: command.icon ?? commandIcon(command, state),
@@ -63,11 +66,19 @@ function usePaletteScroll(
   }, [activeIndex, open, listRef]);
 }
 
+const usePaletteState = () => {
+  const [query, setQuery] = React.useState("");
+  const [active, setActive] = React.useState(0);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  return { query, setQuery, active, setActive, inputRef };
+};
+
 export function CommandPalette({
   open,
   onClose,
   state,
   api,
+  images,
   onSearchImages,
   onSearchIcons,
 }: {
@@ -77,10 +88,9 @@ export function CommandPalette({
   api: BoardApi;
   onSearchImages: () => void;
   onSearchIcons: () => void;
+  images?: boolean;
 }) {
-  const [query, setQuery] = React.useState("");
-  const [active, setActive] = React.useState(0);
-  const inputRef = React.useRef<HTMLInputElement>(null);
+  const { query, setQuery, active, setActive, inputRef } = usePaletteState();
   const listRef = React.useRef<HTMLDivElement>(null);
   const filtered = usePaletteResults(
     state,
@@ -88,6 +98,7 @@ export function CommandPalette({
     onSearchImages,
     onSearchIcons,
     query,
+    images,
   );
   const activeIndex = Math.min(active, Math.max(0, filtered.length - 1));
   usePaletteFocus(open, setQuery, setActive, inputRef);

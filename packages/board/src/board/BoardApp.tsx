@@ -1,6 +1,11 @@
 import * as React from "react";
 import type { StateOf } from "@ui-sdk/core";
-import type { BoardRole, BoardUser, IBoardCloud } from "./app-types";
+import type {
+  BoardRole,
+  BoardUser,
+  IBoardCloud,
+  IBoardRuntime,
+} from "./app-types";
 import type { BoardStateDoc } from "./model";
 import { usePart, usePrimitive } from "@ui-sdk/react/primitive";
 import { board } from "./board";
@@ -9,7 +14,25 @@ import "./board.css";
 
 type BoardState = StateOf<typeof board, "root">;
 
-export type { BoardRole, BoardUser, IBoardCloud } from "./app-types";
+const useDocumentTitle = (embedded: boolean) => {
+  React.useEffect(() => {
+    if (embedded) return;
+    const previous = document.title;
+    document.title = "Board — ui-sdk";
+    return () => {
+      document.title = previous;
+    };
+  }, [embedded]);
+};
+
+export type {
+  BoardRole,
+  BoardUser,
+  IBoardCloud,
+  IBoardCommentsApi,
+  IBoardFeatures,
+  IBoardRuntime,
+} from "./app-types";
 
 export function BoardApp({
   docId,
@@ -17,27 +40,22 @@ export function BoardApp({
   role = "owner",
   user,
   initialSnapshot,
+  runtime,
 }: {
   docId?: string;
   cloud?: IBoardCloud;
   role?: BoardRole;
   user?: BoardUser | null;
   initialSnapshot?: BoardStateDoc;
+  runtime?: IBoardRuntime;
 } = {}) {
   const handle = usePrimitive(board, {});
   const api = handle.api;
+  useDocumentTitle(runtime?.features?.embedded === true);
 
   React.useEffect(() => {
     if (initialSnapshot) api.replaceSnapshot(initialSnapshot, true);
   }, [api, initialSnapshot]);
-
-  React.useEffect(() => {
-    const previous = document.title;
-    document.title = "Board — ui-sdk";
-    return () => {
-      document.title = previous;
-    };
-  }, []);
 
   return usePart(
     handle,
@@ -53,6 +71,7 @@ export function BoardApp({
           cloud={cloud}
           role={role}
           user={user}
+          runtime={runtime}
         />
       ),
     },

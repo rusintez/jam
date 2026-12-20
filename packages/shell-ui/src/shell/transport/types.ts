@@ -20,6 +20,17 @@ import type {
   IArtifactDetail,
   IArtifactList,
   IArtifactRenameInput,
+  IBoardAsset,
+  IBoardCommentCreate,
+  IBoardCommentReply,
+  IBoardCommentThread,
+  IBoardCreateInput,
+  IBoardEvent,
+  IBoardList,
+  IBoardRenameInput,
+  IBoardSaveResult,
+  IBoardSnapshot,
+  IBoardSummary,
   IFileArtifactResult,
   IProjectStyleGuideInput,
   IProjectStyleGuideList,
@@ -79,6 +90,29 @@ import type {
   IWorkspaceSummary,
   IWorkspaceTeam,
 } from "@uikit/shell-api/contracts";
+
+export type IShellBoardPresenceUser = {
+  clientId: string;
+  userId?: string;
+  name: string;
+  color?: string;
+  picture?: string;
+};
+
+export type IShellBoardCursor = {
+  clientId: string;
+  name: string;
+  color?: string;
+  editing?: string | null;
+  cursor: { x: number; y: number };
+};
+
+export type IShellBoardSubscriptionHandlers = {
+  onSnapshot: (snapshot: IBoardSnapshot, rev?: number) => void;
+  onPresence?: (users: IShellBoardPresenceUser[]) => void;
+  onCursor?: (cursor: IShellBoardCursor) => void;
+  onEvent?: (event: IBoardEvent) => void;
+};
 
 export type IShellTransport = {
   getAuthProviders(): Promise<IAuthProviders>;
@@ -265,6 +299,58 @@ export type IShellTransport = {
     input: IArtifactRenameInput,
   ): Promise<IArtifactDetail>;
   archiveArtifact?(artifactId: string): Promise<void>;
+  listWorkspaceBoards?(
+    workspaceId: string,
+    query?: { threadId?: string },
+  ): Promise<IBoardList>;
+  listThreadBoards?(threadId: string): Promise<IBoardList>;
+  getBoard?(boardId: string): Promise<IBoardSummary>;
+  createBoard?(
+    workspaceId: string,
+    input: IBoardCreateInput,
+  ): Promise<IBoardSummary>;
+  renameBoard?(
+    boardId: string,
+    input: IBoardRenameInput,
+  ): Promise<IBoardSummary>;
+  archiveBoard?(boardId: string): Promise<void>;
+  getBoardSnapshot?(boardId: string): Promise<{
+    snapshot: IBoardSnapshot | null;
+    rev: number;
+  }>;
+  saveBoardSnapshot?(
+    boardId: string,
+    snapshot: IBoardSnapshot,
+    options?: { baseRev?: number; signal?: AbortSignal },
+  ): Promise<IBoardSaveResult>;
+  uploadBoardImage?(boardId: string, file: Blob): Promise<IBoardAsset>;
+  uploadBoardThumbnail?(boardId: string, file: Blob): Promise<void>;
+  subscribeBoard?(
+    boardId: string,
+    handlers: IShellBoardSubscriptionHandlers,
+  ): {
+    close(): void;
+    sendCursor(x: number, y: number, editing?: string | null): void;
+  };
+  listBoardComments?(
+    boardId: string,
+    includeResolved?: boolean,
+  ): Promise<{ threads: IBoardCommentThread[] }>;
+  createBoardComment?(
+    boardId: string,
+    input: IBoardCommentCreate,
+  ): Promise<{ thread: IBoardCommentThread }>;
+  replyBoardComment?(
+    boardId: string,
+    threadId: string,
+    input: IBoardCommentReply,
+  ): Promise<{ message: unknown; thread: IBoardCommentThread }>;
+  resolveBoardComment?(
+    boardId: string,
+    threadId: string,
+    resolved: boolean,
+  ): Promise<IBoardCommentThread>;
+  deleteBoardComment?(boardId: string, threadId: string): Promise<void>;
   getProjectStyleGuide?(
     workspaceId: string,
     projectId: string,

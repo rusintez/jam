@@ -7,6 +7,7 @@ export type Env = {
   THREAD: DurableObjectNamespace;
   COS: DurableObjectNamespace;
   COMPUTER: DurableObjectNamespace;
+  BOARDS: DurableObjectNamespace;
   ENVIRONMENT?: string;
   SHELL_APP_ORIGIN?: string;
   AUTH_ORIGIN?: string;

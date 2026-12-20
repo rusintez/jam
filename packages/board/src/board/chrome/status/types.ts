@@ -20,4 +20,7 @@ export type DocumentStatusProps = ActionsProps & {
   user?: BoardUser | null;
   signInHref: string;
   onTitleChange: (title: string) => void;
+  showAccount?: boolean;
+  showBack?: boolean;
+  canRenameTitle?: boolean;
 };

@@ -30,6 +30,7 @@ import { createShellWebSearchSource } from "../web/search";
 import type {
   IApprovalPart,
   IArtifactType,
+  IBoardSnapshot,
   IFilePart,
   ISchedule,
   IScheduleInput,
@@ -140,6 +141,13 @@ import {
   updateArtifactCommentBody,
 } from "../artifacts/store";
 import { createArtifactToolRegistrations } from "../artifacts/tools";
+import { createUiToolRegistrations } from "./ui-tools";
+import {
+  createBoardToolRegistrations,
+  type IBoardToolDeps,
+} from "../boards/tools";
+import { getBoardSnapshot, listBoards } from "../boards/store";
+import { renderBoardContext } from "../boards/sense";
 import {
   getEffectiveStyleGuideForThread,
   renderStyleGuidePrompt,
@@ -241,6 +249,19 @@ type IRunOutcomeResult = {
   text?: string;
 };
 
+type IThreadSocketFrame = {
+  type?: string;
+  after?: number;
+  runId?: string;
+  approvalId?: string;
+  decision?: "approved" | "denied";
+  reason?: string;
+  callId?: string;
+  ok?: boolean;
+  result?: unknown;
+  error?: string;
+};
+
 const WEB_CITATIONS_PROMPT =
   "When you rely on web_search or web_fetch results, cite the source inline as a markdown link [title](url) so the UI can attach source previews. Never invent URLs.";
 
@@ -324,7 +345,19 @@ export class ThreadAgent extends DurableObject<Env> {
   private toolsInstalled = false;
   private activeActor = { id: "u-unknown", name: "Teammate" };
   private activePrincipal = false;
+  private activeWorkspaceId = "";
+  private activeThreadReadOnly = false;
   private activitySync: Promise<void> = Promise.resolve();
+  private boardToolDeps: IBoardToolDeps | null = null;
+  private uiPending = new Map<
+    string,
+    {
+      resolve: (value: unknown) => void;
+      reject: (error: Error) => void;
+      timer: ReturnType<typeof setTimeout>;
+      socket: WebSocket;
+    }
+  >();
 
   readonly harness = new PiHarness({
     agentName: "ShellThread",
@@ -389,6 +422,23 @@ export class ThreadAgent extends DurableObject<Env> {
     initThreadStore(ctx.storage.sql);
   }
 
+  private clockSection() {
+    return {
+      key: "clock",
+      render: () =>
+        `Current UTC time: ${new Date().toISOString()}. Use this for relative reminders and dates; ask the user for their timezone when unclear.`,
+      tag: false,
+    };
+  }
+
+  private boardSection() {
+    return {
+      key: "thread-boards",
+      render: () => this.renderBoardsPrompt(),
+      tag: false,
+    };
+  }
+
   private shellSections() {
     return [
       { key: "preamble", render: () => sandboxSystemPrompt(), tag: false },
@@ -402,12 +452,7 @@ export class ThreadAgent extends DurableObject<Env> {
         render: () => this.renderPlanModePrompt(),
         tag: false,
       },
-      {
-        key: "clock",
-        render: () =>
-          `Current UTC time: ${new Date().toISOString()}. Use this for relative reminders and dates; ask the user for their timezone when unclear.`,
-        tag: false,
-      },
+      this.clockSection(),
       {
         key: "thread-skills",
         render: async () =>
@@ -424,6 +469,7 @@ export class ThreadAgent extends DurableObject<Env> {
           ),
         tag: false,
       },
+      this.boardSection(),
       {
         key: "style-guide",
         render: async () =>
@@ -472,9 +518,86 @@ export class ThreadAgent extends DurableObject<Env> {
     return `## Workspace team\nYou can answer questions about the workspace team and render a visual team card with show_widget (kind=team). Do not invent online presence; use status offline unless the user tells you otherwise.\n${lines.join("\n")}`;
   }
 
-  private shellTools() {
+  private async renderBoardsPrompt() {
+    if (!this.activeWorkspaceId) return undefined;
+    const linked = await listBoards(
+      this.env,
+      this.activeActor.id,
+      this.activeWorkspaceId,
+      this.threadId,
+    );
+    const entries: Array<{
+      id: string;
+      title: string;
+      snapshot: IBoardSnapshot;
+    }> = [];
+    for (const board of linked.slice(0, 5)) {
+      const data = await getBoardSnapshot(this.env, board.id);
+      if (data.snapshot) {
+        entries.push({
+          id: board.id,
+          title: board.title,
+          snapshot: data.snapshot,
+        });
+      }
+    }
+    return renderBoardContext(entries);
+  }
+
+  private async announceBoardCreated(board: { id: string; title: string }) {
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread) return;
+    const created = appendMessage(this.sql, {
+      id: `m-${crypto.randomUUID()}`,
+      threadId: this.threadId,
+      authorKind: "agent",
+      authorId: AGENT_AUTHOR_USER_ID,
+      authorName: AGENT_AUTHOR_NAME,
+      parts: [
+        {
+          type: "jam_board_embed",
+          resourceId: board.id,
+          title: board.title,
+        },
+      ],
+      runId: null,
+      createdAt: Date.now(),
+    });
+    this.broadcast(created.event);
+    await this.notifySummary(thread, created.message);
+  }
+
+  private syncBoardToolDeps() {
+    this.boardToolDeps ??= {
+      env: this.env,
+      threadId: this.threadId,
+      actor: {
+        id: "u-unknown",
+        email: "",
+        name: "Teammate",
+        picture: null,
+      },
+      workspaceId: "",
+      principal: false,
+      threadReadOnly: false,
+      announce: board => this.announceBoardCreated(board),
+    };
+    const deps = this.boardToolDeps;
+    deps.actor.id = this.activeActor.id;
+    deps.actor.name = this.activeActor.name;
+    deps.workspaceId = this.activeWorkspaceId;
+    deps.principal = this.activePrincipal;
+    deps.threadReadOnly = this.activeThreadReadOnly;
+    return deps;
+  }
+
+  private collaborationTools() {
     return [
       ...createSandboxToolRegistrations(this.env, this.threadId),
+      ...createBoardToolRegistrations(this.syncBoardToolDeps()),
+      ...createUiToolRegistrations({
+        call: (tool, input) => this.callUiTool(tool, input),
+      }),
       ...createArtifactToolRegistrations({
         publish: args => this.publishArtifactTool(args),
         resolveComment: id => this.resolveArtifactCommentTool(id),
@@ -497,6 +620,11 @@ export class ThreadAgent extends DurableObject<Env> {
         propose: args => this.proposePlanTool(args),
         updateStep: args => this.updatePlanStepTool(args),
       }),
+    ];
+  }
+
+  private retrievalTools() {
+    return [
       this.attachFileTool(),
       webSearchTool({
         source: createShellWebSearchSource(this.env.AI),
@@ -505,6 +633,10 @@ export class ThreadAgent extends DurableObject<Env> {
       }),
       webFetchTool({ binding: this.env.AI }),
     ];
+  }
+
+  private shellTools() {
+    return [...this.collaborationTools(), ...this.retrievalTools()];
   }
 
   private installApprovalHook() {
@@ -1705,6 +1837,9 @@ export class ThreadAgent extends DurableObject<Env> {
       commentReply?: ICommentRunHooks;
     },
   ) {
+    this.activeWorkspaceId = thread.workspace_id;
+    this.activeThreadReadOnly = Boolean(thread.read_only);
+    this.syncBoardToolDeps();
     const runId = options?.runId ?? crypto.randomUUID();
     const task = runPiTurn({
       env: this.env,
@@ -1966,11 +2101,17 @@ export class ThreadAgent extends DurableObject<Env> {
   private handleWebSocket(request: Request) {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
+    const uiBridge = new URL(request.url).pathname.endsWith("/ui-bridge/ws");
     server.serializeAttachment({
+      kind: uiBridge ? "ui" : "thread",
       user: internalUser(request),
       principal: request.headers.get("x-shell-principal") === "true",
     });
     this.ctx.acceptWebSocket(server);
+    if (uiBridge) {
+      server.send(JSON.stringify({ type: "ui_ready" }));
+      return new Response(null, { status: 101, webSocket: client });
+    }
     const after = Number(new URL(request.url).searchParams.get("after") ?? 0);
     for (const event of listEvents(
       this.sql,
@@ -1979,6 +2120,65 @@ export class ThreadAgent extends DurableObject<Env> {
       server.send(JSON.stringify(event));
     }
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  private callUiTool(
+    tool: "snapshot" | "query" | "act",
+    input: unknown,
+  ): Promise<unknown> {
+    const socket = this.ctx.getWebSockets().find(candidate => {
+      const meta = candidate.deserializeAttachment() as {
+        kind?: string;
+        user?: { id?: string };
+      } | null;
+      return (
+        meta?.kind === "ui" &&
+        meta.user?.id === this.activeActor.id &&
+        candidate.readyState === WebSocket.OPEN
+      );
+    });
+    if (!socket) {
+      return Promise.reject(
+        new Error("No Breezy tab is connected for the current user"),
+      );
+    }
+    const callId = crypto.randomUUID();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.uiPending.delete(callId);
+        reject(new Error("The open tab did not respond in time"));
+      }, 15_000);
+      this.uiPending.set(callId, { resolve, reject, timer, socket });
+      try {
+        socket.send(
+          JSON.stringify({ type: "ui_tool_call", callId, tool, input }),
+        );
+      } catch (error) {
+        clearTimeout(timer);
+        this.uiPending.delete(callId);
+        reject(
+          error instanceof Error ? error : new Error("Could not reach the tab"),
+        );
+      }
+    });
+  }
+
+  private settleUiCall(
+    socket: WebSocket,
+    frame: {
+      callId?: string;
+      ok?: boolean;
+      result?: unknown;
+      error?: string;
+    },
+  ) {
+    if (!frame.callId) return;
+    const pending = this.uiPending.get(frame.callId);
+    if (!pending || pending.socket !== socket) return;
+    clearTimeout(pending.timer);
+    this.uiPending.delete(frame.callId);
+    if (frame.ok) pending.resolve(frame.result);
+    else pending.reject(new Error(frame.error ?? "UI action failed"));
   }
 
   private async createAgentCommentReply(input: {
@@ -2299,20 +2499,17 @@ export class ThreadAgent extends DurableObject<Env> {
     });
   }
 
-  private handleFrame(socket: WebSocket, message: string) {
-    let frame: {
-      type?: string;
-      after?: number;
-      runId?: string;
-      approvalId?: string;
-      decision?: "approved" | "denied";
-      reason?: string;
-    };
+  private handleUiFrame(socket: WebSocket, frame: IThreadSocketFrame) {
+    if (frame.type === "ui_tool_result") this.settleUiCall(socket, frame);
+    if (frame.type !== "ui_ping") return;
     try {
-      frame = JSON.parse(message);
+      socket.send(JSON.stringify({ type: "ui_pong" }));
     } catch {
-      return;
+      // Closing socket.
     }
+  }
+
+  private handleThreadFrame(socket: WebSocket, frame: IThreadSocketFrame) {
     if (frame.type === "subscribe") {
       this.replay(socket, typeof frame.after === "number" ? frame.after : 0);
     }
@@ -2328,11 +2525,32 @@ export class ThreadAgent extends DurableObject<Env> {
     }
   }
 
+  private handleFrame(socket: WebSocket, message: string) {
+    let frame: IThreadSocketFrame;
+    try {
+      frame = JSON.parse(message);
+    } catch {
+      return;
+    }
+    const meta = socket.deserializeAttachment() as { kind?: string } | null;
+    if (meta?.kind === "ui") {
+      this.handleUiFrame(socket, frame);
+      return;
+    }
+    this.handleThreadFrame(socket, frame);
+  }
+
   webSocketMessage(socket: WebSocket, message: string | ArrayBuffer) {
     if (typeof message === "string") this.handleFrame(socket, message);
   }
 
   webSocketClose(socket: WebSocket) {
+    for (const [callId, pending] of this.uiPending) {
+      if (pending.socket !== socket) continue;
+      clearTimeout(pending.timer);
+      this.uiPending.delete(callId);
+      pending.reject(new Error("The Breezy tab disconnected"));
+    }
     try {
       socket.close();
     } catch {

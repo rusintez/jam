@@ -15,6 +15,7 @@ export type IShellRoute = {
   threadId: string | null;
   studioOpen: boolean;
   studioArtifactId: string | null;
+  studioBoardId: string | null;
 };
 
 const enc = (value: string) => encodeURIComponent(value);
@@ -46,11 +47,16 @@ export const accountThreadSettingsPath = (
 export const accountThreadPath = (
   accountId: string,
   threadId: string,
-  options?: { studio?: boolean; artifactId?: string | null },
+  options?: {
+    studio?: boolean;
+    artifactId?: string | null;
+    boardId?: string | null;
+  },
 ) => {
   const base = `/a/${enc(accountId)}/threads/${enc(threadId)}`;
   const params = new URLSearchParams();
   if (options?.artifactId) params.set("artifact", options.artifactId);
+  else if (options?.boardId) params.set("board", options.boardId);
   else if (options?.studio) params.set("studio", "1");
   const query = params.toString();
   return query ? `${base}?${query}` : base;
@@ -91,9 +97,12 @@ const decodeSegments = (pathname: string) =>
 const studioFromSearch = (search: string) => {
   const params = new URLSearchParams(search);
   const artifactId = params.get("artifact") || null;
+  const boardId = params.get("board") || null;
   return {
-    studioOpen: params.get("studio") === "1" || Boolean(artifactId),
+    studioOpen:
+      params.get("studio") === "1" || Boolean(artifactId) || Boolean(boardId),
     studioArtifactId: artifactId,
+    studioBoardId: boardId,
   };
 };
 
@@ -156,6 +165,7 @@ export const legacyDeepLinkPath = (
 export const removeStudioSearch = (search: string) => {
   const params = new URLSearchParams(search);
   params.delete("artifact");
+  params.delete("board");
   params.delete("studio");
   params.delete("studioVersion");
   params.delete("comment");

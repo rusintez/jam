@@ -46,6 +46,7 @@
       { "name": "THREAD", "class_name": "ThreadAgent" },
       { "name": "COS", "class_name": "CoSAgent" },
       { "name": "COMPUTER", "class_name": "ComputerDO" },
+      { "name": "BOARDS", "class_name": "BoardDO" },
     ],
   },
   "migrations": [
@@ -57,6 +58,10 @@
         "CoSAgent",
         "ComputerDO",
       ],
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["BoardDO"],
     },
   ],
   "ai": { "binding": "AI" },

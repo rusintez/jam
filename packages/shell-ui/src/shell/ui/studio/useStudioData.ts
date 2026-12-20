@@ -3,6 +3,7 @@ import type {
   IArtifactComment,
   IArtifactDetail,
   IArtifactSummary,
+  IBoardSummary,
 } from "@uikit/shell-api/contracts";
 import type { IShellTransport } from "../../transport/types";
 
@@ -38,6 +39,39 @@ export const useThreadArtifacts = (
     load();
   }, [load, refreshKey]);
   return { artifacts, error, refresh: load };
+};
+
+export const useThreadBoards = (
+  transport: IShellTransport,
+  threadId: string,
+  refreshKey: number | string,
+) => {
+  const [boards, setBoards] = React.useState<IBoardSummary[] | null>(() =>
+    transport.listThreadBoards ? null : [],
+  );
+  const [error, setError] = React.useState("");
+  const latestRequest = React.useRef(0);
+  const load = React.useCallback(() => {
+    const request = ++latestRequest.current;
+    if (!threadId || !transport.listThreadBoards) return;
+    transport
+      .listThreadBoards(threadId)
+      .then(next => {
+        if (request !== latestRequest.current) return;
+        setBoards(next.boards);
+        setError("");
+      })
+      .catch(nextError => {
+        if (request !== latestRequest.current) return;
+        setBoards(current => current ?? []);
+        setError(errorText(nextError));
+      });
+  }, [threadId, transport]);
+  React.useEffect(() => {
+    if (typeof refreshKey === "number" && refreshKey < 0) return;
+    load();
+  }, [load, refreshKey]);
+  return { boards, error, refresh: load };
 };
 
 export const useArtifactDetail = (

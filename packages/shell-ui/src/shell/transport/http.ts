@@ -82,6 +82,7 @@ import {
   type IWorkspaceTeam,
   type IWorkspaceHome,
 } from "@uikit/shell-api/contracts";
+import { createBoardTransport } from "./boards";
 import type { IShellTransport } from "./types";
 
 const jsonHeaders = { "content-type": "application/json" };
@@ -957,6 +958,7 @@ export const createHttpTransport = (baseUrl = ""): IShellTransport => ({
   ...createHttpPush(baseUrl),
   ...createHttpSpeech(baseUrl),
   ...createHttpMcpTokens(baseUrl),
+  ...createBoardTransport(baseUrl),
   subscribeWorkspace,
   subscribeAccount,
   subscribeThread,

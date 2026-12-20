@@ -12,6 +12,7 @@ export type ViewProps = {
   onExportPdf: () => void;
   exporting: boolean;
   canHistory: boolean;
+  showNavigation?: boolean;
   historyOpen: boolean;
   onToggleHistory: () => void;
   compactView?: boolean;

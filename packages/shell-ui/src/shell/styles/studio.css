@@ -204,6 +204,174 @@
   flex-direction: column;
 }
 
+.shell-studio-panel-body {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.shell-studio-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.shell-studio-tab {
+  display: inline-flex;
+  max-width: 180px;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
+  cursor: pointer;
+}
+
+.shell-studio-tab span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-studio-tab:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.shell-studio-tab[data-active="true"] {
+  border-color: var(--border);
+  background: var(--background);
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.shell-studio-fallback {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.shell-studio-board-wrap {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.shell-studio-board-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: calc(var(--shell-font-size) - 0.0625rem);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-studio-board {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.shell-studio-board .board-root {
+  position: absolute;
+  inset: 0;
+}
+
+.shell-studio-board .board-top {
+  position: absolute;
+}
+
+.shell-studio-board .board-bottom {
+  position: absolute;
+}
+
+.shell-library-boards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.shell-library-boards-create {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.shell-library-boards-create input {
+  min-width: 220px;
+  flex: 1;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: var(--shell-font-size);
+}
+
+.shell-library-boards-create button,
+.shell-library-board-editor-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: calc(var(--shell-font-size) - 0.125rem);
+  cursor: pointer;
+}
+
+.shell-library-board-editor {
+  display: flex;
+  min-height: 640px;
+  height: calc(100vh - 220px);
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shell-library-board-editor-bar {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+}
+
+.shell-library-board-title-input {
+  min-width: 0;
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: var(--shell-font-size);
+  font-weight: 500;
+}
+
+.shell-library-board-surface {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: 0;
+  flex: 1;
+}
+
 .shell-studio-head {
   display: flex;
   height: 52px;

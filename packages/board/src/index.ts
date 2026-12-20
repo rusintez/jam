@@ -1,6 +1,13 @@
 export { App } from "./App";
 export { BoardApp } from "./board/BoardApp";
-export type { BoardRole, BoardUser, IBoardCloud } from "./board/BoardApp";
+export type {
+  BoardRole,
+  BoardUser,
+  IBoardCloud,
+  IBoardCommentsApi,
+  IBoardFeatures,
+  IBoardRuntime,
+} from "./board/BoardApp";
 export type { BoardDoc, BoardStateDoc, Point } from "./board/model";
 export { withTimeout } from "./board/with-timeout";
 export { timeoutSignal } from "./board/abort";

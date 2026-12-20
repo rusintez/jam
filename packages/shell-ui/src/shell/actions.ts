@@ -43,6 +43,7 @@ const hydrateShell = (set: IShellSet, input: IShellHydrateInput) => {
     studioArtifactId: null,
     terminalOpen: false,
     terminalSandboxId: null,
+    studioBoardId: null,
     teamRevision: 0,
     loading: false,
     signedOut: false,
@@ -68,6 +69,7 @@ const markSignedOut = (set: IShellSet) => {
     studioArtifactId: null,
     terminalOpen: false,
     terminalSandboxId: null,
+    studioBoardId: null,
     loading: false,
     signedOut: true,
     error: null,
@@ -93,6 +95,7 @@ const selectShellAccount = (
     studioArtifactId: null,
     terminalOpen: false,
     terminalSandboxId: null,
+    studioBoardId: null,
     error: null,
   });
 };
@@ -111,6 +114,7 @@ const selectShellNav = (get: IShellGet, set: IShellSet, nav: IShellNavItem) => {
       studioArtifactId: null,
       terminalOpen: false,
       terminalSandboxId: null,
+      studioBoardId: null,
     });
     return;
   }
@@ -123,6 +127,7 @@ const selectShellNav = (get: IShellGet, set: IShellSet, nav: IShellNavItem) => {
     studioArtifactId: null,
     terminalOpen: false,
     terminalSandboxId: null,
+    studioBoardId: null,
   });
 };
 
@@ -140,6 +145,7 @@ const openShellThread = (set: IShellSet, threadId: string) => {
     studioArtifactId: null,
     terminalOpen: false,
     terminalSandboxId: null,
+    studioBoardId: null,
   });
 };
 
@@ -162,6 +168,7 @@ const openShellThreadPrefilled = (
     studioArtifactId: null,
     terminalOpen: false,
     terminalSandboxId: null,
+    studioBoardId: null,
   });
 };
 
@@ -183,7 +190,42 @@ const openShellArtifact = (
     studioArtifactId: artifactId,
     terminalOpen: false,
     terminalSandboxId: null,
+    studioBoardId: null,
   });
+};
+
+const openShellBoard = (set: IShellSet, threadId: string, boardId: string) => {
+  set({
+    activeNav: "thread",
+    activeThreadId: threadId,
+    snapshot: null,
+    composer: "",
+    contextOpen: false,
+    sidebarOpen: false,
+    inviteOpen: false,
+    newThreadOpen: false,
+    studioOpen: true,
+    studioArtifactId: null,
+    studioBoardId: boardId,
+    terminalOpen: false,
+    terminalSandboxId: null,
+  });
+};
+
+const applyStudioRoute = (
+  current: IShellState,
+  route: IShellRoute,
+  patch: Partial<IShellState>,
+) => {
+  if (current.studioOpen !== route.studioOpen) {
+    patch.studioOpen = route.studioOpen;
+  }
+  if (current.studioArtifactId !== route.studioArtifactId) {
+    patch.studioArtifactId = route.studioArtifactId;
+  }
+  if (current.studioBoardId !== route.studioBoardId) {
+    patch.studioBoardId = route.studioBoardId;
+  }
 };
 
 const applyShellRoute = (
@@ -213,12 +255,7 @@ const applyShellRoute = (
     patch.terminalOpen = false;
     patch.terminalSandboxId = null;
   }
-  if (current.studioOpen !== route.studioOpen) {
-    patch.studioOpen = route.studioOpen;
-  }
-  if (current.studioArtifactId !== route.studioArtifactId) {
-    patch.studioArtifactId = route.studioArtifactId;
-  }
+  applyStudioRoute(current, route, patch);
   if (Object.keys(patch).length > 0) set(patch);
 };
 
@@ -487,6 +524,7 @@ const createAccountNavigationActions = (get: IShellGet, set: IShellSet) => ({
       studioArtifactId: null,
       terminalOpen: false,
       terminalSandboxId: null,
+      studioBoardId: null,
     }),
   openThreadPrefilled: (
     threadId: string,
@@ -495,6 +533,8 @@ const createAccountNavigationActions = (get: IShellGet, set: IShellSet) => ({
   ) => openShellThreadPrefilled(set, threadId, text, nav),
   openArtifact: (threadId: string, artifactId: string) =>
     openShellArtifact(set, threadId, artifactId),
+  openBoard: (threadId: string, boardId: string) =>
+    openShellBoard(set, threadId, boardId),
 });
 
 export const createShellActions = (get: IShellGet, set: IShellSet) => ({
@@ -512,7 +552,9 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   toggleStudio: () => toggleStudio(get, set),
   closeStudio: () => set({ studioOpen: false }),
   selectStudioArtifact: (artifactId: string | null) =>
-    set({ studioArtifactId: artifactId }),
+    set({ studioArtifactId: artifactId, studioBoardId: null }),
+  selectStudioBoard: (boardId: string | null) =>
+    set({ studioBoardId: boardId, studioArtifactId: null }),
   applyThreadEvent: (event: IThreadEvent) =>
     applyShellThreadEvent(get, set, event),
   applyAccountEvent: (event: IWorkspaceEvent) =>

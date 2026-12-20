@@ -1,4 +1,9 @@
 import type { BoardStateDoc } from "./model";
+import type {
+  CommentAnchor,
+  CommentMessage,
+  CommentThread,
+} from "./comments/types";
 
 export type IBoardPresenceUser = {
   clientId: string;
@@ -29,6 +34,60 @@ export type BoardUser = {
   email: string;
   name?: string | null;
   picture?: string | null;
+};
+
+export type IBoardCommentsApi = {
+  loadThreads(docId: string): Promise<{ threads: CommentThread[] }>;
+  createThread(
+    docId: string,
+    x: number,
+    y: number,
+    body: string,
+    anchor?: CommentAnchor,
+  ): Promise<{ thread: CommentThread }>;
+  addReply(
+    docId: string,
+    threadId: string,
+    body: string,
+  ): Promise<{ message: CommentMessage }>;
+  resolveThread(
+    docId: string,
+    threadId: string,
+    resolved: boolean,
+  ): Promise<void>;
+  deleteThread(docId: string, threadId: string): Promise<void>;
+  markThreadRead(docId: string, threadId: string): Promise<void>;
+};
+
+export type IBoardFeatures = {
+  embedded: boolean;
+  agent: boolean;
+  comments: boolean;
+  share: boolean;
+  versions: boolean;
+  images: boolean;
+  account: boolean;
+  renameTitle: boolean;
+};
+
+export type IBoardRuntime = {
+  comments?: IBoardCommentsApi;
+  features?: Partial<IBoardFeatures>;
+};
+
+export const boardFeatures = (runtime?: IBoardRuntime): IBoardFeatures => {
+  const embedded = runtime?.features?.embedded === true;
+  const defaults: IBoardFeatures = {
+    embedded,
+    agent: !embedded,
+    comments: true,
+    share: !embedded,
+    versions: !embedded,
+    images: !embedded,
+    account: !embedded,
+    renameTitle: !embedded,
+  };
+  return { ...defaults, ...runtime?.features, embedded };
 };
 
 export type IBoardCloud = {

@@ -10,6 +10,7 @@ export function buildCommands(
   api: BoardApi,
   onSearchImages: () => void,
   onSearchIcons: () => void,
+  options: { images?: boolean } = {},
 ): Command[] {
   const connector = state.selectedConnector
     ? state.doc.connectors.find(item => item.id === state.selectedConnector)
@@ -18,7 +19,11 @@ export function buildCommands(
     state.selected.length === 1 ? state.doc.objects[state.selected[0]] : null;
   const commands = [
     ...toolCommands(api),
-    ...insertCommands(api, onSearchImages, onSearchIcons),
+    ...insertCommands(api, onSearchImages, onSearchIcons).filter(
+      command =>
+        options.images !== false ||
+        (command.id !== "insert-image" && command.id !== "insert-icon"),
+    ),
     ...arrangeCommands(api),
     ...editCommands(api),
     ...(selectedObject

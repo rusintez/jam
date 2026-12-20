@@ -1,6 +1,7 @@
 export * from "./auth";
 export * from "./audit";
 export * from "./artifacts";
+export * from "./boards";
 export * from "./files";
 export * from "./mcp";
 export * from "./push";

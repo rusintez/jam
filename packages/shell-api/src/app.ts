@@ -8,6 +8,7 @@ import { files } from "./routes/files";
 import { push } from "./routes/push";
 import { speech } from "./routes/speech";
 import { artifacts } from "./routes/artifacts";
+import { boards } from "./routes/boards";
 import { auditRoutes } from "./routes/audit";
 import { projects } from "./routes/projects";
 import { resources } from "./routes/resources";
@@ -40,6 +41,7 @@ const app = new Hono<AppEnv>()
         "Authorization",
         "Mcp-Protocol-Version",
         "Mcp-Session-Id",
+        "If-Match",
       ],
       allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
       credentials: true,
@@ -63,6 +65,7 @@ const app = new Hono<AppEnv>()
   .route("/api/shell", projects)
   .route("/api/shell", resources)
   .route("/api/shell", artifacts)
+  .route("/api/shell", boards)
   .route("/api/shell", auditRoutes)
   .route("/api/shell", team)
   .route("/api/shell", onboarding)

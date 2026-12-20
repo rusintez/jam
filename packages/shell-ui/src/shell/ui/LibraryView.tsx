@@ -19,6 +19,7 @@ import {
   type LibraryCategoryKey,
 } from "./LibraryCategories";
 import { LibraryResourceCategoryView } from "./LibraryResourceCategoryView";
+import { BoardsCategoryView } from "./BoardsCategoryView";
 import { McpAccessSection } from "./McpAccessSection";
 import { NewSandboxDialog } from "./NewSandboxDialog";
 import { SchedulesCategoryView } from "./SchedulesCategoryView";
@@ -345,6 +346,7 @@ function LibraryDialogs({
 type ILibraryData = {
   home: IWorkspaceHome;
   api: ShellApi;
+  state: ShellState;
   team: IWorkspaceTeam | null;
   teamLoading: boolean;
   schedules: IWorkspaceSchedule[] | null;
@@ -438,7 +440,21 @@ function CategoryContent({
     );
   }
   if (category === "styleGuides") return <StyleGuidesContent data={data} />;
+  return <SecondaryCategoryContent data={data} />;
+}
+
+function SecondaryCategoryContent({ data }: { data: ILibraryData }) {
+  const { category } = data.selection;
   if (category === "skills") return <SkillsContent data={data} />;
+  if (category === "boards") {
+    return (
+      <BoardsCategoryView
+        state={data.state}
+        workspaceId={data.home.workspace.id}
+        transport={data.transport}
+      />
+    );
+  }
   if (category === "sites") {
     return (
       <SitesCategoryView
@@ -449,7 +465,9 @@ function CategoryContent({
       />
     );
   }
-  return <ResourceCategoryFallback category={category} data={data} />;
+  return category ? (
+    <ResourceCategoryFallback category={category} data={data} />
+  ) : null;
 }
 
 function ResourceCategoryFallback({
@@ -663,6 +681,7 @@ function LibraryBody({
 const buildLibraryData = (input: {
   home: IWorkspaceHome;
   api: ShellApi;
+  state: ShellState;
   transport: IShellTransport;
   selection: ReturnType<typeof useLibrarySelection>;
   feed: ReturnType<typeof useLibraryFeed>;
@@ -672,6 +691,7 @@ const buildLibraryData = (input: {
 }): ILibraryData => ({
   home: input.home,
   api: input.api,
+  state: input.state,
   team: input.feed.team,
   teamLoading: input.feed.teamLoading,
   schedules: input.feed.schedules,
@@ -695,12 +715,14 @@ const buildLibraryData = (input: {
 function LibraryReady({
   home,
   api,
+  state,
   transport,
   selection,
   feed,
 }: {
   home: IWorkspaceHome;
   api: ShellApi;
+  state: ShellState;
   transport: IShellTransport;
   selection: ReturnType<typeof useLibrarySelection>;
   feed: ReturnType<typeof useLibraryFeed>;
@@ -723,6 +745,7 @@ function LibraryReady({
   const data = buildLibraryData({
     home,
     api,
+    state,
     transport,
     selection,
     feed,
@@ -762,6 +785,7 @@ export function LibraryView({
       <LibraryReady
         home={home}
         api={api}
+        state={state}
         transport={transport}
         selection={selection}
         feed={feed}

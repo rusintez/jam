@@ -1,4 +1,5 @@
 import { timeoutSignal } from "../abort";
+import type { IBoardCommentsApi } from "../app-types";
 import type { CommentAnchor, CommentMessage, CommentThread } from "./types";
 
 export const readError = async (response: Response, fallback: string) => {
@@ -92,4 +93,13 @@ export const addReply = async (
   if (!response.ok)
     throw new Error(await readError(response, "Could not reply"));
   return (await response.json()) as { message: CommentMessage };
+};
+
+export const jamCommentsApi: IBoardCommentsApi = {
+  loadThreads,
+  createThread,
+  addReply,
+  resolveThread,
+  deleteThread,
+  markThreadRead,
 };

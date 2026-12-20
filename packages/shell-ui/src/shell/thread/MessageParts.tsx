@@ -43,6 +43,7 @@ import { detectWeatherWidget } from "./widget-detect";
 import { useApprovalActions } from "./approval-context";
 import { ApprovalQuestionnaire } from "./ApprovalQuestionnaire";
 import { collectMessageSources, sourcesByUrl } from "../engine/sources";
+import { ShellViewContext } from "../ui/shell-view-context";
 
 const statusLabel: Record<string, string> = {
   running: "Running",
@@ -192,17 +193,36 @@ const ArtifactPart = ({ part }: IPartProps<"artifact">) => {
   );
 };
 
-const JamEmbedPart = ({ part }: IPartProps<"jam_board_embed">) => (
-  <div className="shell-jam-embed">
-    <span className="shell-jam-grid" aria-hidden="true">
-      <LayoutDashboardIcon size={16} />
-    </span>
-    <div>
-      <strong>{part.title ?? "Jam board"}</strong>
-      <span>Embedded board adapter — coming later</span>
-    </div>
-  </div>
-);
+const JamEmbedPart = ({ part }: IPartProps<"jam_board_embed">) => {
+  const view = React.useContext(ShellViewContext);
+  const threadId = view?.state.snapshot?.thread.id;
+  const open = () => {
+    if (!view || !threadId) return;
+    view.api.openBoard(threadId, part.resourceId);
+  };
+  const content = (
+    <>
+      <span className="shell-jam-grid" aria-hidden="true">
+        <LayoutDashboardIcon size={16} />
+      </span>
+      <div>
+        <strong>{part.title ?? "Jam board"}</strong>
+        <span>Open board in Studio</span>
+      </div>
+    </>
+  );
+  return view && threadId ? (
+    <button
+      type="button"
+      className="shell-jam-embed shell-jam-embed-button"
+      onClick={open}
+    >
+      {content}
+    </button>
+  ) : (
+    <div className="shell-jam-embed">{content}</div>
+  );
+};
 
 const formatBytes = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`;

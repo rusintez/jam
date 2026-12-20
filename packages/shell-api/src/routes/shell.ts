@@ -555,6 +555,22 @@ shell.get("/workspaces/:workspaceId/ws", async c => {
   return stub.fetch(new Request(c.req.raw, { headers }));
 });
 
+shell.get("/threads/:threadId/ui-bridge/ws", async c => {
+  const access = await getThreadAccess(
+    c.env.DB,
+    c.get("userId"),
+    c.req.param("threadId"),
+  );
+  if (!access) return c.json({ error: "Forbidden" }, 403);
+  const headers = safeForwardHeaders(c.req.raw, c.get("user"), {
+    "x-shell-thread-id": access.thread.id,
+    "x-shell-principal": access.role === "principal" ? "true" : "false",
+  });
+  return threadStub(c.env, access.thread.id).fetch(
+    new Request(c.req.raw, { headers }),
+  );
+});
+
 shell.get("/threads/:threadId/ws", async c => {
   const access = await getThreadAccess(
     c.env.DB,

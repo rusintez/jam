@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Autosave } from "../chrome/autosave";
 import { DocumentStatus } from "../chrome/status/status";
-import { bottomBarLayout } from "../chrome/bottom-layout";
+import { bottomBarLayout, type BottomToolId } from "../chrome/bottom-layout";
 import { Toolbar } from "../chrome/toolbar";
 import { ToolbarOverflowItems } from "../chrome/toolbar-overflow";
 import type { ToolbarProps } from "../chrome/toolbar-types";
@@ -14,19 +14,22 @@ type IBoardChromeProps = { board: IBoardSurface };
 const BoardStatus = ({ board }: IBoardChromeProps) => {
   const { state, comments, ui, toggles, presence, docId, user, readOnly } =
     board;
+  const { features } = board;
   return (
     <DocumentStatus
       title={state.doc.title}
       users={presence.presence}
       readOnly={readOnly}
-      canShare={Boolean(docId)}
+      canShare={features.share && Boolean(docId)}
       user={user}
       commentCount={comments.loaded ? comments.total : 0}
       commentUnread={comments.loaded ? comments.unread : 0}
       commentsOpen={ui.commentsOpen}
       canComment={board.canComment}
       agentOpen={ui.agentOpen}
-      canAgent={Boolean(docId && user && board.role !== "viewer")}
+      canAgent={Boolean(
+        features.agent && docId && user && board.role !== "viewer",
+      )}
       onToggleComments={toggles.toggleComments}
       onToggleAgent={toggles.toggleAgent}
       signInHref={
@@ -36,36 +39,49 @@ const BoardStatus = ({ board }: IBoardChromeProps) => {
       }
       onShare={() => ui.setShareOpen(true)}
       onTitleChange={next => board.api.setTitle(next)}
+      showAccount={features.account}
+      showBack={!features.embedded}
+      canRenameTitle={features.renameTitle}
     />
   );
 };
 
+const filterTools = (ids: readonly BottomToolId[], images: boolean) =>
+  images ? ids : ids.filter(id => id !== "images" && id !== "icons");
+
+const bottomToolbarProps = (board: IBoardSurface): ToolbarProps => ({
+  state: board.state,
+  api: board.api,
+  readOnly: board.readOnly,
+  canComment: board.canComment,
+  commentMode: board.ui.commentMode,
+  onSearchImages: () => board.ui.openImageSearch("image"),
+  onSearchIcons: () => board.ui.openImageSearch("icon"),
+  onToggleComment: board.toggles.toggleCommentMode,
+  onExitComment: board.toggles.exitCommentMode,
+});
+
 const BoardBottom = ({ board }: IBoardChromeProps) => {
   const width = useViewportWidth();
   const layout = bottomBarLayout(width, board.canComment, board.readOnly);
-  const toolbarProps: ToolbarProps = {
-    state: board.state,
-    api: board.api,
-    readOnly: board.readOnly,
-    canComment: board.canComment,
-    commentMode: board.ui.commentMode,
-    onSearchImages: () => board.ui.openImageSearch("image"),
-    onSearchIcons: () => board.ui.openImageSearch("icon"),
-    onToggleComment: board.toggles.toggleCommentMode,
-    onExitComment: board.toggles.exitCommentMode,
-  };
-  const renderMenuTools = layout.overflowTools.length
+  const allowedTools = filterTools(layout.visibleTools, board.features.images);
+  const overflowTools = filterTools(
+    layout.overflowTools,
+    board.features.images,
+  );
+  const toolbarProps = bottomToolbarProps(board);
+  const renderMenuTools = overflowTools.length
     ? (onClose: () => void) => (
         <ToolbarOverflowItems
           {...toolbarProps}
-          tools={layout.overflowTools}
+          tools={overflowTools}
           onClose={onClose}
         />
       )
     : undefined;
   return (
     <div className="board-bottom">
-      <Toolbar {...toolbarProps} visibleTools={layout.visibleTools} />
+      <Toolbar {...toolbarProps} visibleTools={allowedTools} />
       {board.readOnly && !board.canComment ? null : (
         <span className="board-bottom-divider" />
       )}
@@ -73,7 +89,8 @@ const BoardBottom = ({ board }: IBoardChromeProps) => {
         state={board.state}
         api={board.api}
         compactView={layout.compact}
-        canHistory={Boolean(board.docId)}
+        canHistory={Boolean(board.docId && board.features.versions)}
+        showNavigation={!board.features.embedded}
         historyOpen={board.ui.historyOpen}
         onToggleHistory={board.toggles.toggleHistory}
         renderMenuTools={renderMenuTools}

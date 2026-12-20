@@ -1,6 +1,7 @@
 import * as React from "react";
 import type {
   IArtifactSummary,
+  IBoardSummary,
   IProjectStyleGuide,
   IResourceKind,
   ISite,
@@ -89,6 +90,38 @@ function ArtifactRow({
   );
 }
 
+function BoardRow({
+  board,
+  onOpen,
+}: {
+  board: IBoardSummary;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="shell-context-row shell-context-asset shell-context-asset-button"
+      onClick={onOpen}
+    >
+      <span className="shell-context-row-icon" aria-hidden="true">
+        <LayoutDashboardIcon size={15} />
+      </span>
+      <span className="shell-context-row-copy">
+        <strong>{board.title}</strong>
+        <span>
+          Jam board · {board.commentCount}{" "}
+          {board.commentCount === 1 ? "comment" : "comments"}
+        </span>
+      </span>
+      <ChevronRightIcon
+        className="shell-context-row-trailing"
+        size={14}
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
 function StyleGuideRow({
   guide,
   onOpen,
@@ -161,16 +194,20 @@ function LinkedResourceRow({ link }: { link: IThreadResourceLink }) {
 export function AssetRows({
   styleGuide,
   artifacts,
+  boards,
   sites,
   resources,
   onOpenArtifact,
+  onOpenBoard,
   onOpenStyleGuide,
 }: {
   styleGuide: IProjectStyleGuide | null;
   artifacts: readonly IArtifactSummary[];
+  boards: readonly IBoardSummary[];
   sites: readonly ISite[];
   resources: readonly IThreadResourceLink[];
   onOpenArtifact: (artifactId: string) => void;
+  onOpenBoard: (boardId: string) => void;
   onOpenStyleGuide: () => void;
 }) {
   return (
@@ -178,6 +215,13 @@ export function AssetRows({
       {styleGuide ? (
         <StyleGuideRow guide={styleGuide} onOpen={onOpenStyleGuide} />
       ) : null}
+      {boards.map(board => (
+        <BoardRow
+          key={`board-${board.id}`}
+          board={board}
+          onOpen={() => onOpenBoard(board.id)}
+        />
+      ))}
       {artifacts.map(artifact => (
         <ArtifactRow
           key={`artifact-${artifact.id}`}

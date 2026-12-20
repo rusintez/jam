@@ -377,6 +377,18 @@ a.shell-artifact-card:hover .shell-artifact-open,
   background: var(--muted);
 }
 
+.shell-jam-embed-button {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shell-jam-embed-button:hover {
+  border-color: var(--foreground);
+}
+
 .shell-jam-embed div {
   display: flex;
   flex-direction: column;

@@ -73,6 +73,7 @@ describe("shell route parsing", () => {
       threadId: null,
       studioOpen: false,
       studioArtifactId: null,
+      studioBoardId: null,
     });
     assert.equal(parseShellRoute("/a/a1/cos", "?studio=1")?.studioOpen, true);
     assert.equal(parseShellRoute("/a/a1/library")?.view, "library");
@@ -85,7 +86,22 @@ describe("shell route parsing", () => {
     assert.equal(parseShellRoute("/w/a1/unknown"), null);
     assert.equal(parseShellRoute("/invite/tok"), null);
   });
+});
 
+describe("shell board routes", () => {
+  it("parses board studio query state and paths", () => {
+    const board = parseShellRoute("/a/a1/threads/t1", "?board=b1");
+    assert.equal(board?.studioOpen, true);
+    assert.equal(board?.studioBoardId, "b1");
+    assert.equal(board?.studioArtifactId, null);
+    assert.equal(
+      accountThreadPath("a1", "t1", { boardId: "b1" }),
+      "/a/a1/threads/t1?board=b1",
+    );
+  });
+});
+
+describe("shell settings and legacy routes", () => {
   it("parses account and thread settings routes", () => {
     assert.equal(parseShellRoute("/a/a1/settings")?.view, "settings");
     assert.equal(parseShellRoute("/a/a1/settings")?.threadId, null);

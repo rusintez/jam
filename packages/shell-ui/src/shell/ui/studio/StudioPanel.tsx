@@ -1,14 +1,24 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import type { IArtifactSummary, IThreadRun } from "@uikit/shell-api/contracts";
+import type {
+  IArtifactDetail,
+  IArtifactSummary,
+  IBoardSummary,
+  IThreadRun,
+} from "@uikit/shell-api/contracts";
 import { shell } from "../../shell";
 import { capabilitiesForAccount } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import { activeRuns } from "../../engine/runs";
 import { ArtifactStudio } from "./ArtifactStudio";
-import { StudioArtifactMenu } from "./StudioArtifactMenu";
+import { BoardStudio } from "./BoardStudio";
 import { StudioHeader } from "./StudioHeader";
-import { useArtifactDetail, useThreadArtifacts } from "./useStudioData";
+import { StudioTabs, type IStudioTabSelection } from "./StudioTabs";
+import {
+  useArtifactDetail,
+  useThreadArtifacts,
+  useThreadBoards,
+} from "./useStudioData";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -16,10 +26,10 @@ type ShellApi = TypesOf<typeof shell>["api"];
 function StudioEmpty({ onRefresh }: { onRefresh: () => void }) {
   return (
     <div className="shell-studio-empty">
-      <p>No artifacts in this thread yet.</p>
+      <p>No artifacts or boards in this thread yet.</p>
       <span>
-        Ask Breezy to create a website, slide deck or HTML file. Its preview
-        will open here.
+        Ask Breezy to create a website, slide deck, HTML file or board. Its
+        preview will open here.
       </span>
       <button type="button" className="shell-library-back" onClick={onRefresh}>
         Refresh
@@ -40,79 +50,46 @@ function StudioLoading({ label }: { label: string }) {
 function StudioFallback({
   onClose,
   error,
-  artifacts,
-  selectedId,
-  onSelectArtifact,
   children,
 }: {
   onClose: () => void;
   error?: string;
-  artifacts?: readonly IArtifactSummary[] | null;
-  selectedId?: string | null;
-  onSelectArtifact?: (artifactId: string) => void;
   children: React.ReactNode;
 }) {
   return (
-    <>
-      <StudioHeader onClose={onClose}>
-        {artifacts && onSelectArtifact ? (
-          <StudioArtifactMenu
-            artifacts={artifacts}
-            selectedId={selectedId ?? null}
-            onSelect={onSelectArtifact}
-          />
-        ) : null}
-      </StudioHeader>
+    <div className="shell-studio-fallback">
+      <StudioHeader onClose={onClose} />
       {error ? (
         <p className="shell-form-error shell-studio-error" role="alert">
           {error}
         </p>
       ) : null}
       {children}
-    </>
+    </div>
   );
 }
 
-type IStudioDetailProps = {
-  state: ShellState;
-  transport: IShellTransport;
-  artifacts: IArtifactSummary[];
-  selectedId: string;
-  refreshKey: number | string;
-  agentRun: IThreadRun | null;
-  error?: string;
-  onRefresh: () => void;
-  onSelectArtifact: (artifactId: string) => void;
-  onClose: () => void;
-};
-
-function StudioDetail({
+function ArtifactStudioReady({
   state,
   transport,
+  detail,
   artifacts,
-  selectedId,
-  refreshKey,
   agentRun,
   error,
   onRefresh,
   onSelectArtifact,
   onClose,
-}: IStudioDetailProps) {
-  const detailState = useArtifactDetail(transport, selectedId, refreshKey);
-  const detail = detailState.detail;
-  if (!detail) {
-    return (
-      <StudioFallback
-        onClose={onClose}
-        error={error}
-        artifacts={artifacts}
-        selectedId={selectedId}
-        onSelectArtifact={onSelectArtifact}
-      >
-        <StudioLoading label="Loading preview…" />
-      </StudioFallback>
-    );
-  }
+}: {
+  state: ShellState;
+  transport: IShellTransport;
+  detail: IArtifactDetail;
+  artifacts: IArtifactSummary[];
+  agentRun: IThreadRun | null;
+  error?: string;
+  onRefresh: () => void;
+  onSelectArtifact: (artifactId: string) => void;
+  onClose: () => void;
+}) {
   const principal = capabilitiesForAccount(state.me, state.home).principal;
   return (
     <ArtifactStudio
@@ -127,112 +104,77 @@ function StudioDetail({
       error={error}
       onClose={onClose}
       onStopRun={() => stopAgentRun(transport, agentRun)}
-      onChanged={updated => {
-        onRefresh();
-        detailState.refresh(updated);
-      }}
+      onChanged={onRefresh}
     />
   );
 }
 
-type IStudioBodyProps = {
+function StudioDetail({
+  selectedId,
+  refreshKey,
+  ...props
+}: {
   state: ShellState;
   transport: IShellTransport;
-  artifacts: IArtifactSummary[] | null;
-  selectedId: string | null;
+  artifacts: IArtifactSummary[];
+  selectedId: string;
   refreshKey: number | string;
   agentRun: IThreadRun | null;
   error?: string;
   onRefresh: () => void;
   onSelectArtifact: (artifactId: string) => void;
   onClose: () => void;
-};
-
-function StudioMissingSelection({
-  onClose,
-  error,
-  artifacts,
-  onSelectArtifact,
-}: Pick<
-  IStudioBodyProps,
-  "onClose" | "error" | "artifacts" | "onSelectArtifact"
->) {
-  return (
-    <StudioFallback
-      onClose={onClose}
-      error={error}
-      artifacts={artifacts}
-      selectedId={null}
-      onSelectArtifact={onSelectArtifact}
-    >
-      <p role="status">Preview unavailable in this thread.</p>
-    </StudioFallback>
+}) {
+  const detailState = useArtifactDetail(
+    props.transport,
+    selectedId,
+    refreshKey,
   );
-}
-
-function StudioReadyBody(
-  props: IStudioBodyProps & { artifacts: IArtifactSummary[] },
-) {
-  const { artifacts, selectedId, error, onClose, onSelectArtifact } = props;
-  if (!selectedId) {
+  if (!detailState.detail) {
     return (
-      <StudioMissingSelection
-        onClose={onClose}
-        error={error}
-        artifacts={artifacts}
-        onSelectArtifact={onSelectArtifact}
-      />
+      <StudioFallback onClose={props.onClose} error={props.error}>
+        <StudioLoading label="Loading preview…" />
+      </StudioFallback>
     );
   }
   return (
-    <StudioDetail
-      state={props.state}
-      transport={props.transport}
-      artifacts={artifacts}
-      selectedId={selectedId}
-      refreshKey={props.refreshKey}
-      agentRun={props.agentRun}
-      error={error}
-      onRefresh={props.onRefresh}
-      onSelectArtifact={onSelectArtifact}
-      onClose={onClose}
+    <ArtifactStudioReady
+      {...props}
+      detail={detailState.detail}
+      onRefresh={() => {
+        props.onRefresh();
+        detailState.refresh();
+      }}
     />
   );
 }
 
-function StudioBody(props: IStudioBodyProps) {
-  const { artifacts, error, onClose, onRefresh } = props;
-  if (artifacts === null) {
-    return (
-      <StudioFallback onClose={onClose} error={error}>
-        <StudioLoading label="Loading Studio…" />
-      </StudioFallback>
-    );
-  }
-  if (artifacts.length === 0) {
-    return (
-      <StudioFallback onClose={onClose} error={error}>
-        <StudioEmpty onRefresh={onRefresh} />
-      </StudioFallback>
-    );
-  }
-  return <StudioReadyBody {...props} artifacts={artifacts} />;
-}
+const selectionIf = (
+  kind: "artifact" | "board",
+  id: string,
+  items: readonly { id: string }[] | null,
+): IStudioTabSelection =>
+  items?.some(item => item.id === id) ? { kind, id } : null;
 
-const pickSelectedId = (
+const pickSelection = (
+  artifactId: string | null,
+  boardId: string | null,
   artifacts: IArtifactSummary[] | null,
-  preferred: string | null,
-) => {
-  const first = artifacts?.[0]?.id ?? null;
-  if (!preferred || !artifacts) return first;
-  const match = artifacts.find(item => item.id === preferred);
-  return match?.id ?? null;
+  boards: IBoardSummary[] | null,
+): IStudioTabSelection => {
+  if (boardId) return selectionIf("board", boardId, boards);
+  if (artifactId) return selectionIf("artifact", artifactId, artifacts);
+  if (artifacts?.length) {
+    return { kind: "artifact", id: artifacts[0]!.id };
+  }
+  if (boards?.length) return { kind: "board", id: boards[0]!.id };
+  return null;
 };
 
 const studioThreadId = (state: ShellState) => state.snapshot?.thread.id ?? "";
 
 const studioRefreshKey = (state: ShellState) =>
-  `${state.snapshot?.messages.length ?? 0}:${state.commentsRevision}:${state.studioArtifactId ?? ""}`;
+  `${state.snapshot?.messages.length ?? 0}:${state.snapshot?.resourceLinks.length ?? 0}:${state.commentsRevision}:${state.studioArtifactId ?? ""}:${state.studioBoardId ?? ""}`;
 
 const stopAgentRun = (transport: IShellTransport, run: IThreadRun | null) => {
   if (run) void transport.cancelRun?.(run.threadId, run.id);
@@ -243,6 +185,116 @@ const newestActiveRun = (state: ShellState): IThreadRun | null => {
   return runs ? (activeRuns(runs).at(-1) ?? null) : null;
 };
 
+type IPanelBodyProps = {
+  state: ShellState;
+  api: ShellApi;
+  transport: IShellTransport;
+  threadId: string;
+  artifacts: IArtifactSummary[] | null;
+  boards: IBoardSummary[] | null;
+  selection: IStudioTabSelection;
+  refreshKey: number | string;
+  agentRun: IThreadRun | null;
+  error: string;
+  onRefresh: () => void;
+  onClose: () => void;
+};
+
+type IReadyBodyProps = Omit<IPanelBodyProps, "artifacts" | "boards"> & {
+  artifacts: IArtifactSummary[];
+  boards: IBoardSummary[];
+};
+
+function StudioReadyBody(props: IReadyBodyProps) {
+  const { artifacts, boards, selection, api, threadId, error } = props;
+  if (selection?.kind === "board") {
+    const board = boards.find(item => item.id === selection.id);
+    if (board) {
+      return (
+        <BoardStudio
+          key={board.id}
+          state={props.state}
+          transport={props.transport}
+          board={board}
+          onClose={props.onClose}
+        />
+      );
+    }
+  }
+  if (selection?.kind === "artifact") {
+    return (
+      <StudioDetail
+        key={selection.id}
+        state={props.state}
+        transport={props.transport}
+        artifacts={artifacts}
+        selectedId={selection.id}
+        refreshKey={props.refreshKey}
+        agentRun={props.agentRun}
+        error={error}
+        onRefresh={props.onRefresh}
+        onSelectArtifact={artifactId => api.openArtifact(threadId, artifactId)}
+        onClose={props.onClose}
+      />
+    );
+  }
+  return (
+    <StudioFallback onClose={props.onClose} error={error}>
+      <p role="status">Preview unavailable in this thread.</p>
+    </StudioFallback>
+  );
+}
+
+function StudioPanelBody(props: IPanelBodyProps) {
+  const { artifacts, boards, error } = props;
+  if (artifacts === null || boards === null) {
+    return (
+      <StudioFallback onClose={props.onClose} error={error}>
+        <StudioLoading label="Loading Studio…" />
+      </StudioFallback>
+    );
+  }
+  if (artifacts.length === 0 && boards.length === 0) {
+    return (
+      <StudioFallback onClose={props.onClose} error={error}>
+        <StudioEmpty onRefresh={props.onRefresh} />
+      </StudioFallback>
+    );
+  }
+  return <StudioReadyBody {...props} artifacts={artifacts} boards={boards} />;
+}
+
+function StudioPanelTabs({
+  state,
+  api,
+  artifacts,
+  boards,
+  selection,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  artifacts: IArtifactSummary[] | null;
+  boards: IBoardSummary[] | null;
+  selection: IStudioTabSelection;
+}) {
+  if (!artifacts || !boards) return null;
+  return (
+    <StudioTabs
+      artifacts={artifacts}
+      boards={boards}
+      selection={selection}
+      onSelectArtifact={artifactId => {
+        const threadId = state.snapshot?.thread.id;
+        if (threadId) api.openArtifact(threadId, artifactId);
+      }}
+      onSelectBoard={boardId => {
+        const threadId = state.snapshot?.thread.id;
+        if (threadId) api.openBoard(threadId, boardId);
+      }}
+    />
+  );
+}
+
 type IStudioPanelProps = {
   state: ShellState;
   api: ShellApi;
@@ -251,35 +303,49 @@ type IStudioPanelProps = {
 
 export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
   const snapshot = state.snapshot;
+  const threadId = studioThreadId(state);
   const refreshKey = studioRefreshKey(state);
-  const artifactsState = useThreadArtifacts(
-    transport,
-    studioThreadId(state),
-    refreshKey,
-  );
-  const selectedId = pickSelectedId(
-    artifactsState.artifacts,
+  const artifactsState = useThreadArtifacts(transport, threadId, refreshKey);
+  const boardsState = useThreadBoards(transport, threadId, refreshKey);
+  const artifacts = artifactsState.artifacts;
+  const boards = boardsState.boards;
+  const selection = pickSelection(
     state.studioArtifactId,
+    state.studioBoardId,
+    artifacts,
+    boards,
   );
   const agentRun = newestActiveRun(state);
   if (!snapshot) return null;
+  const refresh = () => {
+    artifactsState.refresh();
+    boardsState.refresh();
+  };
   return (
     <div className="shell-studio-panel">
-      <StudioBody
-        key={selectedId}
+      <StudioPanelTabs
         state={state}
-        transport={transport}
-        artifacts={artifactsState.artifacts}
-        selectedId={selectedId}
-        refreshKey={refreshKey}
-        agentRun={agentRun}
-        error={artifactsState.error}
-        onRefresh={artifactsState.refresh}
-        onSelectArtifact={artifactId =>
-          api.openArtifact(snapshot.thread.id, artifactId)
-        }
-        onClose={() => api.closeStudio()}
+        api={api}
+        artifacts={artifacts}
+        boards={boards}
+        selection={selection}
       />
+      <div className="shell-studio-panel-body">
+        <StudioPanelBody
+          state={state}
+          api={api}
+          transport={transport}
+          threadId={snapshot.thread.id}
+          artifacts={artifacts}
+          boards={boards}
+          selection={selection}
+          refreshKey={refreshKey}
+          agentRun={agentRun}
+          error={artifactsState.error || boardsState.error}
+          onRefresh={refresh}
+          onClose={() => api.closeStudio()}
+        />
+      </div>
     </div>
   );
 }

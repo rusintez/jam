@@ -75,7 +75,10 @@ Shell is a multiplayer ChatGPT/Codex-like web workspace:
    invited to individual threads only. CoS is initially workspace-scoped per
    principal.
 7. No Jam integration in the first pass; `shell-ui` and `shell-api` stay
-   isolated from existing Jam packages and code.
+   isolated from existing Jam packages and code. (Superseded for the board UI
+   only on 2026-12-20: `shell-ui` embeds `@uikit/board`; `shell-api`
+   reimplements board storage/authz with its own `BoardDO`, D1 tables and R2
+   paths. No Jam Worker, `DocDO`, D1, R2 or bindings are imported or reused.)
 8. Frontend stack: **actual ui-sdk React components using the default
    `@ui-sdk/core/web.css` look and feel**. Import `layer.css` first, then
    `web.css`, and keep shell CSS to layout/structural rules using `--ui-*`

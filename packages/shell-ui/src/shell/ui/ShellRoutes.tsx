@@ -67,6 +67,7 @@ function ShellLoading() {
 const studioQuery = (search: string) => {
   const params = new URLSearchParams(search);
   params.delete("artifact");
+  params.delete("board");
   params.delete("studio");
   params.delete("studioVersion");
   params.delete("comment");
@@ -103,6 +104,12 @@ const studioApi = (
   selectStudioArtifact: (artifactId: string | null) => {
     const params = studioQuery(location.search);
     if (artifactId) params.set("artifact", artifactId);
+    else params.set("studio", "1");
+    navigateStudio(navigate, location, params);
+  },
+  selectStudioBoard: (boardId: string | null) => {
+    const params = studioQuery(location.search);
+    if (boardId) params.set("board", boardId);
     else params.set("studio", "1");
     navigateStudio(navigate, location, params);
   },
@@ -144,6 +151,10 @@ const createRoutedApi = (
       if (!accountId) return;
       navigate(accountThreadPath(accountId, threadId, { artifactId }));
     },
+    openBoard: (threadId, boardId) => {
+      if (!accountId) return;
+      navigate(accountThreadPath(accountId, threadId, { boardId }));
+    },
   };
 };
 
@@ -156,7 +167,8 @@ const routeMatches = (
   state.activeNav === route.view &&
   state.activeThreadId === threadId &&
   state.studioOpen === route.studioOpen &&
-  state.studioArtifactId === route.studioArtifactId;
+  state.studioArtifactId === route.studioArtifactId &&
+  state.studioBoardId === route.studioBoardId;
 
 const useRouteSync = (
   controller: ShellController,
@@ -176,6 +188,7 @@ const useRouteSync = (
         threadId: null,
         studioOpen: false,
         studioArtifactId: null,
+        studioBoardId: null,
       },
     [parsed, accountId],
   );

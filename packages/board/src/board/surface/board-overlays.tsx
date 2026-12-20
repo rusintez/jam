@@ -13,19 +13,22 @@ import type { IBoardSurface } from "./use-board-surface";
 
 type IBoardOverlaysProps = { board: IBoardSurface };
 
-const AgentPanelSection = ({ board }: IBoardOverlaysProps) => (
-  <AgentErrorBoundary>
-    <AgentPanel
-      key={`${board.docId ?? ""}:${board.ui.agentAttempt}`}
-      open={board.ui.agentOpen}
-      docId={board.docId}
-      context={board.derived.agentContext}
-      onClose={() => board.ui.setAgentOpen(false)}
-      onApply={actions => void board.applyAgentProposal(actions)}
-      onRetry={() => board.ui.setAgentAttempt(value => value + 1)}
-    />
-  </AgentErrorBoundary>
-);
+const AgentPanelSection = ({ board }: IBoardOverlaysProps) => {
+  if (!board.features.agent) return null;
+  return (
+    <AgentErrorBoundary>
+      <AgentPanel
+        key={`${board.docId ?? ""}:${board.ui.agentAttempt}`}
+        open={board.ui.agentOpen}
+        docId={board.docId}
+        context={board.derived.agentContext}
+        onClose={() => board.ui.setAgentOpen(false)}
+        onApply={actions => void board.applyAgentProposal(actions)}
+        onRetry={() => board.ui.setAgentAttempt(value => value + 1)}
+      />
+    </AgentErrorBoundary>
+  );
+};
 
 const ExportToast = ({ board }: IBoardOverlaysProps) => {
   if (!board.boardExport.exportError) return null;
@@ -43,15 +46,18 @@ const ExportToast = ({ board }: IBoardOverlaysProps) => {
   );
 };
 
-const VersionPanelSection = ({ board }: IBoardOverlaysProps) => (
-  <VersionPanel
-    key={board.docId}
-    open={board.ui.historyOpen}
-    docId={board.docId}
-    canRestore={!board.readOnly}
-    onClose={() => board.ui.setHistoryOpen(false)}
-  />
-);
+const VersionPanelSection = ({ board }: IBoardOverlaysProps) => {
+  if (!board.features.versions) return null;
+  return (
+    <VersionPanel
+      key={board.docId}
+      open={board.ui.historyOpen}
+      docId={board.docId}
+      canRestore={!board.readOnly}
+      onClose={() => board.ui.setHistoryOpen(false)}
+    />
+  );
+};
 
 const CommentsPaneSection = ({ board }: IBoardOverlaysProps) => (
   <CommentsPane
@@ -77,6 +83,7 @@ const CommandPaletteSection = ({ board }: IBoardOverlaysProps) => {
       onClose={() => board.ui.setCommandOpen(false)}
       state={board.state}
       api={board.api}
+      images={board.features.images}
       onSearchImages={() => board.ui.openImageSearch("image")}
       onSearchIcons={() => board.ui.openImageSearch("icon")}
     />
@@ -84,7 +91,9 @@ const CommandPaletteSection = ({ board }: IBoardOverlaysProps) => {
 };
 
 const ImageSearchSection = ({ board }: IBoardOverlaysProps) => {
-  if (board.readOnly || !board.ui.imageSearchOpen) return null;
+  if (board.readOnly || !board.features.images || !board.ui.imageSearchOpen) {
+    return null;
+  }
   return (
     <ImageSearchDialog
       key={board.ui.imageSearchMode}
@@ -98,7 +107,7 @@ const ImageSearchSection = ({ board }: IBoardOverlaysProps) => {
 };
 
 const ShareSection = ({ board }: IBoardOverlaysProps) => {
-  if (!board.ui.shareOpen || !board.docId) return null;
+  if (!board.features.share || !board.ui.shareOpen || !board.docId) return null;
   return (
     <ShareDialog
       key={board.docId}

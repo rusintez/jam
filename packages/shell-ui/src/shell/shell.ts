@@ -80,6 +80,7 @@ const initialState = (): IShellState => ({
   terminalOpen: false,
   terminalHeight: storedTerminalHeight(),
   terminalSandboxId: null,
+  studioBoardId: null,
   commentsRevision: 0,
   teamRevision: 0,
   composer: "",
@@ -94,6 +95,7 @@ const initialState = (): IShellState => ({
 export const shell = definePrimitive({
   name: "shell",
   state: initialState,
+  agent: { actions: [] },
   api: context => {
     const get = () => context.store.get();
     const set = (patch: Partial<IShellState>) => {

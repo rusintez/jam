@@ -200,8 +200,12 @@ export function ViewMenu(props: MenuContext) {
       ) : null}
       <HistoryItems {...props} />
       <VersionHistoryItem {...props} />
-      <span className="board-view-menu-sep" />
-      <NavigationItems {...props} />
+      {props.showNavigation === false ? null : (
+        <>
+          <span className="board-view-menu-sep" />
+          <NavigationItems {...props} />
+        </>
+      )}
       {props.compactView ? (
         <>
           <span className="board-view-menu-sep" />

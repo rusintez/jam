@@ -1,4 +1,5 @@
 import * as React from "react";
+import { boardFeatures } from "../app-types";
 import { useComments } from "../comments";
 import type { IBoardSurfaceProps } from "./board-types";
 import { useAgentProposal } from "./use-agent-proposal";
@@ -16,14 +17,15 @@ import { usePresence } from "./use-presence";
 export type IBoardSurface = ReturnType<typeof useBoardSurface>;
 
 const useSurfaceCore = (props: IBoardSurfaceProps) => {
-  const { state, api, docId, cloud, role, user } = props;
+  const { state, api, docId, cloud, role, user, runtime } = props;
+  const features = boardFeatures(runtime);
   const stateRef = React.useRef(state);
   React.useEffect(() => {
     stateRef.current = state;
   }, [state]);
   const readOnly = role === "viewer";
-  const canComment = Boolean(docId && user);
-  const comments = useComments(docId, canComment);
+  const canComment = Boolean(docId && user && features.comments);
+  const comments = useComments(docId, canComment, runtime?.comments);
   const ui = useBoardUi({
     api,
     stateRef,
@@ -40,6 +42,7 @@ const useSurfaceCore = (props: IBoardSurfaceProps) => {
   const boardExport = useBoardExport({ api, state, cloud, docId, readOnly });
   return {
     ...props,
+    features,
     stateRef,
     readOnly,
     canComment,

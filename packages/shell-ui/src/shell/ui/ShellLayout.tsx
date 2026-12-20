@@ -15,6 +15,7 @@ import {
 } from "./NewThreadDialog";
 import { NewAccountDialog } from "./NewAccountDialog";
 import { StudioPanel } from "./studio/StudioPanel";
+import { UiAgentBridge } from "./UiAgentBridge";
 import { Sidebar } from "./sidebar/Sidebar";
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { PanelResizer } from "./panel-resizer";
@@ -336,6 +337,7 @@ function WorkspaceContent(props: IShellLayoutProps) {
   if (open) return <SetupThread />;
   return (
     <>
+      <UiAgentBridge state={state} />
       <MainColumn state={state} api={api} />
       <LayoutContext
         state={state}
