@@ -4,6 +4,7 @@ import type {
   CommentMessage,
   CommentThread,
 } from "./comments/types";
+import type { Version } from "./versions/types";
 
 export type IBoardPresenceUser = {
   clientId: string;
@@ -34,6 +35,12 @@ export type BoardUser = {
   email: string;
   name?: string | null;
   picture?: string | null;
+};
+
+export type IBoardVersionsApi = {
+  list(docId: string): Promise<{ versions: Version[] }>;
+  snapshot(docId: string): Promise<void>;
+  restore(docId: string, versionId: string): Promise<void>;
 };
 
 export type IBoardCommentsApi = {
@@ -72,6 +79,8 @@ export type IBoardFeatures = {
 
 export type IBoardRuntime = {
   comments?: IBoardCommentsApi;
+  versions?: IBoardVersionsApi;
+  initialCommentId?: string;
   features?: Partial<IBoardFeatures>;
 };
 

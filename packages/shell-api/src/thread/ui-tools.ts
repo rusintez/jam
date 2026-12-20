@@ -76,7 +76,7 @@ const zUiAct = z.object({
 const actTool = (deps: IUiToolDeps): ToolRegistration => ({
   name: "ui_act",
   description:
-    "Run ui-sdk actions on the user's open Breezy tab, e.g. press a tab or set a board action. Each step needs a ref from ui_snapshot/ui_query and an action listed on that component. Changes run in the browser through the ui-sdk agent bridge; persistent board document edits should still use board_apply. Returns what changed.",
+    "Run allowlisted view/navigation ui-sdk actions on the user's open Breezy tab, such as selecting a board object/tool, fitting the view, or opening a board/artifact/view. Each step needs a ref from ui_snapshot/ui_query and an action listed on that component. Persistent board document edits must use board_apply. Returns what changed.",
   parameters: z.toJSONSchema(zUiAct, { io: "input" }) as object,
   replay: "unsafe",
   execute: async args => {

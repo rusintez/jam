@@ -32,6 +32,7 @@ export type {
   IBoardCommentsApi,
   IBoardFeatures,
   IBoardRuntime,
+  IBoardVersionsApi,
 } from "./app-types";
 
 export function BoardApp({

@@ -13,9 +13,11 @@ type ICommentsPlacementArgs = {
   state: BoardState;
   comments: {
     threads: CommentThread[];
+    loaded?: boolean;
     markRead: (id: string) => Promise<void>;
   };
   commentsOpen: boolean;
+  initialCommentId?: string;
 };
 
 const useCommentPlacementState = (
@@ -95,5 +97,13 @@ export function useCommentsPlacement(props: ICommentsPlacementArgs) {
     setActiveCommentId: state.setActiveCommentId,
     setCommentDraft: state.setCommentDraft,
   });
+  const focused = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    const id = props.initialCommentId;
+    if (!id || !props.comments.loaded || focused.current === id) return;
+    if (!props.comments.threads.some(thread => thread.id === id)) return;
+    focused.current = id;
+    actions.focusComment(id);
+  }, [actions, props.comments, props.initialCommentId]);
   return { ...state, ...actions };
 }

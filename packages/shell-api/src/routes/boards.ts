@@ -20,6 +20,7 @@ import {
   createBoardComment,
   deleteBoardComment,
   listBoardComments,
+  markBoardCommentRead,
   replyBoardComment,
   resolveBoardComment,
 } from "../boards/comments";
@@ -28,11 +29,17 @@ import {
   boardStub,
   createBoard,
   getBoardAccess,
+  createBoardVersion,
   getBoardSnapshot,
+  getBoardShare,
+  listBoardLinks,
+  listBoardVersions,
   listBoards,
   renameBoard,
   requireBoardAccess,
+  restoreBoardVersion,
   saveBoardSnapshot,
+  setBoardShare,
   toBoardSummary,
 } from "../boards/store";
 
@@ -98,6 +105,49 @@ boards.get("/threads/:threadId/boards", async c => {
         threadId,
       ),
     });
+  } catch (error) {
+    return failRoute(c, error);
+  }
+});
+
+boards.get("/boards/:boardId/links", async c => {
+  try {
+    const access = await requireBoardAccess(
+      c.env,
+      c.get("userId"),
+      c.req.param("boardId"),
+    );
+    return c.json({ links: await listBoardLinks(c.env, access.board.id) });
+  } catch (error) {
+    return failRoute(c, error);
+  }
+});
+
+boards.get("/boards/:boardId/share", async c => {
+  try {
+    return c.json(
+      await getBoardShare(c.env, c.get("user"), c.req.param("boardId")),
+    );
+  } catch (error) {
+    return failRoute(c, error);
+  }
+});
+
+boards.post("/boards/:boardId/share", async c => {
+  try {
+    return c.json(
+      await setBoardShare(c.env, c.get("user"), c.req.param("boardId"), true),
+    );
+  } catch (error) {
+    return failRoute(c, error);
+  }
+});
+
+boards.delete("/boards/:boardId/share", async c => {
+  try {
+    return c.json(
+      await setBoardShare(c.env, c.get("user"), c.req.param("boardId"), false),
+    );
   } catch (error) {
     return failRoute(c, error);
   }
@@ -172,8 +222,60 @@ boards.put("/boards/:boardId/snapshot", async c => {
       parsed.data,
       access.role,
       c.req.header("if-match") ?? undefined,
+      c.get("user"),
     );
     return c.json(saved);
+  } catch (error) {
+    return failRoute(c, error);
+  }
+});
+
+boards.get("/boards/:boardId/versions", async c => {
+  try {
+    const access = await requireBoardAccess(
+      c.env,
+      c.get("userId"),
+      c.req.param("boardId"),
+    );
+    return c.json(await listBoardVersions(c.env, access.board.id));
+  } catch (error) {
+    return failRoute(c, error);
+  }
+});
+
+boards.post("/boards/:boardId/versions", async c => {
+  try {
+    const access = await requireBoardAccess(
+      c.env,
+      c.get("userId"),
+      c.req.param("boardId"),
+      true,
+    );
+    return c.json(
+      await createBoardVersion(c.env, access.board.id, c.get("user")),
+      201,
+    );
+  } catch (error) {
+    return failRoute(c, error);
+  }
+});
+
+boards.post("/boards/:boardId/versions/:versionId/restore", async c => {
+  try {
+    const access = await requireBoardAccess(
+      c.env,
+      c.get("userId"),
+      c.req.param("boardId"),
+      true,
+    );
+    return c.json(
+      await restoreBoardVersion(
+        c.env,
+        access.board.id,
+        c.req.param("versionId"),
+        c.get("user"),
+      ),
+    );
   } catch (error) {
     return failRoute(c, error);
   }
@@ -308,7 +410,12 @@ boards.get("/boards/:boardId/comments", async c => {
     );
     const includeResolved = c.req.query("resolved") === "1";
     return c.json({
-      threads: await listBoardComments(c.env, access.board.id, includeResolved),
+      threads: await listBoardComments(
+        c.env,
+        access.board.id,
+        includeResolved,
+        c.get("userId"),
+      ),
     });
   } catch (error) {
     return failRoute(c, error);
@@ -347,6 +454,26 @@ boards.post("/boards/:boardId/comments/:threadId/messages", async c => {
       parsed.data.body,
     );
     return c.json({ message: result.message, thread: result.thread });
+  } catch (error) {
+    return failRoute(c, error);
+  }
+});
+
+boards.post("/boards/:boardId/comments/:threadId/read", async c => {
+  try {
+    const access = await requireBoardAccess(
+      c.env,
+      c.get("userId"),
+      c.req.param("boardId"),
+    );
+    return c.json(
+      await markBoardCommentRead(
+        c.env,
+        c.get("userId"),
+        access.board.id,
+        c.req.param("threadId"),
+      ),
+    );
   } catch (error) {
     return failRoute(c, error);
   }

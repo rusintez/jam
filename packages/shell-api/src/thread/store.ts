@@ -24,6 +24,25 @@ const initApprovalStore = (sql: IThreadSql) => {
   );
 };
 
+const initBoardAgentStores = (sql: IThreadSql) => {
+  sql.exec(
+    `CREATE TABLE IF NOT EXISTS board_context_snapshots (
+      board_id TEXT PRIMARY KEY,
+      snapshot_json TEXT NOT NULL,
+      rev INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )`,
+  );
+  sql.exec(
+    `CREATE TABLE IF NOT EXISTS board_comment_agent_runs (
+      trigger_message_id TEXT PRIMARY KEY,
+      run_id TEXT NOT NULL,
+      reply_message_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    )`,
+  );
+};
+
 export const initThreadStore = (sql: IThreadSql) => {
   sql.exec(
     `CREATE TABLE IF NOT EXISTS thread_events (
@@ -58,6 +77,7 @@ export const initThreadStore = (sql: IThreadSql) => {
       value TEXT NOT NULL
     )`,
   );
+  initBoardAgentStores(sql);
   initApprovalStore(sql);
 };
 

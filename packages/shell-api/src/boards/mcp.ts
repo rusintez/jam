@@ -189,6 +189,7 @@ export const shellBoardTools: IShellToolDefinition[] = [
         title: args.title,
         linkThreadId: args.linkThreadId,
         projectId: args.projectId,
+        template: args.template,
       });
     },
   }),

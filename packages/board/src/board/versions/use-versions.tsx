@@ -1,5 +1,6 @@
 import * as React from "react";
 import { timeoutSignal } from "../abort";
+import type { IBoardVersionsApi } from "../app-types";
 import type { Version } from "./types";
 
 export const timeLabel = (timestamp: number) =>
@@ -56,7 +57,17 @@ async function restoreVersion(docId: string, versionId: string) {
     throw new Error(await readError(response, "Could not restore"));
 }
 
-export function useVersions(docId: string | undefined, open: boolean) {
+export const jamVersionsApi: IBoardVersionsApi = {
+  list: docId => loadVersions(docId),
+  snapshot: docId => snapshotNow(docId),
+  restore: (docId, versionId) => restoreVersion(docId, versionId),
+};
+
+export function useVersions(
+  docId: string | undefined,
+  open: boolean,
+  api: IBoardVersionsApi = jamVersionsApi,
+) {
   const [versions, setVersions] = React.useState<Version[]>([]);
   const [error, setError] = React.useState("");
   const [loadedDoc, setLoadedDoc] = React.useState<string | null>(null);
@@ -65,7 +76,7 @@ export function useVersions(docId: string | undefined, open: boolean) {
   const load = React.useCallback(async () => {
     if (!docId) return;
     try {
-      const data = await loadVersions(docId);
+      const data = await api.list(docId);
       if (currentDoc.current !== docId) return;
       setVersions(data.versions);
       setError("");
@@ -74,13 +85,14 @@ export function useVersions(docId: string | undefined, open: boolean) {
         setError(errorText(reason, "Could not load history"));
       }
     }
-  }, [docId]);
+  }, [api, docId]);
 
   React.useEffect(() => {
     currentDoc.current = docId;
     if (!open || !docId) return;
     let active = true;
-    void loadVersions(docId)
+    void api
+      .list(docId)
       .then(data => {
         if (!active) return;
         setVersions(data.versions);
@@ -95,29 +107,27 @@ export function useVersions(docId: string | undefined, open: boolean) {
     return () => {
       active = false;
     };
-  }, [open, docId]);
+  }, [api, open, docId]);
 
   const loading = Boolean(open && docId && loadedDoc !== docId);
   return { versions, error, setError, load, loading };
 }
 
-export function useVersionActions(
+const useVersionSave = (
   docId: string | undefined,
   load: () => Promise<void>,
   setError: React.Dispatch<React.SetStateAction<string>>,
-) {
+  api: IBoardVersionsApi,
+) => {
   const [busy, setBusy] = React.useState(false);
-  const [restoring, setRestoring] = React.useState<string | null>(null);
   const saveRef = React.useRef(false);
-  const restoreRef = React.useRef(false);
-
   const save = async () => {
     if (!docId || saveRef.current) return;
     saveRef.current = true;
     setBusy(true);
     setError("");
     try {
-      await snapshotNow(docId);
+      await api.snapshot(docId);
       await load();
     } catch (reason) {
       setError(
@@ -128,7 +138,16 @@ export function useVersionActions(
       setBusy(false);
     }
   };
+  return { busy, save };
+};
 
+const useVersionRestore = (
+  docId: string | undefined,
+  setError: React.Dispatch<React.SetStateAction<string>>,
+  api: IBoardVersionsApi,
+) => {
+  const [restoring, setRestoring] = React.useState<string | null>(null);
+  const restoreRef = React.useRef(false);
   const restore = async (version: Version) => {
     if (!docId || restoreRef.current) return;
     restoreRef.current = true;
@@ -140,7 +159,7 @@ export function useVersionActions(
     }
     setRestoring(version.id);
     try {
-      await restoreVersion(docId, version.id);
+      await api.restore(docId, version.id);
       window.location.reload();
     } catch (reason) {
       restoreRef.current = false;
@@ -148,6 +167,17 @@ export function useVersionActions(
       setRestoring(null);
     }
   };
+  return { restoring, restore };
+};
 
-  return { busy, restoring, save, restore };
+export function useVersionActions(
+  docId: string | undefined,
+  load: () => Promise<void>,
+  setError: React.Dispatch<React.SetStateAction<string>>,
+  api: IBoardVersionsApi = jamVersionsApi,
+) {
+  return {
+    ...useVersionSave(docId, load, setError, api),
+    ...useVersionRestore(docId, setError, api),
+  };
 }

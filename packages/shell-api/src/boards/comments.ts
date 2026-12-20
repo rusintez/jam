@@ -88,13 +88,34 @@ const toThread = (
   objectId: row.object_id,
   offsetX: row.offset_x,
   offsetY: row.offset_y,
+  unread: false,
   messages,
 });
+
+const readTimesForUser = async (env: Env, boardId: string, userId: string) => {
+  const rows = await env.DB.prepare(
+    `SELECT thread_id, read_at FROM board_comment_reads
+     WHERE board_id = ? AND user_id = ?`,
+  )
+    .bind(boardId, userId)
+    .all<{ thread_id: string; read_at: number }>();
+  return new Map(rows.results.map(row => [row.thread_id, row.read_at]));
+};
+
+const threadIsUnread = (
+  messages: IBoardCommentThread["messages"],
+  readAt: number,
+  userId: string,
+) =>
+  messages.some(
+    message => message.createdAt > readAt && message.author.id !== userId,
+  );
 
 export const listBoardComments = async (
   env: Env,
   boardId: string,
   includeResolved = false,
+  userId?: string,
 ) => {
   const rows = await env.DB.prepare(
     `SELECT * FROM board_comment_threads
@@ -104,7 +125,43 @@ export const listBoardComments = async (
     .bind(boardId)
     .all<IThreadRow>();
   const messages = await threadMessages(env, boardId);
-  return rows.results.map(row => toThread(row, messages.get(row.id) ?? []));
+  const readTimes = userId
+    ? await readTimesForUser(env, boardId, userId)
+    : null;
+  return rows.results.map(row => {
+    const threadMessagesForRow = messages.get(row.id) ?? [];
+    const base = toThread(row, threadMessagesForRow);
+    if (!userId || !readTimes) return base;
+    return {
+      ...base,
+      unread: threadIsUnread(
+        threadMessagesForRow,
+        readTimes.get(row.id) ?? 0,
+        userId,
+      ),
+    };
+  });
+};
+
+export const markBoardCommentRead = async (
+  env: Env,
+  userId: string,
+  boardId: string,
+  threadId: string,
+) => {
+  await requireBoardAccess(env, userId, boardId);
+  const thread = await loadThread(env, boardId, threadId);
+  if (!thread) throw new Error("Comment not found");
+  const now = Date.now();
+  await env.DB.prepare(
+    `INSERT INTO board_comment_reads (board_id, thread_id, user_id, read_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(board_id, thread_id, user_id)
+     DO UPDATE SET read_at = excluded.read_at`,
+  )
+    .bind(boardId, threadId, userId, now)
+    .run();
+  return { ok: true };
 };
 
 const broadcast = async (env: Env, boardId: string, payload: unknown) => {

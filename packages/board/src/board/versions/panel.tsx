@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useEscapeClose } from "../escape-close";
+import type { IBoardVersionsApi } from "../app-types";
 import {
   authorName,
   timeLabel,
@@ -88,26 +89,39 @@ function VersionHistoryHeader({
   );
 }
 
+const useVersionPanelState = (
+  docId: string | undefined,
+  open: boolean,
+  onClose: () => void,
+  versionsApi?: IBoardVersionsApi,
+) => {
+  const history = useVersions(docId, open, versionsApi);
+  const actions = useVersionActions(
+    docId,
+    history.load,
+    history.setError,
+    versionsApi,
+  );
+  useEscapeClose(onClose, { enabled: open });
+  return { ...history, ...actions };
+};
+
 export function VersionPanel({
   open,
   docId,
   canRestore,
   onClose,
+  versionsApi,
 }: {
   open: boolean;
   docId?: string;
   canRestore: boolean;
   onClose: () => void;
+  versionsApi?: IBoardVersionsApi;
 }) {
-  const { versions, error, setError, load, loading } = useVersions(docId, open);
-  const { busy, restoring, save, restore } = useVersionActions(
-    docId,
-    load,
-    setError,
-  );
-  useEscapeClose(onClose, { enabled: open });
+  const state = useVersionPanelState(docId, open, onClose, versionsApi);
   if (!open) return null;
-  const busyHistory = loading || Boolean(restoring);
+  const busyHistory = state.loading || Boolean(state.restoring);
   return (
     <aside className="board-history-pane" aria-label="Version history">
       <VersionHistoryHeader busy={busyHistory} onClose={onClose} />
@@ -115,23 +129,23 @@ export function VersionPanel({
         <button
           type="button"
           className="board-history-snapshot"
-          onClick={() => void save()}
-          disabled={busy || loading}
+          onClick={() => void state.save()}
+          disabled={state.busy || state.loading}
         >
-          {busy ? "Saving…" : "Snapshot now"}
+          {state.busy ? "Saving…" : "Snapshot now"}
         </button>
       ) : null}
-      {error ? (
+      {state.error ? (
         <p className="board-history-error" role="alert">
-          {error}
+          {state.error}
         </p>
       ) : null}
       <VersionList
-        versions={versions}
-        loading={loading}
+        versions={state.versions}
+        loading={state.loading}
         canRestore={canRestore}
-        restoring={restoring}
-        onRestore={version => void restore(version)}
+        restoring={state.restoring}
+        onRestore={version => void state.restore(version)}
       />
       <footer>Keeps the latest 50 versions.</footer>
     </aside>

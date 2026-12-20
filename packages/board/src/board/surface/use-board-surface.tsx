@@ -36,6 +36,7 @@ const useSurfaceCore = (props: IBoardSurfaceProps) => {
     state,
     comments,
     commentsOpen: ui.commentsOpen,
+    initialCommentId: runtime?.initialCommentId,
   });
   const images = useBoardImages({ api, cloud, docId, readOnly });
   useBoardInteractions({ api, state });

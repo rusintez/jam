@@ -5,11 +5,13 @@ import type {
   IBoardCommentReply,
   IBoardCommentThread,
   IBoardCreateInput,
+  IBoardLinkList,
   IBoardList,
   IBoardRenameInput,
   IBoardSaveResult,
   IBoardSnapshot,
   IBoardSummary,
+  IBoardVersionList,
   IBoardWsServer,
 } from "@uikit/shell-api/contracts";
 import type { IShellBoardSubscriptionHandlers, IShellTransport } from "./types";
@@ -256,6 +258,13 @@ const boardCommentReadMethods = (baseUrl: string) => ({
       baseUrl,
       `${boardBase(boardId)}/comments${includeResolved ? "?resolved=1" : ""}`,
     ),
+  markBoardCommentRead: async (boardId: string, threadId: string) => {
+    await requestJson(
+      baseUrl,
+      `${boardBase(boardId)}/comments/${encodeURIComponent(threadId)}/read`,
+      { method: "POST" },
+    );
+  },
 });
 
 const boardCommentWriteMethods = (baseUrl: string) => ({
@@ -304,7 +313,6 @@ const boardCommentWriteMethods = (baseUrl: string) => ({
     );
   },
 });
-
 const boardMetaMethods = (baseUrl: string) => ({
   listWorkspaceBoards: (
     workspaceId: string,
@@ -317,6 +325,8 @@ const boardMetaMethods = (baseUrl: string) => ({
     ),
   getBoard: (boardId: string): Promise<IBoardSummary> =>
     requestJson(baseUrl, boardBase(boardId)),
+  getBoardLinks: (boardId: string): Promise<IBoardLinkList> =>
+    requestJson(baseUrl, `${boardBase(boardId)}/links`),
   createBoard: (
     workspaceId: string,
     input: IBoardCreateInput,
@@ -343,6 +353,35 @@ const boardMetaMethods = (baseUrl: string) => ({
     await requestJson(baseUrl, `${boardBase(boardId)}/archive`, {
       method: "POST",
     });
+  },
+});
+
+const boardShareMethods = (baseUrl: string) => ({
+  getBoardShare: (boardId: string): Promise<{ token: string | null }> =>
+    requestJson(baseUrl, `${boardBase(boardId)}/share`),
+  setBoardShare: (
+    boardId: string,
+    enabled: boolean,
+  ): Promise<{ token: string | null }> =>
+    requestJson(baseUrl, `${boardBase(boardId)}/share`, {
+      method: enabled ? "POST" : "DELETE",
+    }),
+});
+
+const boardVersionMethods = (baseUrl: string) => ({
+  listBoardVersions: (boardId: string): Promise<IBoardVersionList> =>
+    requestJson(baseUrl, `${boardBase(boardId)}/versions`),
+  createBoardVersion: async (boardId: string) => {
+    await requestJson(baseUrl, `${boardBase(boardId)}/versions`, {
+      method: "POST",
+    });
+  },
+  restoreBoardVersion: async (boardId: string, versionId: string) => {
+    await requestJson(
+      baseUrl,
+      `${boardBase(boardId)}/versions/${encodeURIComponent(versionId)}/restore`,
+      { method: "POST" },
+    );
   },
 });
 
@@ -374,6 +413,12 @@ export const createBoardTransport = (
   | "listWorkspaceBoards"
   | "listThreadBoards"
   | "getBoard"
+  | "getBoardLinks"
+  | "getBoardShare"
+  | "setBoardShare"
+  | "listBoardVersions"
+  | "createBoardVersion"
+  | "restoreBoardVersion"
   | "createBoard"
   | "renameBoard"
   | "archiveBoard"
@@ -387,8 +432,11 @@ export const createBoardTransport = (
   | "replyBoardComment"
   | "resolveBoardComment"
   | "deleteBoardComment"
+  | "markBoardCommentRead"
 > => ({
   ...boardMetaMethods(baseUrl),
+  ...boardShareMethods(baseUrl),
+  ...boardVersionMethods(baseUrl),
   ...boardSnapshotMethods(baseUrl),
   ...boardCommentReadMethods(baseUrl),
   ...boardCommentWriteMethods(baseUrl),

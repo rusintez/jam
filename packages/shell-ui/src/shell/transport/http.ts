@@ -66,6 +66,7 @@ import {
   type IRemoveThreadMemberResult,
   type IResource,
   type IResourceDetail,
+  type IResourceLinkAccess,
   type ISite,
   type ISiteInput,
   type ISiteList,
@@ -705,13 +706,17 @@ const createHttpResourceLinks = (requestJson: Requester) => ({
       `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/resources/${encodeURIComponent(resourceId)}/archive`,
       { method: "POST" },
     ),
-  linkThreadResource: async (threadId: string, resourceId: string) => {
+  linkThreadResource: async (
+    threadId: string,
+    resourceId: string,
+    access?: Partial<IResourceLinkAccess>,
+  ) => {
     await requestJson(
       `/api/shell/threads/${encodeURIComponent(threadId)}/resources`,
       {
         method: "POST",
         headers: jsonHeaders,
-        body: JSON.stringify({ resourceId }),
+        body: JSON.stringify({ resourceId, ...(access ? { access } : {}) }),
       },
     );
   },

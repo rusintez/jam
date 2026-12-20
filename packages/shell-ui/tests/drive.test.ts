@@ -1,7 +1,13 @@
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import type { IArtifactSummary } from "@uikit/shell-api/contracts";
-import { filterDriveArtifacts } from "../src/shell/engine/drive";
+import type {
+  IArtifactSummary,
+  IBoardSummary,
+} from "@uikit/shell-api/contracts";
+import {
+  filterDriveArtifacts,
+  filterDriveBoards,
+} from "../src/shell/engine/drive";
 
 const artifact = (
   title: string,
@@ -66,6 +72,37 @@ describe("filterDriveArtifacts", () => {
         item => item.title,
       ),
       ["Landing Page"],
+    );
+  });
+});
+
+const board = (title: string): IBoardSummary => ({
+  id: title.toLowerCase(),
+  workspaceId: "ws-1",
+  title,
+  role: "owner",
+  updatedAt: 1,
+  createdAt: 1,
+  commentCount: 0,
+  openCommentCount: 0,
+});
+
+describe("filterDriveBoards", () => {
+  it("filters boards by kind and title", () => {
+    const boards = [board("Launch Plan"), board("Retro")];
+    assert.deepEqual(
+      filterDriveBoards(boards, { kind: "deck", query: "" }),
+      [],
+    );
+    assert.deepEqual(
+      filterDriveBoards(boards, { kind: "board", query: "launch" }).map(
+        item => item.title,
+      ),
+      ["Launch Plan"],
+    );
+    assert.deepEqual(
+      filterDriveBoards(boards, { kind: "all", query: "" }).length,
+      2,
     );
   });
 });

@@ -9,6 +9,7 @@ import { push } from "./routes/push";
 import { speech } from "./routes/speech";
 import { artifacts } from "./routes/artifacts";
 import { boards } from "./routes/boards";
+import { publicBoards } from "./routes/public-boards";
 import { auditRoutes } from "./routes/audit";
 import { projects } from "./routes/projects";
 import { resources } from "./routes/resources";
@@ -52,6 +53,7 @@ const app = new Hono<AppEnv>()
   .all("/api/mcp/", c => handleMcpRequest(c.req.raw, c.env))
   .route("/api/auth", oauthRoutes)
   .route("/api/invites", invites)
+  .route("/api/public/boards", publicBoards)
   .use("/api/shell/*", authMiddleware)
   .route("/api/shell/mcp-tokens", mcpTokens)
   .route("/api/shell/push", push)

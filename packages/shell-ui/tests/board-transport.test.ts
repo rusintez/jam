@@ -77,7 +77,14 @@ const boardRoutes: Array<{
     match: url => url.endsWith("/assets"),
     value: { id: "a1", url: "/asset/a1" },
   },
-  { match: url => url.endsWith("/thumbnail"), value: { rev: 1 } },
+  {
+    match: url => url.endsWith("/thumbnail"),
+    value: { rev: 1 },
+  },
+  { match: url => url.endsWith("/links"), value: { links: [] } },
+  { match: url => url.endsWith("/share"), value: { token: "tok" } },
+  { match: url => url.endsWith("/versions"), value: { versions: [] } },
+  { match: url => url.endsWith("/read"), value: { ok: true } },
   {
     match: url => url.endsWith("/boards/b1"),
     value: board,
@@ -239,6 +246,27 @@ describe("board transport errors and comments", () => {
     assert.equal(calls[2]!.url, "/api/shell/boards/b1/comments/c1/messages");
     assert.equal(calls[3]!.init?.method, "PATCH");
     assert.equal(calls[4]!.init?.method, "DELETE");
+  });
+});
+
+describe("board transport links and versions", () => {
+  it("calls links, versions, restore, and read endpoints", async () => {
+    const calls = stubFetch();
+    const boardApi = createBoardTransport("");
+    await boardApi.getBoardLinks!("b1");
+    await boardApi.getBoardShare!("b1");
+    await boardApi.setBoardShare!("b1", true);
+    await boardApi.listBoardVersions!("b1");
+    await boardApi.createBoardVersion!("b1");
+    await boardApi.restoreBoardVersion!("b1", "v1");
+    await boardApi.markBoardCommentRead!("b1", "c1");
+    assert.equal(calls[0]!.url, "/api/shell/boards/b1/links");
+    assert.equal(calls[1]!.url, "/api/shell/boards/b1/share");
+    assert.equal(calls[2]!.init?.method, "POST");
+    assert.equal(calls[3]!.url, "/api/shell/boards/b1/versions");
+    assert.equal(calls[4]!.init?.method, "POST");
+    assert.equal(calls[5]!.url, "/api/shell/boards/b1/versions/v1/restore");
+    assert.equal(calls[6]!.url, "/api/shell/boards/b1/comments/c1/read");
   });
 });
 

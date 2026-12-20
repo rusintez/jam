@@ -14,6 +14,8 @@ import type {
   IBoardSaveResult,
   IBoardSnapshot,
   IBoardSummary,
+  IBoardThreadLink,
+  IBoardVersionList,
 } from "../contracts";
 import { zBoardSnapshot } from "../contracts";
 import { getThreadAccess } from "../db/threads";
@@ -21,6 +23,7 @@ import { getWorkspaceAccess } from "../db/workspaces";
 import type { Env } from "../env";
 import { notifyWorkspace } from "../workspace/notify";
 import { boardRoleForGrants, parseBoardLinkGrant } from "./access";
+import { boardTemplateSnapshot, emptyBoardSnapshot } from "./templates";
 
 export type IBoardRow = {
   id: string;
@@ -59,6 +62,49 @@ const boardSelect = `
 
 export const boardStub = (env: Env, boardId: string) =>
   env.BOARDS.get(env.BOARDS.idFromName(`board:${boardId}`));
+
+const linkAccessFromJson = (json: string) => {
+  try {
+    const value = JSON.parse(json) as {
+      inspect?: unknown;
+      use?: unknown;
+      write?: unknown;
+    };
+    return {
+      inspect: value.inspect !== false,
+      use: value.use === true,
+      write: value.write === true,
+    };
+  } catch {
+    return { inspect: true, use: false, write: false };
+  }
+};
+
+export const listBoardLinks = async (
+  env: Env,
+  boardId: string,
+): Promise<IBoardThreadLink[]> => {
+  const rows = await env.DB.prepare(
+    `SELECT t.id AS thread_id, t.title, t.read_only, l.access_json
+     FROM thread_resource_links l
+     JOIN threads t ON t.id = l.thread_id
+     WHERE l.resource_id = ? AND t.archived_at IS NULL
+     ORDER BY l.created_at ASC`,
+  )
+    .bind(boardId)
+    .all<{
+      thread_id: string;
+      title: string;
+      read_only: number;
+      access_json: string;
+    }>();
+  return rows.results.map(row => ({
+    threadId: row.thread_id,
+    title: row.title,
+    readOnly: Boolean(row.read_only),
+    access: linkAccessFromJson(row.access_json),
+  }));
+};
 
 const toSummary = (row: IBoardRow, role: IBoardRole): IBoardSummary => ({
   id: row.id,
@@ -199,18 +245,6 @@ export const listBoards = async (
   );
 };
 
-const emptySnapshot = (title: string): IBoardSnapshot => ({
-  doc: {
-    version: 1,
-    title,
-    objects: {},
-    connectors: [],
-    sizes: {},
-    order: [],
-  },
-  positions: {},
-});
-
 export const getBoardSnapshot = async (env: Env, boardId: string) => {
   const response = await boardStub(env, boardId).fetch(
     "https://board.internal/snapshot",
@@ -226,16 +260,27 @@ export const getBoardSnapshot = async (env: Env, boardId: string) => {
   };
 };
 
+const actorHeaders = (actor?: IMcpActor): Record<string, string> => {
+  if (!actor) return {};
+  return {
+    "x-shell-user-id": actor.id,
+    "x-shell-user-name": actor.name,
+    "x-shell-user-email": actor.email,
+  };
+};
+
 export const saveBoardSnapshot = async (
   env: Env,
   boardId: string,
   snapshot: IBoardSnapshot,
   role: IBoardRole,
   ifMatch?: string | number,
+  actor?: IMcpActor,
 ) => {
   const headers: Record<string, string> = {
     "content-type": "application/json",
     "x-shell-role": role,
+    ...actorHeaders(actor),
   };
   if (ifMatch !== undefined) headers["if-match"] = String(ifMatch);
   const response = await boardStub(env, boardId).fetch(
@@ -259,16 +304,71 @@ export const initializeBoardSnapshot = async (
   env: Env,
   boardId: string,
   title: string,
+  template?: IBoardCreateInput["template"],
+  actor?: IMcpActor,
 ) => {
   const response = await boardStub(env, boardId).fetch(
     "https://board.internal/snapshot",
     {
       method: "PUT",
-      headers: { "content-type": "application/json", "x-shell-role": "owner" },
-      body: JSON.stringify(emptySnapshot(title)),
+      headers: {
+        "content-type": "application/json",
+        "x-shell-role": "owner",
+        ...actorHeaders(actor),
+      },
+      body: JSON.stringify(boardTemplateSnapshot(title, template)),
     },
   );
   if (!response.ok) throw new Error("Could not initialize board");
+};
+
+export const listBoardVersions = async (
+  env: Env,
+  boardId: string,
+): Promise<IBoardVersionList> => {
+  const response = await boardStub(env, boardId).fetch(
+    "https://board.internal/versions",
+  );
+  if (!response.ok) fail("Could not load board versions", 500);
+  return (await response.json()) as IBoardVersionList;
+};
+
+export const createBoardVersion = async (
+  env: Env,
+  boardId: string,
+  actor: IMcpActor,
+) => {
+  const response = await boardStub(env, boardId).fetch(
+    "https://board.internal/versions",
+    {
+      method: "POST",
+      headers: actorHeaders(actor),
+    },
+  );
+  if (!response.ok) fail("Could not save board version", 500);
+  return { ok: true };
+};
+
+export const restoreBoardVersion = async (
+  env: Env,
+  boardId: string,
+  versionId: string,
+  actor: IMcpActor,
+) => {
+  const response = await boardStub(env, boardId).fetch(
+    `https://board.internal/versions/${encodeURIComponent(versionId)}/restore`,
+    {
+      method: "POST",
+      headers: actorHeaders(actor),
+    },
+  );
+  const data = (await response.json().catch(() => null)) as {
+    error?: string;
+  } | null;
+  if (!response.ok) {
+    fail(data?.error ?? "Could not restore board version", response.status);
+  }
+  return { ok: true };
 };
 
 const validateBoardLink = async (
@@ -393,7 +493,7 @@ export const createBoard = async (
     now,
   });
   try {
-    await initializeBoardSnapshot(env, id, title);
+    await initializeBoardSnapshot(env, id, title, input.template, actor);
   } catch {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM boards WHERE resource_id = ?").bind(id),
@@ -485,6 +585,80 @@ export const renameBoard = async (
   return toSummary(row ?? found.board, "owner");
 };
 
+export const getBoardShare = async (
+  env: Env,
+  actor: IMcpActor,
+  boardId: string,
+) => {
+  const found = await requireBoardAccess(env, actor.id, boardId);
+  if (found.role !== "owner") {
+    fail("Only the workspace principal can manage share links", 403);
+  }
+  const row = await env.DB.prepare(
+    "SELECT token FROM board_shares WHERE board_id = ?",
+  )
+    .bind(boardId)
+    .first<{ token: string }>();
+  return { token: row?.token ?? null };
+};
+
+export const setBoardShare = async (
+  env: Env,
+  actor: IMcpActor,
+  boardId: string,
+  enabled: boolean,
+) => {
+  const found = await requireBoardAccess(env, actor.id, boardId);
+  if (found.role !== "owner") {
+    fail("Only the workspace principal can manage share links", 403);
+  }
+  if (!enabled) {
+    await env.DB.prepare("DELETE FROM board_shares WHERE board_id = ?")
+      .bind(boardId)
+      .run();
+    await writeAudit(env, actor, {
+      workspaceId: found.board.workspace_id,
+      accountId: found.board.account_id,
+      kind: "board.share_disabled",
+      data: { boardId },
+    });
+    return { token: null };
+  }
+  const existing = await env.DB.prepare(
+    "SELECT token FROM board_shares WHERE board_id = ?",
+  )
+    .bind(boardId)
+    .first<{ token: string }>();
+  if (existing) return { token: existing.token };
+  const token = crypto.randomUUID().replaceAll("-", "");
+  await env.DB.prepare(
+    "INSERT INTO board_shares (board_id, token, created_by, created_at) VALUES (?, ?, ?, ?)",
+  )
+    .bind(boardId, token, actor.id, Date.now())
+    .run();
+  await writeAudit(env, actor, {
+    workspaceId: found.board.workspace_id,
+    accountId: found.board.account_id,
+    kind: "board.share_enabled",
+    data: { boardId },
+  });
+  return { token };
+};
+
+export const publicBoardByToken = async (env: Env, token: string) => {
+  const board = await env.DB.prepare(
+    `SELECT r.id, r.name AS title, r.workspace_id
+     FROM board_shares s
+     JOIN resources r ON r.id = s.board_id
+     WHERE s.token = ? AND r.kind = 'jam_board' AND r.archived_at IS NULL`,
+  )
+    .bind(token)
+    .first<{ id: string; title: string; workspace_id: string }>();
+  if (!board) return null;
+  const snapshot = await getBoardSnapshot(env, board.id);
+  return { board, snapshot: snapshot.snapshot };
+};
+
 export const archiveBoard = async (
   env: Env,
   actor: IMcpActor,
@@ -524,7 +698,7 @@ const mutateBoardOnce = async (
 ) => {
   const current = await getBoardSnapshot(env, boardId);
   const base: IBoardSnapshot =
-    current.snapshot ?? emptySnapshot("Untitled board");
+    current.snapshot ?? emptyBoardSnapshot("Untitled board");
   const next = mutate(base) ?? base;
   const parsed = zBoardSnapshot.safeParse(next);
   if (!parsed.success) {

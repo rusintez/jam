@@ -7,6 +7,7 @@ export type {
   IBoardCommentsApi,
   IBoardFeatures,
   IBoardRuntime,
+  IBoardVersionsApi,
 } from "./board/BoardApp";
 export type { BoardDoc, BoardStateDoc, Point } from "./board/model";
 export { withTimeout } from "./board/with-timeout";

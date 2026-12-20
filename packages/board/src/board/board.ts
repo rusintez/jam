@@ -37,15 +37,7 @@ const boardPrimitive = definePrimitive({
   state: createInitialBoardState,
   controlled: ["selected", "tool"],
   agent: {
-    actions: [
-      "applyAgentActions",
-      "selectObject",
-      "setTool",
-      "setTitle",
-      "undo",
-      "redo",
-      "fitAll",
-    ],
+    actions: ["selectObject", "setTool", "fitAll"],
   },
   live: ["viewport", "moving", "settling", "positions", "guides", "gapGuides"],
   api: context => {

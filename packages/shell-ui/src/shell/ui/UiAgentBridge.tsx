@@ -151,8 +151,23 @@ const closeUiBridgeSocket = (connection: IBridgeConnection) => {
   connection.socket?.close();
 };
 
+const SAFE_UI_ACTIONS: Record<string, true> = {
+  selectObject: true,
+  setTool: true,
+  fitAll: true,
+  openBoard: true,
+  openArtifact: true,
+  openLibrary: true,
+  openDrive: true,
+  openThread: true,
+  closeStudio: true,
+};
+
 export function UiAgentBridge({ state }: { state: ShellState }) {
-  const bridge = React.useMemo(() => createAgent(), []);
+  const bridge = React.useMemo(
+    () => createAgent({ allow: step => SAFE_UI_ACTIONS[step.action] === true }),
+    [],
+  );
   const threadId = state.activeThreadId;
   const userId = state.me?.user.id ?? "";
   React.useEffect(() => {

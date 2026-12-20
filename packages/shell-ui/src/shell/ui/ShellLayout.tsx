@@ -16,6 +16,7 @@ import {
 import { NewAccountDialog } from "./NewAccountDialog";
 import { StudioPanel } from "./studio/StudioPanel";
 import { UiAgentBridge } from "./UiAgentBridge";
+import { ShellAgentSurface } from "./ShellAgentSurface";
 import { Sidebar } from "./sidebar/Sidebar";
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { PanelResizer } from "./panel-resizer";
@@ -346,6 +347,7 @@ function WorkspaceContent(props: IShellLayoutProps) {
   return (
     <>
       <UiAgentBridge state={state} />
+      <ShellAgentSurface state={state} api={api} />
       <MainColumn state={state} api={api} transport={props.transport} />
       <LayoutContext
         state={state}

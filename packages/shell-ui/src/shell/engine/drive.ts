@@ -1,4 +1,7 @@
-import type { IArtifactSummary } from "@uikit/shell-api/contracts";
+import type {
+  IArtifactSummary,
+  IBoardSummary,
+} from "@uikit/shell-api/contracts";
 
 export const filterDriveArtifacts = (
   artifacts: readonly IArtifactSummary[],
@@ -12,4 +15,14 @@ export const filterDriveArtifacts = (
       .toLowerCase()
       .includes(needle);
   });
+};
+
+export const filterDriveBoards = (
+  boards: readonly IBoardSummary[],
+  input: { kind: string; query: string },
+) => {
+  if (input.kind !== "all" && input.kind !== "board") return [];
+  const needle = input.query.trim().toLowerCase();
+  if (!needle) return [...boards];
+  return boards.filter(board => board.title.toLowerCase().includes(needle));
 };

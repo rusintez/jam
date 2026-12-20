@@ -127,10 +127,19 @@ export const zBoardSnapshot = z.object({
 });
 export type IBoardSnapshot = z.infer<typeof zBoardSnapshot>;
 
+export const zBoardTemplate = z.enum([
+  "blank",
+  "brainstorm",
+  "kanban",
+  "retro",
+]);
+export type IBoardTemplate = z.infer<typeof zBoardTemplate>;
+
 export const zBoardCreateInput = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   linkThreadId: z.string().min(1).optional(),
   projectId: z.string().min(1).nullable().optional(),
+  template: zBoardTemplate.optional(),
 });
 export type IBoardCreateInput = z.infer<typeof zBoardCreateInput>;
 
@@ -169,6 +178,42 @@ export const zBoardAsset = z.object({
   url: z.string().min(1),
 });
 export type IBoardAsset = z.infer<typeof zBoardAsset>;
+
+export const zBoardThreadLink = z.object({
+  threadId: z.string().min(1),
+  title: z.string().min(1),
+  readOnly: z.boolean(),
+  access: z.object({
+    inspect: z.boolean(),
+    use: z.boolean(),
+    write: z.boolean(),
+  }),
+});
+export type IBoardThreadLink = z.infer<typeof zBoardThreadLink>;
+
+export const zBoardLinkList = z.object({
+  links: z.array(zBoardThreadLink),
+});
+export type IBoardLinkList = z.infer<typeof zBoardLinkList>;
+
+export const zBoardVersion = z.object({
+  id: z.string().min(1),
+  createdAt: z.number().int().nonnegative(),
+  label: z.string().nullable(),
+  size: z.number().int().nonnegative(),
+  author: z
+    .object({
+      name: z.string().nullable().optional(),
+      email: z.string(),
+    })
+    .nullable(),
+});
+export type IBoardVersion = z.infer<typeof zBoardVersion>;
+
+export const zBoardVersionList = z.object({
+  versions: z.array(zBoardVersion),
+});
+export type IBoardVersionList = z.infer<typeof zBoardVersionList>;
 
 export const zBoardCommentAuthor = z.object({
   id: z.string().min(1),

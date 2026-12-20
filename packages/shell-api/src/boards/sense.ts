@@ -81,8 +81,113 @@ export const boardSearch = (
   return { query, count: matches.length, matches };
 };
 
+const objectSummary = (snapshot: IBoardSnapshot, id: string) => {
+  const object = snapshot.doc.objects[id]!;
+  const size = snapshot.doc.sizes[id];
+  const position = snapshot.positions[id] ?? { x: 0, y: 0 };
+  return {
+    id,
+    kind: object.kind,
+    text: preview(object.text),
+    x: position.x,
+    y: position.y,
+    width: size?.width,
+    height: size?.height,
+  };
+};
+
+const sameObject = (
+  previous: IBoardSnapshot,
+  current: IBoardSnapshot,
+  id: string,
+) =>
+  JSON.stringify(previous.doc.objects[id]) ===
+    JSON.stringify(current.doc.objects[id]) &&
+  JSON.stringify(previous.doc.sizes[id]) ===
+    JSON.stringify(current.doc.sizes[id]) &&
+  JSON.stringify(previous.positions[id]) ===
+    JSON.stringify(current.positions[id]);
+
+const connectorChanges = (
+  previous: IBoardSnapshot,
+  current: IBoardSnapshot,
+) => {
+  const previousById = new Map(
+    previous.doc.connectors.map(connector => [connector.id, connector]),
+  );
+  const currentById = new Map(
+    current.doc.connectors.map(connector => [connector.id, connector]),
+  );
+  const added = current.doc.connectors.filter(
+    connector => !previousById.has(connector.id),
+  );
+  const updated = current.doc.connectors.filter(connector => {
+    const before = previousById.get(connector.id);
+    return before && JSON.stringify(before) !== JSON.stringify(connector);
+  });
+  const deleted = previous.doc.connectors
+    .filter(connector => !currentById.has(connector.id))
+    .map(connector => connector.id);
+  return { added, updated, deleted };
+};
+
+const diffObjectIds = (previous: IBoardSnapshot, current: IBoardSnapshot) => ({
+  added: current.doc.order.filter(id => !previous.doc.objects[id]),
+  updated: current.doc.order.filter(id => {
+    if (!previous.doc.objects[id]) return false;
+    return !sameObject(previous, current, id);
+  }),
+  deleted: previous.doc.order.filter(id => !current.doc.objects[id]),
+});
+
+const hasListChanges = (lists: ReadonlyArray<readonly unknown[]>) =>
+  lists.some(list => list.length > 0);
+
+export const boardDelta = (
+  previous: IBoardSnapshot,
+  current: IBoardSnapshot,
+) => {
+  const objects = diffObjectIds(previous, current);
+  const connectors = connectorChanges(previous, current);
+  const titleChanged =
+    previous.doc.title !== current.doc.title
+      ? { from: previous.doc.title, to: current.doc.title }
+      : undefined;
+  const groupsChanged =
+    JSON.stringify(previous.doc.groups ?? []) !==
+    JSON.stringify(current.doc.groups ?? []);
+  const changed =
+    Boolean(titleChanged) ||
+    groupsChanged ||
+    hasListChanges([
+      objects.added,
+      objects.updated,
+      objects.deleted,
+      connectors.added,
+      connectors.updated,
+      connectors.deleted,
+    ]);
+  return {
+    changed,
+    ...(titleChanged ? { titleChanged } : {}),
+    objects: {
+      added: objects.added.map(id => objectSummary(current, id)),
+      updated: objects.updated.map(id => objectSummary(current, id)),
+      deleted: objects.deleted,
+    },
+    connectors,
+    groupsChanged,
+  };
+};
+
 export const renderBoardContext = (
-  boards: Array<{ id: string; title: string; snapshot: IBoardSnapshot }>,
+  boards: Array<{
+    id: string;
+    title: string;
+    snapshot: IBoardSnapshot;
+    previous?: IBoardSnapshot | null;
+    rev?: number;
+  }>,
 ) => {
   if (boards.length === 0) return undefined;
   const lines = [
@@ -91,9 +196,20 @@ export const renderBoardContext = (
   ];
   for (const board of boards) {
     const outline = boardOutline(board.snapshot, 20);
+    const header = `\n### Board ${board.id} "${board.title}"`;
+    const stats = `(rev ${board.rev ?? "?"}, ${outline.objectCount} objects, ${outline.connectorCount} connectors)`;
+    if (!board.previous) {
+      lines.push(`${header} ${stats}`, JSON.stringify(outline.objects));
+      continue;
+    }
+    const delta = boardDelta(board.previous, board.snapshot);
+    if (!delta.changed) {
+      lines.push(`${header} unchanged ${stats}`);
+      continue;
+    }
     lines.push(
-      `\n### Board ${board.id} "${board.title}" (${outline.objectCount} objects, ${outline.connectorCount} connectors)`,
-      JSON.stringify(outline.objects),
+      `${header} changes since last turn ${stats}`,
+      JSON.stringify(delta),
     );
   }
   return lines.join("\n");

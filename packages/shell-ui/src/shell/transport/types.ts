@@ -26,11 +26,14 @@ import type {
   IBoardCommentThread,
   IBoardCreateInput,
   IBoardEvent,
+  IBoardLinkList,
   IBoardList,
   IBoardRenameInput,
   IBoardSaveResult,
   IBoardSnapshot,
   IBoardSummary,
+  IBoardVersionList,
+  IResourceLinkAccess,
   IFileArtifactResult,
   IProjectStyleGuideInput,
   IProjectStyleGuideList,
@@ -313,6 +316,15 @@ export type IShellTransport = {
   ): Promise<IBoardList>;
   listThreadBoards?(threadId: string): Promise<IBoardList>;
   getBoard?(boardId: string): Promise<IBoardSummary>;
+  getBoardLinks?(boardId: string): Promise<IBoardLinkList>;
+  getBoardShare?(boardId: string): Promise<{ token: string | null }>;
+  setBoardShare?(
+    boardId: string,
+    enabled: boolean,
+  ): Promise<{ token: string | null }>;
+  listBoardVersions?(boardId: string): Promise<IBoardVersionList>;
+  createBoardVersion?(boardId: string): Promise<void>;
+  restoreBoardVersion?(boardId: string, versionId: string): Promise<void>;
   createBoard?(
     workspaceId: string,
     input: IBoardCreateInput,
@@ -359,6 +371,7 @@ export type IShellTransport = {
     resolved: boolean,
   ): Promise<IBoardCommentThread>;
   deleteBoardComment?(boardId: string, threadId: string): Promise<void>;
+  markBoardCommentRead?(boardId: string, threadId: string): Promise<void>;
   getProjectStyleGuide?(
     workspaceId: string,
     projectId: string,
@@ -409,7 +422,11 @@ export type IShellTransport = {
     workspaceId: string,
     resourceId: string,
   ): Promise<IResource>;
-  linkThreadResource?(threadId: string, resourceId: string): Promise<void>;
+  linkThreadResource?(
+    threadId: string,
+    resourceId: string,
+    access?: Partial<IResourceLinkAccess>,
+  ): Promise<void>;
   unlinkThreadResource?(threadId: string, resourceId: string): Promise<void>;
   createSandbox?(
     workspaceId: string,

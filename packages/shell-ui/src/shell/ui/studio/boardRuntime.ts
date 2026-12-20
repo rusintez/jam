@@ -3,6 +3,7 @@ import type {
   IBoardCloud,
   IBoardCommentsApi,
   IBoardRuntime,
+  IBoardVersionsApi,
 } from "@uikit/board";
 import type { IShellTransport } from "../../transport/types";
 
@@ -79,6 +80,30 @@ const missingComments = () => {
   throw new Error("Board comments are unavailable");
 };
 
+const createBoardVersions = (
+  transport: IShellTransport,
+): IBoardVersionsApi => ({
+  list: async docId => {
+    if (!transport.listBoardVersions) {
+      throw new Error("Board history is unavailable");
+    }
+    const data = await transport.listBoardVersions(docId);
+    return { versions: data.versions as never };
+  },
+  snapshot: async docId => {
+    if (!transport.createBoardVersion) {
+      throw new Error("Board history is unavailable");
+    }
+    await transport.createBoardVersion(docId);
+  },
+  restore: async (docId, versionId) => {
+    if (!transport.restoreBoardVersion) {
+      throw new Error("Board history is unavailable");
+    }
+    await transport.restoreBoardVersion(docId, versionId);
+  },
+});
+
 const createBoardComments = (
   transport: IShellTransport,
 ): IBoardCommentsApi => ({
@@ -113,19 +138,24 @@ const createBoardComments = (
     if (!transport.deleteBoardComment) missingComments();
     await transport.deleteBoardComment!(docId, threadId);
   },
-  markThreadRead: async () => undefined,
+  markThreadRead: async (docId, commentThreadId) => {
+    if (!transport.markBoardCommentRead) return;
+    await transport.markBoardCommentRead(docId, commentThreadId);
+  },
 });
 
 const createShellBoardRuntime = (
   transport: IShellTransport,
 ): IBoardRuntime => ({
   comments: createBoardComments(transport),
+  versions: createBoardVersions(transport),
+  initialCommentId: options?.commentThreadId,
   features: {
     embedded: true,
     agent: false,
     comments: true,
     share: false,
-    versions: false,
+    versions: Boolean(transport.listBoardVersions),
     images: false,
     account: false,
     renameTitle: false,

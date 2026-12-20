@@ -518,6 +518,39 @@ export class ThreadAgent extends DurableObject<Env> {
     return `## Workspace team\nYou can answer questions about the workspace team and render a visual team card with show_widget (kind=team). Do not invent online presence; use status offline unless the user tells you otherwise.\n${lines.join("\n")}`;
   }
 
+  private previousBoardContext() {
+    const rows = this.sql
+      .exec<{ board_id: string; snapshot_json: string }>(
+        "SELECT board_id, snapshot_json FROM board_context_snapshots",
+      )
+      .toArray();
+    return new Map(rows.map(row => [row.board_id, row.snapshot_json]));
+  }
+
+  private saveBoardContext(
+    entries: ReadonlyArray<{
+      id: string;
+      snapshot: IBoardSnapshot;
+      rev?: number;
+    }>,
+  ) {
+    for (const entry of entries) {
+      this.sql.exec(
+        `INSERT INTO board_context_snapshots
+          (board_id, snapshot_json, rev, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(board_id) DO UPDATE SET
+           snapshot_json = excluded.snapshot_json,
+           rev = excluded.rev,
+           updated_at = excluded.updated_at`,
+        entry.id,
+        JSON.stringify(entry.snapshot),
+        entry.rev ?? 0,
+        Date.now(),
+      );
+    }
+  }
+
   private async renderBoardsPrompt() {
     if (!this.activeWorkspaceId) return undefined;
     const linked = await listBoards(
@@ -526,22 +559,32 @@ export class ThreadAgent extends DurableObject<Env> {
       this.activeWorkspaceId,
       this.threadId,
     );
+    const previousByBoard = this.previousBoardContext();
     const entries: Array<{
       id: string;
       title: string;
       snapshot: IBoardSnapshot;
+      previous?: IBoardSnapshot | null;
+      rev?: number;
     }> = [];
     for (const board of linked.slice(0, 5)) {
       const data = await getBoardSnapshot(this.env, board.id);
-      if (data.snapshot) {
-        entries.push({
-          id: board.id,
-          title: board.title,
-          snapshot: data.snapshot,
-        });
-      }
+      if (!data.snapshot) continue;
+      const previousJson = previousByBoard.get(board.id);
+      entries.push({
+        id: board.id,
+        title: board.title,
+        snapshot: data.snapshot,
+        previous: previousJson
+          ? (JSON.parse(previousJson) as IBoardSnapshot)
+          : null,
+        rev: data.rev,
+      });
     }
-    return renderBoardContext(entries);
+    const rendered = renderBoardContext(entries);
+    if (!rendered) return undefined;
+    this.saveBoardContext(entries);
+    return rendered;
   }
 
   private async announceBoardCreated(board: { id: string; title: string }) {

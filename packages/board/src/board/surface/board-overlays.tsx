@@ -55,6 +55,7 @@ const VersionPanelSection = ({ board }: IBoardOverlaysProps) => {
       docId={board.docId}
       canRestore={!board.readOnly}
       onClose={() => board.ui.setHistoryOpen(false)}
+      versionsApi={board.runtime?.versions}
     />
   );
 };

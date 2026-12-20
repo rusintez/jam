@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ToolRegistration } from "@earendil-works/pi-durable";
+import { zBoardTemplate } from "../contracts";
 import { writeAudit } from "../mcp/service/core";
 import { replyBoardComment, resolveBoardComment } from "./comments";
 import { applyBoardActions, zBoardActions } from "./commands";
@@ -134,7 +135,10 @@ const createTool = (deps: IBoardToolDeps): ToolRegistration => ({
   description:
     "Create a new Jam board in this workspace and link it to this thread. Principal only.",
   parameters: z.toJSONSchema(
-    z.object({ title: z.string().trim().min(1).max(200).optional() }),
+    z.object({
+      title: z.string().trim().min(1).max(200).optional(),
+      template: zBoardTemplate.optional(),
+    }),
     { io: "input" },
   ) as object,
   replay: "unsafe",
@@ -145,11 +149,15 @@ const createTool = (deps: IBoardToolDeps): ToolRegistration => ({
       }
       if (deps.threadReadOnly) throw new Error("Thread is read-only");
       const input = z
-        .object({ title: z.string().trim().min(1).max(200).optional() })
+        .object({
+          title: z.string().trim().min(1).max(200).optional(),
+          template: zBoardTemplate.optional(),
+        })
         .parse(args);
       const board = await createBoard(deps.env, deps.actor, deps.workspaceId, {
         title: input.title,
         linkThreadId: deps.threadId,
+        template: input.template,
       });
       await deps.announce?.(board);
       return jsonResult({ board });

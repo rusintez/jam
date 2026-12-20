@@ -3,6 +3,7 @@ import { usePart } from "@ui-sdk/react/primitive";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PerfStats } from "./PerfStats";
+import { PublicBoardRoute } from "./PublicBoardRoute";
 import { ThemeProvider } from "./theme";
 import { useShellController } from "./use-shell-controller";
 import {
@@ -45,6 +46,10 @@ function ShellAppRoutes({ transport }: { transport?: IShellTransport }) {
               <PerfStats />
               <TooltipProvider delay={200}>
                 <Routes>
+                  <Route
+                    path="/share/boards/:token"
+                    element={<PublicBoardRoute />}
+                  />
                   <Route path="/invite/:token" element={<InviteRoute />} />
                   <Route path="/w/*" element={<LegacyAccountRedirect />} />
                   <Route path="/a/:accountId" element={<ShellGate />}>
