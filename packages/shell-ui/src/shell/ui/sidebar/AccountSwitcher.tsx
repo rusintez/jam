@@ -6,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -25,6 +26,11 @@ import {
   PlusIcon,
   SettingsIcon,
 } from "lucide-react";
+import {
+  accountSwitchAriaShortcut,
+  accountSwitchIndexFromEvent,
+  accountSwitchShortcutLabel,
+} from "../../engine/account-shortcuts";
 import { sidebarRowKeys, useSidebarKeyboardContext } from "./SidebarKeyboard";
 
 const ACTION_NEW = "__new_account";
@@ -80,21 +86,32 @@ function AccountList({
       <DropdownMenuLabel className="text-xs text-muted-foreground">
         Accounts
       </DropdownMenuLabel>
-      {accounts.map(account => (
-        <DropdownMenuItem
-          key={account.id}
-          className="gap-2 p-2"
-          onClick={() => onAction(account.id)}
-        >
-          <AccountLogoBox size="sm" imageUrl={account.imageUrl} />
-          <span className="min-w-0 flex-1 truncate font-medium">
-            {account.name}
-          </span>
-          {account.id === currentAccountId ? (
-            <CheckIcon className="ml-auto size-4" aria-hidden="true" />
-          ) : null}
-        </DropdownMenuItem>
-      ))}
+      {accounts.map((account, index) => {
+        const shortcut = accountSwitchShortcutLabel(index);
+        return (
+          <DropdownMenuItem
+            key={account.id}
+            className="gap-2 p-2"
+            aria-keyshortcuts={accountSwitchAriaShortcut(index)}
+            onClick={() => onAction(account.id)}
+          >
+            <AccountLogoBox size="sm" imageUrl={account.imageUrl} />
+            <span className="min-w-0 flex-1 truncate font-medium">
+              {account.name}
+            </span>
+            <span className="ml-auto flex shrink-0 items-center gap-2">
+              {shortcut ? (
+                <DropdownMenuShortcut className="ml-0">
+                  {shortcut}
+                </DropdownMenuShortcut>
+              ) : null}
+              {account.id === currentAccountId ? (
+                <CheckIcon className="size-4" aria-hidden="true" />
+              ) : null}
+            </span>
+          </DropdownMenuItem>
+        );
+      })}
     </DropdownMenuGroup>
   );
 }
@@ -250,6 +267,38 @@ function AccountMenu({
   );
 }
 
+function isTypingOrDialog(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    Boolean(
+      target.closest(
+        "input, textarea, select, [role='textbox'], [role='dialog']",
+      ),
+    )
+  );
+}
+
+function useAccountSwitchShortcuts(
+  accounts: readonly IWorkspaceSummary[],
+  currentAccountId: string | null,
+  onSelect: (accountId: string) => void,
+) {
+  React.useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat) return;
+      if (isTypingOrDialog(event.target)) return;
+      const index = accountSwitchIndexFromEvent(event, accounts.length);
+      const account = index >= 0 ? accounts[index] : undefined;
+      if (!account) return;
+      event.preventDefault();
+      if (account.id !== currentAccountId) onSelect(account.id);
+    };
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [accounts, currentAccountId, onSelect]);
+}
+
 export function AccountSwitcher({
   accounts,
   currentAccountId,
@@ -272,6 +321,7 @@ export function AccountSwitcher({
   onNewAccount: () => void;
 }) {
   const { isMobile } = useSidebar();
+  useAccountSwitchShortcuts(accounts, currentAccountId, onSelect);
   const onAction = (value: string) => {
     if (value === ACTION_NEW) return onNewAccount();
     if (value === ACTION_SETTINGS) return onSettings();

@@ -40,7 +40,7 @@ Route parsing and builders live in `shell/engine/routes.ts`. Route → state syn
 
 ## Sidebar & top bar
 
-- **Account switcher:** shadcn Team Switcher layout with current account logo/image, account name + `Principal` / `Member` role line, list of accessible accounts, switch resets route scope and tears down old workspace/thread sockets/state. Principal gets Manage → New account, Settings, and account image. Library **Workspaces** remain the runtime sandboxes.
+- **Account switcher:** shadcn Team Switcher layout with current account logo/image, account name + `Principal` / `Member` role line, list of accessible accounts, switch resets route scope and tears down old workspace/thread sockets/state. First nine accounts show `⌘1`-`⌘9` (Apple) / `Ctrl+1`-`Ctrl+9` shortcuts; those hotkeys switch accounts unless focus is editable or a dialog is open. Principal gets Manage → New account, Settings, and account image. Library **Workspaces** remain the runtime sandboxes.
 - **Primary navigation:**
   - **Inbox** — every user.
   - **CoS** — principal only (pinned workspace CoS thread).

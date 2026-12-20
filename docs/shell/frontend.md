@@ -91,6 +91,9 @@ is convenience only.
   team/account label, list of accessible workspaces with role/principal hint,
   switch action resets route scope `/a/:accountId/...` and destroys old
   workspace/thread sockets/state; manage/account links principal-only.
+  Shortcut labels `⌘1`-`⌘9` (Apple) / `Ctrl+1`-`Ctrl+9` (other platforms) are
+  shown on the first nine accounts; the same hotkeys switch accounts unless
+  focus is in editable UI or a dialog.
 - **Inbox**: derived feed of recent replies across accessible threads,
   Gmail-style:
   - order by recency (`last_message_at` desc)
