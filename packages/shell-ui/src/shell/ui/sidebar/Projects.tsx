@@ -580,15 +580,13 @@ const useProjectFocusBridge = () => {
   );
 };
 
-export function ProjectList({
-  state,
-  api,
-  transport,
-}: {
+type IProjectListProps = {
   state: ShellState;
   api: ShellApi;
   transport?: IShellTransport;
-}) {
+};
+
+export function ProjectList({ state, api, transport }: IProjectListProps) {
   const { dialog, setDialog } = useSidebarProjectDialog();
   const [threadDialog, setThreadDialog] =
     React.useState<IShellThreadDialog | null>(null);

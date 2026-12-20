@@ -296,19 +296,21 @@ function ComposerStartHelper({
   );
 }
 
+type IComposerFormProps = {
+  state: ShellState;
+  api: ShellApi;
+  transport?: IShellTransport;
+  onSend: () => void;
+  showStartHelper: boolean;
+};
+
 function ComposerForm({
   state,
   api,
   transport,
   onSend,
   showStartHelper,
-}: {
-  state: ShellState;
-  api: ShellApi;
-  transport?: IShellTransport;
-  onSend: () => void;
-  showStartHelper: boolean;
-}) {
+}: IComposerFormProps) {
   const file = useComposerFile(transport, state.snapshot?.thread.id);
   const inputRef = useComposerAutoResize(state.composer);
   const speech = useComposerSpeech(state, inputRef);

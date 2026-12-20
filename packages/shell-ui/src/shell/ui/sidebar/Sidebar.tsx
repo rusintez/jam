@@ -320,6 +320,15 @@ const profileActionHandler =
     if (value === "signout") void input.onSignOut();
   };
 
+type IProfileMenuProps = {
+  me: NonNullable<ShellState["me"]>;
+  role: string;
+  isPrincipal: boolean;
+  push: IPushControls;
+  onSignOut: () => Promise<void>;
+  onSessions: () => void;
+};
+
 function ProfileMenu({
   me,
   role,
@@ -327,14 +336,7 @@ function ProfileMenu({
   push,
   onSignOut,
   onSessions,
-}: {
-  me: NonNullable<ShellState["me"]>;
-  role: string;
-  isPrincipal: boolean;
-  push: IPushControls;
-  onSignOut: () => Promise<void>;
-  onSessions: () => void;
-}) {
+}: IProfileMenuProps) {
   const keyboard = useSidebarKeyboardContext();
   const { preference, setPreference } = useShellTheme();
   const { restore } = useWorkspaceSetup();

@@ -20,7 +20,7 @@ const createDb = async () => {
     "0009_project_style_guides",
     "0011_invite_links",
     "0019_onboarding",
-    "0021_workspace_setup",
+    "0027_workspace_setup",
   ]) {
     db.exec(
       readFileSync(
