@@ -8,6 +8,7 @@ import {
   zLinkSandboxInput,
   zSendMessageInput,
   zThreadModelInput,
+  zThreadModeInput,
   zTimestamp,
   zUpdateThreadInput,
 } from "../contracts";
@@ -40,6 +41,7 @@ import {
   createThread,
   deleteThread,
   setThreadModel,
+  setThreadMode,
   updateThread,
 } from "../mcp/service/manage-threads";
 import {
@@ -278,6 +280,23 @@ shell.patch("/threads/:threadId/model", async c => {
   try {
     return c.json(
       await setThreadModel(c.env, c.get("user"), {
+        threadId: c.req.param("threadId") ?? "",
+        ...parsed.data,
+      }),
+    );
+  } catch (error) {
+    return failService(c, error);
+  }
+});
+
+shell.patch("/threads/:threadId/mode", async c => {
+  const parsed = zThreadModeInput.safeParse(
+    await c.req.json().catch(() => null),
+  );
+  if (!parsed.success) return c.json({ error: "Invalid thread mode" }, 400);
+  try {
+    return c.json(
+      await setThreadMode(c.env, c.get("user"), {
         threadId: c.req.param("threadId") ?? "",
         ...parsed.data,
       }),

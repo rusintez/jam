@@ -169,8 +169,8 @@ MessagePart =
 
 ### 2.6 Invite flows
 
-- Principal invite dialog: email, role note, shows account seat availability;
-  creates thread-scoped invite. On accept, server adds/uses account member
+- Principal invite dialog: email and role note; creates thread-scoped invite
+  (no seat limit for now). On accept, server adds/uses account member
   (role `member`) + thread membership.
 - Later share links can wrap the same invite token model.
 - UI shows pending/expired/accepted states; invite failures inline.
@@ -630,7 +630,7 @@ packages/shell-ui/
 ## First-class workspace management (2026-12-18)
 
 - Account switcher Manage section: **New account** (dialog; creates account + default workspace + CoS thread and navigates there) and **Settings** (`/a/:accountId/settings`).
-- Account settings page (principal only): Overview stats (projects, threads, sandboxes, seats, pending invites), inline rename with live switcher/top-bar update, Team overview (account members + pending invites), Danger zone delete with confirmation and last-account guard. Members see a principal-only notice.
+- Account settings page (principal only): Overview stats (projects, threads, sandboxes, members, pending invites), inline rename with live switcher/top-bar update, Team overview (account members + pending invites), Danger zone delete with confirmation and last-account guard. Members see a principal-only notice. Seats are unlimited for now (no seat stats).
 - Shell state tracks `newAccountOpen` and route `settings`; shell actions add `setMe`, `addAccount`, `updateAccount`, `removeAccount`, and `openAccountSettings`.
 
 ## Workspace images (2026-12-18)
@@ -693,9 +693,15 @@ packages/shell-ui/
 - Initial snapshot loads last 50 messages; scrolling near the top when not pinned fetches older pages via `GET /threads/:id/messages?before=` and restores the anchored message position (computed via virtualizer starts, skipping day headers). Pin-to-bottom sticks only while the user is near the bottom; prepending older messages does not jump to bottom.
 - Local perf smoke: 130-message temp thread, 24 rendered DOM rows, 2s continuous scroll oscillation averaged 60 FPS (avg frame 16.67 ms, p95 17 ms, max 33 ms). Lazy load verified to fetch 50 then remaining 30 messages with preserved scroll anchor.
 
-## Lazy speech-to-text dictation (2026-12-19)
+## Plan mode + boxed plan lists (2026-12-20)
 
-- Moonshine Voice has no Russian speech-to-text model (STT coverage excludes Russian; Russian is TTS-only), so the composer uses the self-hosted **ox-whisper** `/v1/listen` WebSocket stream (Parakeet TDT 0.6B v3: English + Russian, interim and VAD-final results).
-- `shell-api` exposes `GET /api/shell/speech/config` from the `OXWHISPER_URL` env var (`ws://` or `wss://`); when unset the composer hides the dictation controls.
-- `ThreadComposer` lazy-loads `SpeechToTextButton` (`React.lazy`), which lazy-loads the mic capture/session chunk on first dictation. The component picks English (`en`) or Russian (`ru`), remembers the choice in `localStorage`, streams 16 kHz mono PCM16 via an AudioWorklet (ScriptProcessor fallback), and writes partial/final transcripts into the composer at the captured cursor position.
-- Pure URL/protocol/transcript/PCM helpers live in `engine/speech.ts` with tests in `tests/speech.test.ts`; `OXWHISPER_URL` config parsing is tested in `shell-api/tests/speech-config.test.ts`.
+- Composer footer has a `Build` / `Plan` mode dropdown (`PATCH /threads/:threadId/mode`, principal-only, persisted on `threads.plan_mode`). Members see a read-only Plan badge. Mode changes broadcast `thread.updated` and update the composer placeholder.
+- In Plan mode the agent prompt requires read-only investigation followed by `propose_plan`; `ThreadAgent` blocks mutating tools until the principal approves and the plan becomes active. Approving a plan switches the thread to Build mode automatically and resumes execution against the plan.
+- Proposed and active plan cards use the shadcn card surface (`background`, border, radius), step/queue rows with `border-bottom` separators, and a `300px` internal scroll box so long plans do not cover the thread. Proposed plan CTA reads **Approve & build**; Deny remains.
+
+## Lazy speech-to-text dictation (2026-12-20)
+
+- Low-resource devices use **Cloudflare Workers AI** `@cf/openai/whisper-large-v3-turbo` by default when the `AI` binding is available: the browser records compressed audio with native `MediaRecorder` (Opus/WebM/OGG or M4A, max 120 s), uploads multipart audio to `POST /api/shell/speech/transcribe`, and inserts the returned English/Russian transcript at the captured cursor.
+- The streaming self-hosted **ox-whisper** WebSocket path remains as fallback when `AI` is unavailable and `OXWHISPER_URL` (`ws://` or `wss://`) is configured.
+- `GET /api/shell/speech/config` returns `{ enabled, provider, wsUrl }` (`provider: "cloudflare" | "oxwhisper" | null`). `SpeechToTextButton` lazy-loads only the recorder/session chunk on first dictation, remembers English/Russian in `localStorage`, and shows connecting/listening/stopping states.
+- Cloud transcription helpers/limits live in `shell-api/src/speech/transcribe.ts` with tests in `tests/speech-transcribe.test.ts`; config parsing and Cloudflare audio upload are covered by speech-config and HTTP transport tests.

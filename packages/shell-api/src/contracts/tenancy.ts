@@ -26,7 +26,6 @@ export const zAccount = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   plan: z.string().min(1),
-  seatLimit: z.number().int().positive(),
 });
 export type IAccount = z.infer<typeof zAccount>;
 

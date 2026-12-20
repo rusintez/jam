@@ -124,7 +124,7 @@ const transport: IShellTransport = {
   sendMessage: vi.fn(),
   getMe: async () => ({
     user: { id: "me", email: "ada@example.test", name: "Ada" },
-    account: { id: "a", name: "A", plan: "team", seatLimit: 5 },
+    account: { id: "a", name: "A", plan: "team" },
     workspaces: [workspace],
     isPrincipal: true,
     capabilities: {

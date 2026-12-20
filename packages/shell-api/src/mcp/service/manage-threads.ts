@@ -1,4 +1,9 @@
-import type { IModelId, IThinkingLevel, IThreadSummary } from "../../contracts";
+import type {
+  IModelId,
+  IThinkingLevel,
+  IThreadMode,
+  IThreadSummary,
+} from "../../contracts";
 import { thinkingLevelsFor } from "../../model-settings";
 import type { AppEnv } from "../../env";
 import type { Env } from "../../env";
@@ -211,6 +216,32 @@ export const setThreadModel = async (
       modelId: input.modelId,
       thinkingLevel: input.thinkingLevel,
     },
+  });
+  return summary;
+};
+
+export const setThreadMode = async (
+  env: Env,
+  actor: IMcpActor,
+  input: { threadId: string; mode: IThreadMode },
+): Promise<IThreadSummary> => {
+  const access = await requireThread(env, actor, input.threadId);
+  ensureThreadPrincipal(access);
+  await env.DB.prepare("UPDATE threads SET plan_mode = ? WHERE id = ?")
+    .bind(input.mode === "plan" ? 1 : 0, input.threadId)
+    .run();
+  const summary = await getThreadSummary(env.DB, input.threadId);
+  if (!summary) throw new Error("Thread not found");
+  await notifyWorkspace(env, access.thread.workspace_id, {
+    type: "thread.updated",
+    thread: summary,
+  });
+  await writeAudit(env, actor, {
+    workspaceId: access.thread.workspace_id,
+    accountId: access.workspace.account_id,
+    threadId: input.threadId,
+    kind: "thread.mode_updated",
+    data: { mode: input.mode },
   });
   return summary;
 };

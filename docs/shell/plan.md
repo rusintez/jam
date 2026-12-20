@@ -5,6 +5,7 @@ relevant frontend/backend doc first.
 
 ## Status
 
+- **Plan mode + Cloudflare speech + unlimited seats (2026-12-20)** — Added persistent per-thread Plan/Build mode (`threads.plan_mode` migration 0021, composer dropdown, principal-only `PATCH /threads/:id/mode`, Plan-mode prompt + mutation-tool gate, approve clears mode to Build); boxed/scrollable plan cards with border-bottom rows; Cloudflare Workers AI `@cf/openai/whisper-large-v3-turbo` batch dictation via native `MediaRecorder` + `POST /speech/transcribe` (ox-whisper streaming fallback); removed `seatLimit`/seat stats (unlimited seats for now).
 - **Inbox reads (2026-12-19)** — Opening an inbox row or its command palette result acknowledges the displayed reply immediately. Same-workspace refreshes preserve newer read timestamps.
 
 - **Onboarding (2026-12-19)** — [Spec and test plan](onboarding-spec.md). Uses a private setup conversation with editable AI writing help, one optional follow-up, local fallback and inline actions in any order. Includes resumable setup records, invite-aware entry, member welcome card, URL-first company brand guide and component-library generation with manual fallback, style-guide CRUD and inheritance, preference controls, teammate invites, account settings editor, and private CoS personalization. Migration 0019 is applied. Remaining validation: browser/Playwright journeys and mobile sign-off; optional model-assisted fact extraction remains rule-based.
@@ -89,9 +90,9 @@ relevant frontend/backend doc first.
 - **Studio comment targets (done 2026-12-19)** — New pins capture and display the selected element’s text. Breezy receives the original target and artifact version even on follow-up replies. Questions prompt explanations, and edits require a change request.
 - **Studio artifact delivery (done 2026-12-19)** — The built-in `studio-artifacts` skill covers websites, decks and other HTML deliverables. A new publication opens Studio for the requester. Cards and preview links reopen the linked version. All artifact cards (including those without preview URLs) and markdown file attachment cards open Studio; markdown files are promoted on demand into commentable `doc` artifacts with HTML-rendered previews.
 - **Studio comment resolution (done 2026-12-19)** — Resolving a thread removes its pin and closes its canvas card or focused view. All comments keeps the conversation and lets the user reopen it.
-- **Speech-to-text dictation (done 2026-12-19):** Moonshine Voice lacks Russian STT, so dictation uses a configurable self-hosted ox-whisper WebSocket (`OXWHISPER_URL` → `GET /api/shell/speech/config`), with a lazy-loaded composer control streaming 16 kHz PCM16 for English and Russian, interim/final transcript insertion, and persisted language selection. Deploy ox-whisper (ARM64, ~3.2 GB RAM) behind TLS and set `OXWHISPER_URL` to enable.
+- **Speech-to-text dictation (done 2026-12-20):** low-resource devices use Cloudflare Workers AI `@cf/openai/whisper-large-v3-turbo` when the `AI` binding is available — native `MediaRecorder` compressed audio uploads to `POST /api/shell/speech/transcribe` (max 120 s, 8 MB) with English/Russian language selection; self-hosted ox-whisper WebSocket streaming remains fallback when `AI` is unavailable and `OXWHISPER_URL` is configured.
 - **Artifact classification (done 2026-12-19)** — HTML artifacts are classified as `site`, `deck`, `doc`, `design`, `board`, `file`, or `other` via `publish_artifact` `kind` or title/path/HTML fallback, stored on artifacts and shown under those Drive filters; existing site rows are backfilled.
-- **Next step:** plan mode (reuse approval signal via `onYield`/`hookTask` for plan approve/execute), billing/seat enforcement, passkey/WebAuthn login, audit retention. Email delivery for invites remains deferred (copy-link invites shipped).
+- **Next step:** passkey/WebAuthn login, audit retention; billing/quotas and invite email delivery remain deferred (seats are unlimited for now).
 - **Local preview:** `pnpm --filter @uikit/shell-ui dev` serves the real app on
   loopback port 5175 (proxying `/api` to `shell-api` on 8788). Local preview has
   a dev-only sign-in button; production is Google-only.
@@ -352,7 +353,7 @@ Acceptance:
 
 - CoS scope: workspace-scoped per principal initially (default); may become
   account-wide later.
-- Billing/seat enforcement details and account transfer flow.
+- Billing/quotas details and account transfer flow.
 - Google OAuth/passkeys timeline in shell auth (dev user first; isolated
   session/cookie design fixed).
 - Library/resource kinds and Jam board embed adapter design (deferred).

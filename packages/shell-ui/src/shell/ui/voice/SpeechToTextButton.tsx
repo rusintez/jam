@@ -30,7 +30,11 @@ import {
   type ISpeechLanguageOption,
   type SpeechLanguage,
 } from "../../engine/speech";
-import type { ISpeechSession, SpeechSessionStatus } from "./speech-session";
+import type {
+  ISpeechSession,
+  ISpeechSessionHandlers,
+  SpeechSessionStatus,
+} from "./speech-session";
 
 export type ISpeechToTextButtonProps = {
   transport?: IShellTransport;
@@ -68,13 +72,21 @@ const useSpeechConfig = (transport?: IShellTransport) => {
         if (!cancelled) setConfig(next);
       })
       .catch(() => {
-        if (!cancelled) setConfig({ enabled: false, wsUrl: null });
+        if (!cancelled) {
+          setConfig({ enabled: false, provider: null, wsUrl: null });
+        }
       });
     return () => {
       cancelled = true;
     };
   }, [load, transport]);
-  if (!load) return { enabled: false, wsUrl: null } satisfies ISpeechConfig;
+  if (!load) {
+    return {
+      enabled: false,
+      provider: null,
+      wsUrl: null,
+    } satisfies ISpeechConfig;
+  }
   return config;
 };
 
@@ -104,7 +116,9 @@ const useUnmountCleanup = (
 };
 
 type IStartDictationArgs = {
-  endpoint: string;
+  provider: ISpeechConfig["provider"];
+  endpoint: string | null;
+  transcribe?: IShellTransport["transcribeSpeech"];
   language: SpeechLanguage;
   anchorRef: { current: { before: string; after: string } };
   sessionRef: { current: ISpeechSession | null };
@@ -114,33 +128,51 @@ type IStartDictationArgs = {
   onError?: (message: string) => void;
 };
 
+const createSpeechSession = async (
+  args: IStartDictationArgs,
+  handlers: ISpeechSessionHandlers,
+) => {
+  const { transcribe } = args;
+  if (args.provider === "cloudflare" && transcribe) {
+    // Lazy: the cloud recorder stays out of the main bundle.
+    const { startCloudSpeechSession } = await import("./speech-cloud-session");
+    return startCloudSpeechSession(
+      { language: args.language, transcribe },
+      handlers,
+    );
+  }
+  // Lazy: streaming capture stays out of the main bundle.
+  const { startSpeechSession } = await import("./speech-session");
+  if (!args.endpoint) throw new Error("Speech-to-text endpoint is missing.");
+  return startSpeechSession(
+    { endpoint: args.endpoint, language: args.language },
+    handlers,
+  );
+};
+
 const startDictationSession = async (
   args: IStartDictationArgs,
 ): Promise<void> => {
-  const { endpoint, language, anchorRef, sessionRef, mountedRef } = args;
+  const { anchorRef, sessionRef, mountedRef } = args;
   args.setStatus("connecting");
   try {
-    // Lazy: microphone capture and websocket streaming load only on first use.
-    const { startSpeechSession } = await import("./speech-session");
+    // Lazy: audio capture chunks load only on first dictation.
     if (!mountedRef.current) return;
-    const session = await startSpeechSession(
-      { endpoint, language },
-      {
-        onStatus: next => {
-          if (!mountedRef.current) return;
-          if (next === "idle") sessionRef.current = null;
-          args.setStatus(next);
-        },
-        onTranscript: (committed, interim) => {
-          if (!mountedRef.current) return;
-          const transcript = mergeSpeechTranscript(committed, interim);
-          args.onChange(applySpeechTranscript(anchorRef.current, transcript));
-        },
-        onError: message => {
-          if (mountedRef.current) args.onError?.(message);
-        },
+    const session = await createSpeechSession(args, {
+      onStatus: next => {
+        if (!mountedRef.current) return;
+        if (next === "idle") sessionRef.current = null;
+        args.setStatus(next);
       },
-    );
+      onTranscript: (committed, interim) => {
+        if (!mountedRef.current) return;
+        const transcript = mergeSpeechTranscript(committed, interim);
+        args.onChange(applySpeechTranscript(anchorRef.current, transcript));
+      },
+      onError: message => {
+        if (mountedRef.current) args.onError?.(message);
+      },
+    });
     if (!mountedRef.current) {
       void session.stop();
       return;
@@ -164,8 +196,52 @@ const stopDictation = async (
   if (mountedRef.current) setStatus("idle");
 };
 
+const speechProviderReady = (
+  config: ISpeechConfig | null,
+  transport?: IShellTransport,
+) => {
+  if (!config?.enabled) return false;
+  if (config.provider === "cloudflare") {
+    return Boolean(transport?.transcribeSpeech);
+  }
+  return Boolean(config.wsUrl);
+};
+
+type IBeginDictationArgs = {
+  config: ISpeechConfig | null;
+  transport?: IShellTransport;
+  language: SpeechLanguage;
+  value: string;
+  onChange: (value: string) => void;
+  getSelection: () => { start: number; end: number };
+  onError?: (message: string) => void;
+  anchorRef: { current: { before: string; after: string } };
+  sessionRef: { current: ISpeechSession | null };
+  mountedRef: { current: boolean };
+  setStatus: (status: SpeechSessionStatus) => void;
+};
+
+const beginDictation = (args: IBeginDictationArgs) => {
+  if (!speechProviderReady(args.config, args.transport)) return;
+  args.onError?.("");
+  args.anchorRef.current = captureAnchor(args.value, args.getSelection);
+  void startDictationSession({
+    provider: args.config?.provider ?? null,
+    endpoint: args.config?.wsUrl ?? null,
+    transcribe: args.transport?.transcribeSpeech,
+    language: args.language,
+    anchorRef: args.anchorRef,
+    sessionRef: args.sessionRef,
+    mountedRef: args.mountedRef,
+    setStatus: args.setStatus,
+    onChange: args.onChange,
+    onError: args.onError,
+  });
+};
+
 function useDictationSession({
   config,
+  transport,
   language,
   value,
   onChange,
@@ -173,6 +249,7 @@ function useDictationSession({
   onError,
 }: {
   config: ISpeechConfig | null;
+  transport?: IShellTransport;
   language: SpeechLanguage;
   value: string;
   onChange: (value: string) => void;
@@ -186,18 +263,19 @@ function useDictationSession({
   useUnmountCleanup(sessionRef, mountedRef);
 
   const start = () => {
-    if (!config?.enabled || !config.wsUrl || status !== "idle") return;
-    onError?.("");
-    anchorRef.current = captureAnchor(value, getSelection);
-    void startDictationSession({
-      endpoint: config.wsUrl,
+    if (status !== "idle") return;
+    beginDictation({
+      config,
+      transport,
       language,
+      value,
+      onChange,
+      getSelection,
+      onError,
       anchorRef,
       sessionRef,
       mountedRef,
       setStatus,
-      onChange,
-      onError,
     });
   };
 
@@ -324,13 +402,14 @@ export function SpeechToTextButton({
   const [language, setLanguage] = React.useState(readStoredLanguage);
   const { status, toggle } = useDictationSession({
     config,
+    transport,
     language,
     value,
     onChange,
     getSelection,
     onError,
   });
-  if (!config?.enabled || !config.wsUrl) return null;
+  if (!speechProviderReady(config, transport)) return null;
 
   const option = speechLanguageOption(language);
   const chooseLanguage = (next: SpeechLanguage) => {

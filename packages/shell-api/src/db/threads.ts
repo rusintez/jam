@@ -189,6 +189,18 @@ export const updateThreadSummary = async (
   return getThreadSummary(db, threadId);
 };
 
+export const updateThreadPlanMode = async (
+  db: D1Database,
+  threadId: string,
+  planMode: boolean,
+): Promise<IThreadSummary | null> => {
+  await db
+    .prepare("UPDATE threads SET plan_mode = ? WHERE id = ?")
+    .bind(planMode ? 1 : 0, threadId)
+    .run();
+  return getThreadSummary(db, threadId);
+};
+
 export const updateThreadAgentStatus = async (
   db: D1Database,
   threadId: string,

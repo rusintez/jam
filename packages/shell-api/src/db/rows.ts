@@ -25,7 +25,6 @@ export type IAccountRow = {
   principal_user_id: string;
   name: string;
   plan: string;
-  seat_limit: number;
 };
 
 export type IWorkspaceRow = {
@@ -77,6 +76,7 @@ export type IThreadRow = {
   model_id?: string | null;
   thinking_level?: string | null;
   agent_status?: string | null;
+  plan_mode?: number | null;
 };
 
 export const parseThreadAgentStatus = (
@@ -130,6 +130,7 @@ export const toThreadSummary = (
     title: row.title,
     readOnly: Boolean(row.read_only),
     ...(agentStatus ? { agentStatus } : {}),
+    planMode: Boolean(row.plan_mode),
     createdBy: row.created_by,
     lastMessageAt: row.last_message_at,
     lastSummary: row.last_summary,

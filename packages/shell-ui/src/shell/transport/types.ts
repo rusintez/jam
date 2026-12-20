@@ -51,6 +51,7 @@ import type {
   ISendMessageResult,
   IThreadEvent,
   IThreadMessagePage,
+  IThreadModeInput,
   IThreadModelInput,
   IThreadSnapshot,
   IThreadSuggestions,
@@ -71,6 +72,8 @@ import type {
   ISkillInput,
   ISkills,
   ISpeechConfig,
+  ISpeechLanguage,
+  ISpeechTranscription,
   IWorkspaceRuntime,
   IWorkspaceSchedules,
   IWorkspaceSummary,
@@ -134,6 +137,10 @@ export type IShellTransport = {
     threadId: string,
     input: IThreadModelInput,
   ): Promise<IThreadSummary>;
+  setThreadMode?(
+    threadId: string,
+    input: IThreadModeInput,
+  ): Promise<IThreadSummary>;
   deleteThread?(threadId: string): Promise<void>;
   createProject?(
     workspaceId: string,
@@ -171,6 +178,10 @@ export type IShellTransport = {
   unsubscribePush?(endpoint: string): Promise<void>;
   testPush?(workspaceId?: string): Promise<IPushTestResult>;
   getSpeechConfig?(): Promise<ISpeechConfig>;
+  transcribeSpeech?(
+    audio: Blob,
+    language: ISpeechLanguage,
+  ): Promise<ISpeechTranscription>;
   getWorkspaceFiles?(
     workspaceId: string,
     sandboxId: string,

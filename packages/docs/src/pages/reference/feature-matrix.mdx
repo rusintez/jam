@@ -14,7 +14,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 - [x] Workspace image upload/remove/display in switcher.
 - [x] Workspace default model + thinking level settings.
 - [x] Workspace approval policy (`destructive` vs `all`).
-- [x] Account team overview: members, roles, seats, pending invites.
+- [x] Account team overview: members, roles, pending invites (seats unlimited for now).
 - [x] Email-bound invite links (single-use, email match) and reusable copy-link invites (any signed-in user, 7-day expiry, revoke).
 - [x] Invite preview page, sign-in continuation, accept/reject states, open-thread deep link.
 - [x] Add existing workspace member directly to thread (member picker) with access push notification.
@@ -64,10 +64,12 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 - [x] Image preview with zoom/pan/pinch/fit.
 - [x] File attachment cards + uploads + download links + markdown view.
 - [x] Approval cards with risk/redacted args/status/decider/reason, principal shadcn Base Questionnaire decision form, live updates, reload persistence.
-- [x] Plan cards: proposed approve/deny, active step progress, completed/rejected/expired states.
+- [x] Plan cards: boxed shadcn surface, scrollable border-bottom step rows, proposed Approve & build/Deny, active step progress, completed/rejected/expired states.
+- [x] Per-thread Plan/Build mode toggle persisted on `threads.plan_mode`; Plan mode gates mutating agent tools until approved, then switches to Build.
 - [x] Context usage display (input/output/reasoning/cache/model/context window).
 - [x] Composer: auto-resize, Enter/Shift+Enter, send, attach files, busy/error, read-only disable.
 - [x] Context-aware starter suggestions + model-generated contextual follow-up suggestions for all threads (cached, skeleton loading, heuristic fallback); click submits.
+- [x] Speech dictation via Cloudflare Workers AI Whisper (native MediaRecorder cloud upload, EN/RU, 120s cap) with ox-whisper streaming fallback.
 - [x] Icon-only model/thinking dropdown in composer footer with separate model and thinking groups; workspace default inheritance/per-thread override.
 - [x] Thread context schedules section with cancel creator/principal.
 - [x] Scheduled cards and system notice rows.
@@ -166,7 +168,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 
 ## Storage & operations capabilities
 
-- [x] D1 migrations `0001`–`0020` covering users/sessions/accounts/workspaces/projects/threads/invites/resources/computers/audit/oauth/mcp/files/push/desktops/artifacts/comments/style guides/sites/portals/approval policy/sessions/download URLs/model settings/plans/inbox reads/project appearance/thread agent status.
+- [x] D1 migrations `0001`–`0021` covering users/sessions/accounts/workspaces/projects/threads/invites/resources/computers/audit/oauth/mcp/files/push/desktops/artifacts/comments/style guides/sites/portals/approval policy/sessions/download URLs/model settings/plans/inbox reads/project appearance/thread agent status/thread plan mode.
 - [x] R2 prefixes for thread files/artifacts/workspace images; workspace deletion cleanup.
 - [x] Wrangler bindings/routes/secrets model and production domains.
 - [x] Local dev commands, local migrations, remote migrations, deploy script.
@@ -175,7 +177,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 
 ## Explicit gaps / deferred
 
-- [ ] Billing/plan quotas/seat enforcement and account transfer flow.
+- [ ] Billing/plan quotas and account transfer flow (seats unlimited for now).
 - [ ] Passkeys/WebAuthn login.
 - [ ] Email delivery for invites (copy-link only).
 - [ ] Audit retention/pruning policy.

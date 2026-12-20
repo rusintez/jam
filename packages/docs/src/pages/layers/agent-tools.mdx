@@ -9,7 +9,7 @@ Breezy (thread agent) and CoS capabilities: durable runs, system prompts, tool c
 - Runs write to the thread event log and stream thoughts/progress/tool calls/approvals/artifacts/final markdown to all thread participants.
 - Stale/queued runs reconcile against `harness.pending()` on snapshot/post; interrupted runs settle cleanly.
 - Tool policy:
-  - Approval gate `beforeTool`: fixed destructive/external tools gated by default; workspace policy `all` also gates mutating/shell tools (write risk); read-only tools never gated.
+  - Approval gate `beforeTool`: fixed destructive/external tools gated by default; workspace policy `all` also gates mutating/shell tools (write risk); read-only tools never gated. Plan mode blocks non-read-only tools (except `propose_plan`/`update_plan_step`) until a plan is approved, then clears to Build mode.
   - Read-only tool allow-list includes list/read/search tools, `web_search`/`web_fetch`, `activate_skill`/`read_skill_resource`, `schedule_list`, `show_widget`, `update_plan_step`.
 - System prompt sections dynamically composed:
   - CoS custom prompt (triage → delegate → organize → follow up → synthesize).

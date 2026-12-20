@@ -1,5 +1,4 @@
 import type { ISpeechConfig } from "../contracts";
-import type { Env } from "../env";
 
 const speechUrlOf = (raw: string | undefined): string | null => {
   const value = raw?.trim();
@@ -14,9 +13,13 @@ const speechUrlOf = (raw: string | undefined): string | null => {
   }
 };
 
-export const getSpeechConfig = (
-  env: Pick<Env, "OXWHISPER_URL">,
-): ISpeechConfig => {
+type ISpeechConfigEnv = {
+  OXWHISPER_URL?: string;
+  AI?: unknown;
+};
+
+export const getSpeechConfig = (env: ISpeechConfigEnv): ISpeechConfig => {
   const wsUrl = speechUrlOf(env.OXWHISPER_URL);
-  return { enabled: Boolean(wsUrl), wsUrl };
+  const provider = env.AI ? "cloudflare" : wsUrl ? "oxwhisper" : null;
+  return { enabled: Boolean(provider), provider, wsUrl };
 };

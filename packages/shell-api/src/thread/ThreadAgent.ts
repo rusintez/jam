@@ -59,6 +59,7 @@ import {
   approvalPartOf,
   approvalPolicyFor,
   getApprovalRecord,
+  isReadOnlyTool,
   insertApprovalRecord,
   listApprovalRecords,
   mergeApprovalPartsIntoRuns,
@@ -73,6 +74,7 @@ import {
   getResourceLinks,
   getThreadById,
   getThreadSummary,
+  updateThreadPlanMode,
   updateThreadAgentStatus,
   updateThreadSummary,
 } from "../db/threads";
@@ -241,8 +243,11 @@ type IRunOutcomeResult = {
 const WEB_CITATIONS_PROMPT =
   "When you rely on web_search or web_fetch results, cite the source inline as a markdown link [title](url) so the UI can attach source previews. Never invent URLs.";
 
-const PLAN_MODE_PROMPT =
-  "For non-trivial multi-step tasks or when the user asks for a plan, call propose_plan with concise steps; the principal must approve it before you start. While executing an approved plan, call update_plan_step to mark steps in_progress and completed. Do not call propose_plan for simple single-step replies.";
+const PLAN_BUILD_PROMPT =
+  "This thread is in Build mode. For non-trivial multi-step tasks or when the user asks for a plan, call propose_plan with concise steps; the principal must approve it before you start. While executing an approved plan, call update_plan_step to mark steps in_progress and completed. Do not call propose_plan for simple single-step replies.";
+
+const PLAN_ACTIVE_PROMPT =
+  "This thread is in Plan mode. Do not modify files, artifacts, workspace state, or call any mutating tool until you call propose_plan and the principal approves it. Use read-only tools to investigate, then call propose_plan with a short explanation and concrete steps. After approval, execute the plan and call update_plan_step as you start and finish steps.";
 
 const staleRunOutcome = (result: IRunOutcomeResult) => {
   if (result.status === "done")
@@ -371,7 +376,7 @@ export class ThreadAgent extends DurableObject<Env> {
       },
       {
         key: "plan-mode",
-        render: () => PLAN_MODE_PROMPT,
+        render: () => this.renderPlanModePrompt(),
         tag: false,
       },
       {
@@ -410,6 +415,11 @@ export class ThreadAgent extends DurableObject<Env> {
         tag: false,
       },
     ];
+  }
+
+  private async renderPlanModePrompt() {
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    return thread?.plan_mode ? PLAN_ACTIVE_PROMPT : PLAN_BUILD_PROMPT;
   }
 
   private async renderTeamPrompt() {
@@ -528,6 +538,15 @@ export class ThreadAgent extends DurableObject<Env> {
     );
   }
 
+  private async planModeBlock(toolName: string) {
+    if (toolName === "propose_plan" || isReadOnlyTool(toolName)) return null;
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread?.plan_mode) return null;
+    const plan = await getThreadPlan(this.env, this.threadId);
+    if (plan?.status === "active") return null;
+    return `Plan mode is enabled. Call propose_plan and wait for principal approval before using ${toolName}.`;
+  }
+
   private async approvalBeforeTool(
     call: ToolHookCall,
     api: HookApi,
@@ -539,6 +558,8 @@ export class ThreadAgent extends DurableObject<Env> {
     ) {
       return { block: "Plan proposal must include 1-20 steps with titles" };
     }
+    const planBlock = await this.planModeBlock(call.name);
+    if (planBlock) return { block: planBlock };
     const policy = await this.approvalPolicyForTool(call.name);
     if (!policy) return undefined;
     const signalKey = await approvalArgsKey(call.name, call.arguments);
@@ -1299,6 +1320,22 @@ export class ThreadAgent extends DurableObject<Env> {
     const result = await settlePlanApproval(this.env, approvalId, status);
     if (!result) return;
     if (result.changed) this.emitPlan(result.plan);
+    if (status === "approved") {
+      const summary = await updateThreadPlanMode(
+        this.env.DB,
+        this.threadId,
+        false,
+      );
+      if (summary) {
+        await notifyWorkspace(this.env, summary.workspaceId, {
+          type: "thread.updated",
+          thread: summary,
+        });
+        this.broadcast(
+          appendEvent(this.sql, "thread.updated", { thread: summary }),
+        );
+      }
+    }
     await this.auditPlan(
       status === "approved" ? "thread.plan_approved" : "thread.plan_rejected",
       { planId: result.plan.id, approvalId, status },

@@ -26,7 +26,7 @@ const principalCaps: ICapabilities = {
 
 const me: IMeResponse = {
   user: { id: "u-principal", email: "avery@acme.test", name: "Avery Quinn" },
-  account: { id: "acc-acme", name: "Acme Inc", plan: "team", seatLimit: 5 },
+  account: { id: "acc-acme", name: "Acme Inc", plan: "team" },
   isPrincipal: true,
   workspaces: [],
   capabilities: principalCaps,

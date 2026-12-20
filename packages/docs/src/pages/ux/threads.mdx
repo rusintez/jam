@@ -98,7 +98,9 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
 
 ## Plans
 
-- Agent tool `propose_plan` creates a proposed plan and approval; plan card renders steps with **Approve plan** / **Deny plan** for principal.
+- Composer footer includes a **Build / Plan** mode dropdown (principal-only, persisted per thread); Plan mode instructs the agent to investigate read-only and blocks mutating tools until a proposed plan is approved. Approving switches the thread to Build mode automatically.
+- Proposed/active plan cards use a shadcn card surface with border-bottom step rows and a 300px scroll box; the proposed plan CTA is **Approve & build** / **Deny**.
+- Agent tool `propose_plan` creates a proposed plan and approval; plan card renders steps with **Approve & build** / **Deny plan** for principal.
 - `update_plan_step` advances step statuses (`pending` / `in_progress` / `completed` / etc.); plan transitions to `active` when approved and `completed` when all steps complete.
 - Plan card shows progress, trigger summary, step details, decision buttons or wait text; plan statuses include proposed, active, completed, rejected, and expired/cancelled states.
 - Plan state persists in D1 `thread_plans`; `plan.updated` events/audit broadcast live. Proposed plan approval goes through the durable approval signal so continuation resumes after decision.

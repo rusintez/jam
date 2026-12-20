@@ -55,7 +55,7 @@ function PlanDecisionButtons({
         onClick={() => onResolve("approved")}
       >
         <CheckIcon size={14} aria-hidden="true" />
-        Approve
+        Approve &amp; build
       </Button>
       <Button
         size="sm"

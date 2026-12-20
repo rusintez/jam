@@ -58,7 +58,7 @@ const message: IThreadMessage = {
 
 const me: IMeResponse = {
   user: { id: "u1", email: "a@b.co", name: "Ada" },
-  account: { id: "a1", name: "Acme", plan: "team", seatLimit: 5 },
+  account: { id: "a1", name: "Acme", plan: "team" },
   isPrincipal: true,
   workspaces: [],
   capabilities: {
@@ -294,9 +294,16 @@ describe("http transport push and file requests", () => {
     installFetch(calls);
     const transport = createHttpTransport();
     await transport.getSpeechConfig?.();
-    assert.equal(calls.length, 1);
+    await transport.transcribeSpeech?.(
+      new Blob(["abc"], { type: "audio/webm" }),
+      "ru",
+    );
+    assert.equal(calls.length, 2);
     assert.equal(calls[0]!.url, "/api/shell/speech/config");
     assert.equal(calls[0]!.init!.credentials, "include");
+    assert.equal(calls[1]!.url, "/api/shell/speech/transcribe");
+    assert.equal(calls[1]!.init!.method, "POST");
+    assert.equal(calls[1]!.init!.credentials, "include");
   });
 });
 

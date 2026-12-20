@@ -13,6 +13,8 @@ export const zThreadKind = z.enum(["thread", "cos"]);
 export type IThreadKind = z.infer<typeof zThreadKind>;
 export const zThreadAgentStatus = z.enum(["working", "approval"]);
 export type IThreadAgentStatus = z.infer<typeof zThreadAgentStatus>;
+export const zThreadMode = z.enum(["plan", "build"]);
+export type IThreadMode = z.infer<typeof zThreadMode>;
 
 export const zCollaborator = z.object({
   userId: z.string().min(1),
@@ -29,6 +31,7 @@ export const zThreadSummary = z.object({
   title: z.string(),
   readOnly: z.boolean(),
   agentStatus: zThreadAgentStatus.nullable().optional(),
+  planMode: z.boolean().optional(),
   createdBy: z.string().min(1),
   lastMessageAt: zTimestamp.nullable(),
   lastSummary: z.string().nullable(),
@@ -163,6 +166,11 @@ export const zThreadModelInput = z.object({
   thinkingLevel: zThinkingLevel,
 });
 export type IThreadModelInput = z.infer<typeof zThreadModelInput>;
+
+export const zThreadModeInput = z.object({
+  mode: zThreadMode,
+});
+export type IThreadModeInput = z.infer<typeof zThreadModeInput>;
 
 export const zAddThreadMemberInput = z.object({
   userId: z.string().min(1),

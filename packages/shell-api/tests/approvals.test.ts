@@ -7,6 +7,7 @@ import {
   approvalIdFor,
   approvalPartOf,
   approvalPolicyFor,
+  isReadOnlyTool,
   mergeApprovalPartsIntoRuns,
   type IApprovalRecord,
 } from "../src/thread/approvals";
@@ -46,6 +47,9 @@ describe("approval policy", () => {
     assert.equal(approvalPolicyFor("expose_port")?.risk, "external");
     assert.equal(approvalPolicyFor("create_project"), null);
     assert.equal(approvalPolicyFor("sandbox_exec"), null);
+    assert.equal(isReadOnlyTool("list_threads"), true);
+    assert.equal(isReadOnlyTool("propose_plan"), false);
+    assert.equal(isReadOnlyTool("publish_artifact"), false);
   });
 
   it("gates writes and shell commands under the all-mutations policy", () => {

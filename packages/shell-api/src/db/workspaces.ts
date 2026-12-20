@@ -80,13 +80,8 @@ export const getMeResponse = async (
   return {
     user: toUser(user),
     account: account
-      ? {
-          id: account.id,
-          name: account.name,
-          plan: account.plan,
-          seatLimit: account.seat_limit,
-        }
-      : { id: "acc-none", name: "No account", plan: "free", seatLimit: 1 },
+      ? { id: account.id, name: account.name, plan: account.plan }
+      : { id: "acc-none", name: "No account", plan: "free" },
     isPrincipal,
     workspaces,
     capabilities: capabilitiesFor(isPrincipal),

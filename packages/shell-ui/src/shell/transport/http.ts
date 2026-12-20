@@ -34,6 +34,7 @@ import {
   type ISendMessageResult,
   type IThreadEvent,
   type IThreadMessagePage,
+  type IThreadModeInput,
   type IThreadModelInput,
   type IThreadSnapshot,
   type IThreadSuggestions,
@@ -73,6 +74,8 @@ import {
   type ISkillInput,
   type ISkills,
   type ISpeechConfig,
+  type ISpeechLanguage,
+  type ISpeechTranscription,
   type IWorkspaceSchedules,
   type IWorkspaceRuntime,
   type IWorkspaceSummary,
@@ -414,6 +417,11 @@ const createHttpThreadMutations = (baseUrl: string) => {
     setThreadModel: (threadId: string, input: IThreadModelInput) =>
       requestJson<IThreadSummary>(
         `/api/shell/threads/${encodeURIComponent(threadId)}/model`,
+        { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
+      ),
+    setThreadMode: (threadId: string, input: IThreadModeInput) =>
+      requestJson<IThreadSummary>(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/mode`,
         { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
       ),
     deleteThread: async (threadId: string) => {
@@ -853,6 +861,17 @@ const createHttpSpeech = (baseUrl: string) => {
   return {
     getSpeechConfig: () =>
       requestJson<ISpeechConfig>("/api/shell/speech/config"),
+    transcribeSpeech: async (audio: Blob, language: ISpeechLanguage) => {
+      const form = new FormData();
+      form.append("audio", audio, "dictation.webm");
+      form.append("language", language);
+      const response = await fetch(`${baseUrl}/api/shell/speech/transcribe`, {
+        method: "POST",
+        credentials: "include",
+        body: form,
+      });
+      return responseJson<ISpeechTranscription>(response);
+    },
   };
 };
 

@@ -41,6 +41,7 @@ Complete route inventory by domain. All `/api/shell/*` routes pass session auth 
 | `POST`   | `/api/shell/threads`                                   | Create thread (principal)                                                         |
 | `PATCH`  | `/api/shell/threads/:threadId`                         | Update thread title/project/read-only (principal)                                 |
 | `PATCH`  | `/api/shell/threads/:threadId/model`                   | Set thread model/thinking level                                                   |
+| `PATCH`  | `/api/shell/threads/:threadId/mode`                    | Set thread mode `plan` / `build` (principal)                                      |
 | `DELETE` | `/api/shell/threads/:threadId`                         | Delete thread (principal)                                                         |
 | `POST`   | `/api/shell/workspaces/:workspaceId/sandboxes`         | Create workspace runtime + link to workspace                                      |
 | `POST`   | `/api/shell/threads/:threadId/sandboxes`               | Create/link workspace runtime to thread                                           |
@@ -132,15 +133,17 @@ Complete route inventory by domain. All `/api/shell/*` routes pass session auth 
 
 ## Access, push & MCP tokens
 
-| Method   | Path                          | Notes                                     |
-| -------- | ----------------------------- | ----------------------------------------- |
-| `GET`    | `/api/shell/mcp-tokens`       | List current user's MCP tokens            |
-| `POST`   | `/api/shell/mcp-tokens`       | Create token (one-time secret)            |
-| `DELETE` | `/api/shell/mcp-tokens/:id`   | Revoke token                              |
-| `GET`    | `/api/shell/push/config`      | Push enabled + VAPID public key           |
-| `POST`   | `/api/shell/push/subscribe`   | Upsert push subscription                  |
-| `POST`   | `/api/shell/push/unsubscribe` | Remove subscription                       |
-| `POST`   | `/api/shell/push/test`        | Send test notification (`{workspaceId?}`) |
+| Method   | Path                           | Notes                                     |
+| -------- | ------------------------------ | ----------------------------------------- |
+| `GET`    | `/api/shell/mcp-tokens`        | List current user's MCP tokens            |
+| `POST`   | `/api/shell/mcp-tokens`        | Create token (one-time secret)            |
+| `DELETE` | `/api/shell/mcp-tokens/:id`    | Revoke token                              |
+| `GET`    | `/api/shell/push/config`       | Push enabled + VAPID public key           |
+| `POST`   | `/api/shell/push/subscribe`    | Upsert push subscription                  |
+| `POST`   | `/api/shell/push/unsubscribe`  | Remove subscription                       |
+| `POST`   | `/api/shell/push/test`         | Send test notification (`{workspaceId?}`) |
+| `GET`    | `/api/shell/speech/config`     | Speech enabled + provider + wsUrl         |
+| `POST`   | `/api/shell/speech/transcribe` | Cloudflare Whisper transcription (audio)  |
 
 ## Response & error conventions
 

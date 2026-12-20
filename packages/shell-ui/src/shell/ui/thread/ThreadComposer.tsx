@@ -18,6 +18,7 @@ import {
 } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import { ThreadModelSelector } from "./ThreadModelSelector";
+import { ThreadModeSelector } from "./ThreadModeSelector";
 import { useFileUpload } from "./useFileUpload";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -73,9 +74,11 @@ function ComposerField({
       value={state.composer}
       onChange={event => api.setComposer(event.currentTarget.value)}
       placeholder={
-        state.snapshot?.thread.kind === "cos"
-          ? "Ask your Chief of Staff to delegate, organize, or brief you…"
-          : "Message the thread…"
+        state.snapshot?.thread.planMode
+          ? "Describe what Breezy should plan…"
+          : state.snapshot?.thread.kind === "cos"
+            ? "Ask your Chief of Staff to delegate, organize, or brief you…"
+            : "Message the thread…"
       }
       aria-label="Message"
       rows={1}
@@ -202,6 +205,7 @@ function ComposerFooter({
   return (
     <PromptInputFooter className="ai-prompt-footer">
       <PromptInputTools className="shell-composer-models">
+        <ThreadModeSelector state={state} api={api} transport={transport} />
         <ThreadModelSelector state={state} api={api} transport={transport} />
       </PromptInputTools>
       <PromptInputSubmit

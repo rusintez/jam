@@ -132,8 +132,8 @@ auth in production.
 - `thread_members.role`: default `member`; include a `role` column now so
   editor/viewer/owner can be added later without reshaping tables.
 - Principal access is derived from `accounts.principal_user_id` (and principal
-  membership row). Members are account members for seat accounting but **do
-  not** get workspace-wide access.
+  membership row). Members are account members; seats are unlimited for now,
+  and members **do not** get workspace-wide access.
 - A member's workspace/thread visibility:
   - threads via `thread_members(thread_id, user_id)`
   - resources only via `thread_resource_links` of threads they can access
@@ -652,7 +652,7 @@ Testing:
   designs, files, mailboxes, vaults/secrets, computers management UI).
 - Jam board resource/embed adapter.
 - Fly Sprites `ComputerDO` implementation and vault secret injection.
-- Production OAuth/passkeys if not in first slice; billing/seat enforcement.
+- Production OAuth/passkeys if not in first slice; billing/quotas.
 - PWA push notifications and offline sync endpoints.
 - CRDT/co-editing for rich docs/jam boards (separate design later).
 
@@ -920,3 +920,11 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 - `GET /api/shell/threads/:threadId/messages?before=<seq>&limit=<1..100>` returns `{ messages, nextBefore }` for older pages (thread-access checked, proxied to ThreadAgent). `limit` clamps to 1-100 and defaults to 50.
 - `GET /api/shell/threads/:threadId/suggestions` (thread-access checked, proxied to ThreadAgent) generates 3 contextual follow-up user messages with DeepSeek flash from the recent conversation, plan, workspace/project context via `thread/suggestions.ts`; cached in `thread_meta` by event/plan/message fingerprint; returns `{ suggestions: [] }` when busy, last message is not from the agent, or generation fails (client keeps heuristic fallback).
 - Live thread WS events are unchanged: new/updated messages still append to `snapshot.messages`; older pages are loaded on demand, so initial open/reload payload is bounded.
+
+## 34. Plan mode + Cloudflare speech transcription (2026-12-20)
+
+- **Plan mode persistence:** migration `0021_thread_plan_mode.sql` adds `threads.plan_mode INTEGER NOT NULL DEFAULT 0`; `zThreadSummary.planMode` projects it to the UI. `PATCH /api/shell/threads/:threadId/mode` (principal-only, audited `thread.mode_updated`) updates it through `manage-threads.ts` and broadcasts `thread.updated`.
+- **Plan-mode enforcement:** `ThreadAgent` renders a Plan-mode prompt section when `plan_mode` is set. The `beforeTool` hook blocks non-read-only tools (except `propose_plan`/`update_plan_step`) until the thread has an active approved plan; approving the `propose_plan` approval clears `plan_mode` so the resumed run executes in Build mode.
+- **Speech config/providers:** `GET /api/shell/speech/config` returns `{ enabled, provider, wsUrl }`; Cloudflare Workers AI (`@cf/openai/whisper-large-v3-turbo`) is selected when the `AI` binding exists, with self-hosted `OXWHISPER_URL` streaming as fallback when AI is absent.
+- **Transcription endpoint:** authenticated `POST /api/shell/speech/transcribe` accepts multipart `audio` (≤8 MB, WebM/OGG/M4A from native `MediaRecorder`) and `language` (`en`/`ru`), base64-encodes bytes, calls Workers AI Whisper with `task: "transcribe"` and `vad_filter: true`, and returns `{ text }`. Browser recordings cap at 120s to keep uploads small on low-resource devices.
+- **Unlimited seats:** account `seatLimit` was removed from `zAccount`/`me`; account settings no longer show seat usage. The legacy D1 `seat_limit` column remains unused.

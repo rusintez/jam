@@ -109,7 +109,7 @@ const APPROVAL_POLICIES: Record<string, IApprovalToolPolicy> = {
     risk: "write",
     title: "Approve plan",
     description:
-      "Activates the proposed multi-step plan for this thread before the agent continues.",
+      "Activates the proposed multi-step plan and switches the thread to Build mode before the agent continues.",
   },
 };
 
@@ -139,6 +139,9 @@ const READ_ONLY_TOOLS: Record<string, true> = {
   show_widget: true,
   update_plan_step: true,
 };
+
+export const isReadOnlyTool = (toolName: string): boolean =>
+  Boolean(READ_ONLY_TOOLS[toolName]);
 
 export const approvalPolicyFor = (
   toolName: string,

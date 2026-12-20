@@ -6,7 +6,7 @@ Known deferred capabilities, planned work, commands, deployment, testing, and re
 
 | Area                           | Status                 | Notes                                                                                                                      |
 | ------------------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Billing/seat enforcement       | Deferred               | Plan/seat limits stored, enforcement and account transfer flow not implemented                                             |
+| Billing/quotas                 | Deferred               | Billing/quotas and account transfer flow not implemented; seats unlimited for now                                          |
 | Passkeys / WebAuthn            | Deferred               | Google OAuth + sessions/devices shipped; passkey login not built                                                           |
 | Email delivery for invites     | Deferred               | Copy-link thread invites shipped; email transport not wired                                                                |
 | Audit retention/pruning        | Deferred               | All events retained; scheduled pruning not implemented                                                                     |
@@ -19,9 +19,9 @@ Known deferred capabilities, planned work, commands, deployment, testing, and re
 
 ## Product next-step order (from design docs)
 
-1. Plan mode residual polish around durable plan approvals and execution gating.
+1. Plan mode residual polish around optional per-step approvals and plan history.
 2. Remaining M3 observability: Subagent traces, Test Results, Stack Trace, Checkpoint/restore.
-3. Hardening: billing/seat enforcement, passkeys/WebAuthn, audit retention.
+3. Hardening: passkeys/WebAuthn, audit retention; billing/quotas later (seats unlimited now).
 4. Email delivery for invites and eventual Jam board adapter.
 
 ## Development commands

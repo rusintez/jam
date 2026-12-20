@@ -47,11 +47,9 @@ function StatCard({ label, value }: { label: string; value: string }) {
 export function AccountOverview({
   home,
   team,
-  seatLimit,
 }: {
   home: IWorkspaceHome;
   team: IWorkspaceTeam | null;
-  seatLimit: number;
 }) {
   const memberCount = team?.members.length ?? 0;
   return (
@@ -64,7 +62,7 @@ export function AccountOverview({
         <StatCard label="Projects" value={String(home.projects.length)} />
         <StatCard label="Threads" value={String(home.threads.length)} />
         <StatCard label="Sandboxes" value={String(home.sandboxes.length)} />
-        <StatCard label="Team" value={`${memberCount} / ${seatLimit} seats`} />
+        <StatCard label="Members" value={String(memberCount)} />
         <StatCard
           label="Pending invites"
           value={String(team?.invites.length ?? 0)}

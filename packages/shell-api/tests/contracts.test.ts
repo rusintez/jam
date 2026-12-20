@@ -84,7 +84,7 @@ describe("tenancy contracts", () => {
     assert.equal(
       zMeResponse.safeParse({
         user: { id: "u1", email: "a@b.co", name: "Ada" },
-        account: { id: "a1", name: "Acme", plan: "free", seatLimit: 2 },
+        account: { id: "a1", name: "Acme", plan: "free" },
         isPrincipal: true,
         workspaces: [
           {

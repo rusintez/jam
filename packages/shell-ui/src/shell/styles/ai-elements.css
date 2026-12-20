@@ -315,6 +315,13 @@
 .shell-model-menu {
   width: 220px;
 }
+.shell-mode-menu {
+  width: 230px;
+}
+.shell-mode-trigger[data-mode="plan"],
+.shell-mode-badge {
+  color: var(--foreground);
+}
 
 .shell-model-option {
   display: flex;
@@ -950,13 +957,14 @@
 }
 
 .ai-plan-card {
+  gap: 0;
   padding: 0;
-  gap: 12px;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 
 .ai-plan-header {
@@ -964,7 +972,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
 }
 
 .shell-plan-heading {
@@ -1014,11 +1023,12 @@
   display: flex;
   max-height: 300px;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   margin: 0;
-  padding: 4px 4px 4px 0;
+  padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  background: var(--background);
   list-style: none;
 }
 
@@ -1026,6 +1036,12 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.shell-plan-step:last-child {
+  border-bottom: 0;
 }
 
 .shell-plan-step-number {
@@ -1064,9 +1080,9 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 0;
-  border-top: 0;
-  background: transparent;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--muted);
 }
 
 .shell-plan-wait {
@@ -1084,19 +1100,21 @@
 }
 
 .shell-plan-active {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 
 .shell-plan-task-trigger {
-  padding: 2px 0;
+  padding: 10px 0;
 }
 
 .shell-plan-task-content .ai-task-content-inner {
-  border-left-width: 1px;
-  border-left-color: var(--border);
+  margin: 0;
+  padding: 0 0 10px;
+  border-left: 0;
 }
 
 .shell-plan-task-meta {
@@ -1104,6 +1122,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding-bottom: 8px;
 }
 
 .shell-plan-task-meta p,
@@ -1118,11 +1137,14 @@
   display: flex;
   max-height: 300px;
   flex-direction: column;
-  gap: 4px;
+  gap: 0;
   margin: 0;
-  padding: 0 4px 0 0;
+  padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
   list-style: none;
 }
 
@@ -1130,7 +1152,12 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 4px 0;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.shell-plan-queue-item:last-child {
+  border-bottom: 0;
 }
 
 .shell-plan-queue-body {

@@ -208,22 +208,16 @@ function SettingsTeam({
 }
 
 function SettingsIntro({
-  me,
   home,
   team,
 }: {
-  me: IMeResponse;
   home: IWorkspaceHome;
   team: IWorkspaceTeam | null;
 }) {
   return (
     <>
       <SettingsHeader />
-      <AccountOverview
-        home={home}
-        team={team}
-        seatLimit={me.account.seatLimit}
-      />
+      <AccountOverview home={home} team={team} />
     </>
   );
 }
@@ -247,7 +241,7 @@ function SettingsContent({
   return (
     <div className="shell-settings-page">
       <div className="shell-settings-view">
-        <SettingsIntro me={me} home={home} team={team.team} />
+        <SettingsIntro home={home} team={team.team} />
         <AccountImageSection
           account={account}
           transport={transport}
