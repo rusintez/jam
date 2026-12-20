@@ -81,9 +81,13 @@ const navigateStudio = (
   navigate: NavigateFunction,
   location: Location,
   params: URLSearchParams,
+  replace = false,
 ) => {
   const query = params.toString();
-  navigate({ pathname: location.pathname, search: query ? `?${query}` : "" });
+  navigate(
+    { pathname: location.pathname, search: query ? `?${query}` : "" },
+    { replace },
+  );
 };
 
 const studioApi = (
@@ -108,13 +112,13 @@ const studioApi = (
     const params = studioQuery(location.search);
     if (artifactId) params.set("artifact", artifactId);
     else params.set("studio", "1");
-    navigateStudio(navigate, location, params);
+    navigateStudio(navigate, location, params, true);
   },
   selectStudioBoard: (boardId: string | null) => {
     const params = studioQuery(location.search);
     if (boardId) params.set("board", boardId);
     else params.set("studio", "1");
-    navigateStudio(navigate, location, params);
+    navigateStudio(navigate, location, params, true);
   },
 });
 

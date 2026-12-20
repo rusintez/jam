@@ -212,6 +212,17 @@
   flex-direction: column;
 }
 
+.shell-studio-pane {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.shell-studio-pane[hidden] {
+  display: none;
+}
+
 .shell-studio-tabs-root {
   display: flex;
   min-width: 0;

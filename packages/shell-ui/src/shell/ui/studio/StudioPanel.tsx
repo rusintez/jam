@@ -168,7 +168,10 @@ const pickSelection = (
 const studioThreadId = (state: ShellState) => state.snapshot?.thread.id ?? "";
 
 const studioRefreshKey = (state: ShellState) =>
-  `${state.snapshot?.messages.length ?? 0}:${state.snapshot?.resourceLinks.length ?? 0}:${state.commentsRevision}:${state.studioArtifactId ?? ""}:${state.studioBoardId ?? ""}`;
+  `${state.snapshot?.messages.length ?? 0}:${state.snapshot?.resourceLinks.length ?? 0}:${state.commentsRevision}`;
+
+const studioTabKey = (kind: "artifact" | "board", id: string) =>
+  `${kind}:${id}`;
 
 const stopAgentRun = (transport: IShellTransport, run: IThreadRun | null) => {
   if (run) void transport.cancelRun?.(run.threadId, run.id);
@@ -184,6 +187,9 @@ type IPanelBodyProps = {
   transport: IShellTransport;
   artifacts: IArtifactSummary[] | null;
   boards: IBoardSummary[] | null;
+  visibleArtifacts: IArtifactSummary[] | null;
+  visibleBoards: IBoardSummary[] | null;
+  mountedTabs: ReadonlySet<string>;
   selection: IStudioTabSelection;
   refreshKey: number | string;
   agentRun: IThreadRun | null;
@@ -192,46 +198,103 @@ type IPanelBodyProps = {
   onSelectArtifact: (artifactId: string) => void;
 };
 
-type IReadyBodyProps = Omit<IPanelBodyProps, "artifacts" | "boards"> & {
+type IReadyBodyProps = Omit<
+  IPanelBodyProps,
+  "artifacts" | "boards" | "visibleArtifacts" | "visibleBoards"
+> & {
   artifacts: IArtifactSummary[];
   boards: IBoardSummary[];
+  visibleArtifacts: IArtifactSummary[];
+  visibleBoards: IBoardSummary[];
 };
 
-function StudioReadyBody(props: IReadyBodyProps) {
-  const { artifacts, boards, selection, error, onSelectArtifact } = props;
-  if (selection?.kind === "board") {
-    const board = boards.find(item => item.id === selection.id);
-    if (board) {
-      return (
-        <BoardStudio
-          key={board.id}
-          state={props.state}
-          transport={props.transport}
-          board={board}
-        />
-      );
-    }
-  }
-  if (selection?.kind === "artifact") {
-    return (
-      <StudioDetail
-        key={selection.id}
+function StudioBoardPane({
+  props,
+  board,
+  hidden,
+}: {
+  props: IReadyBodyProps;
+  board: IBoardSummary;
+  hidden: boolean;
+}) {
+  return (
+    <div className="shell-studio-pane" hidden={hidden}>
+      <BoardStudio
         state={props.state}
         transport={props.transport}
-        artifacts={artifacts}
-        selectedId={selection.id}
+        board={board}
+      />
+    </div>
+  );
+}
+
+function StudioArtifactPane({
+  props,
+  artifact,
+  hidden,
+}: {
+  props: IReadyBodyProps;
+  artifact: IArtifactSummary;
+  hidden: boolean;
+}) {
+  return (
+    <div className="shell-studio-pane" hidden={hidden}>
+      <StudioDetail
+        state={props.state}
+        transport={props.transport}
+        artifacts={props.artifacts}
+        selectedId={artifact.id}
         refreshKey={props.refreshKey}
         agentRun={props.agentRun}
-        error={error}
+        error={props.error}
         onRefresh={props.onRefresh}
-        onSelectArtifact={onSelectArtifact}
+        onSelectArtifact={props.onSelectArtifact}
       />
+    </div>
+  );
+}
+
+function StudioReadyBody(props: IReadyBodyProps) {
+  const { selection, error } = props;
+  const selectedKey = selection
+    ? studioTabKey(selection.kind, selection.id)
+    : null;
+  const boardPanes = props.visibleBoards.map(board => {
+    const key = studioTabKey("board", board.id);
+    if (!props.mountedTabs.has(key)) return null;
+    return (
+      <StudioBoardPane
+        key={key}
+        props={props}
+        board={board}
+        hidden={key !== selectedKey}
+      />
+    );
+  });
+  const artifactPanes = props.visibleArtifacts.map(artifact => {
+    const key = studioTabKey("artifact", artifact.id);
+    if (!props.mountedTabs.has(key)) return null;
+    return (
+      <StudioArtifactPane
+        key={key}
+        props={props}
+        artifact={artifact}
+        hidden={key !== selectedKey}
+      />
+    );
+  });
+  if (!boardPanes.some(Boolean) && !artifactPanes.some(Boolean)) {
+    return (
+      <StudioFallback error={error}>
+        <p role="status">Preview unavailable in this thread.</p>
+      </StudioFallback>
     );
   }
   return (
-    <StudioFallback error={error}>
-      <p role="status">Preview unavailable in this thread.</p>
-    </StudioFallback>
+    <>
+      {boardPanes}
+      {artifactPanes}
+    </>
   );
 }
 
@@ -251,7 +314,15 @@ function StudioPanelBody(props: IPanelBodyProps) {
       </StudioFallback>
     );
   }
-  return <StudioReadyBody {...props} artifacts={artifacts} boards={boards} />;
+  return (
+    <StudioReadyBody
+      {...props}
+      artifacts={artifacts}
+      boards={boards}
+      visibleArtifacts={props.visibleArtifacts ?? artifacts}
+      visibleBoards={props.visibleBoards ?? boards}
+    />
+  );
 }
 
 function StudioPanelTabs({
@@ -320,24 +391,22 @@ const useStudioTabActions = ({
   visibleBoards,
   visibleArtifacts,
   selection,
-  threadId,
   api,
   setClosedTabs,
 }: {
   visibleBoards: IBoardSummary[] | null;
   visibleArtifacts: IArtifactSummary[] | null;
   selection: IStudioTabSelection;
-  threadId: string;
   api: ShellApi;
   setClosedTabs: React.Dispatch<React.SetStateAction<ReadonlySet<string>>>;
 }) => {
   const openArtifact = (artifactId: string) => {
     setStudioTabClosed(setClosedTabs, `artifact:${artifactId}`, false);
-    api.openArtifact(threadId, artifactId);
+    api.selectStudioArtifact(artifactId);
   };
   const openBoard = (boardId: string) => {
     setStudioTabClosed(setClosedTabs, `board:${boardId}`, false);
-    api.openBoard(threadId, boardId);
+    api.selectStudioBoard(boardId);
   };
   const closeTab = (tab: IStudioTabSelection) => {
     if (!tab) return;
@@ -354,11 +423,13 @@ const useStudioTabActions = ({
       return;
     }
     setStudioTabClosed(setClosedTabs, key, true);
-    const selectedKey = selection ? `${selection.kind}:${selection.id}` : null;
+    const selectedKey = selection
+      ? studioTabKey(selection.kind, selection.id)
+      : null;
     if (selectedKey === key) {
       const next = remaining[Math.min(index, remaining.length - 1)]!;
-      if (next.kind === "board") api.openBoard(threadId, next.id);
-      else api.openArtifact(threadId, next.id);
+      if (next.kind === "board") api.selectStudioBoard(next.id);
+      else api.selectStudioArtifact(next.id);
     }
   };
   return { openArtifact, openBoard, closeTab };
@@ -393,7 +464,6 @@ const useStudioPanelModel = (
     visibleBoards,
     visibleArtifacts,
     selection,
-    threadId: snapshot?.thread.id ?? "",
     api,
     setClosedTabs,
   });
@@ -412,6 +482,15 @@ const useStudioPanelModel = (
 
 export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
   const panel = useStudioPanelModel(state, api, transport);
+  const selectedKey = panel.selection
+    ? studioTabKey(panel.selection.kind, panel.selection.id)
+    : null;
+  const [mountedTabs, setMountedTabs] = React.useState<ReadonlySet<string>>(
+    () => new Set(selectedKey ? [selectedKey] : []),
+  );
+  if (selectedKey && !mountedTabs.has(selectedKey)) {
+    setMountedTabs(new Set(mountedTabs).add(selectedKey));
+  }
   if (!panel.snapshot) return null;
   const { selection, tabs } = panel;
   return (
@@ -430,6 +509,9 @@ export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
           transport={transport}
           artifacts={panel.artifacts}
           boards={panel.boards}
+          visibleArtifacts={panel.visibleArtifacts}
+          visibleBoards={panel.visibleBoards}
+          mountedTabs={mountedTabs}
           selection={selection}
           refreshKey={studioRefreshKey(state)}
           agentRun={newestActiveRun(state)}
