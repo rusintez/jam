@@ -42,6 +42,7 @@ import { ProjectGlyph } from "../ProjectGlyph";
 import { useIncrementalList } from "../useIncrementalList";
 import { RenameThreadDialog } from "../thread/ThreadRename";
 import { ThreadArchiveDialog } from "../thread/ThreadArchive";
+import { sidebarRowKeys, useSidebarKeyboardContext } from "./SidebarKeyboard";
 import {
   onProjectDialog,
   onThreadDialog,
@@ -58,13 +59,16 @@ const errorText = (error: unknown) =>
 
 function ProjectMenu({
   project,
+  rowKey,
   onEdit,
   onArchive,
 }: {
   project: IProject;
+  rowKey: string;
   onEdit: () => void;
   onArchive: () => void;
 }) {
+  const keyboard = useSidebarKeyboardContext();
   const onAction = (value: string) => {
     if (value === "edit") onEdit();
     if (value === "archive") onArchive();
@@ -77,6 +81,8 @@ function ProjectMenu({
             variant="ghost"
             size="icon-sm"
             className="shell-project-menu size-8 shrink-0 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
+            data-sidebar-row-menu=""
+            tabIndex={keyboard.menuTabIndex(rowKey)}
             aria-label={`Actions for ${project.name}`}
           >
             <MoreHorizontalIcon className="size-4" aria-hidden="true" />
@@ -161,6 +167,7 @@ function ThreadsCreateMenu({
   canCreateThread: boolean;
   onNewProject: () => void;
 }) {
+  const keyboard = useSidebarKeyboardContext();
   if (!principal && !canCreateThread) return null;
   return (
     <DropdownMenu>
@@ -170,6 +177,7 @@ function ThreadsCreateMenu({
             variant="ghost"
             size="icon-sm"
             className="size-[22px] text-muted-foreground hover:bg-sidebar-accent hover:text-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
+            {...keyboard.rowProps(sidebarRowKeys.create, "create")}
             aria-label="Create"
             title="Create"
           >
@@ -219,6 +227,47 @@ function ProjectSectionHead({
   );
 }
 
+function ProjectGroupHead({
+  project,
+  projectKey,
+  principal,
+  onEdit,
+  onArchive,
+}: {
+  project: IProject;
+  projectKey: string;
+  principal: boolean;
+  onEdit: () => void;
+  onArchive: () => void;
+}) {
+  const keyboard = useSidebarKeyboardContext();
+  return (
+    <div className="shell-project-head" data-sidebar-row-wrap="">
+      <CollapsibleTrigger
+        className="shell-project-trigger flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm font-medium text-sidebar-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+        {...keyboard.rowProps(projectKey, "project")}
+      >
+        <ProjectGlyph glyph={project.glyph} color={project.color} />
+        <span className="min-w-0 flex-1 truncate">{project.name}</span>
+        {principal ? (
+          <span className="shell-project-menu-slot" aria-hidden="true" />
+        ) : null}
+        <ChevronDownIcon
+          className="shell-project-chevron size-4"
+          aria-hidden="true"
+        />
+      </CollapsibleTrigger>
+      {principal ? (
+        <ProjectMenu
+          project={project}
+          rowKey={projectKey}
+          onEdit={onEdit}
+          onArchive={onArchive}
+        />
+      ) : null}
+    </div>
+  );
+}
 function ProjectGroup({
   group,
   state,
@@ -234,29 +283,21 @@ function ProjectGroup({
   onEdit: (project: IProject) => void;
   onArchive: (project: IProject) => void;
 }) {
+  const keyboard = useSidebarKeyboardContext();
   const project = group.project;
   return (
-    <Collapsible className="shell-project-group" defaultOpen>
-      <div className="shell-project-head">
-        <CollapsibleTrigger className="shell-project-trigger flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm font-medium text-sidebar-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring">
-          <ProjectGlyph glyph={project.glyph} color={project.color} />
-          <span className="min-w-0 flex-1 truncate">{project.name}</span>
-          {principal ? (
-            <span className="shell-project-menu-slot" aria-hidden="true" />
-          ) : null}
-          <ChevronDownIcon
-            className="shell-project-chevron size-4"
-            aria-hidden="true"
-          />
-        </CollapsibleTrigger>
-        {principal ? (
-          <ProjectMenu
-            project={project}
-            onEdit={() => onEdit(project)}
-            onArchive={() => onArchive(project)}
-          />
-        ) : null}
-      </div>
+    <Collapsible
+      className="shell-project-group"
+      open={keyboard.isProjectOpen(project.id)}
+      onOpenChange={next => keyboard.setProjectOpen(project.id, next)}
+    >
+      <ProjectGroupHead
+        project={project}
+        projectKey={sidebarRowKeys.project(project.id)}
+        principal={principal}
+        onEdit={() => onEdit(project)}
+        onArchive={() => onArchive(project)}
+      />
       <CollapsibleContent className="shell-project-panel">
         <ThreadRows
           threads={group.threads}

@@ -16,6 +16,7 @@ import {
   SettingsIcon,
 } from "lucide-react";
 import type { IThreadSidebarStatus } from "../../engine/threads";
+import { sidebarRowKeys, useSidebarKeyboardContext } from "./SidebarKeyboard";
 
 const STATUS_LABEL: Record<IThreadSidebarStatus, string> = {
   working: "Breezy is working",
@@ -23,21 +24,45 @@ const STATUS_LABEL: Record<IThreadSidebarStatus, string> = {
   unread: "New reply from Breezy",
 };
 
-function ThreadRowMenu({
-  thread,
-  canRename,
-  canArchive,
-  onRename,
-  onArchive,
-  onSettings,
-}: {
+type IThreadRowMenuProps = {
   thread: IThreadSummary;
+  rowKey: string;
   canRename: boolean;
   canArchive: boolean;
   onRename: () => void;
   onArchive: () => void;
   onSettings: () => void;
-}) {
+};
+function ThreadRowMenuItems({
+  canRename,
+  canArchive,
+  onRename,
+  onArchive,
+  onSettings,
+}: Omit<IThreadRowMenuProps, "thread" | "rowKey">) {
+  return (
+    <DropdownMenuContent className="w-44" align="end" sideOffset={4}>
+      {canRename ? (
+        <DropdownMenuItem onClick={onRename}>
+          <PencilIcon size={14} />
+          Rename thread
+        </DropdownMenuItem>
+      ) : null}
+      <DropdownMenuItem onClick={onSettings}>
+        <SettingsIcon size={14} />
+        Thread settings
+      </DropdownMenuItem>
+      {canArchive ? (
+        <DropdownMenuItem onClick={onArchive}>
+          <ArchiveIcon size={14} />
+          Archive thread
+        </DropdownMenuItem>
+      ) : null}
+    </DropdownMenuContent>
+  );
+}
+function ThreadRowMenu(props: IThreadRowMenuProps) {
+  const keyboard = useSidebarKeyboardContext();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -46,30 +71,15 @@ function ThreadRowMenu({
             variant="ghost"
             size="icon-sm"
             className="shell-thread-menu"
-            aria-label={`Actions for ${thread.title}`}
+            data-sidebar-row-menu=""
+            tabIndex={keyboard.menuTabIndex(props.rowKey)}
+            aria-label={`Actions for ${props.thread.title}`}
           >
             <MoreHorizontalIcon size={14} aria-hidden="true" />
           </Button>
         }
       />
-      <DropdownMenuContent className="w-44" align="end" sideOffset={4}>
-        {canRename ? (
-          <DropdownMenuItem onClick={onRename}>
-            <PencilIcon size={14} />
-            Rename thread
-          </DropdownMenuItem>
-        ) : null}
-        <DropdownMenuItem onClick={onSettings}>
-          <SettingsIcon size={14} />
-          Thread settings
-        </DropdownMenuItem>
-        {canArchive ? (
-          <DropdownMenuItem onClick={onArchive}>
-            <ArchiveIcon size={14} />
-            Archive thread
-          </DropdownMenuItem>
-        ) : null}
-      </DropdownMenuContent>
+      <ThreadRowMenuItems {...props} />
     </DropdownMenu>
   );
 }
@@ -92,6 +102,25 @@ function ThreadStatusMark({ status }: { status: IThreadSidebarStatus | null }) {
   );
 }
 
+function ThreadRowLabel({
+  thread,
+  status,
+}: {
+  thread: IThreadSummary;
+  status: IThreadSidebarStatus | null;
+}) {
+  return (
+    <span className="shell-thread-row-top">
+      <span className="shell-thread-row-title">{thread.title}</span>
+      {thread.readOnly ? (
+        <span className="shell-readonly-mark" title="Read-only thread">
+          <LockIcon size={12} aria-hidden="true" />
+        </span>
+      ) : null}
+      <ThreadStatusMark status={status} />
+    </span>
+  );
+}
 export function ThreadRow({
   thread,
   active,
@@ -113,26 +142,25 @@ export function ThreadRow({
   onArchive: () => void;
   onSettings: () => void;
 }) {
+  const keyboard = useSidebarKeyboardContext();
+  const rowKey = sidebarRowKeys.thread(thread.id);
+  const parentKey = thread.projectId
+    ? sidebarRowKeys.project(thread.projectId)
+    : null;
   return (
-    <div className="shell-thread-row-wrap">
+    <div className="shell-thread-row-wrap" data-sidebar-row-wrap="">
       <SidebarMenuButton
         isActive={active}
         className="shell-thread-row-button h-auto min-h-7 justify-start whitespace-normal px-2 py-1.5"
+        {...keyboard.rowProps(rowKey, "thread", parentKey)}
         aria-current={active ? "page" : undefined}
         onClick={onOpen}
       >
-        <span className="shell-thread-row-top">
-          <span className="shell-thread-row-title">{thread.title}</span>
-          {thread.readOnly ? (
-            <span className="shell-readonly-mark" title="Read-only thread">
-              <LockIcon size={12} aria-hidden="true" />
-            </span>
-          ) : null}
-          <ThreadStatusMark status={status} />
-        </span>
+        <ThreadRowLabel thread={thread} status={status} />
       </SidebarMenuButton>
       <ThreadRowMenu
         thread={thread}
+        rowKey={rowKey}
         canRename={canRename}
         canArchive={canArchive}
         onRename={onRename}

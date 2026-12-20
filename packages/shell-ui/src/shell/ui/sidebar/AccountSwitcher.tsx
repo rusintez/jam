@@ -25,6 +25,7 @@ import {
   PlusIcon,
   SettingsIcon,
 } from "lucide-react";
+import { sidebarRowKeys, useSidebarKeyboardContext } from "./SidebarKeyboard";
 
 const ACTION_NEW = "__new_account";
 const ACTION_SETTINGS = "__account_settings";
@@ -219,6 +220,7 @@ function AccountMenu({
   isMobile: boolean;
   onAction: (value: string) => void;
 }) {
+  const keyboard = useSidebarKeyboardContext();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -226,6 +228,8 @@ function AccountMenu({
           <SidebarMenuButton
             size="lg"
             className="aria-expanded:bg-background aria-expanded:font-semibold aria-expanded:text-foreground aria-expanded:shadow-sm data-open:bg-background data-open:font-semibold data-open:text-foreground data-open:shadow-sm data-popup-open:bg-background data-popup-open:font-semibold data-popup-open:text-foreground data-popup-open:shadow-sm group-data-[collapsible=icon]:justify-center"
+            {...keyboard.rowProps(sidebarRowKeys.account, "account")}
+            aria-label={`Switch account: ${currentAccountName || "Account"}`}
           />
         }
       >

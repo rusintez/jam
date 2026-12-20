@@ -129,6 +129,7 @@ is convenience only.
   `?category=…&workspace=…&resource=…&new=1` deep-link queries; project and
   session dialogs are triggered through `ui-events.ts` shell events.
 
+- **Sidebar keyboard navigation:** `SidebarKeyboardProvider` applies UI SDK tree/roving-focus guidance across the whole sidebar: account switcher, navigation, Create, projects, threads, onboarding, and profile trigger share one roving Tab stop. Up/Down/Home/End move visible rows; Right/Left expand/collapse project branches, enter children, return to parent, or open row details/menus; Enter/Space activate the focused control; Shift+F10/ContextMenu open the focused row's `...` menu; `*` expands all projects; letters jump by label via UI SDK `createTypeahead`/`isTypeaheadKey`/`labelOf`; RTL swaps arrow directions via `isRTL`. Account/profile dropdowns retain native menu arrow/Enter/Space/Escape behavior and restore focus to their triggers.
 - **Archive instead of delete (2026-12-20):** project, thread, Library resource/skill, Studio artifact, and site exposure actions now archive rows rather than hard-deleting them. Archived items disappear from active sidebar, Inbox, Library, linked-thread context, Drive, Sites, and public site routing; the archive view is intentionally deferred. Only runtime workspaces and account/workspace removal remain destructive. Thread rows expose **Archive thread** in the `...` menu; project dialogs use **Archive project**; resources/skills/artifacts/sites use archive confirmations.
 
 ### 2.4 Thread main

@@ -58,6 +58,12 @@ import {
 import { Avatar } from "../avatar";
 import { ProjectList } from "./Projects";
 import { AccountSwitcher } from "./AccountSwitcher";
+import {
+  SidebarKeyboardProvider,
+  sidebarRouteRowKey,
+  sidebarRowKeys,
+  useSidebarKeyboardContext,
+} from "./SidebarKeyboard";
 import { SessionsDialog } from "../SessionsDialog";
 import { sidebarOnboardingLabel } from "../../engine/onboarding";
 import { useOnboarding } from "../onboarding/OnboardingProvider";
@@ -87,6 +93,7 @@ function SidebarNav({
   api: ShellApi;
   inboxCount: number;
 }) {
+  const keyboard = useSidebarKeyboardContext();
   const me = state.me;
   if (!me) return null;
   const capabilities = capabilitiesForAccount(me, state.home);
@@ -102,6 +109,7 @@ function SidebarNav({
                 <SidebarMenuButton
                   isActive={active}
                   className={item === "inbox" ? "pr-8" : undefined}
+                  {...keyboard.rowProps(sidebarRowKeys.nav(item), "nav")}
                   aria-current={active ? "page" : undefined}
                   tooltip={meta.label}
                   onClick={() => api.selectNav(item)}
@@ -320,6 +328,7 @@ function ProfileMenu({
   onSignOut: () => Promise<void>;
   onSessions: () => void;
 }) {
+  const keyboard = useSidebarKeyboardContext();
   const { preference, setPreference } = useShellTheme();
   const { openOnboarding } = useOnboarding();
   const onAction = profileActionHandler({
@@ -338,7 +347,8 @@ function ProfileMenu({
                 name={me.user.name}
                 picture={me.user.picture}
                 role={role}
-                aria-label={`Account: ${me.user.name}`}
+                {...keyboard.rowProps(sidebarRowKeys.profile, "profile")}
+                aria-label={`Profile: ${me.user.name}`}
               />
             }
           />
@@ -469,6 +479,7 @@ function SidebarMainContent({
 }
 
 function SidebarOnboardingButton() {
+  const keyboard = useSidebarKeyboardContext();
   const { record, loading, busy, openOnboarding } = useOnboarding();
   if (!record) return null;
   return (
@@ -476,6 +487,7 @@ function SidebarOnboardingButton() {
       variant="ghost"
       disabled={busy || loading}
       className="justify-start group-data-[collapsible=icon]:hidden"
+      {...keyboard.rowProps(sidebarRowKeys.onboarding, "onboarding")}
       onClick={() => openOnboarding()}
     >
       <SparklesIcon />
@@ -520,30 +532,37 @@ export function Sidebar({
   if (!me || !home) return null;
   const capabilities = capabilitiesForAccount(me, home);
   const isPrincipal = capabilities.principal;
+  const routeKey = sidebarRouteRowKey(state);
   return (
     <SidebarRoot collapsible="icon" className="shell-sidebar-root">
-      <SidebarAccountHeader state={state} api={api} isPrincipal={isPrincipal} />
-      <SidebarMainContent state={state} api={api} transport={transport} />
-      <SidebarFooterRoot className="shell-sidebar-footer gap-0 p-0">
-        {!isPrincipal ? (
-          <p
-            className="shell-access-note group-data-[collapsible=icon]:hidden"
-            role="note"
-          >
-            Member access — CoS, Library, invites, and resource linking are
-            unavailable in this account.
-          </p>
-        ) : null}
-        <SidebarOnboardingButton />
-        <SidebarProfileFooter
+      <SidebarKeyboardProvider routeKey={routeKey}>
+        <SidebarAccountHeader
           state={state}
+          api={api}
           isPrincipal={isPrincipal}
-          transport={transport}
-          onSignOut={onSignOut}
-          onError={message => api.setError(message)}
         />
-      </SidebarFooterRoot>
-      <SidebarResizeHandle state={state} api={api} />
+        <SidebarMainContent state={state} api={api} transport={transport} />
+        <SidebarFooterRoot className="shell-sidebar-footer gap-0 p-0">
+          {!isPrincipal ? (
+            <p
+              className="shell-access-note group-data-[collapsible=icon]:hidden"
+              role="note"
+            >
+              Member access — CoS, Library, invites, and resource linking are
+              unavailable in this account.
+            </p>
+          ) : null}
+          <SidebarOnboardingButton />
+          <SidebarProfileFooter
+            state={state}
+            isPrincipal={isPrincipal}
+            transport={transport}
+            onSignOut={onSignOut}
+            onError={message => api.setError(message)}
+          />
+        </SidebarFooterRoot>
+        <SidebarResizeHandle state={state} api={api} />
+      </SidebarKeyboardProvider>
     </SidebarRoot>
   );
 }
