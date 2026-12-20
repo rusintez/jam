@@ -16,7 +16,7 @@ Desktop is a workspace shell with a persistent sidebar, main column, and top bar
 
 Mobile replaces the sidebar with a drawer; thread context uses the same right-anchored overlay below the topbar and Studio becomes a fixed slide-over. See [Mobile & PWA](/ux/mobile-pwa).
 
-- **Performance HUD:** `stats.js` renders the FPS panel fixed below the top-right corner (click to cycle FPS/MS panels). Sidebar thread groups and Inbox use incremental infinite rendering: initial 12/16 rows, then one row per animation frame as an intersection sentinel approaches.
+- **Performance HUD:** `stats.js` renders the FPS panel fixed at `84px + safe-area` from the top-right (click to cycle FPS/MS panels). Hidden by default; toggle with Command+K → "Toggle FPS counter", persisted in `localStorage` (`shell-perf-stats`) and restored on boot. Sidebar thread groups and Inbox use incremental infinite rendering: initial 12/16 rows, then one row per animation frame as an intersection sentinel approaches.
 - **Command palette:** `⌘K` / `Ctrl+K` opens the shadcn command dialog for global control: navigation, sessions/theme/sign out, account switching/creation, inbox unread actions, projects/threads, workspaces, assets, and Library categories/resources. Selecting Library entries uses deep-link query params (`?category=`, `?workspace=`, `?resource=`, `?new=1`).
 
 ## Routes

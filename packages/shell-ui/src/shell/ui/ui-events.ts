@@ -7,6 +7,7 @@ export type IShellProjectDialog =
 
 const PROJECT_DIALOG_EVENT = "shell:project-dialog";
 const SESSIONS_DIALOG_EVENT = "shell:sessions-dialog";
+const PERF_STATS_TOGGLE_EVENT = "shell:perf-stats-toggle";
 
 export const openProjectDialog = (dialog: IShellProjectDialog) => {
   window.dispatchEvent(
@@ -34,4 +35,13 @@ export const openSessionsDialog = () => {
 export const onSessionsDialog = (handler: () => void) => {
   window.addEventListener(SESSIONS_DIALOG_EVENT, handler);
   return () => window.removeEventListener(SESSIONS_DIALOG_EVENT, handler);
+};
+
+export const togglePerfStats = () => {
+  window.dispatchEvent(new Event(PERF_STATS_TOGGLE_EVENT));
+};
+
+export const onPerfStatsToggle = (handler: () => void) => {
+  window.addEventListener(PERF_STATS_TOGGLE_EVENT, handler);
+  return () => window.removeEventListener(PERF_STATS_TOGGLE_EVENT, handler);
 };

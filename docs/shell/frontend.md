@@ -113,8 +113,10 @@ is convenience only.
   initial window (12/16 rows) and reveal one additional row per animation frame
   while an `IntersectionObserver` sentinel is near the viewport; the active
   deep-linked thread is always included.
-- **Perf HUD:** `PerfStats` mounts mrdoob `stats.js` in the top-right below the
-  topbar (80×48, default FPS panel; click cycles panels).
+- **Perf HUD:** `PerfStats` mounts mrdoob `stats.js` in the top-right at
+  `calc(safe-area-inset-top + 84px)` / `12px` right (80×48, default FPS panel;
+  click cycles panels). Hidden by default; Command+K "Toggle FPS counter"
+  toggles it, persisted in `localStorage` key `shell-perf-stats` and restored on boot.
 - **Command palette (`⌘K` / `Ctrl+K`):** `CommandPalette` is mounted once in
   `ShellLayout` and uses shadcn Base `CommandDialog` for global control:
   navigation, session/account settings, devices/sessions, themes, test push,

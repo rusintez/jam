@@ -2,6 +2,7 @@ import * as React from "react";
 import { CommandGroup } from "@/components/ui/command";
 import type { IProject, IThreadSummary } from "@uikit/shell-api/contracts";
 import {
+  ActivityIcon,
   BellRingIcon,
   Building2Icon,
   FolderIcon,
@@ -33,7 +34,11 @@ import { threadPermalink } from "../../engine/routes";
 import { inboxUnread, sortInbox } from "../../engine/inbox";
 import { acknowledgeInbox, openInboxRow } from "../inbox-actions";
 import { useShellTheme } from "../theme";
-import { openProjectDialog, openSessionsDialog } from "../ui-events";
+import {
+  openProjectDialog,
+  openSessionsDialog,
+  togglePerfStats,
+} from "../ui-events";
 import { PaletteItem } from "./PaletteItem";
 import type { IPaletteProps } from "./types";
 
@@ -171,6 +176,17 @@ export function AppearanceGroup(props: IPaletteProps) {
         icon={<SunMoonIcon size={15} />}
         selected={preference === "system"}
         onSelect={() => props.run(() => setPreference("system"))}
+      />
+      <PaletteItem
+        id="appearance-fps"
+        label="Toggle FPS counter"
+        keywords="performance frame rate stats ms monitor hud"
+        icon={<ActivityIcon size={15} />}
+        onSelect={() =>
+          props.run(() => {
+            togglePerfStats();
+          })
+        }
       />
     </CommandGroup>
   );
