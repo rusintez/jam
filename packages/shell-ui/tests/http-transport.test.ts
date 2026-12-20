@@ -341,6 +341,28 @@ describe("http transport workspace runtime requests", () => {
   });
 });
 
+describe("http transport shell tab requests", () => {
+  it("lists, creates, and closes workspace shell tabs", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.listShellTabs?.("w1", "sb1");
+    await transport.createShellTab?.("w1", "sb1");
+    await transport.closeShellTab?.("w1", "sb1", "tab 1");
+    assert.equal(calls.length, 3);
+    assert.equal(
+      calls[0]!.url,
+      "/api/shell/workspaces/w1/sandboxes/sb1/shell/tabs",
+    );
+    assert.equal(calls[1]!.init!.method, "POST");
+    assert.equal(
+      calls[2]!.url,
+      "/api/shell/workspaces/w1/sandboxes/sb1/shell/tabs/tab%201",
+    );
+    assert.equal(calls[2]!.init!.method, "DELETE");
+  });
+});
+
 describe("http transport schedule requests", () => {
   it("lists and cancels workspace schedules", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];

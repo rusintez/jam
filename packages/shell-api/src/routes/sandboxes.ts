@@ -7,7 +7,13 @@ import {
 import type { AppEnv } from "../env";
 import { writeAudit } from "../mcp/service/core";
 import { deleteSprite, readSandboxFile } from "../sandboxes/client";
-import { openShellBridge, requireShellSandboxAccess } from "../sandboxes/shell";
+import {
+  createShellTab,
+  deleteShellTab,
+  listShellTabs,
+  openShellBridge,
+  requireShellSandboxAccess,
+} from "../sandboxes/shell";
 import {
   deleteSandboxRows,
   listWorkspaceSandboxRows,
@@ -70,7 +76,62 @@ sandboxes.get(
       return await openShellBridge(c.env, access, c.get("user"), {
         rows: c.req.query("rows"),
         cols: c.req.query("cols"),
+        tabId: c.req.query("tabId"),
       });
+    } catch (error) {
+      return fail(c, error);
+    }
+  },
+);
+
+sandboxes.get(
+  "/workspaces/:workspaceId/sandboxes/:sandboxId/shell/tabs",
+  async c => {
+    try {
+      const access = await requireShellSandboxAccess(
+        c.env,
+        c.get("userId"),
+        c.req.param("workspaceId") ?? "",
+        c.req.param("sandboxId") ?? "",
+      );
+      return c.json({ tabs: await listShellTabs(c.env, access) });
+    } catch (error) {
+      return fail(c, error);
+    }
+  },
+);
+
+sandboxes.post(
+  "/workspaces/:workspaceId/sandboxes/:sandboxId/shell/tabs",
+  async c => {
+    try {
+      const access = await requireShellSandboxAccess(
+        c.env,
+        c.get("userId"),
+        c.req.param("workspaceId") ?? "",
+        c.req.param("sandboxId") ?? "",
+      );
+      return c.json({
+        tab: await createShellTab(c.env, access, c.get("user")),
+      });
+    } catch (error) {
+      return fail(c, error);
+    }
+  },
+);
+
+sandboxes.delete(
+  "/workspaces/:workspaceId/sandboxes/:sandboxId/shell/tabs/:tabId",
+  async c => {
+    try {
+      const access = await requireShellSandboxAccess(
+        c.env,
+        c.get("userId"),
+        c.req.param("workspaceId") ?? "",
+        c.req.param("sandboxId") ?? "",
+      );
+      await deleteShellTab(c.env, access, c.req.param("tabId") ?? "");
+      return c.json({ closed: true });
     } catch (error) {
       return fail(c, error);
     }

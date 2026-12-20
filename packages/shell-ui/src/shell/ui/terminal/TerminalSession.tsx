@@ -231,6 +231,7 @@ const attachTerminalSocket = (socket: WebSocket, args: ITerminalSocketArgs) => {
 const useTerminalSocket = (
   workspaceId: string,
   sandboxId: string,
+  tabId: string,
   refs: ITerminalRefs,
   sendResize: () => void,
   setStatus: (status: ITerminalStatus) => void,
@@ -243,7 +244,7 @@ const useTerminalSocket = (
     const origin = globalThis.location?.origin ?? "";
     if (!origin || !ready || attempt < 0) return;
     const socket = new WebSocket(
-      terminalSocketUrl(workspaceId, sandboxId, origin),
+      terminalSocketUrl(workspaceId, sandboxId, tabId, origin),
     );
     socket.binaryType = "arraybuffer";
     socketRef.current = socket;
@@ -262,6 +263,7 @@ const useTerminalSocket = (
   }, [
     workspaceId,
     sandboxId,
+    tabId,
     attempt,
     ready,
     refs,
@@ -273,11 +275,7 @@ const useTerminalSocket = (
   return React.useCallback(() => setAttempt(current => current + 1), []);
 };
 
-const useTerminalController = (
-  workspaceId: string,
-  sandboxId: string,
-  resolved: IResolvedTheme,
-) => {
+const useTerminalRefs = () => {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const terminalRef = React.useRef<Terminal | null>(null);
   const fitRef = React.useRef<FitAddon | null>(null);
@@ -286,12 +284,46 @@ const useTerminalController = (
     () => ({ containerRef, terminalRef, fitRef, socketRef }),
     [],
   );
+  return { containerRef, refs };
+};
+
+const useTerminalFocus = (
+  active: boolean,
+  ready: boolean,
+  refs: ITerminalRefs,
+  sendResize: () => void,
+) => {
+  React.useEffect(() => {
+    const terminal = refs.terminalRef.current;
+    if (!terminal || !ready) return;
+    if (!active) {
+      terminal.blur();
+      return;
+    }
+    try {
+      refs.fitRef.current?.fit();
+    } catch {
+      // Ignore fit before layout settles.
+    }
+    sendResize();
+    terminal.focus();
+  }, [active, ready, refs, sendResize]);
+};
+
+const useTerminalController = (
+  workspaceId: string,
+  sandboxId: string,
+  tabId: string,
+  active: boolean,
+  resolved: IResolvedTheme,
+) => {
+  const { containerRef, refs } = useTerminalRefs();
   const [initialTheme] = React.useState(() => terminalTheme(resolved));
   const [status, setStatus] = React.useState<ITerminalStatus>("connecting");
   const [notice, setNotice] = React.useState("");
   const sendResize = React.useCallback(() => {
-    const terminal = terminalRef.current;
-    const socket = socketRef.current;
+    const terminal = refs.terminalRef.current;
+    const socket = refs.socketRef.current;
     if (!terminal || !socket || socket.readyState !== WebSocket.OPEN) return;
     socket.send(
       JSON.stringify({
@@ -300,24 +332,26 @@ const useTerminalController = (
         cols: terminal.cols,
       }),
     );
-  }, []);
+  }, [refs]);
   const { ready, error: engineError } = useTerminalInstance(
     refs,
     sendResize,
     initialTheme,
   );
   React.useEffect(() => {
-    terminalRef.current?.renderer?.setTheme(terminalTheme(resolved));
-  }, [resolved]);
+    refs.terminalRef.current?.renderer?.setTheme(terminalTheme(resolved));
+  }, [refs, resolved]);
   const reconnect = useTerminalSocket(
     workspaceId,
     sandboxId,
+    tabId,
     refs,
     sendResize,
     setStatus,
     setNotice,
     ready,
   );
+  useTerminalFocus(active, ready, refs, sendResize);
   return { containerRef, status, notice, reconnect, engineError };
 };
 
@@ -349,13 +383,17 @@ function TerminalStatus({
 export function TerminalSession({
   workspaceId,
   sandboxId,
+  tabId,
+  active,
 }: {
   workspaceId: string;
   sandboxId: string;
+  tabId: string;
+  active: boolean;
 }) {
   const { resolved } = useShellTheme();
   const { containerRef, status, notice, reconnect, engineError } =
-    useTerminalController(workspaceId, sandboxId, resolved);
+    useTerminalController(workspaceId, sandboxId, tabId, active, resolved);
   const effectiveStatus = engineError ? "error" : status;
   return (
     <div className="shell-terminal-session" data-theme={resolved}>

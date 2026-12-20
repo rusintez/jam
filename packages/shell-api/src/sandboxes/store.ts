@@ -200,6 +200,10 @@ export const deleteSandboxRecord = async (
   sandboxId: string,
 ) => {
   await db
+    .prepare("DELETE FROM sandbox_shell_tabs WHERE sandbox_id = ?")
+    .bind(sandboxId)
+    .run();
+  await db
     .prepare("DELETE FROM thread_resource_links WHERE resource_id = ?")
     .bind(sandboxId)
     .run();
@@ -236,6 +240,9 @@ export const promoteSandboxDefault = async (
 
 export const deleteSandboxRows = async (db: D1Database, sandboxId: string) => {
   await db.batch([
+    db
+      .prepare("DELETE FROM sandbox_shell_tabs WHERE sandbox_id = ?")
+      .bind(sandboxId),
     db
       .prepare("DELETE FROM thread_resource_links WHERE resource_id = ?")
       .bind(sandboxId),

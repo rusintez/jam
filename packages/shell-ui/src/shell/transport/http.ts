@@ -30,6 +30,7 @@ import {
   type IPushSubscribeResult,
   type IPushTestResult,
   type ISandboxSummary,
+  type IShellTab,
   type ISendMessageInput,
   type ISendMessageResult,
   type IThreadEvent,
@@ -753,6 +754,36 @@ const createHttpTeam = (requestJson: Requester) => ({
     ),
 });
 
+const createHttpShellTabs = (requestJson: Requester) => ({
+  listShellTabs: async (workspaceId: string, sandboxId: string) => {
+    const result = await requestJson<{ tabs: IShellTab[] }>(
+      sandboxPath(workspaceId, sandboxId, "/shell/tabs"),
+    );
+    return result.tabs;
+  },
+  createShellTab: async (workspaceId: string, sandboxId: string) => {
+    const result = await requestJson<{ tab: IShellTab }>(
+      sandboxPath(workspaceId, sandboxId, "/shell/tabs"),
+      { method: "POST" },
+    );
+    return result.tab;
+  },
+  closeShellTab: async (
+    workspaceId: string,
+    sandboxId: string,
+    tabId: string,
+  ) => {
+    await requestJson(
+      sandboxPath(
+        workspaceId,
+        sandboxId,
+        `/shell/tabs/${encodeURIComponent(tabId)}`,
+      ),
+      { method: "DELETE" },
+    );
+  },
+});
+
 const createHttpWorkspaceRuntime = (baseUrl: string) => {
   const requestJson = makeRequester(baseUrl);
   return {
@@ -766,6 +797,7 @@ const createHttpWorkspaceRuntime = (baseUrl: string) => {
     ...createHttpResourceLinks(requestJson),
     ...createHttpTeam(requestJson),
     ...createHttpSandboxRuntime(requestJson),
+    ...createHttpShellTabs(requestJson),
   };
 };
 

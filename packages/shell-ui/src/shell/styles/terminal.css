@@ -29,11 +29,77 @@
   height: 34px;
   flex: none;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  padding: 0 8px 0 12px;
+  padding: 0 6px 0 10px;
   border-bottom: 1px solid var(--border);
   background: var(--muted);
+}
+
+.shell-terminal-tabs {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.shell-terminal-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.shell-terminal-tab {
+  display: flex;
+  height: 24px;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+
+.shell-terminal-tab[data-active] {
+  border-color: var(--border);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.shell-terminal-tab-label,
+.shell-terminal-tab-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.shell-terminal-tab-label {
+  max-width: 140px;
+  overflow: hidden;
+  padding: 0 4px 0 8px;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-terminal-tab-close {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 4px;
+}
+
+.shell-terminal-tab-label:hover,
+.shell-terminal-tab-close:hover {
+  color: var(--foreground);
+}
+
+.shell-terminal-tab-close:hover {
+  background: var(--accent);
 }
 
 .shell-terminal-title {
@@ -59,6 +125,39 @@
   display: flex;
   min-height: 0;
   flex: 1;
+}
+
+.shell-terminal-panels {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+
+.shell-terminal-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.shell-terminal-panel[hidden] {
+  display: none !important;
+}
+
+.shell-terminal-error {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  left: 8px;
+  z-index: 4;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--destructive) 14%, var(--background));
+  color: var(--destructive);
+  font-size: 12px;
 }
 
 .shell-terminal-session {

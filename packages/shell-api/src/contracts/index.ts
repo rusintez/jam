@@ -10,6 +10,7 @@ export * from "./messages";
 export * from "./plan";
 export * from "./resources";
 export * from "./schedules";
+export * from "./shell";
 export * from "./style-guides";
 export * from "./sites";
 export * from "./widgets";

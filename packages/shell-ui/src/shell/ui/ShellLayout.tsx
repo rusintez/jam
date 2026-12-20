@@ -70,7 +70,15 @@ function MainLoading() {
   );
 }
 
-function MainColumn({ state, api }: { state: ShellState; api: ShellApi }) {
+function MainColumn({
+  state,
+  api,
+  transport,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  transport: IShellTransport;
+}) {
   return (
     <div className="shell-main-column">
       <Topbar state={state} api={api} />
@@ -79,7 +87,7 @@ function MainColumn({ state, api }: { state: ShellState; api: ShellApi }) {
       </ShellMain>
       {state.terminalOpen && state.terminalSandboxId ? (
         <React.Suspense fallback={null}>
-          <TerminalDock state={state} api={api} />
+          <TerminalDock state={state} api={api} transport={transport} />
         </React.Suspense>
       ) : null}
     </div>
@@ -338,7 +346,7 @@ function WorkspaceContent(props: IShellLayoutProps) {
   return (
     <>
       <UiAgentBridge state={state} />
-      <MainColumn state={state} api={api} />
+      <MainColumn state={state} api={api} transport={props.transport} />
       <LayoutContext
         state={state}
         api={api}

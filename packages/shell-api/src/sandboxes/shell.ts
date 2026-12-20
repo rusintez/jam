@@ -1,6 +1,7 @@
 import { getWorkspaceAccess } from "../db/workspaces";
 import type { IUserRow } from "../db/rows";
 import type { Env } from "../env";
+import type { IShellTab } from "../contracts";
 import { ShellServiceError, writeAudit } from "../mcp/service/core";
 import {
   ensureWorkspaceRuntime,
@@ -18,6 +19,17 @@ export type IShellDimensions = { rows: number; cols: number };
 export type IShellServerFrame =
   | { type: "session_info"; session_id?: string; tty?: boolean }
   | { type: "exit"; exit_code?: number };
+
+type IShellTabRow = {
+  id: string;
+  workspace_id: string;
+  sandbox_id: string;
+  session_id: string | null;
+  title: string;
+  created_by: string;
+  created_at: number;
+  updated_at: number;
+};
 
 const clampDimension = (
   value: unknown,
@@ -144,47 +156,162 @@ export const requireShellSandboxAccess = async (
   };
 };
 
-const storedSession = async (
-  env: Env,
-  workspaceId: string,
-  sandboxId: string,
-) =>
-  (
-    await env.DB.prepare(
-      `SELECT session_id FROM sandbox_shell_sessions
-       WHERE workspace_id = ? AND sandbox_id = ?`,
-    )
-      .bind(workspaceId, sandboxId)
-      .first<{ session_id: string }>()
-  )?.session_id ?? null;
+const toShellTab = (row: IShellTabRow): IShellTab => ({
+  id: row.id,
+  workspaceId: row.workspace_id,
+  sandboxId: row.sandbox_id,
+  title: row.title,
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
 
-const saveStoredSession = async (
+const listShellTabRows = async (
   env: Env,
   workspaceId: string,
   sandboxId: string,
-  sessionId: string,
 ) => {
-  await env.DB.prepare(
-    `INSERT INTO sandbox_shell_sessions (workspace_id, sandbox_id, session_id, updated_at)
-     VALUES (?, ?, ?, ?)
-     ON CONFLICT(workspace_id, sandbox_id) DO UPDATE SET
-       session_id = excluded.session_id,
-       updated_at = excluded.updated_at`,
+  const result = await env.DB.prepare(
+    `SELECT * FROM sandbox_shell_tabs
+     WHERE workspace_id = ? AND sandbox_id = ?
+     ORDER BY created_at ASC, id ASC`,
   )
-    .bind(workspaceId, sandboxId, sessionId, Date.now())
+    .bind(workspaceId, sandboxId)
+    .all<IShellTabRow>();
+  return result.results;
+};
+
+export const listShellTabs = async (
+  env: Env,
+  access: IWorkspaceAccess,
+): Promise<IShellTab[]> =>
+  (await listShellTabRows(env, access.workspaceId, access.sandbox.id)).map(
+    toShellTab,
+  );
+
+const nextShellTabTitle = (rows: readonly IShellTabRow[]) => {
+  const max = rows.reduce((value, row) => {
+    const match = /^Shell (\d+)$/.exec(row.title);
+    return match ? Math.max(value, Number(match[1])) : value;
+  }, 0);
+  return `Shell ${max + 1}`;
+};
+
+const insertShellTab = async (
+  env: Env,
+  access: IWorkspaceAccess,
+  actor: IUserRow,
+): Promise<IShellTabRow> => {
+  const rows = await listShellTabRows(
+    env,
+    access.workspaceId,
+    access.sandbox.id,
+  );
+  const now = Date.now();
+  const row: IShellTabRow = {
+    id: `st-${crypto.randomUUID().slice(0, 8)}`,
+    workspace_id: access.workspaceId,
+    sandbox_id: access.sandbox.id,
+    session_id: null,
+    title: nextShellTabTitle(rows),
+    created_by: actor.id,
+    created_at: now,
+    updated_at: now,
+  };
+  await env.DB.prepare(
+    `INSERT INTO sandbox_shell_tabs
+      (id, workspace_id, sandbox_id, session_id, title, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
+      row.id,
+      row.workspace_id,
+      row.sandbox_id,
+      row.session_id,
+      row.title,
+      row.created_by,
+      row.created_at,
+      row.updated_at,
+    )
+    .run();
+  return row;
+};
+
+export const createShellTab = async (
+  env: Env,
+  access: IWorkspaceAccess,
+  actor: IUserRow,
+): Promise<IShellTab> => toShellTab(await insertShellTab(env, access, actor));
+
+export const deleteShellTab = async (
+  env: Env,
+  access: IWorkspaceAccess,
+  tabId: string,
+) => {
+  const result = await env.DB.prepare(
+    `DELETE FROM sandbox_shell_tabs
+     WHERE id = ? AND workspace_id = ? AND sandbox_id = ?`,
+  )
+    .bind(tabId, access.workspaceId, access.sandbox.id)
+    .run();
+  if (!result.meta.changes) {
+    throw new ShellServiceError("Terminal tab not found", 404);
+  }
+};
+
+const requireShellTab = async (
+  env: Env,
+  access: IWorkspaceAccess,
+  tabId: string,
+) => {
+  const row = await env.DB.prepare(
+    `SELECT * FROM sandbox_shell_tabs
+     WHERE id = ? AND workspace_id = ? AND sandbox_id = ?`,
+  )
+    .bind(tabId, access.workspaceId, access.sandbox.id)
+    .first<IShellTabRow>();
+  if (!row) throw new ShellServiceError("Terminal tab not found", 404);
+  return row;
+};
+
+const ensureShellTab = async (
+  env: Env,
+  access: IWorkspaceAccess,
+  actor: IUserRow,
+  tabId: string | undefined,
+) => {
+  if (tabId) return requireShellTab(env, access, tabId);
+  const rows = await listShellTabRows(
+    env,
+    access.workspaceId,
+    access.sandbox.id,
+  );
+  return rows[0] ?? insertShellTab(env, access, actor);
+};
+
+const saveTabSession = async (env: Env, tabId: string, sessionId: string) => {
+  await env.DB.prepare(
+    `UPDATE sandbox_shell_tabs
+     SET session_id = ?, updated_at = ?
+     WHERE id = ?`,
+  )
+    .bind(sessionId, Date.now(), tabId)
     .run();
 };
 
-const clearStoredSession = async (
-  env: Env,
-  workspaceId: string,
-  sandboxId: string,
-) => {
+const clearTabSession = async (env: Env, tabId: string) => {
   await env.DB.prepare(
-    "DELETE FROM sandbox_shell_sessions WHERE workspace_id = ? AND sandbox_id = ?",
+    `UPDATE sandbox_shell_tabs
+     SET session_id = NULL, updated_at = ?
+     WHERE id = ?`,
   )
-    .bind(workspaceId, sandboxId)
+    .bind(Date.now(), tabId)
     .run();
+};
+
+type IOpenedShell = {
+  upstream: WebSocket;
+  sessionId: string | null;
+  created: boolean;
 };
 
 const shellSocketFromResponse = (
@@ -238,28 +365,23 @@ const connectUpstream = async (
   }
 };
 
-type IOpenedShell = {
-  upstream: WebSocket;
-  sessionId: string | null;
-  created: boolean;
-};
-
 const openUpstream = async (
   env: Env,
   access: IWorkspaceAccess,
   dimensions: IShellDimensions,
+  tab: IShellTabRow,
 ): Promise<IOpenedShell> => {
-  const existing = await storedSession(
-    env,
-    access.workspaceId,
-    access.sandbox.id,
-  );
-  if (existing) {
-    const reused = await connectUpstream(env, access, dimensions, existing);
+  if (tab.session_id) {
+    const reused = await connectUpstream(
+      env,
+      access,
+      dimensions,
+      tab.session_id,
+    );
     if (reused) {
-      return { upstream: reused, sessionId: existing, created: false };
+      return { upstream: reused, sessionId: tab.session_id, created: false };
     }
-    await clearStoredSession(env, access.workspaceId, access.sandbox.id);
+    await clearTabSession(env, tab.id);
   }
   const upstream = await connectUpstream(env, access, dimensions, null);
   if (!upstream) {
@@ -269,6 +391,7 @@ const openUpstream = async (
 };
 
 type IBridgeState = {
+  tabId: string;
   upstream: WebSocket;
   sessionId: string | null;
   queued: Array<string | ArrayBuffer>;
@@ -278,7 +401,6 @@ type IBridgeState = {
 
 const applyServerFrame = (
   env: Env,
-  access: IWorkspaceAccess,
   state: IBridgeState,
   onSessionId: (sessionId: string) => void,
   frame: IShellServerFrame | null,
@@ -288,26 +410,19 @@ const applyServerFrame = (
     onSessionId(frame.session_id);
   }
   if (frame?.type === "exit") {
-    void clearStoredSession(env, access.workspaceId, access.sandbox.id);
+    void clearTabSession(env, state.tabId);
   }
 };
 
 const bridgeMessages = (
   env: Env,
-  access: IWorkspaceAccess,
   state: IBridgeState,
   onSessionId: (sessionId: string) => void,
 ) => {
   state.upstream.addEventListener("message", event => {
     const data = event.data as string | ArrayBuffer;
     if (typeof data === "string") {
-      applyServerFrame(
-        env,
-        access,
-        state,
-        onSessionId,
-        parseShellServerText(data),
-      );
+      applyServerFrame(env, state, onSessionId, parseShellServerText(data));
     }
     if (state.server) state.server.send(data);
     else state.queued.push(data);
@@ -324,14 +439,10 @@ const deferred = <T>() => {
   return { promise, resolve, reject };
 };
 
-const waitForSessionId = (
-  env: Env,
-  access: IWorkspaceAccess,
-  state: IBridgeState,
-) => {
+const waitForSessionId = (env: Env, state: IBridgeState) => {
   if (state.sessionId) return Promise.resolve(state.sessionId);
   const session = deferred<string>();
-  bridgeMessages(env, access, state, session.resolve);
+  bridgeMessages(env, state, session.resolve);
   const onClose = (event: CloseEvent) => {
     session.reject(new Error(event.reason || "Workspace terminal closed"));
   };
@@ -349,13 +460,9 @@ const waitForSessionId = (
   });
 };
 
-const readySession = async (
-  env: Env,
-  access: IWorkspaceAccess,
-  state: IBridgeState,
-) => {
+const readySession = async (env: Env, state: IBridgeState) => {
   try {
-    const sessionId = await waitForSessionId(env, access, state);
+    const sessionId = await waitForSessionId(env, state);
     state.sessionId = sessionId;
     return sessionId;
   } catch (error) {
@@ -379,26 +486,20 @@ const recordNewSession = async (
   opened: IOpenedShell,
 ) => {
   if (!opened.created || !state.sessionId) return;
-  await saveStoredSession(
-    env,
-    access.workspaceId,
-    access.sandbox.id,
-    state.sessionId,
-  );
+  await saveTabSession(env, state.tabId, state.sessionId);
   await writeAudit(env, actor, {
     workspaceId: access.workspaceId,
     accountId: access.accountId,
     kind: "workspace.shell_opened",
-    data: { sandboxId: access.sandbox.id, name: access.sandbox.name },
+    data: {
+      sandboxId: access.sandbox.id,
+      tabId: state.tabId,
+      name: access.sandbox.name,
+    },
   });
 };
 
-const wireBridge = (
-  env: Env,
-  access: IWorkspaceAccess,
-  state: IBridgeState,
-  server: WebSocket,
-) => {
+const wireBridge = (env: Env, state: IBridgeState, server: WebSocket) => {
   server.addEventListener("message", event => {
     try {
       state.upstream.send(event.data);
@@ -417,7 +518,7 @@ const wireBridge = (
   state.upstream.addEventListener("close", event => {
     if (!state.clientClosed) {
       if (event.code === 1000) {
-        void clearStoredSession(env, access.workspaceId, access.sandbox.id);
+        void clearTabSession(env, state.tabId);
       }
       try {
         server.close(event.code, event.reason);
@@ -440,7 +541,7 @@ const finishBridge = async (
   const [client, server] = Object.values(pair);
   state.server = server;
   server.accept();
-  wireBridge(env, access, state, server);
+  wireBridge(env, state, server);
   for (const frame of state.queued) server.send(frame);
   state.queued.length = 0;
   return new Response(null, { status: 101, webSocket: client });
@@ -450,19 +551,23 @@ export const openShellBridge = async (
   env: Env,
   access: IWorkspaceAccess,
   actor: IUserRow,
-  input: { rows?: unknown; cols?: unknown },
+  input: { rows?: unknown; cols?: unknown; tabId?: unknown },
 ) => {
   const dimensions = parseShellDimensions(input.rows, input.cols);
+  const requestedTab =
+    typeof input.tabId === "string" ? input.tabId.trim() : undefined;
+  const tab = await ensureShellTab(env, access, actor, requestedTab);
   await ensureWorkspaceRuntime(env, access);
-  const opened = await openUpstream(env, access, dimensions);
+  const opened = await openUpstream(env, access, dimensions, tab);
   const state: IBridgeState = {
+    tabId: tab.id,
     upstream: opened.upstream,
     sessionId: opened.sessionId,
     queued: [],
     server: null,
     clientClosed: false,
   };
-  if (opened.sessionId) bridgeMessages(env, access, state, () => undefined);
-  await readySession(env, access, state);
+  if (opened.sessionId) bridgeMessages(env, state, () => undefined);
+  await readySession(env, state);
   return finishBridge(env, access, actor, state, opened);
 };

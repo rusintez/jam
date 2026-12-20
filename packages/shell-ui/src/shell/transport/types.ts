@@ -42,6 +42,7 @@ import type {
   ISiteList,
   ISiteUpdateInput,
   ISandboxSummary,
+  IShellTab,
   IInviteAcceptResult,
   IInviteInput,
   IInvitePreview,
@@ -244,6 +245,13 @@ export type IShellTransport = {
     name: string,
   ): Promise<ISandboxSummary>;
   deleteSandbox?(workspaceId: string, sandboxId: string): Promise<void>;
+  listShellTabs?(workspaceId: string, sandboxId: string): Promise<IShellTab[]>;
+  createShellTab?(workspaceId: string, sandboxId: string): Promise<IShellTab>;
+  closeShellTab?(
+    workspaceId: string,
+    sandboxId: string,
+    tabId: string,
+  ): Promise<void>;
   getWorkspaceTeam?(workspaceId: string): Promise<IWorkspaceTeam>;
   listWorkspaceAudit?(
     workspaceId: string,

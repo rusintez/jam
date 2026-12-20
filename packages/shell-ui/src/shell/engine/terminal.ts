@@ -20,15 +20,25 @@ export const parseTerminalHeight = (
     : TERMINAL_DEFAULT_HEIGHT;
 };
 
-export const terminalSocketPath = (workspaceId: string, sandboxId: string) =>
-  `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/sandboxes/${encodeURIComponent(sandboxId)}/shell/ws`;
+export const terminalSocketPath = (
+  workspaceId: string,
+  sandboxId: string,
+  tabId?: string,
+) => {
+  const path = `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/sandboxes/${encodeURIComponent(sandboxId)}/shell/ws`;
+  return tabId ? `${path}?tabId=${encodeURIComponent(tabId)}` : path;
+};
 
 export const terminalSocketUrl = (
   workspaceId: string,
   sandboxId: string,
+  tabId: string | undefined,
   origin: string,
 ) => {
-  const url = new URL(terminalSocketPath(workspaceId, sandboxId), origin);
+  const url = new URL(
+    terminalSocketPath(workspaceId, sandboxId, tabId),
+    origin,
+  );
   if (url.protocol === "https:") url.protocol = "wss:";
   else url.protocol = "ws:";
   return url.toString();

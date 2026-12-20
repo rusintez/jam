@@ -24,15 +24,15 @@ describe("terminal dock layout", () => {
 
   it("builds websocket URLs from the current origin", () => {
     assert.equal(
-      terminalSocketPath("w 1", "sb/1"),
-      "/api/shell/workspaces/w%201/sandboxes/sb%2F1/shell/ws",
+      terminalSocketPath("w 1", "sb/1", "tab 1"),
+      "/api/shell/workspaces/w%201/sandboxes/sb%2F1/shell/ws?tabId=tab%201",
     );
     assert.equal(
-      terminalSocketUrl("w1", "sb1", "https://breezy.zsx.app"),
-      "wss://breezy.zsx.app/api/shell/workspaces/w1/sandboxes/sb1/shell/ws",
+      terminalSocketUrl("w1", "sb1", "tab1", "https://breezy.zsx.app"),
+      "wss://breezy.zsx.app/api/shell/workspaces/w1/sandboxes/sb1/shell/ws?tabId=tab1",
     );
     assert.equal(
-      terminalSocketUrl("w1", "sb1", "http://localhost:5175"),
+      terminalSocketUrl("w1", "sb1", undefined, "http://localhost:5175"),
       "ws://localhost:5175/api/shell/workspaces/w1/sandboxes/sb1/shell/ws",
     );
   });
