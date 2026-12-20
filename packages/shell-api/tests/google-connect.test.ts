@@ -92,6 +92,7 @@ describe("google connect prompt", () => {
     const prompt = await renderGoogleConnectPrompt(promptEnv(row), "thread-1");
     assert.match(prompt ?? "", /user@example\.com/);
     assert.match(prompt ?? "", /gmailLabels/);
+    assert.match(prompt ?? "", /gmailSend/);
     assert.match(prompt ?? "", /Contacts unavailable/);
   });
 
@@ -128,6 +129,7 @@ describe("google connect approvals and contracts", () => {
       "destructive",
     );
     assert.equal(approvalPolicyFor("gmail_labels_delete")?.risk, "destructive");
+    assert.equal(approvalPolicyFor("gmail_send_email")?.risk, "external");
     assert.equal(
       approvalPolicyFor("google_calendar_delete")?.risk,
       "destructive",
@@ -146,6 +148,7 @@ describe("google connect approvals and contracts", () => {
       scopes: [...GOOGLE_REQUESTED_SCOPES],
       capabilities: {
         gmailLabels: true,
+        gmailSend: true,
         calendarAppCreated: true,
         calendarPublicEvents: true,
         driveFile: true,

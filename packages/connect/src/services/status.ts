@@ -10,7 +10,7 @@ export const statusTools: IGoogleToolDefinition[] = [
     name: "google_connection_status",
     title: "Google connection status",
     description:
-      "Check whether the account's Google Workspace connector is configured and connected, which non-sensitive scopes are granted, and which capabilities and limitations apply.",
+      "Check whether the account's Google Workspace connector is configured and connected, which scopes are granted, and which capabilities and limitations apply.",
     replay: "safe",
     service: "gmail",
     inputSchema: z.object({}),

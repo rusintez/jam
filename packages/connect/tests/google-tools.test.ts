@@ -91,6 +91,61 @@ test("gmail label tools call Gmail labels endpoints", async () => {
   assert.equal(calls[3]?.method, "DELETE");
 });
 
+test("gmail_send_email builds RFC2822 raw and sends via Gmail API", async () => {
+  const { fetchImpl, calls } = mockFetch(() =>
+    jsonResponse({ id: "msg-1", threadId: "thr-1", labelIds: ["SENT"] }),
+  );
+  const { ctx } = makeContext(fetchImpl);
+  const sent = (await findTool("gmail_send_email").execute(ctx, {
+    to: "alice@example.com",
+    cc: ["bob@example.com"],
+    subject: "Hello\r\nBcc: injected@example.com",
+    body: "Hi Alice — unicode body",
+    threadId: "thr-1",
+  })) as { sent: boolean; id: string; threadId: string };
+  assert.equal(sent.sent, true);
+  assert.equal(sent.id, "msg-1");
+  assert.equal(sent.threadId, "thr-1");
+  assert.equal(
+    calls[0]?.url,
+    "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+  );
+  assert.equal(calls[0]?.method, "POST");
+  const payload = JSON.parse(calls[0]?.body ?? "{}") as {
+    raw: string;
+    threadId?: string;
+  };
+  assert.equal(payload.threadId, "thr-1");
+  const raw = Buffer.from(payload.raw, "base64url").toString("utf8");
+  assert.ok(raw.includes("From: user@example.com"));
+  assert.ok(raw.includes("To: alice@example.com"));
+  assert.ok(raw.includes("Cc: bob@example.com"));
+  assert.ok(raw.includes("Subject: Hello Bcc: injected@example.com"));
+  assert.equal(raw.includes("\r\nBcc: injected@example.com"), false);
+  assert.ok(raw.includes("Content-Type: text/plain; charset=UTF-8"));
+});
+
+test("gmail_send_email supports HTML multipart bodies", async () => {
+  const { fetchImpl, calls } = mockFetch(() =>
+    jsonResponse({ id: "msg-2", threadId: "thr-2" }),
+  );
+  const { ctx } = makeContext(fetchImpl);
+  await findTool("gmail_send_email").execute(ctx, {
+    to: ["alice@example.com"],
+    subject: "Update",
+    body: "Plain text",
+    htmlBody: "<b>HTML text</b>",
+  });
+  const payload = JSON.parse(calls[0]?.body ?? "{}") as { raw: string };
+  const raw = Buffer.from(payload.raw, "base64url").toString("utf8");
+  assert.ok(raw.includes("Content-Type: multipart/alternative;"));
+  assert.ok(raw.includes("text/plain"));
+  assert.ok(raw.includes("text/html"));
+  const boundary = /boundary="([^"]+)"/.exec(raw)?.[1];
+  assert.ok(boundary);
+  assert.ok(raw.endsWith(`--${boundary}--`));
+});
+
 test("calendar tools track app calendars and create Meet events", async () => {
   const { fetchImpl, calls } = mockFetch(request => {
     if (

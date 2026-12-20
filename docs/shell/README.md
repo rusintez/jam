@@ -1,7 +1,7 @@
 # Shell: multiplayer AI workspace
 
 > Durable design record for the new Codex/ChatGPT-desktop-style web app.
-> **Status (2026-12-20): deployed for real at https://breezy.zsx.app (`/` and `/ui/`, Google OAuth callback `/api/auth/callback/google`); Google Workspace connector (`@uikit/connect`, non-sensitive scopes) is live across Library → Connectors, MCP/CoS tools, and principal thread agents. The Google Cloud project `breezy-connect` is published (External/In production), Worker secrets `GOOGLE_CONNECT_CLIENT_ID`/`GOOGLE_CONNECT_CLIENT_SECRET` are uploaded, remote migration 0026 is applied, and the public privacy policy is at https://privacy.zsx.app/ (separate `breezy-privacy` Worker). Setup in [google-connect.md](google-connect.md).**
+> **Status (2026-12-20): deployed for real at https://breezy.zsx.app (`/` and `/ui/`, Google OAuth callback `/api/auth/callback/google`); Google Workspace connector (`@uikit/connect`, non-restricted scopes with sensitive Gmail send) is live across Library → Connectors, MCP/CoS tools, and principal thread agents. The Google Cloud project `breezy-connect` is published (External/In production), Worker secrets `GOOGLE_CONNECT_CLIENT_ID`/`GOOGLE_CONNECT_CLIENT_SECRET` are uploaded, remote migration 0026 is applied, and the public privacy policy is at https://privacy.zsx.app/ (separate `breezy-privacy` Worker). Setup in [google-connect.md](google-connect.md).**
 > `packages/shell-ui` + `packages/shell-api` now implement real Google
 > sign-in/sign-up, per-user accounts/workspaces with default sandbox + CoS,
 > real thread invite links and acceptance, MCP resources/tools over the workspace
@@ -28,7 +28,7 @@ order:
 | [backend.md](backend.md)                     | `shell-api`: Cloudflare Worker, D1 schema/authz, WorkspaceDO, ThreadAgent/pi-durable, CoSAgent, ComputerDO/Fly Sprites, APIs/WS protocol |
 | [plan.md](plan.md)                           | Phased implementation plan, acceptance criteria, guardrails, decision log, compaction handoff checklist                                  |
 | [studio-drive-spec.md](studio-drive-spec.md) | Wishlist spec: Studio backport + comments, Drive, Studio 2.0, preview panel/local hosting, plan mode                                     |
-| [google-connect.md](google-connect.md)       | Google Workspace connector app setup, non-sensitive scope matrix, OAuth/storage security, tools/resources, limitations                   |
+| [google-connect.md](google-connect.md)       | Google Workspace connector app setup, non-restricted scope matrix, OAuth/storage security, tools/resources, limitations                  |
 
 Update these docs whenever a decision or milestone changes; do not rely on chat
 history for architecture context.

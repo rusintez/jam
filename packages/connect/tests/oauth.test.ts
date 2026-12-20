@@ -36,6 +36,7 @@ test("buildGoogleAuthUrl requests offline access and consent", () => {
   assert.equal(url.searchParams.get("include_granted_scopes"), "true");
   const scope = url.searchParams.get("scope") ?? "";
   assert.ok(scope.includes("https://www.googleapis.com/auth/gmail.labels"));
+  assert.ok(scope.includes("https://www.googleapis.com/auth/gmail.send"));
   assert.ok(scope.includes("https://www.googleapis.com/auth/drive.file"));
 });
 

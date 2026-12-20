@@ -7,6 +7,9 @@ import {
 } from "../http";
 import { defineGoogleTool, type IGoogleToolDefinition } from "../types";
 import { orDefault } from "../values";
+import { gmailSendTool } from "./gmail-send";
+
+export * from "./gmail-send";
 
 const GMAIL_ORIGIN = "https://gmail.googleapis.com";
 
@@ -129,7 +132,7 @@ export const gmailTools: IGoogleToolDefinition[] = [
     name: "gmail_labels_list",
     title: "List Gmail labels",
     description:
-      "List Gmail labels and label visibility settings. Non-sensitive Gmail access grants label management only; message bodies and sending are intentionally unavailable.",
+      "List Gmail labels and label visibility settings. Non-sensitive Gmail access grants label management only; message bodies and drafts are intentionally unavailable.",
     replay: "safe",
     service: "gmail",
     inputSchema: z.object({}),
@@ -139,7 +142,7 @@ export const gmailTools: IGoogleToolDefinition[] = [
     name: "gmail_labels_create",
     title: "Create Gmail label",
     description:
-      "Create a user Gmail label. Requires the non-sensitive gmail.labels scope; cannot read or send messages.",
+      "Create a user Gmail label. Requires the non-sensitive gmail.labels scope; cannot read messages or create drafts.",
     replay: "unsafe",
     service: "gmail",
     inputSchema: createSchema,
@@ -168,4 +171,5 @@ export const gmailTools: IGoogleToolDefinition[] = [
     execute: (ctx, input) =>
       withGoogleToken(ctx, options => deleteGmailLabel(options, input.labelId)),
   }),
+  gmailSendTool,
 ];

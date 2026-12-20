@@ -1,17 +1,18 @@
 # Google Workspace connector (`@uikit/connect`)
 
-The connector is a separate, non-sensitive OAuth app for **Google Workspace data** on
-top of the existing Shell Google sign-in client. It never requests sensitive or
-restricted scopes. The package `packages/connect` owns the scope catalog, OAuth
-helpers, token sealing, Google API clients, and agent tools; `packages/shell-api`
-owns storage, routes, principal authorization, and tool/resource wiring.
+The connector is a separate, non-restricted OAuth app for **Google Workspace data** on
+top of the existing Shell Google sign-in client. It requests non-sensitive scopes
+plus the sensitive `gmail.send` scope, and never requests restricted scopes. The
+package `packages/connect` owns the scope catalog, OAuth helpers, token sealing,
+Google API clients, and agent tools; `packages/shell-api` owns storage, routes,
+principal authorization, and tool/resource wiring.
 
-## Scope matrix (non-sensitive only)
+## Scope matrix (non-restricted: non-sensitive + sensitive `gmail.send`)
 
 | Service                        | Requested scope(s)                                                                                                        | What works                                                                                                                                                                                            | What is intentionally unavailable                                                                                                                                                                         |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Identity                       | `openid`, `https://www.googleapis.com/auth/userinfo.email`, `https://www.googleapis.com/auth/userinfo.profile`            | Verify connected Google Account email/profile                                                                                                                                                         | —                                                                                                                                                                                                         |
-| Gmail                          | `https://www.googleapis.com/auth/gmail.labels`                                                                            | List/create/update/delete Gmail labels                                                                                                                                                                | Reading, searching, drafting, or sending messages (`gmail.readonly`/`gmail.send` are restricted/sensitive)                                                                                                |
+| Gmail                          | `https://www.googleapis.com/auth/gmail.labels`, `https://www.googleapis.com/auth/gmail.send`                              | List/create/update/delete Gmail labels; send email (plain text or multipart HTML, cc/bcc, optional `threadId`) with approval                                                                          | Reading, searching, or browsing messages and managing drafts (`gmail.readonly`, `gmail.metadata`, `gmail.compose`, `gmail.modify` are restricted)                                                         |
 | Calendar                       | `https://www.googleapis.com/auth/calendar.app.created`, `https://www.googleapis.com/auth/calendar.events.public.readonly` | Create/delete app-owned secondary calendars; list/get/create/update/delete events on those calendars; create Google Meet links on those events; read public calendar events by calendar id            | User primary/private/shared calendars, free/busy, changing existing calendars                                                                                                                             |
 | Drive / Docs / Sheets / Slides | `https://www.googleapis.com/auth/drive.file`                                                                              | List/get/create/delete app-accessible files; upload text files/folders; export text; read/create/append/batchUpdate Docs; read/create/write/append/batchUpdate Sheets; read/create/batchUpdate Slides | Browsing the user's whole Drive, existing files the user did not pick for this app. `drive.file` supports the Google Picker later; there is no Picker UI yet, so current access is app-created files only |
 | Contacts                       | none                                                                                                                      | —                                                                                                                                                                                                     | All People API contact scopes (`contacts`, `contacts.readonly`, `contacts.other.readonly`, `directory.readonly`) are sensitive and are not connected                                                      |
@@ -59,9 +60,10 @@ email/profile scopes only.
    `breezy.zsx.app`). Set the public privacy policy URL to
    `https://privacy.zsx.app/`. Use `External`, then publish to `In production`;
    `Publish app` stays disabled until a privacy policy URL on an authorized
-   domain is saved. Non-sensitive scopes do not need sensitive-scope review/CASA,
-   but the app may still show the standard unverified-app screen until basic
-   verification/branding is complete.
+   domain is saved. The app requests one sensitive scope (`gmail.send`), so an
+   External production app shows the unverified-app warning and is capped at 100
+   users until OAuth verification/branding is complete. Sensitive scopes do not
+   require the annual restricted-scope security assessment (CASA).
 4. **Data Access** → Add scopes exactly (and only) these:
 
    ```text
@@ -69,6 +71,7 @@ email/profile scopes only.
    https://www.googleapis.com/auth/userinfo.email
    https://www.googleapis.com/auth/userinfo.profile
    https://www.googleapis.com/auth/gmail.labels
+   https://www.googleapis.com/auth/gmail.send
    https://www.googleapis.com/auth/calendar.app.created
    https://www.googleapis.com/auth/calendar.events.public.readonly
    https://www.googleapis.com/auth/drive.file
@@ -150,23 +153,48 @@ email/profile scopes only.
   dynamic Google Workspace section only for the principal.
 - **Approvals:** read-only Google tools are in `READ_ONLY_TOOLS`; destructive
   deletes (`gmail_labels_delete`, `google_calendar_delete`,
-  `google_calendar_event_delete`, `google_drive_delete_file`) use the durable
-  approval gate. All mutating Google tools remain subject to the workspace
-  `all` approval policy and plan mode.
+  `google_calendar_event_delete`, `google_drive_delete_file`) and external
+  sends (`gmail_send_email`) use the durable approval gate. All mutating Google
+  tools remain subject to the workspace `all` approval policy and plan mode.
 - **UI:** Library → Connectors shows connection state, granted capabilities, the
   limitations, a Connect/Reconnect link, and Disconnect.
 
 ## Validation checklist after setting up the app
 
-1. Open Library → Connectors, click **Connect Google**, verify consent lists only
-   non-sensitive scopes (app is published External/In production), and confirm
-   the card shows the connected email.
+1. Open Library → Connectors, click **Connect Google**, verify consent lists the
+   non-sensitive scopes plus Gmail send (no restricted scopes), and confirm the
+   card shows the connected email.
 2. In CoS or an MCP client call `google_connection_status`; capabilities should be
-   enabled and Contacts/message access absent.
+   enabled and Contacts/message-read capabilities absent.
 3. Create an app calendar and an event with `createMeetLink: true`; verify the
    returned Meet link works.
 4. Create a Doc and Sheet, append/update values, and export by id.
-5. List and create a Gmail label; confirm message-read tools are not exposed.
+5. List and create a Gmail label; send a message with `gmail_send_email` and
+   confirm approval is requested; confirm message-read and draft tools are not
+   exposed.
 6. Read a Meet space by meeting code/URL and patch a setting.
 7. Disconnect in Library → Connectors; verify status returns not connected and
    token refresh no longer works.
+
+## Clearing restricted scopes (not currently requested)
+
+Reading Gmail (`gmail.readonly`) and managing drafts (`gmail.compose`) are
+Google **restricted** scopes. Clearing them is a separate Google review process:
+
+1. Complete brand verification on the OAuth Branding page: verified domain
+   (Search Console ownership by a project owner/editor), public homepage
+   describing the app, privacy policy hosted on the same domain and linked from
+   both homepage and OAuth consent screen, and accurate app contact info.
+2. Submit the app in the OAuth **Verification Center** with the restricted
+   scopes added on **Data Access**, a scope justification explaining why narrower
+   scopes do not work, and an unlisted demo video showing the English OAuth
+   consent flow and the feature using each requested scope.
+3. Complete the annual **CASA security assessment** (App Defense Alliance, AL1
+   or AL2) with a Google-empanelled assessor when Google Trust & Safety
+   requests it. Restricted-scope apps that store or transmit data through a
+   server require this and annual recertification (Letter of Validation).
+4. Exceptions that skip OAuth verification: **Internal** user type limited to
+   the owning Google Workspace/Cloud Identity organization, **Personal mode**
+   limited to the creator's account, and limited-audience/testing apps (subject
+   to unverified warnings and the 100-user cap). Internal apps avoid the
+   unverified screen and user cap but only work for that organization.

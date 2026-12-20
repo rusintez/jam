@@ -12,10 +12,10 @@ const renderConnected = (input: {
     .join(", ");
   return [
     "## Google Workspace",
-    `Connected Google account: ${input.googleEmail ?? "unknown"} (non-sensitive scopes only).`,
+    `Connected Google account: ${input.googleEmail ?? "unknown"}.`,
     `Enabled capabilities: ${enabled || "none"}.`,
-    "Use google_* tools for Gmail labels, app-created Google Calendars and public calendar events, app-accessible Drive/Docs/Sheets/Slides files (drive.file), and Google Meet space settings.",
-    "Limits: Gmail labels only (no message read/send); Calendar app-created/public only; Drive/Docs/Sheets/Slides only files created or picked for this app; Meet settings only; Contacts unavailable.",
+    "Use google_* and gmail_* tools for Gmail labels and sending email (gmail_send_email), app-created Google Calendars and public calendar events, app-accessible Drive/Docs/Sheets/Slides files (drive.file), and Google Meet space settings.",
+    "Limits: Gmail labels and sending only (reading/searching mail and drafts require restricted scopes and are unavailable); Calendar app-created/public only; Drive/Docs/Sheets/Slides only files created or picked for this app; Meet settings only; Contacts unavailable.",
   ].join("\n");
 };
 
@@ -34,7 +34,7 @@ export const renderGoogleConnectPrompt = async (env: Env, threadId: string) => {
     const reason = summary.needsReconnect
       ? "The Google Workspace connection needs to be reconnected"
       : "The Google Workspace connector is not connected";
-    return `## Google Workspace\n${reason}. The principal can reconnect it from Library → Connectors (non-sensitive scopes only).`;
+    return `## Google Workspace\n${reason}. The principal can reconnect it from Library → Connectors.`;
   }
   return renderConnected({
     googleEmail: summary.googleEmail,

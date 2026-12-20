@@ -3,6 +3,7 @@ import { zTimestamp } from "./tenancy";
 
 export const zGoogleConnectCapabilities = z.object({
   gmailLabels: z.boolean(),
+  gmailSend: z.boolean(),
   calendarAppCreated: z.boolean(),
   calendarPublicEvents: z.boolean(),
   driveFile: z.boolean(),

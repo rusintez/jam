@@ -121,6 +121,11 @@ const APPROVAL_POLICIES: Record<string, IApprovalToolPolicy> = {
     description:
       "Deletes a Gmail label from the connected Google account and removes it from messages.",
   },
+  gmail_send_email: {
+    risk: "external",
+    title: "Send Gmail email",
+    description: "Sends an email from the connected Google account.",
+  },
   google_calendar_delete: {
     risk: "destructive",
     title: "Delete Google Calendar",

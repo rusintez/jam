@@ -28,6 +28,7 @@ const connectErrorText = (code: string) => {
 const capabilitySummary = (status: IGoogleConnectStatus) => {
   const labels: Array<[boolean, string]> = [
     [status.capabilities.gmailLabels, "Gmail labels"],
+    [status.capabilities.gmailSend, "Gmail send"],
     [status.capabilities.calendarAppCreated, "App calendars"],
     [status.capabilities.calendarPublicEvents, "Public calendar events"],
     [status.capabilities.driveFile, "Drive app files"],
@@ -140,9 +141,9 @@ function ConnectDetails({ status }: { status: IGoogleConnectStatus | null }) {
       ) : null}
       {status.connected ? (
         <span className="shell-site-meta">
-          Gmail labels, app-created calendars and public events, per-file
-          Drive/Docs/Sheets/Slides, and Meet space settings. No Gmail messages,
-          Contacts, or whole-Drive browsing.
+          Gmail labels and sending, app-created calendars and public events,
+          per-file Drive/Docs/Sheets/Slides, and Meet space settings. No inbox
+          reading or drafts, Contacts, or whole-Drive browsing.
         </span>
       ) : null}
     </>

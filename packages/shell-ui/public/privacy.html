@@ -34,13 +34,14 @@
   <body>
     <main>
       <h1>Breezy Google Workspace Connector Privacy Policy</h1>
-      <p class="updated">Last updated: 20 December 2026</p>
+      <p class="updated">Last updated: 20 December 2026 (Gmail send)</p>
 
       <p>
         Breezy offers an optional Google Workspace connector that lets a
         workspace principal connect a Google Account so that Breezy workspace
         agents can access Google Workspace data at the user's request. The
-        connector uses Google OAuth 2.0 and requests only non-sensitive scopes.
+        connector uses Google OAuth 2.0 and requests non-sensitive scopes plus
+        the sensitive Gmail send scope.
       </p>
 
       <h2>Data accessed</h2>
@@ -52,8 +53,11 @@
         </li>
         <li>
           Gmail labels (<code>gmail.labels</code>) to list and manage labels.
-          Breezy does not access Gmail messages, threads, drafts, attachments,
-          or send email.
+        </li>
+        <li>
+          Gmail send (<code>gmail.send</code>) to send email from the connected
+          account when requested by the user. Breezy does not read Gmail
+          messages, threads, drafts, or attachments.
         </li>
         <li>
           Secondary Google Calendars and events created by the app
