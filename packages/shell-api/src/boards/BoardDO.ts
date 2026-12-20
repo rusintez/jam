@@ -242,7 +242,7 @@ export class BoardDO extends DurableObject<Env> {
       .exec<IVersionRow>(
         `SELECT id, label, created_by_name, created_by_email, created_at,
                 LENGTH(snapshot_json) AS size
-         FROM board_versions ORDER BY created_at DESC, id DESC`,
+        FROM board_versions ORDER BY created_at DESC, rowid DESC`,
       )
       .toArray();
     return Response.json({
