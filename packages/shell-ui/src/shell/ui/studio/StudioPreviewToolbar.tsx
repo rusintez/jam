@@ -22,6 +22,8 @@ import type { IStudioCommentsState } from "./useStudioComments";
 import { StudioArtifactMenu } from "./StudioArtifactMenu";
 import { StudioCommentMenu } from "./StudioCommentMenu";
 import { StudioHeader } from "./StudioHeader";
+import { ShareThreadButton } from "../thread/ShareDialog";
+import { ShellViewContext } from "../shell-view-context";
 
 export type IDevice = "desktop" | "tablet" | "mobile";
 
@@ -178,12 +180,22 @@ function DeviceDropdown({
 type IPreviewToolsProps = {
   version: IArtifactVersion | null;
   comments: IStudioCommentsState;
+  artifactId: string;
 };
 
 function PreviewTools(props: IPreviewToolsProps) {
+  const shellView = React.useContext(ShellViewContext);
   return (
     <div className="shell-studio-tools">
       <StudioCommentMenu comments={props.comments} />
+      {shellView ? (
+        <ShareThreadButton
+          state={shellView.state}
+          api={shellView.api}
+          transport={shellView.transport}
+          artifactId={props.artifactId}
+        />
+      ) : null}
       {props.version ? (
         <a
           className="shell-studio-tool"
@@ -210,7 +222,7 @@ export function StudioPreviewToolbar({
   onDevice,
   onSelectArtifact,
   onClose,
-}: IPreviewToolsProps & {
+}: Omit<IPreviewToolsProps, "artifactId"> & {
   detail: IArtifactDetail;
   device: IDevice;
   artifacts: readonly IArtifactSummary[];
@@ -228,7 +240,11 @@ export function StudioPreviewToolbar({
       />
       <VersionSelect detail={detail} version={version} onVersion={onVersion} />
       <DeviceDropdown device={device} onDevice={onDevice} />
-      <PreviewTools version={version} comments={comments} />
+      <PreviewTools
+        version={version}
+        comments={comments}
+        artifactId={detail.artifact.id}
+      />
     </StudioHeader>
   );
 }

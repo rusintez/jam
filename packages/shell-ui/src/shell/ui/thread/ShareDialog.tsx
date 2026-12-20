@@ -31,7 +31,7 @@ import {
   type IThreadExportDocument,
 } from "../../engine/share-export";
 import { threadExportPdf } from "../../engine/share-pdf";
-import { threadPermalink } from "../../engine/routes";
+import { accountThreadPath, threadPermalink } from "../../engine/routes";
 import {
   canInviteToThreadUi,
   capabilitiesForAccount,
@@ -313,6 +313,7 @@ const useShareLinkActions = (
   state: ShellState,
   api: ShellApi,
   snapshot: IThreadSnapshot,
+  artifactId: string | undefined,
   onClose: () => void,
 ) => {
   const [copied, setCopied] = React.useState(false);
@@ -321,11 +322,18 @@ const useShareLinkActions = (
     capabilitiesForAccount(state.me, state.home),
   );
   const copyLink = () => {
-    const url = threadPermalink(
-      globalThis.location?.origin ?? "",
-      snapshot.thread.workspaceId,
-      snapshot.thread.id,
-    );
+    const origin = globalThis.location?.origin ?? "";
+    const url = artifactId
+      ? `${origin.replace(/\/+$/, "")}${accountThreadPath(
+          snapshot.thread.workspaceId,
+          snapshot.thread.id,
+          { artifactId },
+        )}`
+      : threadPermalink(
+          origin,
+          snapshot.thread.workspaceId,
+          snapshot.thread.id,
+        );
     void copyText(url).then(ok => {
       if (!ok) return;
       setCopied(true);
@@ -344,22 +352,26 @@ function ShareDialogBody({
   api,
   transport,
   snapshot,
+  artifactId,
   onClose,
 }: {
   state: ShellState;
   api: ShellApi;
   transport?: IShellTransport;
   snapshot: IThreadSnapshot;
+  artifactId?: string;
   onClose: () => void;
 }) {
-  const link = useShareLinkActions(state, api, snapshot, onClose);
+  const link = useShareLinkActions(state, api, snapshot, artifactId, onClose);
   const exporter = useThreadExport(state, snapshot, transport);
   return (
     <DialogContent
       showCloseButton={false}
       className="shell-dialog shell-share-dialog"
     >
-      <DialogTitle className="sr-only">Share thread</DialogTitle>
+      <DialogTitle className="sr-only">
+        {artifactId ? "Share artifact" : "Share thread"}
+      </DialogTitle>
       <DialogDescription className="sr-only">
         Copy a link, invite people, or download the thread.
       </DialogDescription>
@@ -382,10 +394,12 @@ export function ShareThreadButton({
   state,
   api,
   transport,
+  artifactId,
 }: {
   state: ShellState;
   api: ShellApi;
   transport?: IShellTransport;
+  artifactId?: string;
 }) {
   const [open, setOpen] = React.useState(false);
   const snapshot = state.snapshot;
@@ -396,11 +410,11 @@ export function ShareThreadButton({
         variant="ghost"
         size="sm"
         className="shell-share-trigger"
-        aria-label="Share thread"
+        aria-label={artifactId ? "Share artifact" : "Share thread"}
         title="Share"
         onClick={() => setOpen(true)}
       >
-        <Share2Icon size={15} aria-hidden="true" />
+        <Share2Icon size={14} aria-hidden="true" />
         <span className="shell-share-label">Share</span>
       </Button>
       <Dialog
@@ -415,6 +429,7 @@ export function ShareThreadButton({
             api={api}
             transport={transport}
             snapshot={snapshot}
+            artifactId={artifactId}
             onClose={() => setOpen(false)}
           />
         ) : null}

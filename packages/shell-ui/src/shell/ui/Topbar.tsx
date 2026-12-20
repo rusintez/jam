@@ -10,8 +10,6 @@ import {
 } from "@/components/ui/tooltip";
 import { shell } from "../shell";
 import { shellBreadcrumbs, type IShellBreadcrumb } from "../engine/breadcrumbs";
-import type { IShellTransport } from "../transport/types";
-import { ShareThreadButton } from "./thread/ShareDialog";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -197,15 +195,7 @@ function ContextToggle({ open, api }: { open: boolean; api: ShellApi }) {
   );
 }
 
-export function Topbar({
-  state,
-  api,
-  transport,
-}: {
-  state: ShellState;
-  api: ShellApi;
-  transport?: IShellTransport;
-}) {
+export function Topbar({ state, api }: { state: ShellState; api: ShellApi }) {
   const showThreadContext =
     state.activeNav === "thread" || state.activeNav === "cos";
   return (
@@ -218,7 +208,6 @@ export function Topbar({
       <TopbarBreadcrumbs state={state} api={api} />
       {showThreadContext ? (
         <div className="shell-topbar-actions">
-          <ShareThreadButton state={state} api={api} transport={transport} />
           <ContextToggle open={state.contextOpen} api={api} />
         </div>
       ) : null}
