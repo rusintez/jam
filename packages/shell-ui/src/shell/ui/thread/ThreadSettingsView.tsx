@@ -7,6 +7,7 @@ import { splitThreadResourceLinks } from "../../engine/context";
 import { capabilitiesForAccount } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import { ThreadContextDetails } from "../context/ContextPanel";
+import { ThreadArchiveSection } from "./ThreadArchive";
 import { ThreadRenameSection } from "./ThreadRename";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -107,12 +108,20 @@ function ThreadSettingsTop({
       />
       <ThreadOverview state={state} snapshot={snapshot} />
       {principal && thread.kind === "thread" ? (
-        <ThreadRenameSection
-          key={thread.id}
-          thread={thread}
-          transport={transport}
-          api={api}
-        />
+        <>
+          <ThreadRenameSection
+            key={thread.id}
+            thread={thread}
+            transport={transport}
+            api={api}
+          />
+          <ThreadArchiveSection
+            thread={thread}
+            active={state.activeThreadId === thread.id}
+            transport={transport}
+            api={api}
+          />
+        </>
       ) : null}
     </>
   );

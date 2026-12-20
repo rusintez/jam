@@ -109,7 +109,7 @@ is convenience only.
   Breezy is working, orange dot for pending approval/elicitation, blue dot for
   an unread Breezy reply. Member view uses shared threads only, grouped by
   project if present.
-- **Thread actions + full-screen settings:** thread rows expose a hover/focus `...` menu with **Rename thread** (principal, dialog) and **Thread settings** (`/a/:accountId/threads/:threadId/settings`). Thread settings uses the account-settings full-page layout: Overview stats, inline thread rename, and all thread context sections (usage, participants, workspaces, assets, schedules, style guide, changed files, notes) as cards; breadcrumbs show `Workspace / Project / Thread / Settings` with the thread crumb linking back.
+- **Thread actions + full-screen settings:** thread rows expose a hover/focus `...` menu with **Rename** (principal, dialog) and **Settings** (`/a/:accountId/threads/:threadId/settings`). Thread settings uses the account-settings full-page layout: Overview stats, inline thread rename, Archive thread confirmation, and all thread context sections (usage, participants, workspaces, assets, schedules, style guide, changed files, notes) as cards; breadcrumbs show `Workspace / Project / Thread / Settings` with the thread crumb linking back.
 - **Incremental lists:** sidebar project thread groups and Inbox mount an
   initial window (12/16 rows) and reveal one additional row per animation frame
   while an `IntersectionObserver` sentinel is near the viewport; the active
@@ -130,7 +130,7 @@ is convenience only.
   session dialogs are triggered through `ui-events.ts` shell events.
 
 - **Sidebar keyboard navigation:** `SidebarKeyboardProvider` applies UI SDK tree/roving-focus guidance across the whole sidebar: account switcher, navigation, Create, projects, threads, onboarding, and profile trigger share one roving Tab stop. Up/Down/Home/End move visible rows; Right/Left expand/collapse project branches, enter children, return to parent, or open row details/menus; Enter/Space activate the focused control; Shift+F10/ContextMenu open the focused row's `...` menu; `*` expands all projects; letters jump by label via UI SDK `createTypeahead`/`isTypeaheadKey`/`labelOf`; RTL swaps arrow directions via `isRTL`. Account/profile dropdowns retain native menu arrow/Enter/Space/Escape behavior and restore focus to their triggers.
-- **Archive instead of delete (2026-12-20):** project, thread, Library resource/skill, Studio artifact, and site exposure actions now archive rows rather than hard-deleting them. Archived items disappear from active sidebar, Inbox, Library, linked-thread context, Drive, Sites, and public site routing; the archive view is intentionally deferred. Only runtime workspaces and account/workspace removal remain destructive. Thread rows expose **Archive thread** in the `...` menu; project dialogs use **Archive project**; resources/skills/artifacts/sites use archive confirmations.
+- **Archive instead of delete (2026-12-20):** project, thread, Library resource/skill, Studio artifact, and site exposure actions now archive rows rather than hard-deleting them. Archived items disappear from active sidebar, Inbox, Library, linked-thread context, Drive, Sites, and public site routing; the archive view is intentionally deferred. Only runtime workspaces and account/workspace removal remain destructive. **Archive thread** lives in Thread settings; project dialogs use **Archive project**; resources/skills/artifacts/sites use archive confirmations.
 
 ### 2.4 Thread main
 

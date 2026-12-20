@@ -67,6 +67,46 @@ function useThreadArchive(
   return { busy, error, archive };
 }
 
+export function ThreadArchiveSection({
+  thread,
+  active,
+  transport,
+  api,
+}: {
+  thread: IThreadSummary;
+  active: boolean;
+  transport: IShellTransport;
+  api: ShellApi;
+}) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <section className="shell-settings-section">
+        <div className="shell-settings-section-head">
+          <h2>Archive thread</h2>
+          <span>
+            Hide this thread from the sidebar and inbox. It stays stored for the
+            archive view.
+          </span>
+        </div>
+        <Button variant="secondary" onClick={() => setOpen(true)}>
+          <ArchiveIcon size={14} aria-hidden="true" />
+          Archive thread
+        </Button>
+      </section>
+      {open ? (
+        <ThreadArchiveDialog
+          thread={thread}
+          active={active}
+          transport={transport}
+          api={api}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
 export function ThreadArchiveDialog({
   thread,
   active,

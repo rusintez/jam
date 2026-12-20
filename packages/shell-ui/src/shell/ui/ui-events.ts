@@ -5,9 +5,10 @@ export type IShellProjectDialog =
   | { kind: "edit"; project: IProject }
   | { kind: "archive"; project: IProject };
 
-export type IShellThreadDialog =
-  | { kind: "rename"; thread: IThreadSummary }
-  | { kind: "archive"; thread: IThreadSummary };
+export type IShellThreadDialog = {
+  kind: "rename";
+  thread: IThreadSummary;
+};
 
 const PROJECT_DIALOG_EVENT = "shell:project-dialog";
 const THREAD_DIALOG_EVENT = "shell:thread-dialog";
