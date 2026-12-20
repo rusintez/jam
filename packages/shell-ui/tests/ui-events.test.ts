@@ -48,13 +48,14 @@ describe("shell UI command events", () => {
     assert.equal(sessions, 1);
   });
 
-  it("dispatches thread rename dialog requests", () => {
+  it("dispatches thread rename and archive dialog requests", () => {
     const events: string[] = [];
     const stop = onThreadDialog(dialog => events.push(dialog.kind));
     openThreadDialog({ kind: "rename", thread: renameThread });
+    openThreadDialog({ kind: "archive", thread: renameThread });
     stop();
     openThreadDialog({ kind: "rename", thread: renameThread });
-    assert.deepEqual(events, ["rename"]);
+    assert.deepEqual(events, ["rename", "archive"]);
   });
 
   it("dispatches perf counter toggle requests", () => {

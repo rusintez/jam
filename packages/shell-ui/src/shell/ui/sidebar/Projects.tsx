@@ -41,6 +41,7 @@ import {
 import { ProjectGlyph } from "../ProjectGlyph";
 import { useIncrementalList } from "../useIncrementalList";
 import { RenameThreadDialog } from "../thread/ThreadRename";
+import { ThreadArchiveDialog } from "../thread/ThreadArchive";
 import { sidebarRowKeys, useSidebarKeyboardContext } from "./SidebarKeyboard";
 import {
   onProjectDialog,
@@ -137,8 +138,10 @@ function ThreadRows({
           active={activeId === thread.id}
           status={threadSidebarStatus(state.home, thread)}
           canRename={principal && thread.kind === "thread"}
+          canArchive={principal && thread.kind === "thread"}
           onOpen={() => api.openThread(thread.id)}
           onRename={() => openThreadDialog({ kind: "rename", thread })}
+          onArchive={() => openThreadDialog({ kind: "archive", thread })}
           onSettings={() => api.openThreadSettings(thread.id)}
         />
       ))}
@@ -477,16 +480,30 @@ function ProjectNav({
 
 function ThreadDialogsOverlay({
   dialog,
+  state,
   api,
   transport,
   onClose,
 }: {
   dialog: IShellThreadDialog | null;
+  state: ShellState;
   api: ShellApi;
   transport?: IShellTransport;
   onClose: () => void;
 }) {
   if (!dialog || !transport) return null;
+  if (dialog.kind === "archive") {
+    return (
+      <ThreadArchiveDialog
+        key={dialog.thread.id}
+        thread={dialog.thread}
+        active={state.activeThreadId === dialog.thread.id}
+        transport={transport}
+        api={api}
+        onClose={onClose}
+      />
+    );
+  }
   return (
     <RenameThreadDialog
       key={`${dialog.thread.id}-${dialog.thread.title}`}
@@ -536,6 +553,7 @@ export function ProjectList({
       />
       <ThreadDialogsOverlay
         dialog={threadDialog}
+        state={state}
         api={api}
         transport={transport}
         onClose={() => setThreadDialog(null)}
