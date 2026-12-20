@@ -10,7 +10,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { IProjectColor, IProjectGlyph } from "@uikit/shell-api/contracts";
-import { ArchiveIcon, XIcon } from "lucide-react";
+import { ArchiveIcon, SearchIcon, XIcon } from "lucide-react";
 import {
   DEFAULT_PROJECT_COLOR,
   DEFAULT_PROJECT_GLYPH,
@@ -18,6 +18,10 @@ import {
   PROJECT_GLYPH_OPTIONS,
   projectColorValue,
 } from "../../engine/project-appearance";
+import {
+  loadLucideCatalog,
+  type ILucideIconOption,
+} from "../../engine/lucide-catalog";
 
 export type IProjectDraft = {
   name: string;
@@ -117,6 +121,225 @@ const useProjectForm = (
   };
 };
 
+const GLYPH_PAGE_SIZE = 96;
+type IProjectGlyphMode = "popular" | "all";
+const glyphMatches = (option: ILucideIconOption, query: string) => {
+  const clean = query.trim().toLowerCase();
+  if (!clean) return true;
+  return (
+    option.id.includes(clean) || option.label.toLowerCase().includes(clean)
+  );
+};
+const isCustomGlyph = (glyph: IProjectGlyph) =>
+  !PROJECT_GLYPH_OPTIONS.some(option => option.id === glyph);
+const findSelectedGlyph = (
+  value: IProjectGlyph,
+  catalog: readonly ILucideIconOption[] | null,
+) => {
+  if (!value) return undefined;
+  return [...PROJECT_GLYPH_OPTIONS, ...(catalog ?? [])].find(
+    option => option.id === value,
+  );
+};
+const includeSelectedGlyph = (
+  options: readonly ILucideIconOption[],
+  selected: ILucideIconOption | undefined,
+  query: string,
+) => {
+  if (!selected || query.trim().length > 0) return options;
+  if (options.some(option => option.id === selected.id)) return options;
+  return [selected, ...options];
+};
+const useProjectGlyphCatalog = (enabled: boolean) => {
+  const [catalog, setCatalog] = React.useState<
+    readonly ILucideIconOption[] | null
+  >(null);
+  const [error, setError] = React.useState("");
+  React.useEffect(() => {
+    if (!enabled || catalog || error) return;
+    let alive = true;
+    void loadLucideCatalog()
+      .then(entries => {
+        if (alive) setCatalog(entries);
+      })
+      .catch(() => {
+        if (alive) setError("Could not load Lucide icons");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [enabled, catalog, error]);
+  return { catalog, loading: enabled && !catalog && !error, error };
+};
+function GlyphOptionButton({
+  option,
+  selected,
+  onChange,
+}: {
+  option: ILucideIconOption;
+  selected: boolean;
+  onChange: (value: IProjectGlyph) => void;
+}) {
+  const Icon = option.icon;
+  return (
+    <Button
+      type="button"
+      variant={selected ? "secondary" : "ghost"}
+      size="icon-sm"
+      className={
+        selected
+          ? "ring-2 ring-ring ring-offset-2 ring-offset-background"
+          : "text-muted-foreground"
+      }
+      aria-label={option.label}
+      aria-pressed={selected}
+      title={option.label}
+      onClick={() => onChange(option.id)}
+    >
+      <Icon className="size-4" />
+    </Button>
+  );
+}
+function ProjectGlyphGrid({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly ILucideIconOption[];
+  value: IProjectGlyph;
+  onChange: (value: IProjectGlyph) => void;
+}) {
+  return (
+    <div className="shell-project-glyph-grid">
+      {options.map(option => (
+        <GlyphOptionButton
+          key={option.id}
+          option={option}
+          selected={option.id === value}
+          onChange={onChange}
+        />
+      ))}
+    </div>
+  );
+}
+function ProjectGlyphToolbar({
+  query,
+  all,
+  onQuery,
+  onToggleAll,
+}: {
+  query: string;
+  all: boolean;
+  onQuery: (value: string) => void;
+  onToggleAll: () => void;
+}) {
+  return (
+    <div className="shell-project-glyph-toolbar">
+      <div className="shell-project-glyph-search">
+        <SearchIcon size={14} aria-hidden="true" />
+        <Input
+          name="project-glyph-search"
+          value={query}
+          onChange={event => onQuery(event.currentTarget.value)}
+          placeholder="Search Lucide icons..."
+          aria-label="Search Lucide icons"
+        />
+      </div>
+      <Button
+        type="button"
+        size="sm"
+        variant={all ? "secondary" : "ghost"}
+        aria-pressed={all}
+        onClick={onToggleAll}
+      >
+        {all ? "Popular" : "All icons"}
+      </Button>
+    </div>
+  );
+}
+type IProjectGlyphResultsProps = {
+  loading: boolean;
+  error: string;
+  options: readonly ILucideIconOption[];
+  visible: readonly ILucideIconOption[];
+  limit: number;
+  value: IProjectGlyph;
+  onMore: () => void;
+  onChange: (value: IProjectGlyph) => void;
+};
+function ProjectGlyphResults({
+  loading,
+  error,
+  options,
+  visible,
+  limit,
+  value,
+  onMore,
+  onChange,
+}: IProjectGlyphResultsProps) {
+  return (
+    <>
+      {loading ? (
+        <p className="shell-project-glyph-status">Loading Lucide icons...</p>
+      ) : null}
+      {error ? (
+        <p className="shell-form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <ProjectGlyphGrid options={visible} value={value} onChange={onChange} />
+      {!loading && !error && options.length === 0 ? (
+        <p className="shell-project-glyph-status">No icons match.</p>
+      ) : null}
+      {options.length > limit ? (
+        <Button type="button" variant="ghost" size="sm" onClick={onMore}>
+          Show more ({options.length - limit} left)
+        </Button>
+      ) : null}
+    </>
+  );
+}
+type IProjectGlyphPickerViewProps = IProjectGlyphResultsProps & {
+  query: string;
+  all: boolean;
+  onQuery: (value: string) => void;
+  onToggleAll: () => void;
+};
+function ProjectGlyphPickerView({
+  query,
+  all,
+  loading,
+  error,
+  options,
+  visible,
+  limit,
+  value,
+  onQuery,
+  onToggleAll,
+  onMore,
+  onChange,
+}: IProjectGlyphPickerViewProps) {
+  return (
+    <div className="shell-project-glyph-picker">
+      <ProjectGlyphToolbar
+        query={query}
+        all={all}
+        onQuery={onQuery}
+        onToggleAll={onToggleAll}
+      />
+      <ProjectGlyphResults
+        loading={loading}
+        error={error}
+        options={options}
+        visible={visible}
+        limit={limit}
+        value={value}
+        onMore={onMore}
+        onChange={onChange}
+      />
+    </div>
+  );
+}
 function ProjectGlyphPicker({
   value,
   onChange,
@@ -124,32 +347,40 @@ function ProjectGlyphPicker({
   value: IProjectGlyph;
   onChange: (value: IProjectGlyph) => void;
 }) {
+  const [mode, setMode] = React.useState<IProjectGlyphMode>(() =>
+    isCustomGlyph(value) ? "all" : "popular",
+  );
+  const [query, setQuery] = React.useState("");
+  const [limit, setLimit] = React.useState(GLYPH_PAGE_SIZE);
+  const wantsCatalog = mode === "all" || query.trim().length > 0;
+  const { catalog, loading, error } = useProjectGlyphCatalog(wantsCatalog);
+  const source = wantsCatalog ? (catalog ?? []) : PROJECT_GLYPH_OPTIONS;
+  const selected = findSelectedGlyph(value, catalog);
+  const filtered = source.filter(option => glyphMatches(option, query));
+  const options = includeSelectedGlyph(filtered, selected, query);
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    setLimit(GLYPH_PAGE_SIZE);
+  };
+  const toggleAll = () => {
+    setMode(current => (current === "popular" ? "all" : "popular"));
+    setLimit(GLYPH_PAGE_SIZE);
+  };
   return (
-    <div className="shell-project-glyph-grid">
-      {PROJECT_GLYPH_OPTIONS.map(option => {
-        const Icon = option.icon;
-        const selected = option.id === value;
-        return (
-          <Button
-            key={option.id}
-            type="button"
-            variant={selected ? "secondary" : "ghost"}
-            size="icon-sm"
-            className={
-              selected
-                ? "ring-2 ring-ring ring-offset-2 ring-offset-background"
-                : "text-muted-foreground"
-            }
-            aria-label={option.label}
-            aria-pressed={selected}
-            title={option.label}
-            onClick={() => onChange(option.id)}
-          >
-            <Icon className="size-4" />
-          </Button>
-        );
-      })}
-    </div>
+    <ProjectGlyphPickerView
+      query={query}
+      all={mode === "all"}
+      loading={loading}
+      error={error}
+      options={options}
+      visible={options.slice(0, limit)}
+      limit={limit}
+      value={value}
+      onQuery={changeQuery}
+      onToggleAll={toggleAll}
+      onMore={() => setLimit(current => current + GLYPH_PAGE_SIZE)}
+      onChange={onChange}
+    />
   );
 }
 

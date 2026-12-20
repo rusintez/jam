@@ -49,28 +49,12 @@ export const zThreadSuggestions = z.object({
 });
 export type IThreadSuggestions = z.infer<typeof zThreadSuggestions>;
 
-export const zProjectGlyph = z.enum([
-  "folder",
-  "briefcase",
-  "code",
-  "rocket",
-  "palette",
-  "book-open",
-  "globe",
-  "music",
-  "camera",
-  "heart",
-  "star",
-  "zap",
-  "flask-conical",
-  "layers",
-  "database",
-  "terminal",
-  "shopping-bag",
-  "graduation-cap",
-  "wrench",
-  "coffee",
-]);
+export const zProjectGlyph = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 export type IProjectGlyph = z.infer<typeof zProjectGlyph>;
 
 export const zProjectColor = z.enum([

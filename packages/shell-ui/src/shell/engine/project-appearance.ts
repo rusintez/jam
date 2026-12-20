@@ -70,8 +70,10 @@ export const PROJECT_COLOR_OPTIONS: readonly {
   { id: "pink", label: "Pink" },
 ];
 
+export const findProjectGlyphIcon = (glyph: IProjectGlyph): LucideIcon | null =>
+  PROJECT_GLYPH_OPTIONS.find(option => option.id === glyph)?.icon ?? null;
 export const projectGlyphIcon = (glyph: IProjectGlyph): LucideIcon =>
-  PROJECT_GLYPH_OPTIONS.find(option => option.id === glyph)?.icon ?? FolderIcon;
+  findProjectGlyphIcon(glyph) ?? FolderIcon;
 
 export const projectColorValue = (color: IProjectColor) =>
   `var(--project-${color})`;

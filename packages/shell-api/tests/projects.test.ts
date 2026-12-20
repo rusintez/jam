@@ -35,6 +35,10 @@ describe("project appearance contracts", () => {
       zProjectUpdateInput.safeParse({ glyph: "palette" }).success,
       true,
     );
+    assert.equal(
+      zProjectUpdateInput.safeParse({ glyph: "sparkles" }).success,
+      true,
+    );
   });
 });
 
@@ -43,7 +47,7 @@ describe("project appearance validation", () => {
     assert.equal(
       zProjectCreateInput.safeParse({
         name: "Website",
-        glyph: "not-an-icon",
+        glyph: "Not an icon!",
       }).success,
       false,
     );
@@ -63,8 +67,9 @@ describe("project appearance validation", () => {
   });
   it("parses persisted values with defaults for legacy rows", () => {
     assert.equal(parseProjectGlyph("rocket"), "rocket");
+    assert.equal(parseProjectGlyph("sparkles"), "sparkles");
     assert.equal(parseProjectColor("pink"), "pink");
-    assert.equal(parseProjectGlyph("bad"), DEFAULT_PROJECT_GLYPH);
+    assert.equal(parseProjectGlyph("Bad glyph!"), DEFAULT_PROJECT_GLYPH);
     assert.equal(parseProjectColor(null), DEFAULT_PROJECT_COLOR);
   });
 });

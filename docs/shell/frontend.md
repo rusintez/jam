@@ -114,6 +114,7 @@ is convenience only.
   initial window (12/16 rows) and reveal one additional row per animation frame
   while an `IntersectionObserver` sentinel is near the viewport; the active
   deep-linked thread is always included.
+- **Project icons:** Project dialogs keep 20 popular static Lucide glyphs for a fast default grid plus a searchable **All icons** mode that lazy-loads the complete Lucide icon catalog in a separate chunk; custom persisted glyphs render through a cached lazy icon loader with a Folder fallback. The stored glyph contract accepts kebab-case Lucide names up to 64 chars.
 - **Perf HUD:** `PerfStats` mounts mrdoob `stats.js` in the top-right at
   `calc(safe-area-inset-top + 84px)` / `12px` right (80×48, default FPS panel;
   click cycles panels). Hidden by default; Command+K "Toggle FPS counter"
