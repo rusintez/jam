@@ -16,6 +16,7 @@ import {
   ShellGate,
   ShellStateProvider,
   ThreadRoute,
+  ThreadSettingsRoute,
   AccountFallback,
   AccountSettingsRoute,
   LegacyAccountRedirect,
@@ -54,6 +55,10 @@ function ShellAppRoutes({ transport }: { transport?: IShellTransport }) {
                     <Route path="drive" element={<DriveRoute />} />
                     <Route path="settings" element={<AccountSettingsRoute />} />
                     <Route path="threads/:threadId" element={<ThreadRoute />} />
+                    <Route
+                      path="threads/:threadId/settings"
+                      element={<ThreadSettingsRoute />}
+                    />
                     <Route path="*" element={<AccountFallback />} />
                   </Route>
                   <Route path="*" element={<RootGate />} />

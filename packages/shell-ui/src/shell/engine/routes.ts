@@ -6,6 +6,7 @@ export type IShellRouteView =
   | "library"
   | "drive"
   | "thread"
+  | "thread-settings"
   | "settings";
 
 export type IShellRoute = {
@@ -36,6 +37,11 @@ export const accountSectionPath = (
   accountId: string,
   nav: Exclude<IShellNavItem, "cos">,
 ) => `/a/${enc(accountId)}/${nav}`;
+
+export const accountThreadSettingsPath = (
+  accountId: string,
+  threadId: string,
+) => `/a/${enc(accountId)}/threads/${enc(threadId)}/settings`;
 
 export const accountThreadPath = (
   accountId: string,
@@ -116,7 +122,12 @@ const parseSectionRoute = (
     return { accountId, view: "cos", threadId: null, ...studio };
   }
   if (section === "threads" && parts[3]) {
-    return { accountId, view: "thread", threadId: parts[3], ...studio };
+    return {
+      accountId,
+      view: parts[4] === "settings" ? "thread-settings" : "thread",
+      threadId: parts[3],
+      ...studio,
+    };
   }
   return null;
 };

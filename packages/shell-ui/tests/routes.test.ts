@@ -11,6 +11,7 @@ import {
   accountPathForNav,
   accountSettingsPath,
   accountThreadPath,
+  accountThreadSettingsPath,
   googleAuthStartPath,
   threadPermalink,
 } from "../src/shell/engine/routes";
@@ -33,6 +34,10 @@ describe("shell route builders", () => {
       "/a/a1/threads/t1?studio=1",
     );
     assert.equal(accountThreadPath("a1", "t1"), "/a/a1/threads/t1");
+    assert.equal(
+      accountThreadSettingsPath("a1", "t1"),
+      "/a/a1/threads/t1/settings",
+    );
     assert.equal(
       threadPermalink("https://breezy.zsx.app/", "a1", "t1"),
       "https://breezy.zsx.app/a/a1/threads/t1",
@@ -81,9 +86,14 @@ describe("shell route parsing", () => {
     assert.equal(parseShellRoute("/invite/tok"), null);
   });
 
-  it("parses account settings routes", () => {
+  it("parses account and thread settings routes", () => {
     assert.equal(parseShellRoute("/a/a1/settings")?.view, "settings");
     assert.equal(parseShellRoute("/a/a1/settings")?.threadId, null);
+    assert.equal(
+      parseShellRoute("/a/a1/threads/t1/settings")?.view,
+      "thread-settings",
+    );
+    assert.equal(parseShellRoute("/a/a1/threads/t1/settings")?.threadId, "t1");
   });
 
   it("handles legacy deep links and studio query removal", () => {

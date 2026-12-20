@@ -1,11 +1,14 @@
-import type { IProject } from "@uikit/shell-api/contracts";
+import type { IProject, IThreadSummary } from "@uikit/shell-api/contracts";
 
 export type IShellProjectDialog =
   | { kind: "new" }
   | { kind: "edit"; project: IProject }
   | { kind: "delete"; project: IProject };
 
+export type IShellThreadDialog = { kind: "rename"; thread: IThreadSummary };
+
 const PROJECT_DIALOG_EVENT = "shell:project-dialog";
+const THREAD_DIALOG_EVENT = "shell:thread-dialog";
 const SESSIONS_DIALOG_EVENT = "shell:sessions-dialog";
 const PERF_STATS_TOGGLE_EVENT = "shell:perf-stats-toggle";
 
@@ -26,6 +29,25 @@ export const onProjectDialog = (
   };
   window.addEventListener(PROJECT_DIALOG_EVENT, listener);
   return () => window.removeEventListener(PROJECT_DIALOG_EVENT, listener);
+};
+
+export const openThreadDialog = (dialog: IShellThreadDialog) => {
+  window.dispatchEvent(
+    new CustomEvent<IShellThreadDialog>(THREAD_DIALOG_EVENT, {
+      detail: dialog,
+    }),
+  );
+};
+
+export const onThreadDialog = (
+  handler: (dialog: IShellThreadDialog) => void,
+) => {
+  const listener = (event: Event) => {
+    const dialog = (event as CustomEvent<IShellThreadDialog>).detail;
+    if (dialog) handler(dialog);
+  };
+  window.addEventListener(THREAD_DIALOG_EVENT, listener);
+  return () => window.removeEventListener(THREAD_DIALOG_EVENT, listener);
 };
 
 export const openSessionsDialog = () => {

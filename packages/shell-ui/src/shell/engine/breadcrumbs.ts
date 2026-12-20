@@ -6,7 +6,10 @@ export type IShellBreadcrumb = {
   current: boolean;
 };
 
-const SECTION_LABELS: Record<Exclude<IShellNav, "thread" | "cos">, string> = {
+const SECTION_LABELS: Record<
+  Exclude<IShellNav, "thread" | "thread-settings" | "cos">,
+  string
+> = {
   inbox: "Inbox",
   library: "Library",
   drive: "Drive",
@@ -44,6 +47,15 @@ export const shellBreadcrumbs = (input: {
   }
   if (input.nav === "thread") {
     return [workspace, ...threadCrumbs(input.projectName, input.threadTitle)];
+  }
+  if (input.nav === "thread-settings") {
+    return [
+      workspace,
+      ...threadCrumbs(input.projectName, input.threadTitle).map(crumb =>
+        crumb.id === "thread" ? { ...crumb, current: false } : crumb,
+      ),
+      { id: "thread-settings", label: "Settings", current: true },
+    ];
   }
   return [
     workspace,

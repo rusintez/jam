@@ -36,6 +36,53 @@ function TopbarBadges({ state }: { state: ShellState }) {
   );
 }
 
+function ThreadSettingsCrumb({
+  crumb,
+  state,
+  api,
+}: {
+  crumb: IShellBreadcrumb;
+  state: ShellState;
+  api: ShellApi;
+}) {
+  if (
+    crumb.id !== "thread" ||
+    state.activeNav !== "thread-settings" ||
+    !state.activeThreadId
+  ) {
+    return null;
+  }
+  return (
+    <button
+      type="button"
+      className="shell-breadcrumb-link"
+      title={crumb.label}
+      onClick={() => api.openThread(state.activeThreadId ?? "")}
+    >
+      {crumb.label}
+    </button>
+  );
+}
+
+function WorkspaceCrumb({
+  crumb,
+  api,
+}: {
+  crumb: IShellBreadcrumb;
+  api: ShellApi;
+}) {
+  return (
+    <button
+      type="button"
+      className="shell-breadcrumb-link"
+      title={crumb.label}
+      onClick={() => api.selectNav("inbox")}
+    >
+      {crumb.label}
+    </button>
+  );
+}
+
 function CrumbContent({
   crumb,
   state,
@@ -55,16 +102,16 @@ function CrumbContent({
     return (
       <>
         {icon}
-        <button
-          type="button"
-          className="shell-breadcrumb-link"
-          title={crumb.label}
-          onClick={() => api.selectNav("inbox")}
-        >
-          {crumb.label}
-        </button>
+        <WorkspaceCrumb crumb={crumb} api={api} />
       </>
     );
+  }
+  if (
+    crumb.id === "thread" &&
+    state.activeNav === "thread-settings" &&
+    state.activeThreadId
+  ) {
+    return <ThreadSettingsCrumb crumb={crumb} state={state} api={api} />;
   }
   if (crumb.current) {
     return (

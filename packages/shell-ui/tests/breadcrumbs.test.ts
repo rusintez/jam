@@ -26,6 +26,25 @@ describe("shell breadcrumbs", () => {
       { id: "cos", label: "CoS", current: true },
     ]);
   });
+});
+
+describe("thread settings breadcrumbs", () => {
+  it("builds thread settings trails", () => {
+    assert.deepEqual(
+      shellBreadcrumbs({
+        workspaceName: "Acme",
+        nav: "thread-settings",
+        projectName: "Launch",
+        threadTitle: "Hero copy",
+      }),
+      [
+        { id: "workspace", label: "Acme", current: false },
+        { id: "project", label: "Launch", current: false },
+        { id: "thread", label: "Hero copy", current: false },
+        { id: "thread-settings", label: "Settings", current: true },
+      ],
+    );
+  });
 
   it("builds thread trails with optional project and title fallback", () => {
     assert.deepEqual(

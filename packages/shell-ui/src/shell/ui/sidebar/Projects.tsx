@@ -40,7 +40,14 @@ import {
 } from "./ProjectDialogs";
 import { ProjectGlyph } from "../ProjectGlyph";
 import { useIncrementalList } from "../useIncrementalList";
-import { onProjectDialog, type IShellProjectDialog } from "../ui-events";
+import { RenameThreadDialog } from "../thread/ThreadRename";
+import {
+  onProjectDialog,
+  onThreadDialog,
+  openThreadDialog,
+  type IShellProjectDialog,
+  type IShellThreadDialog,
+} from "../ui-events";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -106,13 +113,15 @@ function ThreadRows({
 }) {
   const activeIndex = threads.findIndex(
     thread =>
-      state.activeNav === "thread" && state.activeThreadId === thread.id,
+      (state.activeNav === "thread" || state.activeNav === "thread-settings") &&
+      state.activeThreadId === thread.id,
   );
   const { visibleCount, sentinelRef } = useIncrementalList(
     threads.length,
     12,
     activeIndex >= 0 ? activeIndex + 1 : 0,
   );
+  const principal = capabilitiesForAccount(state.me, state.home).principal;
   return (
     <div className={className}>
       {threads.slice(0, visibleCount).map(thread => (
@@ -120,10 +129,15 @@ function ThreadRows({
           key={thread.id}
           thread={thread}
           active={
-            state.activeNav === "thread" && state.activeThreadId === thread.id
+            (state.activeNav === "thread" ||
+              state.activeNav === "thread-settings") &&
+            state.activeThreadId === thread.id
           }
           status={threadSidebarStatus(state.home, thread)}
+          canRename={principal && thread.kind === "thread"}
           onOpen={() => api.openThread(thread.id)}
+          onRename={() => openThreadDialog({ kind: "rename", thread })}
+          onSettings={() => api.openThreadSettings(thread.id)}
         />
       ))}
       {visibleCount < threads.length ? (
@@ -434,7 +448,10 @@ export function ProjectList({
   transport?: IShellTransport;
 }) {
   const [dialog, setDialog] = React.useState<IShellProjectDialog | null>(null);
+  const [threadDialog, setThreadDialog] =
+    React.useState<IShellThreadDialog | null>(null);
   React.useEffect(() => onProjectDialog(setDialog), []);
+  React.useEffect(() => onThreadDialog(setThreadDialog), []);
   const home = state.home;
   if (!home) return null;
   const capabilities = capabilitiesForAccount(state.me, home);
@@ -457,6 +474,15 @@ export function ProjectList({
         onClose={() => setDialog(null)}
         actions={projectActionsFor(home.workspace.id, api, transport)}
       />
+      {threadDialog?.kind === "rename" && transport ? (
+        <RenameThreadDialog
+          key={`${threadDialog.thread.id}-${threadDialog.thread.title}`}
+          thread={threadDialog.thread}
+          transport={transport}
+          api={api}
+          onClose={() => setThreadDialog(null)}
+        />
+      ) : null}
     </>
   );
 }

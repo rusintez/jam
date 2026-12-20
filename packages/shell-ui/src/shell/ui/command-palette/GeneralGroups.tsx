@@ -222,8 +222,54 @@ export function AccountsGroup(props: IPaletteProps) {
   );
 }
 
-export function CurrentThreadGroup(props: IPaletteProps) {
+function CurrentThreadActions({
+  props,
+  thread,
+}: {
+  props: IPaletteProps;
+  thread: NonNullable<ReturnType<typeof activeThreadOf>>;
+}) {
   const { state, api, capabilities } = props;
+  return (
+    <>
+      {state.activeNav === "thread" || state.activeNav === "cos" ? (
+        <PaletteItem
+          id="thread-context"
+          label="Toggle thread context"
+          keywords="participants assets schedules"
+          icon={<PanelRightIcon size={15} />}
+          onSelect={() => props.run(() => api.toggleContext())}
+        />
+      ) : null}
+      <PaletteItem
+        id="thread-settings"
+        label="Open thread settings"
+        keywords="rename thread details participants workspaces assets"
+        icon={<SettingsIcon size={15} />}
+        onSelect={() => props.run(() => api.openThreadSettings(thread.id))}
+      />
+      <PaletteItem
+        id="thread-studio"
+        label="Toggle Studio"
+        keywords="artifacts preview comments"
+        icon={<MonitorIcon size={15} />}
+        onSelect={() => props.run(() => api.toggleStudio())}
+      />
+      {canInviteToThreadUi(thread, capabilities) ? (
+        <PaletteItem
+          id="thread-invite"
+          label="Invite people to this thread"
+          keywords="share members add"
+          icon={<UserPlusIcon size={15} />}
+          onSelect={() => props.run(() => api.openInvite())}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function CurrentThreadGroup(props: IPaletteProps) {
+  const { state } = props;
   const thread = activeThreadOf(state);
   if (!thread) return null;
   return (
@@ -244,31 +290,7 @@ export function CurrentThreadGroup(props: IPaletteProps) {
           })
         }
       />
-      {state.activeNav === "thread" || state.activeNav === "cos" ? (
-        <PaletteItem
-          id="thread-context"
-          label="Toggle thread context"
-          keywords="participants assets schedules"
-          icon={<PanelRightIcon size={15} />}
-          onSelect={() => props.run(() => api.toggleContext())}
-        />
-      ) : null}
-      <PaletteItem
-        id="thread-studio"
-        label="Toggle Studio"
-        keywords="artifacts preview comments"
-        icon={<MonitorIcon size={15} />}
-        onSelect={() => props.run(() => api.toggleStudio())}
-      />
-      {canInviteToThreadUi(thread, capabilities) ? (
-        <PaletteItem
-          id="thread-invite"
-          label="Invite people to this thread"
-          keywords="share members add"
-          icon={<UserPlusIcon size={15} />}
-          onSelect={() => props.run(() => api.openInvite())}
-        />
-      ) : null}
+      <CurrentThreadActions props={props} thread={thread} />
     </CommandGroup>
   );
 }

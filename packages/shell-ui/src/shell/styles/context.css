@@ -284,3 +284,41 @@ a.shell-context-asset {
   color: var(--muted-foreground);
   font-size: calc(var(--shell-font-size) - 0.125rem);
 }
+
+.shell-thread-settings-context .shell-context-content {
+  padding: 0;
+  gap: 18px;
+}
+
+.shell-thread-settings-context .shell-context-section {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+
+.shell-thread-settings-context .shell-context-section-head {
+  margin-bottom: 10px;
+  color: var(--foreground);
+  font-size: calc(var(--shell-font-size) + 0.0625rem);
+  font-weight: 600;
+}
+
+.shell-thread-settings-context .shell-context-section-head h3 {
+  font: inherit;
+}
+
+.shell-thread-settings-context .shell-context-list {
+  gap: 6px;
+  margin: 0;
+}
+
+.shell-thread-settings-context .shell-context-stats-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.shell-thread-settings-context .shell-context-note {
+  margin-top: 0;
+}

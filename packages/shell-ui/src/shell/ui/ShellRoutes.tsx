@@ -18,6 +18,7 @@ import {
   accountPathForNav,
   accountSettingsPath,
   accountThreadPath,
+  accountThreadSettingsPath,
   type IShellRoute,
 } from "../engine/routes";
 import type { useShellController } from "./use-shell-controller";
@@ -29,6 +30,7 @@ import { LibraryView } from "./LibraryView";
 import { ShellLayout } from "./ShellLayout";
 import { ShellViewContext, useShellView } from "./shell-view-context";
 import { AccountSettingsView } from "./settings/AccountSettingsView";
+import { ThreadSettingsView } from "./thread/ThreadSettingsView";
 import { ThreadView } from "./thread/ThreadView";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -125,6 +127,9 @@ const createRoutedApi = (
     },
     openThread: id => {
       if (accountId) navigate(accountThreadPath(accountId, id));
+    },
+    openThreadSettings: id => {
+      if (accountId) navigate(accountThreadSettingsPath(accountId, id));
     },
     openThreadPrefilled: (threadId, text, nav = "thread") => {
       api.openThreadPrefilled(threadId, text, nav);
@@ -302,6 +307,20 @@ export function ThreadRoute() {
       transport={view.transport}
       onSend={view.onSend}
       onCancelRun={view.onCancelRun}
+    />
+  );
+}
+
+export function ThreadSettingsRoute() {
+  const { state, api, transport, onCreateSandbox, onLinkSandbox } =
+    useShellView();
+  return (
+    <ThreadSettingsView
+      state={state}
+      api={api}
+      transport={transport}
+      onCreateSandbox={onCreateSandbox}
+      onLinkSandbox={onLinkSandbox}
     />
   );
 }

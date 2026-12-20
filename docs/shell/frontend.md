@@ -109,6 +109,7 @@ is convenience only.
   Breezy is working, orange dot for pending approval/elicitation, blue dot for
   an unread Breezy reply. Member view uses shared threads only, grouped by
   project if present.
+- **Thread actions + full-screen settings:** thread rows expose a hover/focus `...` menu with **Rename thread** (principal, dialog) and **Thread settings** (`/a/:accountId/threads/:threadId/settings`). Thread settings uses the account-settings full-page layout: Overview stats, inline thread rename, and all thread context sections (usage, participants, workspaces, assets, schedules, style guide, changed files, notes) as cards; breadcrumbs show `Workspace / Project / Thread / Settings` with the thread crumb linking back.
 - **Incremental lists:** sidebar project thread groups and Inbox mount an
   initial window (12/16 rows) and reveal one additional row per animation frame
   while an `IntersectionObserver` sentinel is near the viewport; the active

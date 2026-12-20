@@ -1,14 +1,32 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
+import type { IThreadSummary } from "@uikit/shell-api/contracts";
 import { describe, it } from "vitest";
 import {
   onPerfStatsToggle,
   onProjectDialog,
   onSessionsDialog,
+  onThreadDialog,
   openProjectDialog,
   openSessionsDialog,
+  openThreadDialog,
   togglePerfStats,
 } from "../src/shell/ui/ui-events";
+
+const renameThread: IThreadSummary = {
+  id: "t1",
+  workspaceId: "w1",
+  projectId: null,
+  kind: "thread",
+  title: "Thread",
+  readOnly: false,
+  createdBy: "u1",
+  lastMessageAt: null,
+  lastSummary: null,
+  lastAuthorName: null,
+  collaborators: [],
+  createdAt: 1,
+};
 
 describe("shell UI command events", () => {
   it("dispatches project and sessions dialog requests", () => {
@@ -28,6 +46,15 @@ describe("shell UI command events", () => {
     openSessionsDialog();
     assert.deepEqual(projectEvents, ["new"]);
     assert.equal(sessions, 1);
+  });
+
+  it("dispatches thread rename dialog requests", () => {
+    const events: string[] = [];
+    const stop = onThreadDialog(dialog => events.push(dialog.kind));
+    openThreadDialog({ kind: "rename", thread: renameThread });
+    stop();
+    openThreadDialog({ kind: "rename", thread: renameThread });
+    assert.deepEqual(events, ["rename"]);
   });
 
   it("dispatches perf counter toggle requests", () => {

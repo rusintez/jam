@@ -10,6 +10,7 @@ export type IShellNav =
   | "library"
   | "drive"
   | "thread"
+  | "thread-settings"
   | "settings";
 
 export type IShellState = {

@@ -67,7 +67,7 @@ function ContextNotes({
   );
 }
 
-type IContextBodyProps = {
+export type IContextBodyProps = {
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
@@ -80,7 +80,7 @@ type IContextBodyProps = {
   onLinkSandbox: (sandboxId: string) => Promise<string | null>;
 };
 
-function ContextBody(props: IContextBodyProps) {
+export function ThreadContextDetails(props: IContextBodyProps) {
   const { state, api, transport, principal, refreshThread } = props;
   const snapshot = state.snapshot;
   const me = state.me;
@@ -150,7 +150,7 @@ export function ContextPanel({
     <div className="shell-context-inner">
       <ContextHeader state={state} onClose={api.closeContext} />
       <ScrollArea className="shell-context-scroll">
-        <ContextBody
+        <ThreadContextDetails
           state={state}
           api={api}
           transport={transport}

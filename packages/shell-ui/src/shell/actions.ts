@@ -452,6 +452,19 @@ const createAccountNavigationActions = (get: IShellGet, set: IShellSet) => ({
   selectAccount: (accountId: string) => selectShellAccount(get, set, accountId),
   selectNav: (nav: IShellNavItem) => selectShellNav(get, set, nav),
   openThread: (threadId: string) => openShellThread(set, threadId),
+  openThreadSettings: (threadId: string) =>
+    set({
+      activeNav: "thread-settings",
+      activeThreadId: threadId,
+      snapshot: null,
+      composer: "",
+      contextOpen: false,
+      sidebarOpen: false,
+      inviteOpen: false,
+      newThreadOpen: false,
+      studioOpen: false,
+      studioArtifactId: null,
+    }),
   openThreadPrefilled: (
     threadId: string,
     text: string,

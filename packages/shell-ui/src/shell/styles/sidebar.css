@@ -161,6 +161,40 @@
     color-mix(in srgb, var(--sidebar-border) 75%, transparent);
 }
 
+.shell-thread-row-wrap {
+  position: relative;
+}
+
+.shell-thread-row-button {
+  padding-right: 30px;
+}
+
+.shell-thread-menu {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 120ms ease;
+}
+
+.shell-thread-row-wrap:hover .shell-thread-menu,
+.shell-thread-row-wrap:focus-within .shell-thread-menu,
+.shell-thread-menu[data-open],
+.shell-thread-menu[data-popup-open],
+.shell-thread-menu[aria-expanded="true"] {
+  opacity: 1;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .shell-thread-menu {
+    opacity: 1;
+  }
+}
+
 .shell-thread-row-top {
   display: flex;
   width: 100%;
