@@ -1,31 +1,14 @@
 import * as React from "react";
-import {
-  ChainOfThought,
-  ChainOfThoughtContent,
-  ChainOfThoughtHeader,
-} from "@/components/ai-elements/chain-of-thought";
-import {
-  Reasoning,
-  ReasoningContent,
-  ReasoningTrigger,
-} from "@/components/ai-elements/reasoning";
-import { Terminal } from "@/components/ai-elements/terminal";
-import { StackTraceCard } from "./StackTraceCard";
-import { TestResultsCard } from "./TestResultsCard";
-import { parseStackTrace } from "../engine/stack-trace";
-import { parseTestResults } from "../engine/test-results";
-import {
-  Tool,
-  ToolContent,
-  ToolHeader,
-  ToolInput,
-  ToolOutput,
-  type IToolState,
-} from "@/components/ai-elements/tool";
 import type { IMessagePart } from "@uikit/shell-api/contracts";
-import { BrainIcon, ChevronDownIcon } from "lucide-react";
+import { BrainIcon, ChevronRightIcon, WrenchIcon } from "lucide-react";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { friendlyThought, friendlyToolLabel } from "../engine/friendly";
+import {
+  ActivityDialog,
+  ThoughtDetails,
+  ToolDetailsSection,
+  ToolStatus,
+} from "./ActivityDetails";
 
 export type IActivityPart = Extract<IMessagePart, { type: "thought" | "tool" }>;
 
@@ -40,106 +23,77 @@ const toolStatusText = (
   return "";
 };
 
+type IActivityRowProps = {
+  icon: React.ReactNode;
+  label: React.ReactNode;
+  status?: React.ReactNode;
+  trailing?: React.ReactNode;
+  onClick: () => void;
+};
+
+function ActivityRow({
+  icon,
+  label,
+  status,
+  trailing,
+  onClick,
+}: IActivityRowProps) {
+  return (
+    <button
+      type="button"
+      className="shell-activity-trigger"
+      aria-haspopup="dialog"
+      onClick={onClick}
+    >
+      <span className="shell-activity-icon" aria-hidden="true">
+        {icon}
+      </span>
+      <span className="shell-activity-label">{label}</span>
+      {status ? <span className="shell-activity-status">{status}</span> : null}
+      {trailing}
+      <ChevronRightIcon
+        className="shell-activity-chevron"
+        size={16}
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
 export function ThoughtPart({
   part,
 }: {
   part: Extract<IMessagePart, { type: "thought" }>;
 }) {
+  const [open, setOpen] = React.useState(false);
   const label = friendlyThought(part.text, part.status);
   return (
-    <Reasoning
-      className="shell-activity shell-thought"
-      data-status={part.status}
-      isStreaming={part.status === "streaming"}
-    >
-      <ReasoningTrigger className="shell-activity-trigger">
-        <span className="shell-activity-icon" aria-hidden="true">
-          <BrainIcon size={16} />
-        </span>
-        <span className="shell-activity-label">
-          <span>
-            {part.status === "streaming" ? (
-              <Shimmer>{label.title}</Shimmer>
-            ) : (
-              label.title
-            )}
-          </span>
-          {label.detail ? (
-            <span className="shell-activity-snippet">· {label.detail}</span>
-          ) : null}
-        </span>
-        <ChevronDownIcon
-          className="shell-activity-chevron"
-          size={16}
-          aria-hidden="true"
-        />
-      </ReasoningTrigger>
-      <ReasoningContent className="shell-activity-panel">
-        {part.text}
-      </ReasoningContent>
-    </Reasoning>
-  );
-}
-
-const toolStateOf = (
-  status: Extract<IMessagePart, { type: "tool" }>["status"],
-): IToolState => {
-  if (status === "running") return "input-available";
-  if (status === "error") return "output-error";
-  return "output-available";
-};
-
-type IToolMessagePart = Extract<IMessagePart, { type: "tool" }>;
-
-function SandboxToolDetails({ part }: { part: IToolMessagePart }) {
-  const output = part.output ?? "";
-  const parsedTests = React.useMemo(() => parseTestResults(output), [output]);
-  const parsedStack = React.useMemo(() => parseStackTrace(output), [output]);
-  const structured = parsedTests ?? parsedStack;
-  return (
-    <ToolContent className="shell-tool-details">
-      {part.input ? <ToolInput input={part.input} /> : null}
-      {structured ? (
-        <>
-          {parsedTests ? (
-            <TestResultsCard run={parsedTests} />
-          ) : (
-            <StackTraceCard trace={parsedStack?.raw ?? output} />
-          )}
-          <details className="shell-test-raw">
-            <summary>Raw output</summary>
-            <Terminal output={output} isStreaming={part.status === "running"} />
-          </details>
-        </>
-      ) : (
-        <Terminal output={output} isStreaming={part.status === "running"} />
-      )}
-    </ToolContent>
-  );
-}
-
-function GeneralToolDetails({ part }: { part: IToolMessagePart }) {
-  return (
-    <ToolContent className="shell-tool-details">
-      {part.input ? <ToolInput input={part.input} /> : null}
-      {part.output ? (
-        <ToolOutput
-          output={part.output}
-          errorText={part.status === "error" ? part.output : undefined}
-        />
+    <div className="shell-activity shell-thought" data-status={part.status}>
+      <ActivityRow
+        icon={<BrainIcon size={16} />}
+        label={
+          <>
+            <span>
+              {part.status === "streaming" ? (
+                <Shimmer>{label.title}</Shimmer>
+              ) : (
+                label.title
+              )}
+            </span>
+            {label.detail ? (
+              <span className="shell-activity-snippet">· {label.detail}</span>
+            ) : null}
+          </>
+        }
+        onClick={() => setOpen(true)}
+      />
+      {open ? (
+        <ActivityDialog title="Thought" onClose={() => setOpen(false)}>
+          <ThoughtDetails part={part} />
+        </ActivityDialog>
       ) : null}
-      {!part.input && !part.output ? (
-        <p className="shell-tool-empty">No extra details.</p>
-      ) : null}
-    </ToolContent>
+    </div>
   );
-}
-
-function ToolDetails({ part }: { part: IToolMessagePart }) {
-  if (part.name === "sandbox_exec" && part.output) {
-    return <SandboxToolDetails part={part} />;
-  }
-  return <GeneralToolDetails part={part} />;
 }
 
 export function ToolPart({
@@ -147,16 +101,24 @@ export function ToolPart({
 }: {
   part: Extract<IMessagePart, { type: "tool" }>;
 }) {
+  const [open, setOpen] = React.useState(false);
   return (
-    <Tool className="shell-activity shell-tool" data-status={part.status}>
-      <ToolHeader
-        title={friendlyToolLabel(part.name, part.input, part.status)}
-        state={toolStateOf(part.status)}
+    <div className="shell-activity shell-tool" data-status={part.status}>
+      <ActivityRow
+        icon={<WrenchIcon size={16} />}
+        label={friendlyToolLabel(part.name, part.input, part.status)}
+        status={<ToolStatus status={part.status} />}
+        onClick={() => setOpen(true)}
       />
-      <ToolDetails part={part} />
-    </Tool>
+      {open ? (
+        <ActivityDialog title="Tool call" onClose={() => setOpen(false)}>
+          <ToolDetailsSection part={part} />
+        </ActivityDialog>
+      ) : null}
+    </div>
   );
 }
+
 type IActivitySummary = {
   label: React.ReactNode;
   status: string;
@@ -193,42 +155,66 @@ const lastActivitySummary = (last: IActivityPart): IActivitySummary => {
   };
 };
 
+function ActivityGroupDetails({
+  parts,
+  onClose,
+}: {
+  parts: readonly IActivityPart[];
+  onClose: () => void;
+}) {
+  return (
+    <ActivityDialog title="Activity" onClose={onClose}>
+      <div className="shell-activity-dialog-steps">
+        {parts.map((part, index) =>
+          part.type === "thought" ? (
+            <ThoughtDetails key={`thought-${index}`} part={part} />
+          ) : (
+            <ToolDetailsSection
+              key={`tool-${part.callId}-${index}`}
+              part={part}
+            />
+          ),
+        )}
+      </div>
+    </ActivityDialog>
+  );
+}
+
 export function ActivityGroup({ parts }: { parts: readonly IActivityPart[] }) {
+  const [open, setOpen] = React.useState(false);
   const last = parts[parts.length - 1];
   if (!last) return null;
   const summary = lastActivitySummary(last);
   return (
-    <ChainOfThought
+    <div
       className="shell-activity shell-activity-group"
       data-status={
         summary.statusKind === "done" ? undefined : summary.statusKind
       }
     >
-      <ChainOfThoughtHeader className="shell-activity-trigger">
-        <span className="shell-activity-label">{summary.label}</span>
-        {summary.status ? (
-          <span className="shell-activity-status">
-            <span className="shell-activity-dot" aria-hidden="true" />
-            {summary.statusKind === "running" ? (
-              <Shimmer>{summary.status}</Shimmer>
-            ) : (
-              summary.status
-            )}
-          </span>
-        ) : null}
-        <span className="shell-activity-count">{parts.length} steps</span>
-      </ChainOfThoughtHeader>
-      <ChainOfThoughtContent className="shell-activity-group-panel">
-        <div className="shell-activity-steps">
-          {parts.map((part, index) =>
-            part.type === "thought" ? (
-              <ThoughtPart key={`thought-${index}`} part={part} />
-            ) : (
-              <ToolPart key={`tool-${part.callId}-${index}`} part={part} />
-            ),
-          )}
-        </div>
-      </ChainOfThoughtContent>
-    </ChainOfThought>
+      <ActivityRow
+        icon={<BrainIcon size={16} />}
+        label={summary.label}
+        status={
+          summary.status ? (
+            <>
+              <span className="shell-activity-dot" aria-hidden="true" />
+              {summary.statusKind === "running" ? (
+                <Shimmer>{summary.status}</Shimmer>
+              ) : (
+                summary.status
+              )}
+            </>
+          ) : null
+        }
+        trailing={
+          <span className="shell-activity-count">{parts.length} steps</span>
+        }
+        onClick={() => setOpen(true)}
+      />
+      {open ? (
+        <ActivityGroupDetails parts={parts} onClose={() => setOpen(false)} />
+      ) : null}
+    </div>
   );
 }

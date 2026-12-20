@@ -565,9 +565,9 @@ packages/shell-ui/
 
 ## Friendly collapsed activity UI (2026-12-17)
 
-- Thought blocks and tool calls now render as compact single-line collapsible rows (`shell-activity`) and are **collapsed by default**, including thoughts while streaming. Click a row to expand the full thought or tool input/output.
+- Thought blocks and tool calls now render as compact single-line rows (`shell-activity`), including thoughts while streaming; their full thought text/tool input/output open in an `Activity` dialog instead of expanding inline in the transcript.
 - Friendly labels are derived locally in `src/shell/engine/friendly.ts` (`friendlyToolLabel`, `friendlyThought`, `friendlyRunStatus`): gerund labels while running, past-tense when done (e.g. "Running `/npm test/`" → "Ran `/npm test/`", "Reading “index.html”", "Published a live site on port 3000"), plus friendly fallbacks for unknown tools. Thought rows show a one-line snippet; active RunCard header shows the current friendly step (e.g. "Reading “a.md”").
-- Libs: `friendly.ts` pure engine module with tests; MessageParts uses ui-sdk Collapsible; CSS moved from `.shell-tool-card` to `.shell-activity` token-based styles.
+- Libs: `friendly.ts` pure engine module with tests; activity details render in a shadcn Dialog; CSS moved from `.shell-tool-card` to `.shell-activity` token-based styles.
 
 ## Contextual response widgets (2026-12-17)
 
@@ -605,7 +605,7 @@ packages/shell-ui/
 
 ## Grouped activity trail, mobile tables, concise prompt (2026-12-17)
 
-- **Grouped activity summary:** consecutive thought/tool parts (2+) now render as a single collapsed `ActivityGroup` row using the same activity UI, showing the last step's icon/friendly label + step count + status. Expanding the summary reveals the list of step rows (each collapsed); clicking a step expands its thought text or tool input/output. Single activity parts stay as one row. Implemented in `thread/ActivityParts.tsx`; `MessageParts` groups parts via `groupRenderItems`.
+- **Grouped activity summary:** consecutive thought/tool parts (2+) render as a single `ActivityGroup` row using the same single-line activity UI, showing the last step's icon/friendly label + step count + status. Clicking the summary opens a scrollable Activity dialog with the step list (thought markdown, tool input/output, terminal/test/stack details) instead of expanding multiline rows in the chat. Single activity parts stay as one row and open the same details dialog. Implemented in `thread/ActivityParts.tsx` + `thread/ActivityDetails.tsx`; `MessageParts` groups parts via `groupRenderItems`.
 - **Mobile tables:** `.shell-md-table` now uses `width: max-content; min-width: 100%` with `white-space: nowrap` cells inside the existing horizontal scroll wrapper (`-webkit-overflow-scrolling: touch`), so wide tables scroll horizontally instead of squeezing/wrapping unreadably in chat columns.
 - **Concision prompt:** updated `sandboxSystemPrompt` (Breezy + CoS) and CoS prompt to default to shortest complete answers, tight bullets, no filler/recaps/tool-log dumps unless asked.
 

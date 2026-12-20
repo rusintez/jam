@@ -78,7 +78,7 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
 ## Runs, thinking & activity
 
 - `RunCard` wraps each active/finished agent run: header shows model/status/friendly current step; active state shows shadcn `shimmer` text on the step plus pulsing dots; animated skeleton bars while waiting. The same shimmer utility marks pending/working/loading status text across tool headers, plan queue steps, reasoning, activity summaries, Studio working comments, desktop preparation, onboarding thinking, and loading labels.
-- Consecutive thought/tool parts (2+) collapse into a grouped `ActivityGroup` row showing last step label + step count + status; expanding reveals individually expandable step rows.
+- Consecutive thought/tool parts (2+) render as one compact `ActivityGroup` row showing last step label + step count + status; clicking opens a scrollable Activity dialog with thought, tool input/output, terminal, test, and stack details. Single activity rows also open the details dialog instead of expanding inline in chat.
 - Friendly labels (`engine/friendly.ts`) convert tool names/args/status into plain language: e.g. “Reading ‘a.md’”, “Ran `/npm test/`”, “Published a live site on port 3000”, gerund when running / past tense when done; unknown tools get fallbacks.
 - Terminal tool output (`sandbox_exec`) strips ANSI, shows bounded output with copy action.
 - Run cancel action sends `POST /runs/:runId/cancel`; cancelling marks pending approvals cancelled.
