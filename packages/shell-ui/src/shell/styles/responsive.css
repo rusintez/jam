@@ -10,6 +10,14 @@
   display: none;
 }
 
+@media (max-width: 820px), (pointer: coarse) {
+  .shell-root input:not([type="checkbox"]):not([type="radio"]),
+  .shell-root textarea,
+  .shell-root select {
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 820px) {
   .shell-menu-toggle {
     display: inline-flex;
