@@ -89,9 +89,119 @@ const bridgeScript = `<script ${PREVIEW_BRIDGE_MARKER}>
     const text = label.replace(/\\s+/g, " ").trim().slice(0, 500);
     return {selector, text: text || undefined};
   };
+  const captureScroll = () => {
+    const x = Math.max(0, window.scrollX || document.documentElement.scrollLeft || 0);
+    const y = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+    let selector;
+    let offset = 0;
+    if (document.elementsFromPoint) {
+      const edge = Math.min(window.innerHeight - 1, topInset(y) + 8);
+      for (const element of document.elementsFromPoint(window.innerWidth / 2, edge)) {
+        if (!element || element === document.documentElement || element === document.body) continue;
+        const style = window.getComputedStyle ? window.getComputedStyle(element) : null;
+        if (style && (style.position === "fixed" || style.position === "sticky")) continue;
+        const rect = element.getBoundingClientRect();
+        if (!rect || rect.width <= 0 || rect.height <= 0) continue;
+        selector = selectorFor(element);
+        offset = rect.top;
+        break;
+      }
+    }
+    return { x, y, selector, offset };
+  };
+  const restoreScroll = saved => {
+    let y = saved.y;
+    if (saved.selector) {
+      const anchor = document.querySelector(saved.selector);
+      if (anchor) {
+        const rect = anchor.getBoundingClientRect();
+        const currentY = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+        y = Math.max(0, currentY + rect.top - saved.offset);
+      }
+    }
+    try {
+      window.scrollTo(saved.x, y);
+    } catch {}
+    schedule();
+  };
+  const restoreScrollFrames = saved => {
+    restoreScroll(saved);
+    window.requestAnimationFrame(() => restoreScroll(saved));
+    window.setTimeout(() => restoreScroll(saved), 80);
+    window.setTimeout(() => restoreScroll(saved), 240);
+  };
+  const replaceDocument = (html, target) => {
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    parsed.querySelectorAll("script[data-shell-preview-bridge]").forEach(node => node.remove());
+    parsed.head.querySelectorAll("base").forEach(node => node.remove());
+    const base = document.createElement("base");
+    base.href = new URL(".", target.href).href;
+    const headNodes = Array.from(parsed.head.childNodes).map(node => document.importNode(node, true));
+    const bodyNodes = Array.from(parsed.body.childNodes).map(node => document.importNode(node, true));
+    for (const attr of Array.from(parsed.documentElement.attributes)) {
+      document.documentElement.setAttribute(attr.name, attr.value);
+    }
+    for (const attr of Array.from(document.body.attributes)) {
+      document.body.removeAttribute(attr.name);
+    }
+    for (const attr of Array.from(parsed.body.attributes)) {
+      document.body.setAttribute(attr.name, attr.value);
+    }
+    document.head.replaceChildren(base, ...headNodes);
+    document.body.replaceChildren(...bodyNodes);
+    const runScripts = root => {
+      for (const script of Array.from(root.querySelectorAll("script"))) {
+        const clone = document.createElement("script");
+        for (const attr of Array.from(script.attributes)) clone.setAttribute(attr.name, attr.value);
+        clone.text = script.textContent || "";
+        script.replaceWith(clone);
+      }
+    };
+    runScripts(document.head);
+    runScripts(document.body);
+  };
+  const hotReload = async rawUrl => {
+    let target;
+    try {
+      target = new URL(rawUrl, window.location.href);
+    } catch {
+      return;
+    }
+    if (target.origin !== window.location.origin) {
+      window.location.href = target.href;
+      return;
+    }
+    try {
+      const response = await fetch(target.href, { cache: "no-store" });
+      if (!response.ok) throw new Error("Preview reload failed");
+      const html = await response.text();
+      const saved = captureScroll();
+      replaceDocument(html, target);
+      restoreScrollFrames(saved);
+    } catch {
+      try {
+        window.sessionStorage.setItem("shell-preview:scroll", JSON.stringify(captureScroll()));
+      } catch {}
+      window.location.replace(target.href);
+    }
+  };
+  const restoreStoredScroll = () => {
+    let raw;
+    try {
+      raw = window.sessionStorage.getItem("shell-preview:scroll");
+      if (!raw) return;
+      window.sessionStorage.removeItem("shell-preview:scroll");
+    } catch {
+      return;
+    }
+    try {
+      restoreScrollFrames(JSON.parse(raw));
+    } catch {}
+  };
   window.addEventListener("scroll", schedule, true);
   window.addEventListener("resize", schedule);
   window.addEventListener("load", schedule);
+  window.addEventListener("load", restoreStoredScroll, { once: true });
   document.addEventListener("DOMContentLoaded", schedule);
   window.addEventListener("message", event => {
     if (event.source !== window.parent || window.parent === window) return;
@@ -101,6 +211,10 @@ const bridgeScript = `<script ${PREVIEW_BRIDGE_MARKER}>
         port.postMessage(targetAt(event.data));
         port.close();
       }
+      return;
+    }
+    if (event.data?.type === "shell-preview:reload" && typeof event.data.url === "string" && studioOrigins.includes(event.origin)) {
+      void hotReload(event.data.url);
       return;
     }
     if (event.data === "shell-preview:request") schedule();

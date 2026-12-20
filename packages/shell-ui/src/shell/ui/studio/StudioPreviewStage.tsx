@@ -187,8 +187,51 @@ function StageOverlays(
   );
 }
 
+const previewOriginOf = (url: string) => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return "*";
+  }
+};
+
+const usePreviewHotReload = (
+  iframeRef: React.RefObject<HTMLIFrameElement | null>,
+  previewUrl: string,
+  requestMetrics: () => void,
+) => {
+  const [initialSrc] = React.useState(previewUrl);
+  const latestUrlRef = React.useRef(previewUrl);
+  const sendReload = React.useCallback(
+    (url: string) => {
+      const frame = iframeRef.current?.contentWindow;
+      if (!frame) return;
+      frame.postMessage(
+        { type: "shell-preview:reload", url },
+        previewOriginOf(url),
+      );
+    },
+    [iframeRef],
+  );
+  React.useEffect(() => {
+    if (latestUrlRef.current === previewUrl) return;
+    latestUrlRef.current = previewUrl;
+    sendReload(previewUrl);
+  }, [previewUrl, sendReload]);
+  const handleLoad = () => {
+    requestMetrics();
+    if (latestUrlRef.current !== initialSrc) sendReload(latestUrlRef.current);
+  };
+  return { initialSrc, handleLoad };
+};
+
 export function PreviewStage(props: IPreviewStageProps) {
   const stageRef = React.useRef<HTMLDivElement>(null);
+  const { initialSrc, handleLoad } = usePreviewHotReload(
+    props.iframeRef,
+    props.previewUrl,
+    props.requestMetrics,
+  );
   return (
     <div
       className="shell-studio-stage-wrap"
@@ -208,14 +251,13 @@ export function PreviewStage(props: IPreviewStageProps) {
       >
         <iframe
           ref={props.iframeRef}
-          key={props.previewUrl}
           className="shell-studio-frame"
-          src={props.previewUrl}
+          src={initialSrc}
           title={props.detail.artifact.title}
           allow="clipboard-read; clipboard-write; fullscreen"
           allowFullScreen
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
-          onLoad={props.requestMetrics}
+          onLoad={handleLoad}
         />
         <StageOverlays {...props} stageRef={stageRef} />
       </div>

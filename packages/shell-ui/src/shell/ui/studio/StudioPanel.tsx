@@ -96,7 +96,6 @@ function ArtifactStudioReady({
   const principal = capabilitiesForAccount(state.me, state.home).principal;
   return (
     <ArtifactStudio
-      key={detail.artifact.currentVersionId}
       detail={detail}
       artifacts={artifacts}
       onSelectArtifact={onSelectArtifact}

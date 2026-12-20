@@ -195,6 +195,24 @@ afterEach(() => {
 
 const frame = () =>
   document.querySelector<HTMLIFrameElement>(".shell-studio-frame")?.src;
+const frameElement = () => {
+  const element = document.querySelector<HTMLIFrameElement>(
+    ".shell-studio-frame",
+  );
+  assert.ok(element);
+  return element;
+};
+const spyFramePostMessage = () => {
+  const element = frameElement();
+  const post = vi.fn((_message: unknown) => undefined);
+  if (element.contentWindow) {
+    Object.defineProperty(element.contentWindow, "postMessage", {
+      value: post,
+      configurable: true,
+    });
+  }
+  return { element, post };
+};
 const publish = (seq: number, user = "me") =>
   act(async () =>
     receive(
@@ -241,8 +259,18 @@ it("opens the linked version from old messages and respects ordinary links and c
     assert.equal(location.search, "?keep=1");
   }
   await click('a.shell-artifact-card[aria-label="Open Deck in Studio"]');
+  const { element, post } = spyFramePostMessage();
   await publish(3);
-  assert.equal(frame(), latest.previewUrl);
+  assert.equal(frameElement(), element);
+  assert.equal(frame(), old.previewUrl);
+  assert.ok(
+    post.mock.calls.some(([message]) => {
+      const data = message as { type?: string; url?: string };
+      return (
+        data?.type === "shell-preview:reload" && data.url === latest.previewUrl
+      );
+    }),
+  );
 });
 it("opens artifact cards without urls and markdown file cards in Studio", async () => {
   await click('a.shell-artifact-card[aria-label="Open Plan.md in Studio"]');
