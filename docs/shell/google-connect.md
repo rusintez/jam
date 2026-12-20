@@ -113,11 +113,10 @@ email/profile scopes only.
    pnpm exec wrangler deploy
    ```
 
-   Migration `0023_google_connect.sql` is already applied remotely. Deploy from
-   code synced with `main`: production carries Durable Object migration `v2`
-   (`BoardDO`), so deploying an older branch fails with Cloudflare error 10074
-   until merged/rebased. Local dev applies the migration through Wrangler's D1
-   migrations during `wrangler dev` / `pnpm dev:api` setup.
+   Migration `0025_google_connect.sql` is already applied remotely. Deploy from
+   `main` (which includes Durable Object migration `v2` for `BoardDO`). Local dev
+   applies the migration through Wrangler's D1 migrations during
+   `wrangler dev` / `pnpm dev:api` setup.
 
 8. **Privacy policy:** Google requires a public privacy policy URL on an
    authorized domain before `Publish app` is enabled. This project hosts it at

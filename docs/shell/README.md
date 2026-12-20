@@ -1,7 +1,7 @@
 # Shell: multiplayer AI workspace
 
 > Durable design record for the new Codex/ChatGPT-desktop-style web app.
-> **Status (2026-12-20): deployed for real at https://breezy.zsx.app (`/` and `/ui/`, Google OAuth callback `/api/auth/callback/google`); Google Workspace connector (`@uikit/connect`, non-sensitive scopes) implemented in Library → Connectors, MCP/CoS tools, and principal thread agents. The Google Cloud project `breezy-connect` is configured and published (External/In production), Worker secrets `GOOGLE_CONNECT_CLIENT_ID`/`GOOGLE_CONNECT_CLIENT_SECRET` are uploaded, remote migration 0023 is applied, and the public privacy policy is at https://privacy.zsx.app/ (separate `breezy-privacy` Worker). Connector application code still needs merging/deploying from this branch; setup in [google-connect.md](google-connect.md).**
+> **Status (2026-12-20): deployed for real at https://breezy.zsx.app (`/` and `/ui/`, Google OAuth callback `/api/auth/callback/google`); Google Workspace connector (`@uikit/connect`, non-sensitive scopes) is live across Library → Connectors, MCP/CoS tools, and principal thread agents. The Google Cloud project `breezy-connect` is published (External/In production), Worker secrets `GOOGLE_CONNECT_CLIENT_ID`/`GOOGLE_CONNECT_CLIENT_SECRET` are uploaded, remote migration 0025 is applied, and the public privacy policy is at https://privacy.zsx.app/ (separate `breezy-privacy` Worker). Setup in [google-connect.md](google-connect.md).**
 > `packages/shell-ui` + `packages/shell-api` now implement real Google
 > sign-in/sign-up, per-user accounts/workspaces with default sandbox + CoS,
 > real thread invite links and acceptance, MCP resources/tools over the workspace
