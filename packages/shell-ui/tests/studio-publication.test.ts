@@ -216,7 +216,7 @@ it("opens a fresh publication for the requester once, ignoring history and teamm
   assert.equal(frame(), undefined);
   await publish(4);
   assert.equal(frame(), latest.previewUrl);
-  await click('[aria-label="Close Studio"]');
+  await click(".shell-studio-tab-close");
   await publish(4);
   assert.equal(frame(), undefined);
   assert.equal(location.search, "?keep=1");
@@ -237,7 +237,7 @@ it("opens the linked version from old messages and respects ordinary links and c
   ]) {
     await click(selector);
     assert.equal(frame(), old.previewUrl);
-    await click('[aria-label="Close Studio"]');
+    await click(".shell-studio-tab-close");
     assert.equal(location.search, "?keep=1");
   }
   await click('a.shell-artifact-card[aria-label="Open Deck in Studio"]');
@@ -247,7 +247,7 @@ it("opens the linked version from old messages and respects ordinary links and c
 it("opens artifact cards without urls and markdown file cards in Studio", async () => {
   await click('a.shell-artifact-card[aria-label="Open Plan.md in Studio"]');
   assert.equal(frame(), latest.previewUrl);
-  await click('[aria-label="Close Studio"]');
+  await click(".shell-studio-tab-close");
   assert.equal(location.search, "?keep=1");
   const fileButton = document.querySelector<HTMLElement>(".shell-file-main");
   assert.ok(fileButton);

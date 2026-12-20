@@ -48,17 +48,15 @@ function StudioLoading({ label }: { label: string }) {
 }
 
 function StudioFallback({
-  onClose,
   error,
   children,
 }: {
-  onClose: () => void;
   error?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="shell-studio-fallback">
-      <StudioHeader onClose={onClose} />
+      <StudioHeader />
       {error ? (
         <p className="shell-form-error shell-studio-error" role="alert">
           {error}
@@ -78,7 +76,6 @@ function ArtifactStudioReady({
   error,
   onRefresh,
   onSelectArtifact,
-  onClose,
 }: {
   state: ShellState;
   transport: IShellTransport;
@@ -88,7 +85,6 @@ function ArtifactStudioReady({
   error?: string;
   onRefresh: () => void;
   onSelectArtifact: (artifactId: string) => void;
-  onClose: () => void;
 }) {
   const principal = capabilitiesForAccount(state.me, state.home).principal;
   return (
@@ -102,7 +98,6 @@ function ArtifactStudioReady({
       meId={state.me?.user.id ?? ""}
       agentRun={agentRun}
       error={error}
-      onClose={onClose}
       onStopRun={() => stopAgentRun(transport, agentRun)}
       onChanged={onRefresh}
     />
@@ -123,7 +118,6 @@ function StudioDetail({
   error?: string;
   onRefresh: () => void;
   onSelectArtifact: (artifactId: string) => void;
-  onClose: () => void;
 }) {
   const detailState = useArtifactDetail(
     props.transport,
@@ -132,7 +126,7 @@ function StudioDetail({
   );
   if (!detailState.detail) {
     return (
-      <StudioFallback onClose={props.onClose} error={props.error}>
+      <StudioFallback error={props.error}>
         <StudioLoading label="Loading preview…" />
       </StudioFallback>
     );
@@ -187,9 +181,7 @@ const newestActiveRun = (state: ShellState): IThreadRun | null => {
 
 type IPanelBodyProps = {
   state: ShellState;
-  api: ShellApi;
   transport: IShellTransport;
-  threadId: string;
   artifacts: IArtifactSummary[] | null;
   boards: IBoardSummary[] | null;
   selection: IStudioTabSelection;
@@ -197,7 +189,7 @@ type IPanelBodyProps = {
   agentRun: IThreadRun | null;
   error: string;
   onRefresh: () => void;
-  onClose: () => void;
+  onSelectArtifact: (artifactId: string) => void;
 };
 
 type IReadyBodyProps = Omit<IPanelBodyProps, "artifacts" | "boards"> & {
@@ -206,7 +198,7 @@ type IReadyBodyProps = Omit<IPanelBodyProps, "artifacts" | "boards"> & {
 };
 
 function StudioReadyBody(props: IReadyBodyProps) {
-  const { artifacts, boards, selection, api, threadId, error } = props;
+  const { artifacts, boards, selection, error, onSelectArtifact } = props;
   if (selection?.kind === "board") {
     const board = boards.find(item => item.id === selection.id);
     if (board) {
@@ -216,7 +208,6 @@ function StudioReadyBody(props: IReadyBodyProps) {
           state={props.state}
           transport={props.transport}
           board={board}
-          onClose={props.onClose}
         />
       );
     }
@@ -233,13 +224,12 @@ function StudioReadyBody(props: IReadyBodyProps) {
         agentRun={props.agentRun}
         error={error}
         onRefresh={props.onRefresh}
-        onSelectArtifact={artifactId => api.openArtifact(threadId, artifactId)}
-        onClose={props.onClose}
+        onSelectArtifact={onSelectArtifact}
       />
     );
   }
   return (
-    <StudioFallback onClose={props.onClose} error={error}>
+    <StudioFallback error={error}>
       <p role="status">Preview unavailable in this thread.</p>
     </StudioFallback>
   );
@@ -249,14 +239,14 @@ function StudioPanelBody(props: IPanelBodyProps) {
   const { artifacts, boards, error } = props;
   if (artifacts === null || boards === null) {
     return (
-      <StudioFallback onClose={props.onClose} error={error}>
+      <StudioFallback error={error}>
         <StudioLoading label="Loading Studio…" />
       </StudioFallback>
     );
   }
   if (artifacts.length === 0 && boards.length === 0) {
     return (
-      <StudioFallback onClose={props.onClose} error={error}>
+      <StudioFallback error={error}>
         <StudioEmpty onRefresh={props.onRefresh} />
       </StudioFallback>
     );
@@ -265,17 +255,19 @@ function StudioPanelBody(props: IPanelBodyProps) {
 }
 
 function StudioPanelTabs({
-  state,
-  api,
   artifacts,
   boards,
   selection,
+  onSelectArtifact,
+  onSelectBoard,
+  onCloseTab,
 }: {
-  state: ShellState;
-  api: ShellApi;
   artifacts: IArtifactSummary[] | null;
   boards: IBoardSummary[] | null;
   selection: IStudioTabSelection;
+  onSelectArtifact: (artifactId: string) => void;
+  onSelectBoard: (boardId: string) => void;
+  onCloseTab: (selection: IStudioTabSelection) => void;
 }) {
   if (!artifacts || !boards) return null;
   return (
@@ -283,14 +275,9 @@ function StudioPanelTabs({
       artifacts={artifacts}
       boards={boards}
       selection={selection}
-      onSelectArtifact={artifactId => {
-        const threadId = state.snapshot?.thread.id;
-        if (threadId) api.openArtifact(threadId, artifactId);
-      }}
-      onSelectBoard={boardId => {
-        const threadId = state.snapshot?.thread.id;
-        if (threadId) api.openBoard(threadId, boardId);
-      }}
+      onSelectArtifact={onSelectArtifact}
+      onSelectBoard={onSelectBoard}
+      onCloseTab={onCloseTab}
     />
   );
 }
@@ -301,7 +288,87 @@ type IStudioPanelProps = {
   transport: IShellTransport;
 };
 
-export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
+const studioTabOrder = (
+  boards: IBoardSummary[] | null,
+  artifacts: IArtifactSummary[] | null,
+): IStudioTabSelection[] => [
+  ...(boards ?? []).map(board => ({
+    kind: "board" as const,
+    id: board.id,
+  })),
+  ...(artifacts ?? []).map(artifact => ({
+    kind: "artifact" as const,
+    id: artifact.id,
+  })),
+];
+
+const setStudioTabClosed = (
+  setClosedTabs: React.Dispatch<React.SetStateAction<ReadonlySet<string>>>,
+  key: string,
+  closed: boolean,
+) => {
+  setClosedTabs(current => {
+    if (current.has(key) === closed) return current;
+    const next = new Set(current);
+    if (closed) next.add(key);
+    else next.delete(key);
+    return next;
+  });
+};
+
+const useStudioTabActions = ({
+  visibleBoards,
+  visibleArtifacts,
+  selection,
+  threadId,
+  api,
+  setClosedTabs,
+}: {
+  visibleBoards: IBoardSummary[] | null;
+  visibleArtifacts: IArtifactSummary[] | null;
+  selection: IStudioTabSelection;
+  threadId: string;
+  api: ShellApi;
+  setClosedTabs: React.Dispatch<React.SetStateAction<ReadonlySet<string>>>;
+}) => {
+  const openArtifact = (artifactId: string) => {
+    setStudioTabClosed(setClosedTabs, `artifact:${artifactId}`, false);
+    api.openArtifact(threadId, artifactId);
+  };
+  const openBoard = (boardId: string) => {
+    setStudioTabClosed(setClosedTabs, `board:${boardId}`, false);
+    api.openBoard(threadId, boardId);
+  };
+  const closeTab = (tab: IStudioTabSelection) => {
+    if (!tab) return;
+    const key = `${tab.kind}:${tab.id}`;
+    const ordered = studioTabOrder(visibleBoards, visibleArtifacts);
+    const index = ordered.findIndex(
+      item => item?.kind === tab.kind && item.id === tab.id,
+    );
+    const remaining = ordered.filter(
+      item => !(item?.kind === tab.kind && item?.id === tab.id),
+    );
+    if (remaining.length === 0) {
+      api.closeStudio();
+      return;
+    }
+    setStudioTabClosed(setClosedTabs, key, true);
+    const selectedKey = selection ? `${selection.kind}:${selection.id}` : null;
+    if (selectedKey === key) {
+      const next = remaining[Math.min(index, remaining.length - 1)]!;
+      if (next.kind === "board") api.openBoard(threadId, next.id);
+      else api.openArtifact(threadId, next.id);
+    }
+  };
+  return { openArtifact, openBoard, closeTab };
+};
+
+const useStudioPanelModel = (
+  state: ShellState,
+  api: ShellApi,
+  transport: IShellTransport,
+) => {
   const snapshot = state.snapshot;
   const threadId = studioThreadId(state);
   const refreshKey = studioRefreshKey(state);
@@ -309,41 +376,69 @@ export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
   const boardsState = useThreadBoards(transport, threadId, refreshKey);
   const artifacts = artifactsState.artifacts;
   const boards = boardsState.boards;
+  const [closedTabs, setClosedTabs] = React.useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const visibleArtifacts =
+    artifacts?.filter(item => !closedTabs.has(`artifact:${item.id}`)) ?? null;
+  const visibleBoards =
+    boards?.filter(item => !closedTabs.has(`board:${item.id}`)) ?? null;
   const selection = pickSelection(
     state.studioArtifactId,
     state.studioBoardId,
+    visibleArtifacts,
+    visibleBoards,
+  );
+  const tabs = useStudioTabActions({
+    visibleBoards,
+    visibleArtifacts,
+    selection,
+    threadId: snapshot?.thread.id ?? "",
+    api,
+    setClosedTabs,
+  });
+  return {
+    snapshot,
+    artifactsState,
+    boardsState,
     artifacts,
     boards,
-  );
-  const agentRun = newestActiveRun(state);
-  if (!snapshot) return null;
-  const refresh = () => {
-    artifactsState.refresh();
-    boardsState.refresh();
+    visibleArtifacts,
+    visibleBoards,
+    selection,
+    tabs,
   };
+};
+
+export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
+  const panel = useStudioPanelModel(state, api, transport);
+  if (!panel.snapshot) return null;
+  const { selection, tabs } = panel;
   return (
     <div className="shell-studio-panel">
       <StudioPanelTabs
-        state={state}
-        api={api}
-        artifacts={artifacts}
-        boards={boards}
+        artifacts={panel.visibleArtifacts}
+        boards={panel.visibleBoards}
         selection={selection}
+        onSelectArtifact={tabs.openArtifact}
+        onSelectBoard={tabs.openBoard}
+        onCloseTab={tabs.closeTab}
       />
       <div className="shell-studio-panel-body">
         <StudioPanelBody
           state={state}
-          api={api}
           transport={transport}
-          threadId={snapshot.thread.id}
-          artifacts={artifacts}
-          boards={boards}
+          artifacts={panel.artifacts}
+          boards={panel.boards}
           selection={selection}
-          refreshKey={refreshKey}
-          agentRun={agentRun}
-          error={artifactsState.error || boardsState.error}
-          onRefresh={refresh}
-          onClose={() => api.closeStudio()}
+          refreshKey={studioRefreshKey(state)}
+          agentRun={newestActiveRun(state)}
+          error={panel.artifactsState.error || panel.boardsState.error}
+          onRefresh={() => {
+            panel.artifactsState.refresh();
+            panel.boardsState.refresh();
+          }}
+          onSelectArtifact={tabs.openArtifact}
         />
       </div>
     </div>

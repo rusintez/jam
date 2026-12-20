@@ -35,12 +35,10 @@ export function BoardStudio({
   state,
   transport,
   board,
-  onClose,
 }: {
   state: ShellState;
   transport: IShellTransport;
   board: IBoardSummary;
-  onClose: () => void;
 }) {
   const location = useLocation();
   const threadId = state.snapshot?.thread.id;
@@ -61,7 +59,7 @@ export function BoardStudio({
     : null;
   return (
     <div className="shell-studio-board-wrap">
-      <StudioHeader onClose={onClose}>
+      <StudioHeader>
         <span className="shell-studio-board-title">{board.title}</span>
         <CopyBoardLinkButton />
       </StudioHeader>

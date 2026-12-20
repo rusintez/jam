@@ -13,6 +13,7 @@ import {
   PaletteIcon,
   PresentationIcon,
   type LucideIcon,
+  XIcon,
 } from "lucide-react";
 
 const ARTIFACT_ICONS: Record<IArtifactSummary["kind"], LucideIcon> = {
@@ -36,44 +37,80 @@ function StudioTab({
   icon,
   title,
   value,
+  selected,
+  onClose,
 }: {
   icon: React.ReactNode;
   title: string;
   value: string;
+  selected: boolean;
+  onClose: () => void;
 }) {
   return (
-    <TabsTab value={value} className="shell-studio-tab" title={title}>
-      <TabsTabIcon className="shell-studio-tab-icon">{icon}</TabsTabIcon>
-      <span className="shell-studio-tab-label">{title}</span>
-    </TabsTab>
+    <div
+      className="shell-studio-tab-wrap"
+      data-selected={selected ? "" : undefined}
+    >
+      <TabsTab value={value} className="shell-studio-tab" title={title}>
+        <TabsTabIcon className="shell-studio-tab-icon">{icon}</TabsTabIcon>
+        <span className="shell-studio-tab-label">{title}</span>
+      </TabsTab>
+      <button
+        type="button"
+        className="shell-studio-tab-close"
+        aria-label={`Close ${title}`}
+        title={`Close ${title}`}
+        tabIndex={selected ? 0 : -1}
+        onPointerDown={event => event.stopPropagation()}
+        onClick={event => {
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+        }}
+      >
+        <XIcon size={12} aria-hidden="true" />
+      </button>
+    </div>
   );
 }
 
 function StudioTabItems({
   boards,
   artifacts,
+  selectedValue,
+  onCloseTab,
 }: {
   boards: readonly IBoardSummary[];
   artifacts: readonly IArtifactSummary[];
+  selectedValue: string | null;
+  onCloseTab: (selection: IStudioTabSelection) => void;
 }) {
   return (
     <>
-      {boards.map(board => (
-        <StudioTab
-          key={`board-${board.id}`}
-          value={tabValue("board", board.id)}
-          icon={<LayoutDashboardIcon size={14} aria-hidden="true" />}
-          title={board.title}
-        />
-      ))}
+      {boards.map(board => {
+        const value = tabValue("board", board.id);
+        return (
+          <StudioTab
+            key={`board-${board.id}`}
+            value={value}
+            selected={selectedValue === value}
+            icon={<LayoutDashboardIcon size={14} aria-hidden="true" />}
+            title={board.title}
+            onClose={() => onCloseTab({ kind: "board", id: board.id })}
+          />
+        );
+      })}
       {artifacts.map(artifact => {
         const Icon = ARTIFACT_ICONS[artifact.kind] ?? BoxIcon;
+        const value = tabValue("artifact", artifact.id);
         return (
           <StudioTab
             key={`artifact-${artifact.id}`}
-            value={tabValue("artifact", artifact.id)}
+            value={value}
+            selected={selectedValue === value}
             icon={<Icon size={14} aria-hidden="true" />}
             title={artifact.title}
+            onClose={() => onCloseTab({ kind: "artifact", id: artifact.id })}
           />
         );
       })}
@@ -98,12 +135,14 @@ export function StudioTabs({
   selection,
   onSelectArtifact,
   onSelectBoard,
+  onCloseTab,
 }: {
   artifacts: readonly IArtifactSummary[];
   boards: readonly IBoardSummary[];
   selection: IStudioTabSelection;
   onSelectArtifact: (artifactId: string) => void;
   onSelectBoard: (boardId: string) => void;
+  onCloseTab: (selection: IStudioTabSelection) => void;
 }) {
   if (artifacts.length === 0 && boards.length === 0) return null;
   const selectedValue = selection
@@ -121,7 +160,12 @@ export function StudioTabs({
       className="shell-studio-tabs-root"
     >
       <TabsList className="shell-studio-tabs" aria-label="Studio tabs">
-        <StudioTabItems boards={boards} artifacts={artifacts} />
+        <StudioTabItems
+          boards={boards}
+          artifacts={artifacts}
+          selectedValue={selectedValue}
+          onCloseTab={onCloseTab}
+        />
       </TabsList>
     </Tabs>
   );

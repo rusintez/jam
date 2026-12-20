@@ -237,6 +237,52 @@
   display: none;
 }
 
+.shell-studio-tab-wrap {
+  position: relative;
+  display: inline-flex;
+  max-width: 180px;
+  height: 100%;
+  flex: none;
+  align-items: stretch;
+}
+
+.shell-studio-tab-close {
+  position: absolute;
+  top: calc(50% + 4px);
+  right: 5px;
+  z-index: 1;
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-foreground);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition:
+    opacity 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.shell-studio-tab-close:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.shell-studio-tab-wrap:hover .shell-studio-tab-close,
+.shell-studio-tab-wrap:focus-within .shell-studio-tab-close,
+.shell-studio-tab-wrap[data-selected] .shell-studio-tab-close {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .shell-studio-tab {
   position: relative;
   display: inline-flex;
@@ -246,7 +292,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  padding: 0 12px;
+  padding: 0 30px 0 12px;
   border: 1px solid transparent;
   border-bottom: 0;
   border-radius: 10px 10px 0 0;
@@ -509,10 +555,6 @@
   gap: 6px;
   padding: 0 10px;
   border-bottom: 1px solid var(--border);
-}
-
-.shell-studio-head > .shell-studio-close:first-child {
-  margin-left: auto;
 }
 
 .shell-studio-error {

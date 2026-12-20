@@ -31,7 +31,6 @@ type IArtifactStudioProps = {
   agentRun: IThreadRun | null;
   onStopRun?: () => void;
   error?: string;
-  onClose: () => void;
   onChanged: (updated?: IArtifactComment) => void;
 };
 
@@ -153,18 +152,16 @@ function UnavailableVersion({
   detail,
   artifacts,
   onSelectArtifact,
-  onClose,
   onShowLatest,
 }: {
   detail: IArtifactDetail;
   artifacts: readonly IArtifactSummary[];
   onSelectArtifact: (artifactId: string) => void;
-  onClose: () => void;
   onShowLatest: () => void;
 }) {
   return (
     <>
-      <StudioHeader onClose={onClose}>
+      <StudioHeader>
         <StudioArtifactMenu
           artifacts={artifacts}
           selectedId={detail.artifact.id}
@@ -257,7 +254,6 @@ export function ArtifactStudio(props: IArtifactStudioProps) {
         detail={props.detail}
         artifacts={props.artifacts}
         onSelectArtifact={props.onSelectArtifact}
-        onClose={props.onClose}
         onShowLatest={() => studio.selectVersion(null)}
       />
     );
@@ -273,7 +269,6 @@ export function ArtifactStudio(props: IArtifactStudioProps) {
         onVersion={studio.selectVersion}
         onDevice={setDevice}
         onSelectArtifact={props.onSelectArtifact}
-        onClose={props.onClose}
       />
       <StudioError error={props.error} />
       <ArtifactPreviewSurface

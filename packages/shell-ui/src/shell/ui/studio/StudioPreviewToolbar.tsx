@@ -221,7 +221,6 @@ export function StudioPreviewToolbar({
   onVersion,
   onDevice,
   onSelectArtifact,
-  onClose,
 }: Omit<IPreviewToolsProps, "detail"> & {
   detail: IArtifactDetail;
   device: IDevice;
@@ -229,10 +228,9 @@ export function StudioPreviewToolbar({
   onVersion: (versionId: string) => void;
   onDevice: (device: IDevice) => void;
   onSelectArtifact: (artifactId: string) => void;
-  onClose: () => void;
 }) {
   return (
-    <StudioHeader onClose={onClose}>
+    <StudioHeader>
       <StudioArtifactMenu
         artifacts={artifacts}
         selectedId={detail.artifact.id}
