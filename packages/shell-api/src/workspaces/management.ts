@@ -433,6 +433,9 @@ const deleteWorkspaceSetupRows = async (
     db
       .prepare("DELETE FROM onboarding_profiles WHERE workspace_id = ?")
       .bind(workspaceId),
+    db
+      .prepare("DELETE FROM workspace_setup_preferences WHERE workspace_id = ?")
+      .bind(workspaceId),
   ]);
 };
 

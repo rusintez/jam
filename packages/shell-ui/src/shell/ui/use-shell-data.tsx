@@ -108,14 +108,12 @@ export const useAccountEvents = (
   React.useEffect(() => {
     if (!accountId) return;
     return transport.subscribeWorkspace(accountId, event => {
-      if (event.type === "workspace.refresh") {
-        void transport
-          .listWorkspace(accountId)
-          .then(home => api.setHome(home))
-          .catch(() => undefined);
-        return;
-      }
       api.applyAccountEvent(event);
+      if (event.type !== "workspace.refresh") return;
+      void transport
+        .listWorkspace(accountId)
+        .then(home => api.setHome(home))
+        .catch(() => undefined);
     });
   }, [api, transport, accountId]);
 };

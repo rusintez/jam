@@ -1,7 +1,7 @@
 import type { IProject, IThreadSummary } from "@uikit/shell-api/contracts";
 
 export type IShellProjectDialog =
-  | { kind: "new" }
+  | { kind: "new"; setup?: boolean }
   | { kind: "edit"; project: IProject }
   | { kind: "archive"; project: IProject };
 
@@ -13,6 +13,7 @@ const PROJECT_DIALOG_EVENT = "shell:project-dialog";
 const THREAD_DIALOG_EVENT = "shell:thread-dialog";
 const SESSIONS_DIALOG_EVENT = "shell:sessions-dialog";
 const PERF_STATS_TOGGLE_EVENT = "shell:perf-stats-toggle";
+const FOCUS_PROJECT_EVENT = "shell:focus-project";
 
 export const openProjectDialog = (dialog: IShellProjectDialog) => {
   window.dispatchEvent(
@@ -68,4 +69,19 @@ export const togglePerfStats = () => {
 export const onPerfStatsToggle = (handler: () => void) => {
   window.addEventListener(PERF_STATS_TOGGLE_EVENT, handler);
   return () => window.removeEventListener(PERF_STATS_TOGGLE_EVENT, handler);
+};
+
+export const focusProjectInSidebar = (projectId: string) => {
+  window.dispatchEvent(
+    new CustomEvent<string>(FOCUS_PROJECT_EVENT, { detail: projectId }),
+  );
+};
+
+export const onFocusProject = (handler: (projectId: string) => void) => {
+  const listener = (event: Event) => {
+    const projectId = (event as CustomEvent<string>).detail;
+    if (projectId) handler(projectId);
+  };
+  window.addEventListener(FOCUS_PROJECT_EVENT, listener);
+  return () => window.removeEventListener(FOCUS_PROJECT_EVENT, listener);
 };

@@ -1,6 +1,7 @@
 import { Hono, type Context } from "hono";
 import { zSkillInput, type ISkill } from "../contracts";
 import { getWorkspaceAccess } from "../db/workspaces";
+import { brandStyleSkill } from "../skills/brand-style";
 import { isStudioSkillName, studioLibrarySkill } from "../skills/studio";
 import { isBuiltinAiheroName, toBuiltinLibrarySkills } from "../skills/aihero";
 import type { AppEnv, Env } from "../env";
@@ -96,6 +97,7 @@ skills.get("/workspaces/:workspaceId/skills", async c => {
     skills: [
       ...rows.map(toSkill),
       studioLibrarySkill(workspaceId),
+      studioLibrarySkill(workspaceId, brandStyleSkill),
       ...toBuiltinLibrarySkills(workspaceId),
     ],
   });

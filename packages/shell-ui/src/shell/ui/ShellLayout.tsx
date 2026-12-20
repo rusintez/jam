@@ -32,11 +32,8 @@ import {
   clampStudioWidth,
 } from "../engine/studio";
 import { Topbar } from "./Topbar";
-import { SetupThread } from "./onboarding/SetupThread";
-import {
-  OnboardingProvider,
-  useOnboarding,
-} from "./onboarding/OnboardingProvider";
+import { InviteThreadPicker } from "./setup/InviteThreadPicker";
+import { WorkspaceSetupProvider } from "./setup/WorkspaceSetupProvider";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -52,7 +49,7 @@ export type IShellLayoutProps = {
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
-  onInvite: () => Promise<IInviteSubmitResult>;
+  onInvite: (threadId?: string) => Promise<IInviteSubmitResult>;
   onSignOut: () => Promise<void>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
   onCreateAccount: (name: string) => Promise<string | null>;
@@ -101,13 +98,28 @@ function MainColumn({
 const memberIdsOf = (thread: ShellState["snapshot"]): string[] =>
   thread ? thread.thread.collaborators.map(item => item.userId) : [];
 
+const inviteThreadIdOf = (state: ShellState) => {
+  if (state.inviteThreadId) return state.inviteThreadId;
+  return state.snapshot?.thread.id ?? "";
+};
+
+const inviteThreadTitleOf = (state: ShellState, threadId: string) => {
+  if (state.inviteThreadTitle) return state.inviteThreadTitle;
+  const snapshotThread = state.snapshot?.thread;
+  if (snapshotThread?.id === threadId) return snapshotThread.title;
+  return null;
+};
+
 const inviteContext = (state: ShellState) => {
-  const thread = state.snapshot?.thread;
+  const threadId = inviteThreadIdOf(state);
+  const sameThread = state.snapshot?.thread.id === threadId;
+  const threadTitle = inviteThreadTitleOf(state, threadId);
   return {
-    threadId: thread?.id ?? "",
+    threadId,
+    threadTitle,
     workspaceId: state.home?.workspace.id ?? "",
     currentUserId: state.me?.user.id ?? "",
-    existingMemberIds: memberIdsOf(state.snapshot),
+    existingMemberIds: sameThread ? memberIdsOf(state.snapshot) : [],
   };
 };
 
@@ -120,11 +132,18 @@ function InviteOverlay({
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
-  onInvite: () => Promise<IInviteSubmitResult>;
+  onInvite: (threadId?: string) => Promise<IInviteSubmitResult>;
 }) {
   const context = inviteContext(state);
   const refreshThread = () => {
-    if (!context.threadId || !transport.getThreadSnapshot) return;
+    api.applyAccountEvent({ type: "team.changed" });
+    if (
+      !context.threadId ||
+      state.snapshot?.thread.id !== context.threadId ||
+      !transport.getThreadSnapshot
+    ) {
+      return;
+    }
     void transport
       .getThreadSnapshot(context.threadId)
       .then(snapshot => api.setSnapshot(snapshot))
@@ -135,10 +154,11 @@ function InviteOverlay({
       key={`invite-${state.inviteOpen ? "open" : "closed"}`}
       open={state.inviteOpen}
       onClose={() => api.closeInvite()}
-      onSubmit={onInvite}
+      onSubmit={() => onInvite(context.threadId || undefined)}
       transport={transport}
       workspaceId={context.workspaceId}
       threadId={context.threadId}
+      threadTitle={context.threadTitle}
       existingMemberIds={context.existingMemberIds}
       currentUserId={context.currentUserId}
       onMemberAdded={refreshThread}
@@ -174,12 +194,13 @@ function NewThreadOverlay({
   if (!state.home) return null;
   return (
     <NewThreadDialog
-      key={`new-thread-${state.newThreadOpen ? "open" : "closed"}`}
+      key={`new-thread-${state.newThreadOpen ? "open" : "closed"}-${state.newThreadProjectId ?? ""}-${state.newThreadPurpose ?? ""}`}
       open={state.newThreadOpen}
       onClose={() => api.closeNewThread()}
       projects={state.home.projects}
       sandboxes={state.home.sandboxes}
       initialProjectId={state.newThreadProjectId}
+      purpose={state.newThreadPurpose}
       onSubmit={onCreateThread}
     />
   );
@@ -217,7 +238,7 @@ function ShellOverlays({
   state: ShellState;
   api: ShellApi;
   transport: IShellTransport;
-  onInvite: () => Promise<IInviteSubmitResult>;
+  onInvite: (threadId?: string) => Promise<IInviteSubmitResult>;
   onSignOut: () => Promise<void>;
   onCreateThread: (input: ICreateThreadFormInput) => Promise<string | null>;
   onCreateAccount: (name: string) => Promise<string | null>;
@@ -243,6 +264,7 @@ function ShellOverlays({
       {state.error ? (
         <ErrorToast error={state.error} onDismiss={() => api.setError(null)} />
       ) : null}
+      <InviteThreadPicker />
       <CommandPalette
         state={state}
         api={api}
@@ -346,8 +368,6 @@ const sidebarStyle = (width: number) =>
 
 function WorkspaceContent(props: IShellLayoutProps) {
   const { state, api } = props;
-  const { open } = useOnboarding();
-  if (open) return <SetupThread />;
   return (
     <>
       <UiAgentBridge state={state} />
@@ -406,12 +426,12 @@ function ShellLayoutContent(props: IShellLayoutProps) {
 
 export function ShellLayout(props: IShellLayoutProps) {
   return (
-    <OnboardingProvider
+    <WorkspaceSetupProvider
       state={props.state}
       api={props.api}
       transport={props.transport}
     >
       <ShellLayoutContent {...props} />
-    </OnboardingProvider>
+    </WorkspaceSetupProvider>
   );
 }

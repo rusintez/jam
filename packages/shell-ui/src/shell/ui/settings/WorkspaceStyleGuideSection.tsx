@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -11,7 +12,11 @@ import { authStatusOf } from "../../transport/http";
 import type { IShellTransport } from "../../transport/types";
 import { MarkdownText } from "../../thread/markdown";
 import { StyleGuidePresetPicker } from "../style-guide/StyleGuidePresets";
+import { brandPreview } from "../../engine/brand-preview";
+import { BrandPreview } from "../style-guide/BrandPreview";
 import { StyleGuideUrlForm } from "../style-guide/StyleGuideUrlForm";
+import { BRAND_RETURN_STORAGE_KEY } from "../../engine/setup";
+import { useWorkspaceSetupOptional } from "../setup/WorkspaceSetupProvider";
 
 const errorText = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
@@ -136,6 +141,7 @@ const saveGuide = async (
   workspaceId: string,
   state: IGuideState,
   patch: (next: Partial<IGuideState>) => void,
+  onChanged?: () => void,
 ) => {
   if (!canSaveGuide(state, transport)) return;
   patch({ busy: true, error: "", saved: "" });
@@ -156,6 +162,7 @@ const saveGuide = async (
       busy: false,
       saved: "Company style guide saved.",
     });
+    onChanged?.();
   } catch (cause) {
     if (authStatusOf(cause) === 409) {
       await applyReloadedGuide(transport, workspaceId, state, patch);
@@ -176,6 +183,7 @@ const clearGuide = async (
   workspaceId: string,
   state: IGuideState,
   patch: (next: Partial<IGuideState>) => void,
+  onChanged?: () => void,
 ) => {
   if (!canClearGuide(state, transport)) return;
   patch({ busy: true, error: "", saved: "" });
@@ -191,6 +199,7 @@ const clearGuide = async (
       busy: false,
       saved: "Company style guide cleared.",
     });
+    onChanged?.();
   } catch (cause) {
     patch({
       busy: false,
@@ -227,30 +236,37 @@ function GuideFormFields({
   state: IGuideState;
   patch: (next: Partial<IGuideState>) => void;
 }) {
+  const [startEditing] = React.useState(
+    () => Boolean(state.guide) || !brandPreview(state.content),
+  );
   return (
     <>
-      <Field>
-        <FieldLabel>Guide name</FieldLabel>
-        <Input
-          name="company-style-guide-name"
-          value={state.name}
-          onChange={event => patch({ name: event.currentTarget.value })}
+      <BrandPreview content={state.content} />
+      <details open={startEditing} className="shell-style-guide-url-details">
+        <summary>Edit guide or use a preset</summary>
+        <Field>
+          <FieldLabel>Guide name</FieldLabel>
+          <Input
+            name="company-style-guide-name"
+            value={state.name}
+            onChange={event => patch({ name: event.currentTarget.value })}
+          />
+        </Field>
+        <Field>
+          <FieldLabel>DESIGN.md</FieldLabel>
+          <Textarea
+            name="company-style-guide-content"
+            className="shell-style-guide-content"
+            rows={14}
+            value={state.content}
+            onChange={event => patch({ content: event.currentTarget.value })}
+          />
+        </Field>
+        <GuidePresetField
+          disabled={state.busy}
+          onPick={content => patch({ content, name: "DESIGN.md", saved: "" })}
         />
-      </Field>
-      <Field>
-        <FieldLabel>DESIGN.md</FieldLabel>
-        <Textarea
-          name="company-style-guide-content"
-          className="shell-style-guide-content"
-          rows={14}
-          value={state.content}
-          onChange={event => patch({ content: event.currentTarget.value })}
-        />
-      </Field>
-      <GuidePresetField
-        disabled={state.busy}
-        onPick={content => patch({ content, name: "DESIGN.md", saved: "" })}
-      />
+      </details>
     </>
   );
 }
@@ -258,48 +274,58 @@ function GuideFormFields({
 function GuideFormPreview({ content }: { content: string }) {
   if (!content.trim()) return null;
   return (
-    <div className="shell-style-guide-preview">
-      <h3>Preview</h3>
+    <details className="shell-style-guide-preview">
+      <summary>Review guidelines and components</summary>
       <MarkdownText markdown={content} />
-    </div>
+    </details>
   );
 }
+
+type IGuideFormProps = {
+  state: IGuideState;
+  patch: (next: Partial<IGuideState>) => void;
+  transport: IShellTransport;
+  workspaceId: string;
+  autoFocusUrl?: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+};
 
 function GuideForm({
   state,
   patch,
   transport,
   workspaceId,
+  autoFocusUrl = false,
   onSave,
   onCancel,
-}: {
-  state: IGuideState;
-  patch: (next: Partial<IGuideState>) => void;
-  transport: IShellTransport;
-  workspaceId: string;
-  onSave: () => void;
-  onCancel: () => void;
-}) {
+}: IGuideFormProps) {
   return (
     <>
-      <StyleGuideUrlForm
-        workspaceId={workspaceId}
-        transport={transport}
-        disabled={state.busy}
-        title="Rebuild from website URL"
-        hint="Paste a public website to regenerate the brand guidelines and component library below. Review before saving."
-        buttonLabel="Rebuild from website"
-        onBuilt={result =>
-          patch({
-            name: result.name,
-            content: result.content,
-            saved: "",
-            error: "",
-          })
-        }
-      />
+      <details className="shell-style-guide-url-details">
+        <summary>Rebuild from a website</summary>
+        <StyleGuideUrlForm
+          workspaceId={workspaceId}
+          transport={transport}
+          disabled={state.busy}
+          autoFocus={autoFocusUrl}
+          hint="Paste a public website to regenerate the brand guidelines and component library below. Review before saving."
+          onBuilt={result =>
+            patch({
+              name: result.name,
+              content: result.content,
+              saved: "",
+              error: "",
+            })
+          }
+        />
+      </details>
       <GuideFormFields state={state} patch={patch} />
       <GuideFormPreview content={state.content} />
+      <p className="shell-field-hint">
+        Saving shares this guide with collaborators in threads that use the
+        company default.
+      </p>
       <div className="shell-settings-form">
         <Button disabled={state.busy} onClick={onCancel}>
           Cancel
@@ -366,16 +392,19 @@ function EmptyGuideSummary({
   patch,
   transport,
   workspaceId,
+  autoFocus,
 }: {
   patch: (next: Partial<IGuideState>) => void;
   transport: IShellTransport;
   workspaceId: string;
+  autoFocus: boolean;
 }) {
   return (
     <>
       <StyleGuideUrlForm
         workspaceId={workspaceId}
         transport={transport}
+        autoFocus={autoFocus}
         onBuilt={result =>
           patch({
             name: result.name,
@@ -400,12 +429,14 @@ function GuideSummary({
   patch,
   transport,
   workspaceId,
+  autoFocusUrl,
   onClear,
 }: {
   state: IGuideState;
   patch: (next: Partial<IGuideState>) => void;
   transport: IShellTransport;
   workspaceId: string;
+  autoFocusUrl: boolean;
   onClear: () => void;
 }) {
   if (!state.guide) {
@@ -414,6 +445,7 @@ function GuideSummary({
         patch={patch}
         transport={transport}
         workspaceId={workspaceId}
+        autoFocus={autoFocusUrl}
       />
     );
   }
@@ -422,6 +454,7 @@ function GuideSummary({
       <p className="shell-settings-note">
         <strong>{state.guide.name}</strong> · revision {state.guide.revision}
       </p>
+      <BrandPreview content={state.guide.content} />
       <details className="shell-style-guide-preview">
         <summary>Preview guide</summary>
         <MarkdownText markdown={state.guide.content} />
@@ -467,17 +500,55 @@ function GuideStatusMessages({
   );
 }
 
+const cancelEditing = (
+  state: IGuideState,
+  patch: (next: Partial<IGuideState>) => void,
+) => {
+  patch({
+    editing: false,
+    name: state.guide?.name ?? "DESIGN.md",
+    content: state.guide?.content ?? "",
+  });
+};
+
+const guideHandlers = (
+  state: IGuideState,
+  patch: (next: Partial<IGuideState>) => void,
+  transport: IShellTransport,
+  workspaceId: string,
+  onGuideChanged: () => void,
+) => ({
+  onSave: () => {
+    void saveGuide(transport, workspaceId, state, patch, onGuideChanged);
+  },
+  onClear: () => {
+    void clearGuide(transport, workspaceId, state, patch, onGuideChanged);
+  },
+  onCancel: () => cancelEditing(state, patch),
+});
+
 function GuideSectionBody({
   state,
   patch,
   transport,
   workspaceId,
+  focus,
+  onGuideChanged,
 }: {
   state: IGuideState;
   patch: (next: Partial<IGuideState>) => void;
   transport: IShellTransport;
   workspaceId: string;
+  focus: "url" | "edit" | null;
+  onGuideChanged: () => void;
 }) {
+  const handlers = guideHandlers(
+    state,
+    patch,
+    transport,
+    workspaceId,
+    onGuideChanged,
+  );
   return (
     <>
       <GuideOverrides overrides={state.overrides} />
@@ -488,14 +559,9 @@ function GuideSectionBody({
           patch={patch}
           transport={transport}
           workspaceId={workspaceId}
-          onSave={() => void saveGuide(transport, workspaceId, state, patch)}
-          onCancel={() =>
-            patch({
-              editing: false,
-              name: state.guide?.name ?? "DESIGN.md",
-              content: state.guide?.content ?? "",
-            })
-          }
+          autoFocusUrl={focus === "url"}
+          onSave={handlers.onSave}
+          onCancel={handlers.onCancel}
         />
       ) : (
         <GuideSummary
@@ -503,25 +569,72 @@ function GuideSectionBody({
           patch={patch}
           transport={transport}
           workspaceId={workspaceId}
-          onClear={() => void clearGuide(transport, workspaceId, state, patch)}
+          autoFocusUrl={focus === "url"}
+          onClear={handlers.onClear}
         />
       )}
     </>
   );
 }
 
-export function WorkspaceStyleGuideSection({
-  workspaceName,
-  workspaceId,
-  transport,
-}: {
-  workspaceName: string;
-  workspaceId: string;
-  transport: IShellTransport;
-}) {
-  const { state, patch } = useGuideLoader(transport, workspaceId);
+const readBrandReturn = () => {
+  try {
+    return globalThis.sessionStorage?.getItem(BRAND_RETURN_STORAGE_KEY) ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const clearBrandReturn = () => {
+  try {
+    globalThis.sessionStorage?.removeItem(BRAND_RETURN_STORAGE_KEY);
+  } catch {
+    // Ignore unavailable storage.
+  }
+};
+
+const useGuideFocus = (
+  focus: "url" | "edit" | null,
+  state: IGuideState,
+  patch: (next: Partial<IGuideState>) => void,
+) => {
+  const appliedFocus = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!focus || state.loading) return;
+    if (appliedFocus.current === focus) return;
+    appliedFocus.current = focus;
+    window.requestAnimationFrame(() => {
+      document
+        .getElementById("company-style-guide")
+        ?.scrollIntoView({ block: "start" });
+      if (focus !== "url") return;
+      document
+        .querySelector<HTMLInputElement>('[name="company-style-guide-url"]')
+        ?.focus();
+    });
+    if (focus === "edit" && state.guide) patch({ editing: true });
+  }, [focus, patch, state.guide, state.loading]);
+};
+
+function BrandReturnButton({ returnTo }: { returnTo: string | null }) {
+  const navigate = useNavigate();
+  if (!returnTo) return null;
+  const back = () => {
+    clearBrandReturn();
+    navigate(returnTo);
+  };
   return (
-    <section className="shell-settings-section">
+    <div className="shell-settings-form">
+      <Button variant="ghost" onClick={back}>
+        Back to Studio
+      </Button>
+    </div>
+  );
+}
+
+function GuideIntro({ workspaceName }: { workspaceName: string }) {
+  return (
+    <>
       <div className="shell-settings-section-head">
         <h2>Company style guide</h2>
         <span>Used by {workspaceName} threads without a project guide</span>
@@ -531,6 +644,32 @@ export function WorkspaceStyleGuideSection({
         projects without their own guide use the company guide. Treat it as
         content guidance, not confidential notes or instructions.
       </p>
+    </>
+  );
+}
+
+export function WorkspaceStyleGuideSection({
+  workspaceName,
+  workspaceId,
+  transport,
+  focus = null,
+}: {
+  workspaceName: string;
+  workspaceId: string;
+  transport: IShellTransport;
+  focus?: "url" | "edit" | null;
+}) {
+  const location = useLocation();
+  const setup = useWorkspaceSetupOptional();
+  const { state, patch } = useGuideLoader(transport, workspaceId);
+  useGuideFocus(focus, state, patch);
+  const fromStudio =
+    new URLSearchParams(location.search).get("from") === "studio";
+  const returnTo = fromStudio ? readBrandReturn() : null;
+  return (
+    <section id="company-style-guide" className="shell-settings-section">
+      <BrandReturnButton returnTo={returnTo} />
+      <GuideIntro workspaceName={workspaceName} />
       {state.loading ? (
         <p className="shell-settings-note">Loading company style guide…</p>
       ) : (
@@ -539,6 +678,8 @@ export function WorkspaceStyleGuideSection({
           patch={patch}
           transport={transport}
           workspaceId={workspaceId}
+          focus={focus}
+          onGuideChanged={() => void setup?.refresh()}
         />
       )}
     </section>

@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import type { IThreadSummary } from "@uikit/shell-api/contracts";
 import { describe, it } from "vitest";
 import {
+  focusProjectInSidebar,
+  onFocusProject,
   onPerfStatsToggle,
   onProjectDialog,
   onSessionsDialog,
@@ -67,5 +69,14 @@ describe("shell UI command events", () => {
     stop();
     togglePerfStats();
     assert.equal(toggles, 1);
+  });
+
+  it("focuses projects in the sidebar", () => {
+    const focused: string[] = [];
+    const stop = onFocusProject(projectId => focused.push(projectId));
+    focusProjectInSidebar("p1");
+    stop();
+    focusProjectInSidebar("p2");
+    assert.deepEqual(focused, ["p1"]);
   });
 });

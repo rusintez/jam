@@ -1,6 +1,5 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -65,8 +64,8 @@ import {
   useSidebarKeyboardContext,
 } from "./SidebarKeyboard";
 import { SessionsDialog } from "../SessionsDialog";
-import { sidebarOnboardingLabel } from "../../engine/onboarding";
-import { useOnboarding } from "../onboarding/OnboardingProvider";
+import { WorkspaceSetupCard } from "../setup/WorkspaceSetupCard";
+import { useWorkspaceSetup } from "../setup/WorkspaceSetupProvider";
 import { PanelResizer } from "../panel-resizer";
 import {
   clampSidebarWidth,
@@ -263,11 +262,13 @@ function NotificationsMenu({
 function ProfileMenuContent({
   preference,
   push,
+  isPrincipal,
   onThemeChange,
   onAction,
 }: {
   preference: IThemePreference;
   push: IPushControls;
+  isPrincipal: boolean;
   onThemeChange: (preference: IThemePreference) => void;
   onAction: (value: string) => void;
 }) {
@@ -281,11 +282,15 @@ function ProfileMenuContent({
       <AppearanceMenu preference={preference} onThemeChange={onThemeChange} />
       <NotificationsMenu push={push} onAction={onAction} />
       <DropdownMenuSeparator />
-      <DropdownMenuItem onClick={() => onAction("about")}>
-        <SparklesIcon className="size-4" />
-        About me
-      </DropdownMenuItem>
-      <DropdownMenuSeparator />
+      {isPrincipal ? (
+        <>
+          <DropdownMenuItem onClick={() => onAction("setup")}>
+            <SparklesIcon className="size-4" />
+            Workspace setup
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+        </>
+      ) : null}
       <DropdownMenuItem onClick={() => onAction("sessions")}>
         <MonitorIcon className="size-4" />
         Devices &amp; sessions
@@ -302,7 +307,7 @@ function ProfileMenuContent({
 const profileActionHandler =
   (input: {
     push: IPushControls;
-    openOnboarding: ReturnType<typeof useOnboarding>["openOnboarding"];
+    restoreSetup: () => Promise<void>;
     onSessions: () => void;
     onSignOut: () => Promise<void>;
   }) =>
@@ -310,7 +315,7 @@ const profileActionHandler =
     if (value === "notifications:enable") void input.push.enable();
     if (value === "notifications:disable") void input.push.disable();
     if (value === "notifications:test") input.push.test();
-    if (value === "about") input.openOnboarding("interview");
+    if (value === "setup") void input.restoreSetup();
     if (value === "sessions") input.onSessions();
     if (value === "signout") void input.onSignOut();
   };
@@ -318,22 +323,24 @@ const profileActionHandler =
 function ProfileMenu({
   me,
   role,
+  isPrincipal,
   push,
   onSignOut,
   onSessions,
 }: {
   me: NonNullable<ShellState["me"]>;
   role: string;
+  isPrincipal: boolean;
   push: IPushControls;
   onSignOut: () => Promise<void>;
   onSessions: () => void;
 }) {
   const keyboard = useSidebarKeyboardContext();
   const { preference, setPreference } = useShellTheme();
-  const { openOnboarding } = useOnboarding();
+  const { restore } = useWorkspaceSetup();
   const onAction = profileActionHandler({
     push,
-    openOnboarding,
+    restoreSetup: restore,
     onSessions,
     onSignOut,
   });
@@ -355,6 +362,7 @@ function ProfileMenu({
           <ProfileMenuContent
             preference={preference}
             push={push}
+            isPrincipal={isPrincipal}
             onThemeChange={setPreference}
             onAction={onAction}
           />
@@ -397,6 +405,7 @@ function SidebarProfileFooter({
       <ProfileMenu
         me={me}
         role={role}
+        isPrincipal={isPrincipal}
         push={push}
         onSignOut={onSignOut}
         onSessions={openSessions}
@@ -478,24 +487,6 @@ function SidebarMainContent({
   );
 }
 
-function SidebarOnboardingButton() {
-  const keyboard = useSidebarKeyboardContext();
-  const { record, loading, busy, openOnboarding } = useOnboarding();
-  if (!record) return null;
-  return (
-    <Button
-      variant="ghost"
-      disabled={busy || loading}
-      className="justify-start group-data-[collapsible=icon]:hidden"
-      {...keyboard.rowProps(sidebarRowKeys.onboarding, "onboarding")}
-      onClick={() => openOnboarding()}
-    >
-      <SparklesIcon />
-      {sidebarOnboardingLabel(record)}
-    </Button>
-  );
-}
-
 function SidebarResizeHandle({
   state,
   api,
@@ -552,7 +543,7 @@ export function Sidebar({
               unavailable in this account.
             </p>
           ) : null}
-          <SidebarOnboardingButton />
+          <WorkspaceSetupCard />
           <SidebarProfileFooter
             state={state}
             isPrincipal={isPrincipal}

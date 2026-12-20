@@ -47,7 +47,7 @@ export const useShellController = (provided?: IShellTransport) => {
   useThreadSnapshot(transport, api, viewState);
   const onSend = useShellSend(transport, api, handle);
   const onCancelRun = useShellCancelRun(transport, api);
-  const onInvite = useShellInvite(transport, handle);
+  const onInvite = useShellInvite(transport, api, handle);
   const onCreateThread = useShellCreateThread(transport, api, handle, path =>
     navigate(path),
   );

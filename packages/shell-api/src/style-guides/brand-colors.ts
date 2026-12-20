@@ -37,8 +37,7 @@ export const hexToRgb = (hex: string): IRgb => ({
 
 const parseHex = (value: string): string | null => {
   const trimmed = value.trim().toLowerCase();
-  const named = NAMED_COLORS[trimmed];
-  if (named) return named;
+  if (Object.hasOwn(NAMED_COLORS, trimmed)) return NAMED_COLORS[trimmed];
   if (trimmed === "transparent") return null;
   if (/^#[0-9a-f]{8}$/.test(trimmed)) {
     const alpha = Number.parseInt(trimmed.slice(7, 9), 16) / 255;

@@ -2,7 +2,9 @@ import type {
   IOnboarding,
   IOnboardingPatch,
   ISetupHelp,
+  ISetupPreferencesPatch,
   ISetupSuggestion,
+  IWorkspaceSetup,
   IThreadStyleGuideResponse,
   IWorkspaceStyleGuideBuildResponse,
   IWorkspaceStyleGuideInput,
@@ -136,6 +138,11 @@ export type IShellTransport = {
   assistSetup?(id: string, input: ISetupHelp): Promise<ISetupSuggestion | null>;
   getOnboarding?(id: string): Promise<IOnboarding>;
   saveOnboarding?(id: string, input: IOnboardingPatch): Promise<IOnboarding>;
+  getWorkspaceSetup?(id: string): Promise<IWorkspaceSetup>;
+  saveWorkspaceSetup?(
+    id: string,
+    input: ISetupPreferencesPatch,
+  ): Promise<IWorkspaceSetup>;
   setWorkspaceApprovalPolicy?(
     workspaceId: string,
     approvalPolicy: IApprovalPolicy,

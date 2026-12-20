@@ -64,5 +64,6 @@
       "new_sqlite_classes": ["BoardDO"],
     },
   ],
+  "browser": { "binding": "BRAND_BROWSER" },
   "ai": { "binding": "AI" },
 }

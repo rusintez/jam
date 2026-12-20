@@ -24,6 +24,7 @@ import {
   sandboxStatusLabel,
   toggleSandboxId,
 } from "../engine/sandboxes";
+import type { ISetupThreadPurpose } from "../model/types";
 
 export type ICreateThreadFormInput = {
   title: string;
@@ -37,6 +38,7 @@ type IProps = {
   projects: readonly IProject[];
   sandboxes: readonly ISandboxSummary[];
   initialProjectId?: string | null;
+  purpose?: ISetupThreadPurpose | null;
   onSubmit: (input: ICreateThreadFormInput) => Promise<string | null>;
 };
 
@@ -82,14 +84,15 @@ const useThreadForm = (
 
 type IForm = ReturnType<typeof useThreadForm>;
 
-function DialogHeader() {
+function DialogHeader({ purpose }: { purpose?: ISetupThreadPurpose | null }) {
   return (
     <header className="shell-dialog-head">
       <div>
         <DialogTitle className="shell-dialog-title">New thread</DialogTitle>
         <DialogDescription className="shell-dialog-description">
-          Start a shared conversation and choose which workspaces Breezy can use
-          in this thread.
+          {purpose === "invite"
+            ? "Create a thread to share. After it’s created, you can invite people to it."
+            : "Start a shared conversation and choose which workspaces Breezy can use in this thread."}
         </DialogDescription>
       </div>
       <DialogClose aria-label="Close new thread">
@@ -226,6 +229,7 @@ export function NewThreadDialog({
   projects,
   sandboxes,
   initialProjectId,
+  purpose = null,
   onSubmit,
 }: IProps) {
   const form = useThreadForm(sandboxes, onClose, onSubmit, initialProjectId);
@@ -237,7 +241,7 @@ export function NewThreadDialog({
       }}
     >
       <DialogContent showCloseButton={false} className="shell-dialog">
-        <DialogHeader />
+        <DialogHeader purpose={purpose} />
         <FormFields projects={projects} sandboxes={sandboxes} form={form} />
       </DialogContent>
     </Dialog>

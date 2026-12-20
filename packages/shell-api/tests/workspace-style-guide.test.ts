@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { it, vi } from "vitest";
+import { renderStyleGuidePrompt } from "../src/style-guides/service";
 import { app } from "../src/app";
 import { hashToken } from "../src/auth/session";
 import type {
@@ -271,6 +272,23 @@ it("builds a company guide preview from a website URL without publishing", async
       await request("owner", "GET", workspacePath),
     );
     assert.equal(current.styleGuide, null);
+    const saved = await readWorkspace(
+      await request("owner", "PUT", workspacePath, {
+        name: body.name,
+        content: body.content,
+      }),
+    );
+    assert.ok(saved.styleGuide);
+    const inherited = await readThread(
+      await request("guest", "GET", threadPath("t1")),
+    );
+    assert.equal(inherited.guide?.content, saved.styleGuide.content);
+    const prompt = renderStyleGuidePrompt({
+      source: "workspace",
+      guide: saved.styleGuide,
+    });
+    assert.match(prompt!, /--brand-color-primary: #0f766e/);
+    assert.match(prompt!, /brand-feature--cover/);
   } finally {
     vi.unstubAllGlobals();
     db.close();

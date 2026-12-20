@@ -20,7 +20,13 @@ import { clampContextWidth } from "./engine/context";
 import { clampStudioWidth } from "./engine/studio";
 import { clampTerminalHeight } from "./engine/terminal";
 import type { IShellRoute } from "./engine/routes";
-import type { IShellHydrateInput, IShellState } from "./model/types";
+import type {
+  IInviteTarget,
+  ISetupThreadPurpose,
+  IShellHydrateInput,
+  IShellState,
+  IThreadIntent,
+} from "./model/types";
 
 export type IShellGet = () => IShellState;
 export type IShellSet = (patch: Partial<IShellState>) => void;
@@ -35,9 +41,15 @@ const hydrateShell = (set: IShellSet, input: IShellHydrateInput) => {
     snapshot: null,
     composer: "",
     inviteOpen: false,
+    inviteThreadId: null,
+    inviteThreadTitle: null,
     newThreadOpen: false,
     newThreadProjectId: null,
+    newThreadPurpose: null,
     newAccountOpen: false,
+    pendingThreadIntent: null,
+    focusComposerThreadId: null,
+    setupRevision: 0,
     sidebarOpen: false,
     contextOpen: false,
     studioOpen: false,
@@ -62,9 +74,15 @@ const markSignedOut = (set: IShellSet) => {
     activeThreadId: null,
     composer: "",
     inviteOpen: false,
+    inviteThreadId: null,
+    inviteThreadTitle: null,
     newThreadOpen: false,
     newThreadProjectId: null,
+    newThreadPurpose: null,
     newAccountOpen: false,
+    pendingThreadIntent: null,
+    focusComposerThreadId: null,
+    setupRevision: 0,
     sidebarOpen: false,
     contextOpen: false,
     studioOpen: false,
@@ -92,8 +110,13 @@ const selectShellAccount = (
     composer: "",
     sidebarOpen: false,
     inviteOpen: false,
+    inviteThreadId: null,
+    inviteThreadTitle: null,
     newThreadOpen: false,
     newThreadProjectId: null,
+    newThreadPurpose: null,
+    pendingThreadIntent: null,
+    focusComposerThreadId: null,
     studioOpen: false,
     studioArtifactId: null,
     terminalOpen: false,
@@ -143,8 +166,12 @@ const openShellThread = (set: IShellSet, threadId: string) => {
     contextOpen: false,
     sidebarOpen: false,
     inviteOpen: false,
+    inviteThreadId: null,
+    inviteThreadTitle: null,
     newThreadOpen: false,
     newThreadProjectId: null,
+    newThreadPurpose: null,
+    pendingThreadIntent: null,
     studioOpen: false,
     studioArtifactId: null,
     terminalOpen: false,
@@ -167,8 +194,12 @@ const openShellThreadPrefilled = (
     contextOpen: false,
     sidebarOpen: false,
     inviteOpen: false,
+    inviteThreadId: null,
+    inviteThreadTitle: null,
     newThreadOpen: false,
     newThreadProjectId: null,
+    newThreadPurpose: null,
+    pendingThreadIntent: null,
     studioOpen: false,
     studioArtifactId: null,
     terminalOpen: false,
@@ -190,8 +221,12 @@ const openShellArtifact = (
     contextOpen: false,
     sidebarOpen: false,
     inviteOpen: false,
+    inviteThreadId: null,
+    inviteThreadTitle: null,
     newThreadOpen: false,
     newThreadProjectId: null,
+    newThreadPurpose: null,
+    pendingThreadIntent: null,
     studioOpen: true,
     studioArtifactId: artifactId,
     terminalOpen: false,
@@ -235,6 +270,46 @@ const applyStudioRoute = (
   }
 };
 
+const threadIntentPatch = (
+  current: IShellState,
+  route: IShellRoute,
+): Partial<IShellState> => {
+  const intent = current.pendingThreadIntent;
+  if (
+    !intent ||
+    intent.threadId !== route.threadId ||
+    route.view !== "thread"
+  ) {
+    return { pendingThreadIntent: null };
+  }
+  const patch: Partial<IShellState> = {
+    pendingThreadIntent: null,
+    contextOpen: Boolean(intent.context),
+  };
+  if (!intent.invite) return patch;
+  patch.inviteOpen = true;
+  patch.inviteThreadId = intent.invite.id;
+  patch.inviteThreadTitle = intent.invite.title;
+  return patch;
+};
+
+const threadRoutePatch = (
+  current: IShellState,
+  route: IShellRoute,
+): Partial<IShellState> => ({
+  activeThreadId: route.threadId,
+  snapshot: null,
+  composer: "",
+  contextOpen: false,
+  inviteOpen: false,
+  inviteThreadId: null,
+  inviteThreadTitle: null,
+  newThreadOpen: false,
+  newThreadProjectId: null,
+  newThreadPurpose: null,
+  ...threadIntentPatch(current, route),
+});
+
 const applyShellRoute = (
   get: IShellGet,
   set: IShellSet,
@@ -253,13 +328,7 @@ const applyShellRoute = (
     patch.sidebarOpen = false;
   }
   if (current.activeThreadId !== route.threadId) {
-    patch.activeThreadId = route.threadId;
-    patch.snapshot = null;
-    patch.composer = "";
-    patch.contextOpen = false;
-    patch.inviteOpen = false;
-    patch.newThreadOpen = false;
-    patch.newThreadProjectId = null;
+    Object.assign(patch, threadRoutePatch(current, route));
     patch.terminalOpen = false;
     patch.terminalSandboxId = null;
   }
@@ -366,6 +435,26 @@ const applyAccountListEvent = (
   ) {
     set({ teamRevision: get().teamRevision + 1 });
   }
+  if (setupRefreshEvent(event)) {
+    set({ setupRevision: get().setupRevision + 1 });
+  }
+};
+
+const SETUP_REFRESH_TYPES: Record<string, true> = {
+  "project.created": true,
+  "project.updated": true,
+  "project.deleted": true,
+  "thread.updated": true,
+  "thread.deleted": true,
+  "invite.created": true,
+  "invite.revoked": true,
+  "team.changed": true,
+  "workspace.refresh": true,
+};
+
+const setupRefreshEvent = (event: IWorkspaceEvent) => {
+  const refreshTypes: Record<string, true | undefined> = SETUP_REFRESH_TYPES;
+  return Boolean(refreshTypes[event.type]);
 };
 
 const apiRemoveAccount = (
@@ -546,20 +635,52 @@ const createAccountNavigationActions = (get: IShellGet, set: IShellSet) => ({
     openShellBoard(set, threadId, boardId),
 });
 
-const threadDialogActions = (set: IShellSet) => ({
-  openNewThread: (projectId?: string | null) =>
+const createOverlayActions = (get: IShellGet, set: IShellSet) => ({
+  openInvite: (thread?: IInviteTarget) => {
+    const current = get().snapshot?.thread;
+    const target =
+      thread ?? (current ? { id: current.id, title: current.title } : null);
+    set({
+      inviteOpen: true,
+      inviteThreadId: target?.id ?? null,
+      inviteThreadTitle: target?.title ?? null,
+      sidebarOpen: false,
+    });
+  },
+  closeInvite: () =>
+    set({ inviteOpen: false, inviteThreadId: null, inviteThreadTitle: null }),
+  openNewThread: (
+    projectId: string | null = null,
+    purpose: ISetupThreadPurpose | null = null,
+  ) =>
     set({
       newThreadOpen: true,
-      newThreadProjectId: projectId ?? null,
+      newThreadProjectId: projectId,
+      newThreadPurpose: purpose,
       sidebarOpen: false,
     }),
-  closeNewThread: () => set({ newThreadOpen: false, newThreadProjectId: null }),
+  closeNewThread: () =>
+    set({
+      newThreadOpen: false,
+      newThreadProjectId: null,
+      newThreadPurpose: null,
+    }),
+  openNewAccount: () => set({ newAccountOpen: true, sidebarOpen: false }),
+  closeNewAccount: () => set({ newAccountOpen: false }),
+  openAccountSettings: () => openAccountSettings(set),
+  closeSidebar: () => set({ sidebarOpen: false }),
 });
 
-export const createShellActions = (get: IShellGet, set: IShellSet) => ({
-  ...createAccountActions(get, set),
-  ...createAccountNavigationActions(get, set),
-  ...threadDialogActions(set),
+const createSetupActions = (get: IShellGet, set: IShellSet) => ({
+  queueThreadIntent: (intent: IThreadIntent) =>
+    set({ pendingThreadIntent: intent }),
+  requestComposerFocus: (threadId: string) =>
+    set({ focusComposerThreadId: threadId }),
+  clearComposerFocus: () => set({ focusComposerThreadId: null }),
+  bumpSetupRevision: () => set({ setupRevision: get().setupRevision + 1 }),
+});
+
+const createViewActions = (get: IShellGet, set: IShellSet) => ({
   hydrate: (input: IShellHydrateInput) => hydrateShell(set, input),
   markInboxRead: (threadId: string, through: number) =>
     markInboxRead(get, set, threadId, through),
@@ -599,9 +720,12 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   closeTerminal: () => set({ terminalOpen: false, terminalSandboxId: null }),
   setTerminalHeight: (height: number) =>
     set({ terminalHeight: clampTerminalHeight(height) }),
-  openInvite: () => set({ inviteOpen: true }),
-  closeInvite: () => set({ inviteOpen: false }),
-  openNewAccount: () => set({ newAccountOpen: true, sidebarOpen: false }),
-  closeNewAccount: () => set({ newAccountOpen: false }),
-  openAccountSettings: () => openAccountSettings(set),
+});
+
+export const createShellActions = (get: IShellGet, set: IShellSet) => ({
+  ...createAccountActions(get, set),
+  ...createAccountNavigationActions(get, set),
+  ...createOverlayActions(get, set),
+  ...createSetupActions(get, set),
+  ...createViewActions(get, set),
 });

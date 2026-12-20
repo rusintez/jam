@@ -13,6 +13,7 @@ import { getThreadAccess } from "../db/threads";
 import { getWorkspaceAccess } from "../db/workspaces";
 import type { AppEnv } from "../env";
 import { ShellServiceError } from "../mcp/service/core";
+import { notifyWorkspace } from "../workspace/notify";
 import { buildBrandGuideFromUrl } from "../style-guides/from-url";
 import {
   deleteProjectStyleGuide,
@@ -178,7 +179,10 @@ styleGuides.post("/workspaces/:workspaceId/style-guide/from-url", async c => {
     return c.json({ error: "Enter a website URL" }, 400);
   }
   try {
-    const guide = await buildBrandGuideFromUrl(parsed.data.url);
+    const guide = await buildBrandGuideFromUrl(parsed.data.url, fetch, {
+      browser: c.env.BRAND_BROWSER,
+      key: c.env.DEEPSEEK_API_KEY,
+    });
     return c.json(zWorkspaceStyleGuideBuildResponse.parse(guide));
   } catch (error) {
     const message =
@@ -218,6 +222,7 @@ styleGuides.put("/workspaces/:workspaceId/style-guide", async c => {
       name: guide.name,
       revision: guide.revision,
     });
+    await notifyWorkspace(c.env, workspaceId, { type: "workspace.refresh" });
     return c.json(
       zWorkspaceStyleGuideResponse.parse({
         styleGuide: guide,
@@ -252,6 +257,7 @@ styleGuides.delete("/workspaces/:workspaceId/style-guide", async c => {
     workspaceId,
     kind: "workspace.style_guide_cleared",
   });
+  await notifyWorkspace(c.env, workspaceId, { type: "workspace.refresh" });
   return c.json(
     zWorkspaceStyleGuideResponse.parse({
       styleGuide: null,

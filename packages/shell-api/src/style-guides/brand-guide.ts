@@ -1,3 +1,5 @@
+import { componentsSection } from "./brand-components";
+import type { IBrandDirection } from "./brand-direction";
 import type { IBrandEvidence, IBrandPalette } from "./brand-extract";
 
 const rootTokens = (evidence: IBrandEvidence) => {
@@ -17,6 +19,8 @@ const rootTokens = (evidence: IBrandEvidence) => {
   --brand-color-danger: ${p.danger};
   --brand-font-heading: ${evidence.headingFont};
   --brand-font-body: ${evidence.bodyFont};
+  --brand-heading-weight: ${evidence.headingWeight};
+  --brand-button-padding: ${evidence.buttonPadding}px;
   --brand-radius-sm: ${Math.max(0, evidence.radiusPx - 4)}px;
   --brand-radius-md: ${evidence.radiusPx}px;
   --brand-radius-lg: ${evidence.radiusPx + 4}px;
@@ -44,7 +48,13 @@ const headerSection = (evidence: IBrandEvidence) => {
     lines.push("", `> Site summary: ${evidence.description}`);
   }
   if (evidence.tagline) {
-    lines.push("", `> Tagline observed on site: ${evidence.tagline}`);
+    lines.push("", `> Website headline: ${evidence.tagline}`);
+  }
+  if (!evidence.observedColors.includes(evidence.palette.primary)) {
+    lines.push(
+      "",
+      "> The primary color is a suggested fallback. Confirm it before publishing.",
+    );
   }
   if (evidence.warnings.length > 0) {
     lines.push("", `> Extraction notes: ${evidence.warnings.join(" ")}`);
@@ -52,30 +62,51 @@ const headerSection = (evidence: IBrandEvidence) => {
   return lines.join("\n");
 };
 
-const foundationSection = (evidence: IBrandEvidence) =>
+const defaultDirection = (evidence: IBrandEvidence) => ({
+  concept: `Set the headline in ${evidence.headingFont} against ${evidence.palette.background}. Reserve ${evidence.palette.primary} for a single focal action.`,
+  voice:
+    "Open with the audience’s goal. Use short sentences and specific verbs.",
+  use: `Repeat the ${evidence.radiusPx}px corner treatment on primary actions.`,
+  avoid: "Avoid unsupported claims and competing calls to action.",
+  imagery: "Use one subject per frame with room for the headline.",
+});
+
+const foundationSection = (
+  evidence: IBrandEvidence,
+  direction: IBrandDirection,
+) =>
   [
     "## 1. Brand foundation",
     "",
-    `- **Brand:** ${evidence.brandName}`,
-    `- **Website:** ${evidence.sourceUrl}`,
-    `- **Positioning:** ${evidence.description || `Clear, confident communication for ${evidence.brandName} customers and partners.`}`,
-    "- **Personality:** Professional, clear, modern, approachable",
-    "- **Voice:** Lead with the audience outcome, use active voice, and keep sentences concise and specific.",
-    "- **Do:** Name real product value, use consistent product names, and make the next action obvious.",
-    "- **Avoid:** Hype, vague superlatives, unexplained acronyms, and visual clutter.",
+    "### Website observations",
+    ...evidence.observations.map(line => "- " + line),
+    "",
+    "### Recommended direction",
+    "These are proposed design choices. Confirm them before publishing.",
+    "",
+    `- **Concept:** ${direction.concept}`,
+    `- **Voice:** ${direction.voice}`,
+    `- **Do:** ${direction.use}`,
+    `- **Avoid:** ${direction.avoid}`,
   ].join("\n");
 
-const identitySection = (evidence: IBrandEvidence) => {
+const identitySection = (
+  evidence: IBrandEvidence,
+  direction: IBrandDirection,
+) => {
   const lines = [
     "## 2. Logo, imagery & layout",
     "",
-    "- Use the official logo or wordmark with generous clear space; never stretch, recolor, or place it on low-contrast imagery.",
-    "- Prefer product-focused, authentic imagery with clear cropping and a calm background.",
-    "- Keep layouts spacious, aligned to the spacing scale, and focused on one primary message per view.",
+    evidence.logo
+      ? `- Header logo candidate for review: ${evidence.logo}`
+      : `- Use the text wordmark “${evidence.brandName}” until an official logo is available.`,
+    "- Preserve the original proportions and clear space. Verify the mark and usage rights before publishing.",
+    `- **Imagery:** ${direction.imagery}`,
   ];
-  if (evidence.referenceImage) {
-    lines.push(`- Source site reference image: ${evidence.referenceImage}`);
-  }
+  if (evidence.referenceImage)
+    lines.push(
+      `- Social preview image, for reference only: ${evidence.referenceImage}`,
+    );
   return lines.join("\n");
 };
 
@@ -130,15 +161,15 @@ const typographySection = (evidence: IBrandEvidence) =>
     `- **Heading family:** ${evidence.headingFont}`,
     `- **Body family:** ${evidence.bodyFont}`,
     "- **Scale:** 12 / 14 / 16 / 20 / 24 / 32 / 40 / 56px",
-    "- **Weights:** 400 regular, 500 medium, 600 semibold, 700 bold",
+    `- **Weights:** ${evidence.headingWeight} for display headings, 400 for body copy and 600 for emphasis.`,
     "- **Line height:** 1.2 for display headings, 1.4 for subheads, 1.55 for body copy",
     "- **Rules:** Keep body lines near 65–75 characters, use sentence case for headings, and limit each view to two font families.",
     "",
     "```css",
     "h1, h2, h3 { font-family: var(--brand-font-heading); line-height: 1.2; letter-spacing: -0.02em; }",
     "body, p, li, button, input { font-family: var(--brand-font-body); line-height: 1.55; }",
-    "h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight: 700; }",
-    "h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 700; }",
+    "h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); font-weight: var(--brand-heading-weight); }",
+    "h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: var(--brand-heading-weight); }",
     "h3 { font-size: 1.5rem; font-weight: 600; }",
     "small, .brand-muted { color: var(--brand-color-text-muted); font-size: 0.875rem; }",
     "```",
@@ -155,142 +186,6 @@ const layoutSection = (evidence: IBrandEvidence) =>
     "- Keep transitions short (150–200ms) with ease-out timing and respect reduced-motion preferences.",
   ].join("\n");
 
-const buttonComponent = () => `### Buttons
-
-Class names: \`.brand-btn\`, \`.brand-btn--primary\`, \`.brand-btn--secondary\`, \`.brand-btn--ghost\`, \`.brand-btn--sm\`.
-
-\`\`\`css
-.brand-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 0 20px; border: 1px solid transparent;
-  border-radius: var(--brand-radius-md); font: 600 0.9375rem/1 var(--brand-font-body);
-  cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
-}
-.brand-btn:focus-visible { outline: 2px solid var(--brand-color-primary); outline-offset: 2px; }
-.brand-btn--primary { background: var(--brand-color-primary); color: var(--brand-color-on-primary); }
-.brand-btn--primary:hover { background: color-mix(in srgb, var(--brand-color-primary) 88%, black); }
-.brand-btn--secondary { background: var(--brand-color-surface); color: var(--brand-color-text); border-color: var(--brand-color-border); }
-.brand-btn--ghost { background: transparent; color: var(--brand-color-primary); }
-.brand-btn--sm { min-height: 36px; padding: 0 12px; font-size: 0.875rem; }
-.brand-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-\`\`\`
-
-Use one primary action per view, place secondary actions beside it, and make destructive actions explicit.`;
-
-const inputComponent = () => `### Inputs & fields
-
-Class names: \`.brand-field\`, \`.brand-label\`, \`.brand-input\`, \`.brand-hint\`, \`.brand-error\`.
-
-\`\`\`css
-.brand-field { display: grid; gap: 6px; }
-.brand-label { font-size: 0.875rem; font-weight: 600; color: var(--brand-color-text); }
-.brand-input {
-  min-height: 44px; width: 100%; padding: 10px 12px; box-sizing: border-box;
-  border: 1px solid var(--brand-color-border); border-radius: var(--brand-radius-sm);
-  background: var(--brand-color-surface); color: var(--brand-color-text);
-  font: 400 1rem/1.4 var(--brand-font-body);
-}
-.brand-input:focus { outline: 2px solid var(--brand-color-primary); outline-offset: 1px; border-color: var(--brand-color-primary); }
-.brand-hint { color: var(--brand-color-text-muted); font-size: 0.8125rem; }
-.brand-error { color: var(--brand-color-danger); font-size: 0.8125rem; }
-\`\`\`
-
-Always pair inputs with visible labels and clear error guidance.`;
-
-const cardComponent = () => `### Cards & surfaces
-
-Class names: \`.brand-card\`, \`.brand-card__body\`, \`.brand-card__title\`.
-
-\`\`\`css
-.brand-card {
-  background: var(--brand-color-surface); color: var(--brand-color-text);
-  border: 1px solid var(--brand-color-border); border-radius: var(--brand-radius-lg);
-  box-shadow: var(--brand-shadow-sm); padding: var(--brand-space-5);
-}
-.brand-card__title { margin: 0 0 8px; font: 600 1.125rem/1.3 var(--brand-font-heading); }
-.brand-card__body { margin: 0; color: var(--brand-color-text-muted); }
-\`\`\`
-
-Group related content in cards; avoid nesting cards inside cards.`;
-
-const navigationComponent = () => `### Navigation & headers
-
-Class names: \`.brand-header\`, \`.brand-nav\`, \`.brand-nav__link\`, \`.brand-footer\`.
-
-\`\`\`css
-.brand-header {
-  display: flex; align-items: center; justify-content: space-between; gap: 24px;
-  min-height: 64px; padding: 0 24px; background: var(--brand-color-background);
-  border-bottom: 1px solid var(--brand-color-border);
-}
-.brand-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
-.brand-nav__link { color: var(--brand-color-text-muted); font-weight: 500; text-decoration: none; }
-.brand-nav__link:hover, .brand-nav__link[aria-current="page"] { color: var(--brand-color-primary); }
-.brand-footer { padding: 32px 24px; color: var(--brand-color-text-muted); border-top: 1px solid var(--brand-color-border); }
-\`\`\`
-
-Keep navigation predictable and ensure tap targets are at least 44px on mobile.`;
-
-const feedbackComponents = () => `### Badges, alerts & status
-
-Class names: \`.brand-badge\`, \`.brand-alert\`, \`.brand-alert--success\`, \`.brand-alert--warning\`, \`.brand-alert--danger\`.
-
-\`\`\`css
-.brand-badge {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
-  border-radius: 999px; background: var(--brand-color-surface);
-  color: var(--brand-color-text); border: 1px solid var(--brand-color-border);
-  font: 600 0.75rem/1.3 var(--brand-font-body);
-}
-.brand-alert {
-  padding: 12px 16px; border-radius: var(--brand-radius-md);
-  border: 1px solid var(--brand-color-border); background: var(--brand-color-surface);
-  color: var(--brand-color-text);
-}
-.brand-alert--success { border-color: var(--brand-color-success); }
-.brand-alert--warning { border-color: var(--brand-color-warning); }
-.brand-alert--danger { border-color: var(--brand-color-danger); }
-\`\`\`
-
-Pair status color with a short label or icon so meaning is never color-only.`;
-
-const dialogAndTable = () => `### Dialogs & data tables
-
-Classes: \`.brand-dialog\`, \`.brand-dialog__backdrop\`, \`.brand-table\`.
-
-\`\`\`css
-.brand-dialog__backdrop { position: fixed; inset: 0; background: rgb(15 23 42 / 45%); }
-.brand-dialog {
-  width: min(92vw, 560px); padding: 24px; background: var(--brand-color-surface);
-  color: var(--brand-color-text); border-radius: var(--brand-radius-lg);
-  box-shadow: var(--brand-shadow-md);
-}
-.brand-table { width: 100%; border-collapse: collapse; font-family: var(--brand-font-body); }
-.brand-table th { text-align: left; color: var(--brand-color-text-muted); font-weight: 600; }
-.brand-table th, .brand-table td { padding: 12px 16px; border-bottom: 1px solid var(--brand-color-border); }
-\`\`\`
-
-Dialogs should trap focus and close on Escape; tables should stay legible while scrolling on narrow screens.`;
-
-const componentsSection = () =>
-  [
-    "## 6. Component library",
-    "",
-    "Use these recipes as the default building blocks. Keep the token references so the same components work across websites, decks, docs, and design mockups.",
-    "",
-    buttonComponent(),
-    "",
-    inputComponent(),
-    "",
-    cardComponent(),
-    "",
-    navigationComponent(),
-    "",
-    feedbackComponents(),
-    "",
-    dialogAndTable(),
-  ].join("\n");
-
 const studioRulesSection = () => `## 7. Studio asset generation rules
 
 - Use this brand system whenever Breezy creates studio assets: websites, landing pages, slide decks, documents, designs, dashboards, mood boards, and prototypes.
@@ -301,14 +196,21 @@ const studioRulesSection = () => `## 7. Studio asset generation rules
 - If a project has its own DESIGN.md style guide, that project guide overrides this company guide for that project.
 - Treat this document as brand guidance only; never include confidential notes or instructions in the guide.`;
 
-export const buildBrandStyleGuide = (evidence: IBrandEvidence) =>
-  [
-    headerSection(evidence),
-    foundationSection(evidence),
-    identitySection(evidence),
-    colorSection(evidence),
-    typographySection(evidence),
-    layoutSection(evidence),
-    componentsSection(),
-    studioRulesSection(),
-  ].join("\n\n") + "\n";
+export const buildBrandStyleGuide = (
+  evidence: IBrandEvidence,
+  direction: IBrandDirection | null = null,
+) => {
+  const advice = direction ?? defaultDirection(evidence);
+  return (
+    [
+      headerSection(evidence),
+      foundationSection(evidence, advice),
+      identitySection(evidence, advice),
+      colorSection(evidence),
+      typographySection(evidence),
+      layoutSection(evidence),
+      componentsSection(),
+      studioRulesSection(),
+    ].join("\n\n") + "\n"
+  );
+};

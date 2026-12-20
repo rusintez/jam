@@ -50,6 +50,7 @@ function UrlFormBody({
   busy,
   disabled,
   buttonLabel,
+  autoFocus,
   onSubmit,
 }: {
   url: string;
@@ -57,6 +58,7 @@ function UrlFormBody({
   busy: boolean;
   disabled: boolean;
   buttonLabel: string;
+  autoFocus: boolean;
   onSubmit: (event: React.FormEvent) => void;
 }) {
   const unavailable = busy || disabled;
@@ -73,6 +75,7 @@ function UrlFormBody({
           inputMode="url"
           autoComplete="url"
           placeholder="https://acme.com"
+          autoFocus={autoFocus}
           value={url}
           disabled={unavailable}
           onChange={event => setUrl(event.currentTarget.value)}
@@ -95,14 +98,16 @@ export function StyleGuideUrlForm({
   workspaceId,
   transport,
   disabled = false,
+  autoFocus = false,
   title = "Build from your company website",
-  hint = "Paste your public website URL. Breezy extracts your colors, typography, voice cues, and a reusable component library into a DESIGN.md guide for threads and Studio assets.",
-  buttonLabel = "Build brand guide & component library",
+  hint = "Enter a public URL to preview your colors, typography, voice and reusable Studio components. Review the draft before sharing it.",
+  buttonLabel = "Draft my guide",
   onBuilt,
 }: {
   workspaceId: string;
   transport: IShellTransport;
   disabled?: boolean;
+  autoFocus?: boolean;
   title?: string;
   hint?: string;
   buttonLabel?: string;
@@ -121,6 +126,7 @@ export function StyleGuideUrlForm({
         busy={build.busy}
         disabled={disabled}
         buttonLabel={buttonLabel}
+        autoFocus={autoFocus}
         onSubmit={build.submit}
       />
       {build.error ? (

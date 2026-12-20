@@ -5,11 +5,18 @@ import type {
   IArtifactSummary,
   IBoardSummary,
   IThreadRun,
+  IWorkspaceSetup,
 } from "@uikit/shell-api/contracts";
+import { useLocation, useNavigate } from "react-router-dom";
+import { SparklesIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { shell } from "../../shell";
 import { capabilitiesForAccount } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import { activeRuns } from "../../engine/runs";
+import { accountSettingsPath } from "../../engine/routes";
+import { BRAND_RETURN_STORAGE_KEY } from "../../engine/setup";
+import { useWorkspaceSetup } from "../setup/WorkspaceSetupProvider";
 import { ArtifactStudio } from "./ArtifactStudio";
 import { BoardStudio } from "./BoardStudio";
 import { StudioHeader } from "./StudioHeader";
@@ -353,6 +360,98 @@ function StudioPanelTabs({
   );
 }
 
+type IProjectGuideCheck = { key: string; hasGuide: boolean };
+
+const useProjectGuide = (
+  transport: IShellTransport,
+  workspaceId: string,
+  projectId: string | null,
+) => {
+  const key = `${workspaceId}:${projectId ?? ""}`;
+  const [checked, setChecked] = React.useState<IProjectGuideCheck>({
+    key: "",
+    hasGuide: false,
+  });
+  React.useEffect(() => {
+    let alive = true;
+    if (!workspaceId || !projectId || !transport.getProjectStyleGuide) return;
+    void transport
+      .getProjectStyleGuide(workspaceId, projectId)
+      .then(result => {
+        if (alive) setChecked({ key, hasGuide: Boolean(result.styleGuide) });
+      })
+      .catch(() => {
+        if (alive) setChecked({ key, hasGuide: false });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [key, projectId, transport, workspaceId]);
+  return checked.key === key && checked.hasGuide;
+};
+
+const canSuggestBrand = (
+  principal: boolean,
+  summary: IWorkspaceSetup | null,
+  projectGuide: boolean,
+) => {
+  if (!principal || !summary || projectGuide) return false;
+  const brand = summary.actions.find(action => action.id === "brand");
+  return brand?.status !== "completed";
+};
+
+const rememberStudioReturn = (path: string) => {
+  try {
+    globalThis.sessionStorage?.setItem(BRAND_RETURN_STORAGE_KEY, path);
+  } catch {
+    // Ignore unavailable storage.
+  }
+};
+
+function BrandSuggestionBanner({ onSetup }: { onSetup: () => void }) {
+  return (
+    <div className="shell-studio-brand-suggestion">
+      <SparklesIcon size={15} aria-hidden="true" />
+      <div>
+        <strong>Use your company’s brand</strong>
+        <span>
+          Add your website to create a brand guide and reusable components for
+          Studio.
+        </span>
+      </div>
+      <Button variant="ghost" size="sm" onClick={onSetup}>
+        Set up brand
+      </Button>
+    </div>
+  );
+}
+
+function StudioBrandSuggestion({
+  state,
+  transport,
+}: {
+  state: ShellState;
+  transport: IShellTransport;
+}) {
+  const { summary } = useWorkspaceSetup();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const workspaceId = state.home?.workspace.id ?? "";
+  const projectId = state.snapshot?.thread.projectId ?? null;
+  const projectGuide = useProjectGuide(transport, workspaceId, projectId);
+  const principal = capabilitiesForAccount(state.me, state.home).principal;
+  if (!canSuggestBrand(principal, summary, projectGuide)) return null;
+  const accountId = state.activeAccountId ?? workspaceId;
+  const openBrand = () => {
+    rememberStudioReturn(`${location.pathname}${location.search}`);
+    if (!accountId) return;
+    navigate(
+      `${accountSettingsPath(accountId)}?section=company-guide&focus=url&from=studio`,
+    );
+  };
+  return <BrandSuggestionBanner onSetup={openBrand} />;
+}
+
 type IStudioPanelProps = {
   state: ShellState;
   api: ShellApi;
@@ -495,6 +594,7 @@ export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
   const { selection, tabs } = panel;
   return (
     <div className="shell-studio-panel">
+      <StudioBrandSuggestion state={state} transport={transport} />
       <StudioPanelTabs
         artifacts={panel.visibleArtifacts}
         boards={panel.visibleBoards}

@@ -132,14 +132,15 @@ const useAvailableMembers = (
     add: add.add,
   };
 };
-function InviteHeader() {
+function InviteHeader({ threadTitle }: { threadTitle?: string | null }) {
   return (
     <header className="shell-dialog-head">
       <div>
         <DialogTitle className="shell-dialog-title">Invite people</DialogTitle>
         <DialogDescription className="shell-dialog-description">
-          Add teammates already in this account instantly, or copy a link that
-          joins someone to this thread only.
+          {threadTitle
+            ? `Share “${threadTitle}” with teammates. Add people already in this account, or copy a link that joins someone to this thread only.`
+            : "Add teammates already in this account instantly, or copy a link that joins someone to this thread only."}
         </DialogDescription>
       </div>
       <DialogClose aria-label="Close invite">
@@ -329,6 +330,7 @@ type IInviteDialogProps = {
   transport: IShellTransport;
   workspaceId: string;
   threadId: string;
+  threadTitle?: string | null;
   existingMemberIds: readonly string[];
   currentUserId: string;
   onMemberAdded: () => void;
@@ -341,6 +343,7 @@ export function InviteDialog({
   transport,
   workspaceId,
   threadId,
+  threadTitle = null,
   existingMemberIds,
   currentUserId,
   onMemberAdded,
@@ -367,7 +370,7 @@ export function InviteDialog({
         showCloseButton={false}
         className="shell-dialog shell-invite-dialog"
       >
-        <InviteHeader />
+        <InviteHeader threadTitle={threadTitle} />
         <InviteBody
           success={success}
           inviteUrl={form.inviteUrl}

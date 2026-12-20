@@ -3,6 +3,7 @@ export type Env = {
   BUCKET: R2Bucket;
   ASSETS: Fetcher;
   AI: Ai;
+  BRAND_BROWSER?: BrowserRun;
   WORKSPACE: DurableObjectNamespace;
   THREAD: DurableObjectNamespace;
   COS: DurableObjectNamespace;

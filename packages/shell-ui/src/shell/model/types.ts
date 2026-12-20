@@ -13,6 +13,16 @@ export type IShellNav =
   | "thread-settings"
   | "settings";
 
+export type ISetupThreadPurpose = "thread" | "invite";
+
+export type IInviteTarget = { id: string; title: string };
+
+export type IThreadIntent = {
+  threadId: string;
+  context?: boolean;
+  invite?: IInviteTarget;
+};
+
 export type IShellState = {
   me: IMeResponse | null;
   home: IWorkspaceHome | null;
@@ -36,9 +46,15 @@ export type IShellState = {
   teamRevision: number;
   composer: string;
   inviteOpen: boolean;
+  inviteThreadId: string | null;
+  inviteThreadTitle: string | null;
   newThreadOpen: boolean;
   newThreadProjectId: string | null;
+  newThreadPurpose: ISetupThreadPurpose | null;
   newAccountOpen: boolean;
+  pendingThreadIntent: IThreadIntent | null;
+  focusComposerThreadId: string | null;
+  setupRevision: number;
   loading: boolean;
   signedOut: boolean;
   error: string | null;

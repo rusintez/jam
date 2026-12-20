@@ -39,6 +39,7 @@ import {
   openSessionsDialog,
   togglePerfStats,
 } from "../ui-events";
+import { useWorkspaceSetup } from "../setup/WorkspaceSetupProvider";
 import { PaletteItem } from "./PaletteItem";
 import type { IPaletteProps } from "./types";
 
@@ -103,11 +104,26 @@ export function NavigationGroup(props: IPaletteProps) {
   );
 }
 
+function WorkspaceSetupPaletteItem({ props }: { props: IPaletteProps }) {
+  const { restore: restoreSetup } = useWorkspaceSetup();
+  if (!props.capabilities.principal) return null;
+  return (
+    <PaletteItem
+      id="session-workspace-setup"
+      label="Workspace setup"
+      keywords="onboarding checklist setup progress"
+      icon={<SparklesIcon size={15} />}
+      onSelect={() => props.run(() => restoreSetup())}
+    />
+  );
+}
+
 export function SessionGroup(props: IPaletteProps) {
   const { state, api, transport, capabilities, onSignOut } = props;
   const workspaceId = state.home?.workspace.id;
   return (
     <CommandGroup heading="Session">
+      <WorkspaceSetupPaletteItem props={props} />
       {capabilities.manageWorkspace ? (
         <PaletteItem
           id="session-settings"

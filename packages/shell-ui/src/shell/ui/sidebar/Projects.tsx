@@ -44,6 +44,8 @@ import { RenameThreadDialog } from "../thread/ThreadRename";
 import { ThreadArchiveDialog } from "../thread/ThreadArchive";
 import { sidebarRowKeys, useSidebarKeyboardContext } from "./SidebarKeyboard";
 import {
+  focusProjectInSidebar,
+  onFocusProject,
   onProjectDialog,
   onThreadDialog,
   openThreadDialog,
@@ -275,6 +277,7 @@ function ProjectGroupHead({
     </div>
   );
 }
+
 function ProjectGroup({
   group,
   state,
@@ -299,6 +302,7 @@ function ProjectGroup({
       className="shell-project-group"
       open={keyboard.isProjectOpen(project.id)}
       onOpenChange={next => keyboard.setProjectOpen(project.id, next)}
+      data-project-id={project.id}
     >
       <ProjectGroupHead
         project={project}
@@ -320,8 +324,10 @@ function ProjectGroup({
   );
 }
 
+type IProjectCreateResult = { error: string | null; project?: IProject };
+
 type IProjectActions = {
-  create: (input: IProjectDraft) => Promise<string | null>;
+  create: (input: IProjectDraft) => Promise<IProjectCreateResult>;
   update: (projectId: string, input: IProjectDraft) => Promise<string | null>;
   archive: (projectId: string) => Promise<string | null>;
 };
@@ -331,14 +337,18 @@ const projectActionsFor = (
   api: ShellApi,
   transport: IShellTransport | undefined,
 ): IProjectActions => {
-  const create = async (input: IProjectDraft) => {
-    if (!transport?.createProject) return "Projects are unavailable";
+  const create = async (
+    input: IProjectDraft,
+  ): Promise<IProjectCreateResult> => {
+    if (!transport?.createProject) {
+      return { error: "Projects are unavailable" };
+    }
     try {
       const project = await transport.createProject(workspaceId, input);
       api.applyAccountEvent({ type: "project.created", project });
-      return null;
+      return { error: null, project };
     } catch (error) {
-      return errorText(error);
+      return { error: errorText(error) };
     }
   };
   const update = async (projectId: string, input: IProjectDraft) => {
@@ -372,14 +382,23 @@ function ProjectDialogsOverlay({
   dialog,
   onClose,
   actions,
+  onNewThreadForProject,
 }: {
   dialog: IShellProjectDialog | null;
   onClose: () => void;
   actions: IProjectActions;
+  onNewThreadForProject: (project: IProject) => void;
 }) {
   if (!dialog) return null;
   if (dialog.kind === "new") {
-    return <NewProjectDialog onClose={onClose} onSubmit={actions.create} />;
+    const submit = async (input: IProjectDraft) => {
+      const result = await actions.create(input);
+      if (!result.error && result.project && dialog.setup) {
+        onNewThreadForProject(result.project);
+      }
+      return result.error;
+    };
+    return <NewProjectDialog onClose={onClose} onSubmit={submit} />;
   }
   if (dialog.kind === "edit") {
     return (
@@ -533,6 +552,34 @@ function ThreadDialogsOverlay({
   );
 }
 
+const useSidebarProjectDialog = () => {
+  const [dialog, setDialog] = React.useState<IShellProjectDialog | null>(null);
+  React.useEffect(() => onProjectDialog(setDialog), []);
+  return { dialog, setDialog };
+};
+
+const useProjectFocusBridge = () => {
+  React.useEffect(
+    () =>
+      onFocusProject(projectId => {
+        window.requestAnimationFrame(() => {
+          const group = Array.from(
+            document.querySelectorAll<HTMLElement>("[data-project-id]"),
+          ).find(element => element.dataset.projectId === projectId);
+          const trigger = group?.querySelector<HTMLButtonElement>(
+            ".shell-project-trigger",
+          );
+          if (!trigger) return;
+          if (trigger.getAttribute("aria-expanded") === "false")
+            trigger.click();
+          trigger.scrollIntoView({ block: "nearest" });
+          trigger.focus({ preventScroll: true });
+        });
+      }),
+    [],
+  );
+};
+
 export function ProjectList({
   state,
   api,
@@ -542,11 +589,11 @@ export function ProjectList({
   api: ShellApi;
   transport?: IShellTransport;
 }) {
-  const [dialog, setDialog] = React.useState<IShellProjectDialog | null>(null);
+  const { dialog, setDialog } = useSidebarProjectDialog();
   const [threadDialog, setThreadDialog] =
     React.useState<IShellThreadDialog | null>(null);
-  React.useEffect(() => onProjectDialog(setDialog), []);
   React.useEffect(() => onThreadDialog(setThreadDialog), []);
+  useProjectFocusBridge();
   const home = state.home;
   if (!home) return null;
   const capabilities = capabilitiesForAccount(state.me, home);
@@ -569,6 +616,10 @@ export function ProjectList({
         dialog={dialog}
         onClose={() => setDialog(null)}
         actions={projectActionsFor(home.workspace.id, api, transport)}
+        onNewThreadForProject={project => {
+          focusProjectInSidebar(project.id);
+          api.openNewThread(project.id);
+        }}
       />
       <ThreadDialogsOverlay
         dialog={threadDialog}

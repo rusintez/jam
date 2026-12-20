@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useLocation } from "react-router-dom";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type {
   IMeResponse,
@@ -10,6 +11,7 @@ import type { IShellTransport } from "../../transport/types";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { AccountImageSection } from "./AccountImageSection";
 import { WorkspaceStyleGuideSection } from "./WorkspaceStyleGuideSection";
+import { LegacySetupAnswers } from "./LegacySetupAnswers";
 import {
   AccountApprovalSection,
   AccountDangerSection,
@@ -222,36 +224,81 @@ function SettingsIntro({
   );
 }
 
+function SettingsGuide({
+  account,
+  transport,
+  focus,
+}: {
+  account: IWorkspaceHome["workspace"];
+  transport: IShellTransport;
+  focus: "url" | "edit" | null;
+}) {
+  return (
+    <WorkspaceStyleGuideSection
+      workspaceName={account.name}
+      workspaceId={account.id}
+      transport={transport}
+      focus={focus}
+    />
+  );
+}
+
+function SettingsIdentity({
+  account,
+  transport,
+  api,
+  guideFocus,
+}: {
+  account: IWorkspaceHome["workspace"];
+  transport: IShellTransport;
+  api: ShellApi;
+  guideFocus: "url" | "edit" | null;
+}) {
+  const rename = useAccountRename(account, transport, api.updateAccount);
+  return (
+    <>
+      <AccountImageSection
+        account={account}
+        transport={transport}
+        onUpdated={api.updateAccount}
+      />
+      <AccountRenameSection form={rename} />
+      <SettingsGuide
+        account={account}
+        transport={transport}
+        focus={guideFocus}
+      />
+      <LegacySetupAnswers workspaceId={account.id} transport={transport} />
+    </>
+  );
+}
+
 function SettingsContent({
   me,
   home,
   api,
   transport,
   teamRevision,
+  guideFocus,
 }: {
   me: IMeResponse;
   home: IWorkspaceHome;
   api: ShellApi;
   transport: IShellTransport;
   teamRevision: number;
+  guideFocus: "url" | "edit" | null;
 }) {
   const account = home.workspace;
   const team = useAccountTeam(transport, account.id, teamRevision);
-  const rename = useAccountRename(account, transport, api.updateAccount);
   return (
     <div className="shell-settings-page">
       <div className="shell-settings-view">
         <SettingsIntro home={home} team={team.team} />
-        <AccountImageSection
+        <SettingsIdentity
           account={account}
           transport={transport}
-          onUpdated={api.updateAccount}
-        />
-        <AccountRenameSection form={rename} />
-        <WorkspaceStyleGuideSection
-          workspaceName={account.name}
-          workspaceId={account.id}
-          transport={transport}
+          api={api}
+          guideFocus={guideFocus}
         />
         <SettingsPolicies account={account} transport={transport} api={api} />
         <SettingsTeam
@@ -281,12 +328,20 @@ export function AccountSettingsView({
   api: ShellApi;
   transport: IShellTransport;
 }) {
+  const location = useLocation();
   const me = state.me;
   const home = state.home;
   if (!me || !home) return null;
   if (!me.isPrincipal || home.role !== "principal") {
     return <SettingsNotAllowed />;
   }
+  const params = new URLSearchParams(location.search);
+  const guideFocus =
+    params.get("section") === "company-guide"
+      ? params.get("focus") === "edit"
+        ? "edit"
+        : "url"
+      : null;
   return (
     <SettingsContent
       me={me}
@@ -294,6 +349,7 @@ export function AccountSettingsView({
       api={api}
       transport={transport}
       teamRevision={state.teamRevision}
+      guideFocus={guideFocus}
     />
   );
 }

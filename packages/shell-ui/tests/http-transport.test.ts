@@ -562,6 +562,31 @@ describe("http transport onboarding and workspace style guide requests", () => {
   });
 });
 
+describe("http transport workspace setup preferences", () => {
+  it("reads and saves workspace setup preferences", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    installFetch(calls);
+    const transport = createHttpTransport();
+    await transport.getWorkspaceSetup?.("w1");
+    await transport.saveWorkspaceSetup?.("w1", {
+      revision: 1,
+      hidden: false,
+      collapsed: true,
+      skip: "invite",
+    });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0]!.url, "/api/shell/workspaces/w1/setup");
+    assert.equal(calls[1]!.url, "/api/shell/workspaces/w1/setup");
+    assert.equal(calls[1]!.init!.method, "PATCH");
+    assert.deepEqual(JSON.parse(String(calls[1]!.init!.body)), {
+      revision: 1,
+      hidden: false,
+      collapsed: true,
+      skip: "invite",
+    });
+  });
+});
+
 describe("http transport site requests", () => {
   it("lists, creates, updates, and deletes sites", async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = [];

@@ -5,7 +5,7 @@ import { capabilitiesForAccount } from "../../engine/permissions";
 import { ThreadPlanCard } from "./ThreadPlanCard";
 import { ThreadTimeline } from "./ThreadTimeline";
 import { ThreadComposer } from "./ThreadComposer";
-import { ThreadWelcome } from "../onboarding/ThreadWelcome";
+import { ThreadWelcome } from "./ThreadWelcome";
 import type { IShellTransport } from "../../transport/types";
 import {
   ApprovalActionsContext,
@@ -137,7 +137,7 @@ function ThreadViewBody({
   );
   return (
     <div className="shell-thread-view">
-      <ThreadWelcome thread={snapshot.thread} />
+      <ThreadWelcome state={state} api={api} thread={snapshot.thread} />
       <ThreadPlanCard plan={snapshot.plan} />
       <ThreadTimeline
         key={snapshot.thread.id}

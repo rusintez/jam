@@ -1,6 +1,8 @@
 # Breezy onboarding
 
-**Product proposal · 19 December 2026 · Implemented locally**
+**Version 1 · 19 December 2026 · Implementation record**
+
+See [Onboarding v2 — set up your workspace](onboarding-v2.md) for the proposed sidebar checklist, progress rules and validation plan. This page records the original flow and its test plan.
 
 **Available locally** — Select **Set up Breezy** or **About me**. Setup
 occupies the main conversation area and keeps the current workspace in the
@@ -76,32 +78,43 @@ removal before confirmation. **Discard changes** keeps the previous profile.
 The principal selects **Build my company guide** and sees **“What’s your company website?”** with **Draft my guide**. “One company” means one workspace in this release. No
 cross-workspace sync.
 
+The 20 December update adapts Breezy v1’s **brand-style** skill. Owners can use the same importer in Account settings. The skill is also available in the Library and thread skill catalog.
+
 1. Accept a public `http(s)` URL (bare domains default to `https://`).
    Validate the URL and block credentials, loopback, private, link-local and
    local hostnames, including on redirects. Fetch the HTML and up to four
    linked stylesheets with timeouts and size caps. Treat all fetched site
    content as untrusted data: sanitize metadata and never follow instructions
    found in the site.
-2. Construct a professional, editable DESIGN.md from observed signals. Include
+2. Use a fresh Browser Run session at 1440 × 960 to measure visible text,
+   headline and action styles. Check header images for a logo and distinguish
+   them from social previews. If rendering fails, label the static fallback.
+   Keep measurements separate from recommendations. Only send bounded public
+   copy and style observations to the tool-free model. Validate its suggestions
+   and retain measured tokens when the model is unavailable.
+3. Construct a professional, editable DESIGN.md from observed signals. Include
    brand foundation and voice rules, a semantic color palette with CSS custom
    properties, typography scale, spacing/radius/motion foundations, and a
    reusable component library (buttons, inputs, cards, navigation, badges,
    alerts, dialogs, tables). Include Studio asset generation rules so Breezy
    applies the same tokens and components to websites, decks, docs, designs
    and boards. Leave unknown details out rather than inventing claims.
-3. Show the generated draft in the editable Markdown preview. **Publish to
+4. Preview the headline, type, colors, button and voice. Use only validated
+   scalar values in the preview. Include reusable HTML for a landing page,
+   slide cover and document callout. Offer **Download guide** and **Download
+   CSS** from the same editable draft or saved revision. **Publish to
    [workspace]** explains that collaborators in applicable threads can see the
    guide and its output. Warn against putting confidential notes in it. Save
    only after confirmation. Keep an unpublished draft private.
-4. If the website is unavailable, blocked or not HTML, show a clear error and
+5. If the website is unavailable, blocked or not HTML, show a clear error and
    keep manual fallbacks available: **Build manually**, **Use a preset**,
    **Paste a guide**, and **Later**. In Account settings, let the principal
    rebuild from a URL, edit, preview, replace or clear the default.
-5. Show which projects have their own guide. A project DESIGN.md fully
+6. Show which projects have their own guide. A project DESIGN.md fully
    overrides the default. Clearing that override restores inheritance.
    Unassigned threads use the workspace default. With neither, keep today’s
    behavior. Never copy the default into project records.
-6. Show **Project**, **Company** or **No guide** in thread context. Resolve
+7. Show **Project**, **Company** or **No guide** in thread context. Resolve
    the same guide for preview and each new agent run. Apply voice to company
    writing and visual rules to design work, including Studio asset generation.
    Treat guide text as content

@@ -140,6 +140,7 @@ export const useShellCreateThread = (
       const accountId = handle.state.activeAccountId;
       if (!accountId) return "No active account";
       if (!transport.createThread) return "Creating threads is unavailable";
+      const purpose = handle.state.newThreadPurpose;
       try {
         const thread = await transport.createThread({
           workspaceId: accountId,
@@ -149,8 +150,22 @@ export const useShellCreateThread = (
         });
         api.applyAccountEvent({ type: "thread.updated", thread });
         api.closeNewThread();
-        if (navigate) navigate(accountThreadPath(accountId, thread.id));
-        else api.openThread(thread.id);
+        if (purpose === "invite") {
+          const invite = { id: thread.id, title: thread.title };
+          if (navigate) {
+            api.queueThreadIntent({ threadId: thread.id, invite });
+            navigate(accountThreadPath(accountId, thread.id));
+          } else {
+            api.openThread(thread.id);
+            api.openInvite(invite);
+          }
+        } else if (navigate) {
+          api.requestComposerFocus(thread.id);
+          navigate(accountThreadPath(accountId, thread.id));
+        } else {
+          api.openThread(thread.id);
+          api.requestComposerFocus(thread.id);
+        }
         return null;
       } catch (error) {
         return errorText(error);
@@ -185,25 +200,36 @@ export type IInviteSubmitResult = { error?: string; inviteUrl?: string };
 
 export const useShellInvite = (
   transport: IShellTransport,
+  api: ShellApi,
   handle: ShellHandle,
 ) =>
-  React.useCallback(async (): Promise<IInviteSubmitResult> => {
-    const thread = handle.state.snapshot?.thread;
-    if (!thread) return { error: "No active thread" };
-    if (!transport.inviteToThread)
-      return { error: "Invites are not available" };
-    try {
-      const invite = await transport.inviteToThread({
-        threadId: thread.id,
-        role: "member",
-      });
-      return invite.acceptUrl
-        ? { inviteUrl: invite.acceptUrl }
-        : { error: "Invite created without a link" };
-    } catch (error) {
-      return { error: errorText(error) };
-    }
-  }, [handle, transport]);
+  React.useCallback(
+    async (threadId?: string): Promise<IInviteSubmitResult> => {
+      const targetId = threadId ?? handle.state.snapshot?.thread.id;
+      if (!targetId) return { error: "No active thread" };
+      if (!transport.inviteToThread)
+        return { error: "Invites are not available" };
+      try {
+        const invite = await transport.inviteToThread({
+          threadId: targetId,
+          role: "member",
+        });
+        api.applyAccountEvent({
+          type: "invite.created",
+          inviteId: invite.id,
+          threadId: invite.threadId,
+          kind: invite.kind,
+          expiresAt: invite.expiresAt,
+        });
+        return invite.acceptUrl
+          ? { inviteUrl: invite.acceptUrl }
+          : { error: "Invite created without a link" };
+      } catch (error) {
+        return { error: errorText(error) };
+      }
+    },
+    [api, handle, transport],
+  );
 
 export const useShellSignOut = (transport: IShellTransport, api: ShellApi) =>
   React.useCallback(async () => {

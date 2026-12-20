@@ -2,7 +2,9 @@ import type {
   IOnboarding,
   IOnboardingPatch,
   ISetupHelp,
+  ISetupPreferencesPatch,
   ISetupSuggestion,
+  IWorkspaceSetup,
   IThreadStyleGuideResponse,
   IWorkspaceStyleGuideBuildResponse,
   IWorkspaceStyleGuideInput,
@@ -247,6 +249,21 @@ const createHttpOnboarding = (baseUrl: string) => {
     saveOnboarding: (id: string, input: IOnboardingPatch) =>
       requestJson<IOnboarding>(
         `/api/shell/workspaces/${encodeURIComponent(id)}/onboarding`,
+        { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
+      ),
+  };
+};
+
+const createHttpSetup = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
+    getWorkspaceSetup: (id: string) =>
+      requestJson<IWorkspaceSetup>(
+        `/api/shell/workspaces/${encodeURIComponent(id)}/setup`,
+      ),
+    saveWorkspaceSetup: (id: string, input: ISetupPreferencesPatch) =>
+      requestJson<IWorkspaceSetup>(
+        `/api/shell/workspaces/${encodeURIComponent(id)}/setup`,
         { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
       ),
   };
@@ -1004,6 +1021,7 @@ export const createHttpTransport = (baseUrl = ""): IShellTransport => ({
   ...createHttpAuth(baseUrl),
   ...createHttpSession(baseUrl),
   ...createHttpOnboarding(baseUrl),
+  ...createHttpSetup(baseUrl),
   ...createHttpWorkspaceAdmin(baseUrl),
   ...createHttpWorkspaceImages(baseUrl),
   ...createHttpMutations(baseUrl),

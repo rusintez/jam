@@ -28,6 +28,7 @@
     "deploy": "pnpm --filter @uikit/shell-ui build && wrangler deploy"
   },
   "dependencies": {
+    "@cloudflare/puppeteer": "3.0.0",
     "@earendil-works/chord": "1.8.0",
     "@earendil-works/pi-ai": "1.8.0",
     "@earendil-works/pi-durable": "1.8.0",

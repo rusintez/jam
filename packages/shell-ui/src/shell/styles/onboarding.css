@@ -298,3 +298,57 @@
     margin: 8px;
   }
 }
+
+.shell-brand-preview {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.shell-brand-preview p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.shell-brand-sample {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+}
+
+.shell-brand-sample-top,
+.shell-brand-downloads {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+}
+
+.shell-brand-sample-top {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.shell-brand-headline {
+  max-width: 22ch;
+  text-wrap: balance;
+  font-size: clamp(1.375rem, 3vw, 2.125rem);
+  line-height: 1.12;
+}
+
+.shell-brand-action {
+  padding: 12px 20px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.shell-brand-downloads a {
+  color: inherit;
+  text-underline-offset: 3px;
+}

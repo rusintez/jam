@@ -22,6 +22,8 @@ import type { SpeechLanguage } from "../../engine/speech";
 import { ComposerSettingsMenu } from "./ComposerSettingsMenu";
 import { useComposerSpeechSettings } from "./useComposerSpeech";
 import { useFileUpload } from "./useFileUpload";
+import { startPromptForThread } from "../../engine/setup";
+import { Button } from "@/components/ui/button";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -256,23 +258,65 @@ function ComposerFooter({
   );
 }
 
+const useComposerFocusRequest = (
+  state: ShellState,
+  api: ShellApi,
+  inputRef: React.RefObject<HTMLTextAreaElement | null>,
+) => {
+  React.useEffect(() => {
+    if (
+      !state.snapshot ||
+      state.focusComposerThreadId !== state.snapshot.thread.id
+    ) {
+      return;
+    }
+    inputRef.current?.focus();
+    api.clearComposerFocus();
+  }, [api, inputRef, state.focusComposerThreadId, state.snapshot]);
+};
+
+function ComposerStartHelper({
+  state,
+  api,
+}: {
+  state: ShellState;
+  api: ShellApi;
+}) {
+  const insert = () => {
+    if (state.composer.trim() || !state.snapshot) return;
+    api.setComposer(startPromptForThread(state.snapshot.thread.title));
+    api.requestComposerFocus(state.snapshot.thread.id);
+  };
+  return (
+    <div className="shell-composer-helper">
+      <Button type="button" variant="ghost" size="sm" onClick={insert}>
+        Help me start
+      </Button>
+    </div>
+  );
+}
+
 function ComposerForm({
   state,
   api,
   transport,
   onSend,
+  showStartHelper,
 }: {
   state: ShellState;
   api: ShellApi;
   transport?: IShellTransport;
   onSend: () => void;
+  showStartHelper: boolean;
 }) {
   const file = useComposerFile(transport, state.snapshot?.thread.id);
   const inputRef = useComposerAutoResize(state.composer);
   const speech = useComposerSpeech(state, inputRef);
   const speechSettings = useComposerSpeechSettings(transport);
+  useComposerFocusRequest(state, api, inputRef);
   return (
     <div className="shell-composer-wrap">
+      {showStartHelper ? <ComposerStartHelper state={state} api={api} /> : null}
       <PromptInput className="shell-composer" onSubmit={() => onSend()}>
         <ComposerFileInput inputRef={file.inputRef} onFile={file.onFile} />
         <ComposerTools
@@ -328,6 +372,11 @@ export function ThreadComposer({
       api={api}
       transport={transport}
       onSend={onSend}
+      showStartHelper={
+        snapshot.thread.kind === "thread" &&
+        snapshot.messages.length === 0 &&
+        !state.composer.trim()
+      }
     />
   );
 }

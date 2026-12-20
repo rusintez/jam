@@ -21,3 +21,4 @@ export * from "./threads";
 export * from "./transport";
 export * from "./workspace-runtime";
 export * from "./onboarding";
+export * from "./setup";

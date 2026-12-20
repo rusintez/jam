@@ -48,7 +48,7 @@ const stripControlChars = (value: string) =>
 
 export const sanitizeLine = (value: string, max = 240) => {
   const cleaned = stripControlChars(value)
-    .replace(/[`<>]/g, "")
+    .replace(/[`<>[\]]/g, "")
     .replace(/\s+/g, " ")
     .trim();
   return cleaned.length > max
