@@ -19,11 +19,13 @@ export function DocumentStatus(props: DocumentStatusProps) {
             ←
           </a>
         )}
-        <BoardTitle
-          title={props.title}
-          readOnly={props.readOnly || props.canRenameTitle === false}
-          onTitleChange={props.onTitleChange}
-        />
+        {props.showTitle === false ? null : (
+          <BoardTitle
+            title={props.title}
+            readOnly={props.readOnly || props.canRenameTitle === false}
+            onTitleChange={props.onTitleChange}
+          />
+        )}
         <BoardActions {...props} />
         <BoardPresence users={props.users} user={props.user} />
         {props.showAccount === false ? null : (

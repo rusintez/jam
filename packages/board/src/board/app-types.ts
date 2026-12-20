@@ -52,7 +52,10 @@ export type IBoardVersionsApi = {
 };
 
 export type IBoardCommentsApi = {
-  loadThreads(docId: string): Promise<{ threads: CommentThread[] }>;
+  loadThreads(
+    docId: string,
+    includeResolved?: boolean,
+  ): Promise<{ threads: CommentThread[] }>;
   createThread(
     docId: string,
     x: number,
@@ -85,6 +88,7 @@ export type IBoardFeatures = {
   agent: boolean;
   comments: boolean;
   commentAgent: boolean;
+  externalComments: boolean;
   share: boolean;
   versions: boolean;
   images: boolean;
@@ -106,6 +110,7 @@ export const boardFeatures = (runtime?: IBoardRuntime): IBoardFeatures => {
     agent: !embedded,
     comments: true,
     commentAgent: false,
+    externalComments: false,
     share: !embedded,
     versions: !embedded,
     images: !embedded,

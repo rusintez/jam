@@ -60,21 +60,24 @@ const VersionPanelSection = ({ board }: IBoardOverlaysProps) => {
   );
 };
 
-const CommentsPaneSection = ({ board }: IBoardOverlaysProps) => (
-  <CommentsPane
-    open={board.ui.commentsOpen}
-    threads={board.placement.placedComments}
-    total={board.comments.total}
-    unread={board.comments.unread}
-    error={board.comments.error}
-    loaded={board.comments.loaded}
-    onClose={() => {
-      board.ui.setCommentsOpen(false);
-      board.placement.setActiveCommentId(null);
-    }}
-    onSelect={board.placement.focusComment}
-  />
-);
+const CommentsPaneSection = ({ board }: IBoardOverlaysProps) => {
+  if (board.features.externalComments) return null;
+  return (
+    <CommentsPane
+      open={board.ui.commentsOpen}
+      threads={board.placement.placedComments}
+      total={board.comments.total}
+      unread={board.comments.unread}
+      error={board.comments.error}
+      loaded={board.comments.loaded}
+      onClose={() => {
+        board.ui.setCommentsOpen(false);
+        board.placement.setActiveCommentId(null);
+      }}
+      onSelect={board.placement.focusComment}
+    />
+  );
+};
 
 const CommandPaletteSection = ({ board }: IBoardOverlaysProps) => {
   if (board.readOnly) return null;

@@ -1,9 +1,10 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import type { IArtifactComment } from "@uikit/shell-api/contracts";
-import { commentAuthorName } from "../../engine/studio-comments";
-import type { IShellTransport } from "../../transport/types";
+import {
+  commentAuthorName,
+  type IStudioComment,
+} from "../../engine/studio-comments";
 import {
   AgentSendCheckbox,
   AgentSendTag,
@@ -24,12 +25,9 @@ type IReplyState = {
 };
 
 function useReplySubmit(
-  artifactId: string,
-  versionId: string | null,
-  comment: IArtifactComment,
-  transport: IShellTransport,
+  comment: IStudioComment,
+  onSubmit: (body: string, sendToAgent: boolean) => Promise<void>,
   onClose: () => void,
-  onChanged: () => void,
   autoSend: boolean,
 ): IReplyState {
   const { body, edit: setBody, clear } = useCommentText("reply:" + comment.id);
@@ -37,21 +35,15 @@ function useReplySubmit(
   const [error, setError] = React.useState("");
   const submittingRef = React.useRef(false);
   const submit = async () => {
-    if (!transport.createArtifactComment || !body.trim() || busy) return;
+    if (!body.trim() || busy) return;
     if (submittingRef.current) return;
     submittingRef.current = true;
     setBusy(true);
     setError("");
     try {
-      await transport.createArtifactComment(artifactId, {
-        body: body.trim(),
-        versionId: versionId ?? undefined,
-        parentId: comment.id,
-        sendToAgent: autoSend,
-      });
+      await onSubmit(body.trim(), autoSend);
       clear();
       onClose();
-      onChanged();
     } catch (nextError) {
       setError(errorText(nextError));
     } finally {
@@ -104,7 +96,7 @@ function ReplyFields({
   onAutoSend,
   onClose,
 }: {
-  comment: IArtifactComment;
+  comment: IStudioComment;
   reply: IReplyState;
   autoSend: boolean;
   onAutoSend: (enabled: boolean) => void;
@@ -135,32 +127,18 @@ function ReplyFields({
 }
 
 type IReplyComposerProps = {
-  artifactId: string;
-  versionId: string | null;
-  comment: IArtifactComment;
-  transport: IShellTransport;
+  comment: IStudioComment;
+  onSubmit: (body: string, sendToAgent: boolean) => Promise<void>;
   onClose: () => void;
-  onChanged: () => void;
 };
 
 export function ReplyComposer({
-  artifactId,
-  versionId,
   comment,
-  transport,
+  onSubmit,
   onClose,
-  onChanged,
 }: IReplyComposerProps) {
   const { autoSend, setAutoSend } = useAutoSendBreezy();
-  const reply = useReplySubmit(
-    artifactId,
-    versionId,
-    comment,
-    transport,
-    onClose,
-    onChanged,
-    autoSend,
-  );
+  const reply = useReplySubmit(comment, onSubmit, onClose, autoSend);
   return (
     <form
       className="shell-studio-comment-reply"

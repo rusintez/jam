@@ -1,6 +1,10 @@
 /* oxlint-disable react/iframe-missing-sandbox */
 import * as React from "react";
-import type { IArtifactDetail, IThreadRun } from "@uikit/shell-api/contracts";
+import type {
+  IArtifactComment,
+  IArtifactDetail,
+  IThreadRun,
+} from "@uikit/shell-api/contracts";
 import {
   anchorFromViewportPoint,
   clampPercent,
@@ -24,7 +28,7 @@ function PreviewPins({
   selectedCommentId,
   onSelectComment,
 }: {
-  threads: readonly ICommentThread[];
+  threads: readonly ICommentThread<IArtifactComment>[];
   metrics: IPreviewMetrics | null;
   selectedCommentId: string | null;
   onSelectComment: (commentId: string) => void;

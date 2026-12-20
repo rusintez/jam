@@ -11,36 +11,61 @@ import { useBoardWidth } from "./use-visual-viewport";
 
 type IBoardChromeProps = { board: IBoardSurface };
 
+const toggleBoardComments = (board: IBoardSurface) => {
+  if (board.features.externalComments) {
+    board.onOpenComments?.();
+    return;
+  }
+  board.toggles.toggleComments();
+};
+
+const changeBoardTitle = (board: IBoardSurface, title: string) => {
+  board.api.setTitle(title);
+  board.onTitleChange?.(title);
+};
+
+const boardSignInHref = (docId: string | undefined) =>
+  docId
+    ? `/login?next=${encodeURIComponent(`/board/${docId}`)}`
+    : "/login?next=/board";
+
+const boardCommentStatus = (board: IBoardSurface) => ({
+  commentCount: board.comments.loaded ? board.comments.total : 0,
+  commentUnread: board.comments.loaded ? board.comments.unread : 0,
+  commentsOpen: board.features.externalComments ? false : board.ui.commentsOpen,
+});
+
+const canUseBoardAgent = (board: IBoardSurface) =>
+  Boolean(
+    board.features.agent &&
+    board.docId &&
+    board.user &&
+    board.role !== "viewer",
+  );
+
 const BoardStatus = ({ board }: IBoardChromeProps) => {
-  const { state, comments, ui, toggles, presence, docId, user, readOnly } =
-    board;
+  const { state, ui, toggles, presence, user, readOnly } = board;
   const { features } = board;
+  const commentStatus = boardCommentStatus(board);
   return (
     <DocumentStatus
       title={state.doc.title}
       users={presence.presence}
       readOnly={readOnly}
-      canShare={features.share && Boolean(docId)}
+      canShare={features.share && Boolean(board.docId)}
       user={user}
-      commentCount={comments.loaded ? comments.total : 0}
-      commentUnread={comments.loaded ? comments.unread : 0}
-      commentsOpen={ui.commentsOpen}
+      {...commentStatus}
       canComment={board.canComment}
       agentOpen={ui.agentOpen}
-      canAgent={Boolean(
-        features.agent && docId && user && board.role !== "viewer",
-      )}
-      onToggleComments={toggles.toggleComments}
+      canAgent={canUseBoardAgent(board)}
+      onToggleComments={() => toggleBoardComments(board)}
       onToggleAgent={toggles.toggleAgent}
-      signInHref={
-        docId
-          ? `/login?next=${encodeURIComponent(`/board/${docId}`)}`
-          : "/login?next=/board"
-      }
+      signInHref={boardSignInHref(board.docId)}
       onShare={() => ui.setShareOpen(true)}
-      onTitleChange={next => board.api.setTitle(next)}
+      onTitleChange={next => changeBoardTitle(board, next)}
       showAccount={features.account}
       showBack={!features.embedded}
+      showTitle={!features.externalComments}
       canRenameTitle={features.renameTitle}
     />
   );

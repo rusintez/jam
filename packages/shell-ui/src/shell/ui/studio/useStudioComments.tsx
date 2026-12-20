@@ -4,6 +4,7 @@ import type { IShellTransport } from "../../transport/types";
 import {
   type ICommentDraft,
   type ICommentThread,
+  type IStudioComment,
   commentIsAgent,
   groupCommentThreads,
 } from "../../engine/studio-comments";
@@ -33,7 +34,7 @@ const useResolveOne = (
   setError: (message: string) => void,
 ) => {
   const [busyId, setBusyId] = React.useState<string | null>(null);
-  const resolve = async (comment: IArtifactComment) => {
+  const resolve = async (comment: IStudioComment) => {
     if (!transport.updateArtifactComment || busyId) return;
     setBusyId(comment.id);
     setError("");
@@ -54,7 +55,7 @@ const useResolveOne = (
   };
   return {
     busyId,
-    resolve: (comment: IArtifactComment) => void resolve(comment),
+    resolve: (comment: IStudioComment) => void resolve(comment),
   };
 };
 

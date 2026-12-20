@@ -1,11 +1,11 @@
 import * as React from "react";
-import type { IArtifactComment } from "@uikit/shell-api/contracts";
 import { CheckIcon, ReplyIcon, SparklesIcon, XIcon } from "lucide-react";
 import {
   commentAuthorName,
   commentIsAgent,
   commentWorkingStep,
   relativeCommentTime,
+  type IStudioComment,
 } from "../../engine/studio-comments";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { initials } from "../avatar";
@@ -35,7 +35,7 @@ function CommentResolve({
   busy,
   onResolve,
 }: {
-  comment: IArtifactComment;
+  comment: IStudioComment;
   canResolve: boolean;
   busy: boolean;
   onResolve?: () => void;
@@ -110,7 +110,7 @@ function CommentFooter({
 }
 
 type ICommentCardProps = {
-  comment: IArtifactComment;
+  comment: IStudioComment;
   replyCount?: number;
   repliesExpanded?: boolean;
   onToggleReplies?: () => void;
@@ -127,7 +127,7 @@ function CommentAvatar({
   comment,
   working,
 }: {
-  comment: IArtifactComment;
+  comment: IStudioComment;
   working: boolean;
 }) {
   if (!commentIsAgent(comment)) {
@@ -163,7 +163,7 @@ function CommentWorking({ step }: { step: string }) {
   );
 }
 
-function CommentContent({ comment }: { comment: IArtifactComment }) {
+function CommentContent({ comment }: { comment: IStudioComment }) {
   const workingStep = commentWorkingStep(comment);
   if (workingStep !== null) return <CommentWorking step={workingStep} />;
   return <CommentBody body={comment.body} />;
@@ -227,7 +227,7 @@ export function CommentCard(props: ICommentCardProps) {
       data-agent={commentIsAgent(comment) ? "true" : undefined}
     >
       <CommentHeader {...props} />
-      {!compact && comment.anchor.text ? (
+      {!compact && comment.anchor?.text ? (
         <blockquote
           className="shell-studio-comment-target"
           aria-label="Selected text"

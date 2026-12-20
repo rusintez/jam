@@ -328,6 +328,23 @@
   white-space: nowrap;
 }
 
+.shell-studio-tab-editing {
+  cursor: text;
+}
+
+.shell-studio-tab-input {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
 .shell-studio-tab:hover {
   background: color-mix(in srgb, var(--background) 55%, transparent);
   color: var(--foreground);

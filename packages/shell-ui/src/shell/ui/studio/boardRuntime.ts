@@ -231,9 +231,9 @@ const createBoardComments = (
   transport: IShellTransport,
   threadId?: string,
 ): IBoardCommentsApi => ({
-  loadThreads: async docId => {
+  loadThreads: async (docId, includeResolved) => {
     if (!transport.listBoardComments) missingComments();
-    return transport.listBoardComments!(docId) as never;
+    return transport.listBoardComments!(docId, includeResolved) as never;
   },
   createThread: async (docId, x, y, body, anchor, options) => {
     if (!transport.createBoardComment) missingComments();
@@ -272,7 +272,12 @@ const createBoardComments = (
 
 const createShellBoardRuntime = (
   transport: IShellTransport,
-  options?: { threadId?: string; commentThreadId?: string },
+  options?: {
+    threadId?: string;
+    commentThreadId?: string;
+    externalComments?: boolean;
+    renameTitle?: boolean;
+  },
 ): IBoardRuntime => ({
   comments: createBoardComments(transport, options?.threadId),
   versions: createBoardVersions(transport),
@@ -282,11 +287,12 @@ const createShellBoardRuntime = (
     agent: false,
     comments: true,
     commentAgent: Boolean(options?.threadId),
+    externalComments: Boolean(options?.externalComments),
     share: false,
     versions: Boolean(transport.listBoardVersions),
     images: false,
     account: false,
-    renameTitle: false,
+    renameTitle: Boolean(options?.renameTitle),
   },
 });
 

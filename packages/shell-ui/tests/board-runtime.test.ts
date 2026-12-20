@@ -60,8 +60,10 @@ const makeTransport = () => {
     }),
   );
   const markBoardCommentRead = vi.fn(async () => undefined);
+  const listBoardComments = vi.fn(async () => ({ threads: [commentThread] }));
   const transport = {
     subscribeBoard,
+    listBoardComments,
     listBoardVersions: vi.fn(async () => ({ versions: [] })),
     createBoardComment,
     replyBoardComment,
@@ -78,6 +80,7 @@ const makeTransport = () => {
     createBoardComment,
     replyBoardComment,
     markBoardCommentRead,
+    listBoardComments,
   };
 };
 
@@ -137,6 +140,7 @@ describe("board runtime comments and features", () => {
       createBoardComment,
       replyBoardComment,
       markBoardCommentRead,
+      listBoardComments,
     } = makeTransport();
     const runtime = createShellBoardRuntime(transport, {
       threadId: "t1",
@@ -175,5 +179,18 @@ describe("board runtime comments and features", () => {
     ]);
     await comments.markThreadRead("b1", "c1");
     assert.deepEqual(markBoardCommentRead.mock.calls[0], ["b1", "c1"]);
+    await comments.loadThreads("b1", true);
+    assert.deepEqual(listBoardComments.mock.calls[0], ["b1", true]);
+  });
+});
+
+describe("board runtime external feature flags", () => {
+  it("supports external Studio comments and editable board titles", () => {
+    const runtime = createShellBoardRuntime(makeTransport().transport, {
+      externalComments: true,
+      renameTitle: true,
+    });
+    assert.equal(runtime.features?.externalComments, true);
+    assert.equal(runtime.features?.renameTitle, true);
   });
 });

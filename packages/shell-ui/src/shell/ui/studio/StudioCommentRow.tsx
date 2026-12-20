@@ -1,25 +1,22 @@
 import * as React from "react";
-import type { IArtifactComment } from "@uikit/shell-api/contracts";
 import { ReplyIcon } from "lucide-react";
-import type { IShellTransport } from "../../transport/types";
+import type { IStudioComment } from "../../engine/studio-comments";
 import { ReplyComposer } from "./StudioReplyComposer";
 import { CommentCard } from "./StudioCommentCard";
 
 function RepliesList({
   replies,
-  principal,
-  meId,
+  canResolve,
   busyId,
   replying,
   onResolve,
   onReply,
 }: {
-  replies: readonly IArtifactComment[];
-  principal: boolean;
-  meId: string;
+  replies: readonly IStudioComment[];
+  canResolve: (comment: IStudioComment) => boolean;
   busyId: string | null;
   replying: boolean;
-  onResolve: (comment: IArtifactComment) => void;
+  onResolve: (comment: IStudioComment) => void;
   onReply: () => void;
 }) {
   return (
@@ -29,7 +26,7 @@ function RepliesList({
           key={reply.id}
           comment={reply}
           compact
-          canResolve={principal || reply.authorUserId === meId}
+          canResolve={canResolve(reply)}
           busy={busyId === reply.id}
           onResolve={() => onResolve(reply)}
         />
@@ -49,25 +46,25 @@ function RepliesList({
 }
 
 type IStudioCommentRowProps = {
-  artifactId: string;
-  versionId: string | null;
-  comment: IArtifactComment;
-  replies: readonly IArtifactComment[];
-  transport: IShellTransport;
-  principal: boolean;
-  meId: string;
+  comment: IStudioComment;
+  replies: readonly IStudioComment[];
+  canResolve: (comment: IStudioComment) => boolean;
   busyId: string | null;
   selected: boolean;
   autoReply?: boolean;
-  onResolve: (comment: IArtifactComment) => void;
-  onChanged: () => void;
+  onResolve: (comment: IStudioComment) => void;
+  onReply: (
+    comment: IStudioComment,
+    body: string,
+    sendToAgent: boolean,
+  ) => Promise<void>;
 };
 
 function ThreadExtras(
   props: IStudioCommentRowProps & {
     repliesOpen: boolean;
     replying: boolean;
-    onReply: () => void;
+    openReply: () => void;
     onReplyClose: () => void;
   },
 ) {
@@ -76,22 +73,20 @@ function ThreadExtras(
       {props.replies.length > 0 && props.repliesOpen ? (
         <RepliesList
           replies={props.replies}
-          principal={props.principal}
-          meId={props.meId}
+          canResolve={props.canResolve}
           busyId={props.busyId}
           replying={props.replying}
           onResolve={props.onResolve}
-          onReply={props.onReply}
+          onReply={props.openReply}
         />
       ) : null}
       {props.replying ? (
         <ReplyComposer
-          artifactId={props.artifactId}
-          versionId={props.versionId}
           comment={props.comment}
-          transport={props.transport}
+          onSubmit={(body, sendToAgent) =>
+            props.onReply(props.comment, body, sendToAgent)
+          }
           onClose={props.onReplyClose}
-          onChanged={props.onChanged}
         />
       ) : null}
     </>
@@ -147,9 +142,7 @@ export function StudioCommentRow(props: IStudioCommentRowProps) {
             : openReply
         }
         onResolve={() => props.onResolve(props.comment)}
-        canResolve={
-          props.principal || props.comment.authorUserId === props.meId
-        }
+        canResolve={props.canResolve(props.comment)}
         busy={props.busyId === props.comment.id}
         selected={props.selected}
       />
@@ -157,7 +150,7 @@ export function StudioCommentRow(props: IStudioCommentRowProps) {
         {...props}
         repliesOpen={repliesOpen}
         replying={replying}
-        onReply={openReply}
+        openReply={openReply}
         onReplyClose={closeReply}
       />
     </div>

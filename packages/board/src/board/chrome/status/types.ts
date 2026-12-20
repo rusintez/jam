@@ -22,5 +22,6 @@ export type DocumentStatusProps = ActionsProps & {
   onTitleChange: (title: string) => void;
   showAccount?: boolean;
   showBack?: boolean;
+  showTitle?: boolean;
   canRenameTitle?: boolean;
 };

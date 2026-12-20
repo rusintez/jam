@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
+import type { IStudioComment } from "../../engine/studio-comments";
 import { groupCommentThreads } from "../../engine/studio-comments";
 import { studioSearch } from "../../engine/studio-preview";
 import type {
@@ -116,14 +117,29 @@ function StudioModalLayer({
   version: IArtifactVersion | null;
 }) {
   if (!comments.modalOpen) return null;
+  const reply = async (
+    comment: IStudioComment,
+    body: string,
+    sendToAgent: boolean,
+  ) => {
+    if (!props.transport.createArtifactComment) {
+      throw new Error("Comments are unavailable");
+    }
+    await props.transport.createArtifactComment(props.detail.artifact.id, {
+      body,
+      versionId:
+        version?.id ?? props.detail.artifact.currentVersionId ?? undefined,
+      parentId: comment.id,
+      sendToAgent,
+    });
+    props.onChanged();
+  };
   return (
     <StudioCommentsModal
-      artifactId={props.detail.artifact.id}
-      versionId={version?.id ?? props.detail.artifact.currentVersionId}
       comments={props.detail.comments}
-      transport={props.transport}
-      principal={props.principal}
-      meId={props.meId}
+      canResolve={comment =>
+        props.principal || comment.authorUserId === props.meId
+      }
       agentRun={props.agentRun}
       selectedCommentId={comments.selectedCommentId}
       focusedThread={comments.focusedThread}
@@ -134,7 +150,7 @@ function StudioModalLayer({
       onResolve={comments.resolve}
       onResolveAll={comments.resolveAll}
       onSelectComment={comments.select}
-      onChanged={props.onChanged}
+      onReply={reply}
     />
   );
 }

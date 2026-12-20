@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
   anchorFromViewportPoint,
+  boardThreadsToStudioComments,
   clampPercent,
   commentAuthorName,
   commentIsAgent,
@@ -16,6 +17,31 @@ import {
   visibleCommentPin,
   type IPreviewMetrics,
 } from "../src/shell/engine/studio-comments";
+
+const boardThread = (
+  id: string,
+  messages: Array<{
+    id: string;
+    body: string;
+    createdAt: number;
+    author: { id: string; email: string; name: string | null };
+  }>,
+  patch: Record<string, unknown> = {},
+) => ({
+  id,
+  x: 1,
+  y: 2,
+  createdAt: 1,
+  updatedAt: 3,
+  createdBy: "u1",
+  resolvedAt: null,
+  objectId: null,
+  offsetX: null,
+  offsetY: null,
+  unread: false,
+  messages,
+  ...patch,
+});
 
 const metrics = (patch: Partial<IPreviewMetrics> = {}): IPreviewMetrics => ({
   ...EMPTY_PREVIEW_METRICS,
@@ -174,6 +200,55 @@ describe("comment formatting", () => {
     assert.equal(threads[1]?.root.id, "self");
     assert.equal(threads[2]?.root.id, "orphan");
     assert.deepEqual(threads[2]?.replies, []);
+  });
+});
+
+describe("board comment mapping", () => {
+  it("maps board threads into Studio root and reply comments", () => {
+    const comments = boardThreadsToStudioComments([
+      boardThread("bt1", [
+        {
+          id: "m1",
+          body: "Root comment",
+          createdAt: 1,
+          author: { id: "u1", email: "ada@example.com", name: "Ada" },
+        },
+        {
+          id: "m2",
+          body: "Agent reply",
+          createdAt: 2,
+          author: { id: "agent-breezy", email: "", name: null },
+        },
+      ]),
+      boardThread(
+        "bt2",
+        [
+          {
+            id: "m3",
+            body: "Resolved",
+            createdAt: 3,
+            author: { id: "u2", email: "bob@example.com", name: null },
+          },
+        ],
+        { resolvedAt: 4 },
+      ),
+    ]);
+    assert.equal(comments.length, 3);
+    assert.deepEqual(comments[0], {
+      id: "bt1",
+      parentId: null,
+      authorUserId: "u1",
+      authorName: "Ada",
+      body: "Root comment",
+      status: "open",
+      createdAt: 1,
+      updatedAt: 3,
+      anchor: {},
+    });
+    assert.equal(comments[1]?.parentId, "bt1");
+    assert.equal(commentAuthorName(comments[1]!), "Breezy");
+    assert.equal(comments[2]?.authorName, "bob@example.com");
+    assert.equal(comments[2]?.status, "resolved");
   });
 });
 

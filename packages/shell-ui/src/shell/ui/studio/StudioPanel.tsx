@@ -230,6 +230,7 @@ function StudioBoardPane({
         state={props.state}
         transport={props.transport}
         board={board}
+        agentRun={props.agentRun}
       />
     </div>
   );
@@ -339,6 +340,7 @@ function StudioPanelTabs({
   onSelectArtifact,
   onSelectBoard,
   onCloseTab,
+  onRenameBoard,
 }: {
   artifacts: IArtifactSummary[] | null;
   boards: IBoardSummary[] | null;
@@ -346,6 +348,7 @@ function StudioPanelTabs({
   onSelectArtifact: (artifactId: string) => void;
   onSelectBoard: (boardId: string) => void;
   onCloseTab: (selection: IStudioTabSelection) => void;
+  onRenameBoard: (boardId: string, title: string) => Promise<void>;
 }) {
   if (!artifacts || !boards) return null;
   return (
@@ -356,6 +359,7 @@ function StudioPanelTabs({
       onSelectArtifact={onSelectArtifact}
       onSelectBoard={onSelectBoard}
       onCloseTab={onCloseTab}
+      onRenameBoard={onRenameBoard}
     />
   );
 }
@@ -534,6 +538,19 @@ const useStudioTabActions = ({
   return { openArtifact, openBoard, closeTab };
 };
 
+const useBoardRename = (
+  transport: IShellTransport,
+  refreshBoards: () => void,
+) =>
+  React.useCallback(
+    async (boardId: string, title: string) => {
+      if (!transport.renameBoard) return;
+      await transport.renameBoard(boardId, { title });
+      refreshBoards();
+    },
+    [refreshBoards, transport],
+  );
+
 const useStudioPanelModel = (
   state: ShellState,
   api: ShellApi,
@@ -566,6 +583,7 @@ const useStudioPanelModel = (
     api,
     setClosedTabs,
   });
+  const renameBoard = useBoardRename(transport, boardsState.refresh);
   return {
     snapshot,
     artifactsState,
@@ -576,6 +594,7 @@ const useStudioPanelModel = (
     visibleBoards,
     selection,
     tabs,
+    renameBoard,
   };
 };
 
@@ -602,6 +621,7 @@ export function StudioPanel({ state, api, transport }: IStudioPanelProps) {
         onSelectArtifact={tabs.openArtifact}
         onSelectBoard={tabs.openBoard}
         onCloseTab={tabs.closeTab}
+        onRenameBoard={panel.renameBoard}
       />
       <div className="shell-studio-panel-body">
         <StudioPanelBody

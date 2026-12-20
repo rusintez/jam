@@ -37,6 +37,18 @@ export type {
   IBoardVersionsApi,
 } from "./app-types";
 
+type IBoardAppProps = {
+  docId?: string;
+  cloud?: IBoardCloud;
+  role?: BoardRole;
+  user?: BoardUser | null;
+  initialSnapshot?: BoardStateDoc;
+  runtime?: IBoardRuntime;
+  bottomActions?: React.ReactNode;
+  onOpenComments?: () => void;
+  onTitleChange?: (title: string) => void;
+};
+
 export function BoardApp({
   docId,
   cloud,
@@ -45,15 +57,9 @@ export function BoardApp({
   initialSnapshot,
   runtime,
   bottomActions,
-}: {
-  docId?: string;
-  cloud?: IBoardCloud;
-  role?: BoardRole;
-  user?: BoardUser | null;
-  initialSnapshot?: BoardStateDoc;
-  runtime?: IBoardRuntime;
-  bottomActions?: React.ReactNode;
-} = {}) {
+  onOpenComments,
+  onTitleChange,
+}: IBoardAppProps = {}) {
   const handle = usePrimitive(board, {});
   const api = handle.api;
   useDocumentTitle(runtime?.features?.embedded === true);
@@ -78,6 +84,8 @@ export function BoardApp({
           user={user}
           runtime={runtime}
           bottomActions={bottomActions}
+          onOpenComments={onOpenComments}
+          onTitleChange={onTitleChange}
         />
       ),
     },

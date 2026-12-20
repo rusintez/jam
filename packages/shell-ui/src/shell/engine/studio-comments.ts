@@ -1,12 +1,24 @@
 import {
   AGENT_AUTHOR_NAME,
   type IArtifactAnchor,
-  type IArtifactComment,
+  type IBoardCommentThread,
 } from "@uikit/shell-api/contracts";
 
-export type ICommentThread = {
-  root: IArtifactComment;
-  replies: IArtifactComment[];
+export type IStudioComment = {
+  id: string;
+  parentId: string | null;
+  authorUserId: string;
+  authorName: string;
+  body: string;
+  status: "open" | "resolved";
+  createdAt: number;
+  updatedAt: number;
+  anchor?: { text?: string | null } | null;
+};
+
+export type ICommentThread<T extends IStudioComment = IStudioComment> = {
+  root: T;
+  replies: T[];
 };
 
 export type IPreviewMetrics = {
@@ -128,7 +140,7 @@ export const relativeCommentTime = (
 };
 
 export const commentWorkingStep = (
-  comment: IArtifactComment,
+  comment: Pick<IStudioComment, "authorUserId" | "body">,
 ): string | null => {
   if (!comment.authorUserId.startsWith("agent-")) return null;
   if (
@@ -142,18 +154,18 @@ export const commentWorkingStep = (
   return comment.body.slice(prefix.length).replace(/…$/, "").trim();
 };
 
-export const commentIsAgent = (comment: IArtifactComment) =>
+export const commentIsAgent = (comment: IStudioComment) =>
   comment.authorUserId.startsWith("agent-");
 
-export const commentAuthorName = (comment: IArtifactComment) =>
+export const commentAuthorName = (comment: IStudioComment) =>
   commentIsAgent(comment) ? AGENT_AUTHOR_NAME : comment.authorName;
 
-export const groupCommentThreads = (
-  comments: readonly IArtifactComment[],
-): ICommentThread[] => {
+export const groupCommentThreads = <T extends IStudioComment>(
+  comments: readonly T[],
+): ICommentThread<T>[] => {
   const ids = new Set(comments.map(comment => comment.id));
-  const byParent = new Map<string, IArtifactComment[]>();
-  const roots: IArtifactComment[] = [];
+  const byParent = new Map<string, T[]>();
+  const roots: T[] = [];
   for (const comment of comments) {
     const hasParent =
       Boolean(comment.parentId) &&
@@ -166,10 +178,45 @@ export const groupCommentThreads = (
     const parentId = comment.parentId ?? "";
     byParent.set(parentId, [...(byParent.get(parentId) ?? []), comment]);
   }
-  const repliesOf = (id: string): IArtifactComment[] =>
+  const repliesOf = (id: string): T[] =>
     (byParent.get(id) ?? []).flatMap(reply => [reply, ...repliesOf(reply.id)]);
   return roots.map(root => ({ root, replies: repliesOf(root.id) }));
 };
+
+const boardAuthorName = (author: { name?: string | null; email: string }) =>
+  author.name?.trim() || author.email || "Teammate";
+
+const boardThreadComment = (
+  thread: IBoardCommentThread,
+  message: IBoardCommentThread["messages"][number],
+  parentId: string | null,
+): IStudioComment => ({
+  id: message.id,
+  parentId,
+  authorUserId: message.author.id,
+  authorName: boardAuthorName(message.author),
+  body: message.body,
+  status: thread.resolvedAt ? "resolved" : "open",
+  createdAt: message.createdAt,
+  updatedAt: message.createdAt,
+  anchor: {},
+});
+
+export const boardThreadsToStudioComments = (
+  threads: readonly IBoardCommentThread[],
+): IStudioComment[] =>
+  threads.flatMap(thread => {
+    const [root, ...replies] = thread.messages;
+    if (!root) return [];
+    return [
+      {
+        ...boardThreadComment(thread, root, null),
+        id: thread.id,
+        updatedAt: thread.updatedAt,
+      },
+      ...replies.map(reply => boardThreadComment(thread, reply, thread.id)),
+    ];
+  });
 
 export const anchorFromViewportPoint = (
   point: IPoint,

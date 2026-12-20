@@ -20,4 +20,6 @@ export type IBoardSurfaceProps = {
   user?: BoardUser | null;
   runtime?: IBoardRuntime;
   bottomActions?: React.ReactNode;
+  onOpenComments?: () => void;
+  onTitleChange?: (title: string) => void;
 };

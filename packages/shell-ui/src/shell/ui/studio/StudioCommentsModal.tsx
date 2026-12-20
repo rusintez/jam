@@ -1,10 +1,10 @@
 import * as React from "react";
-import type { IArtifactComment, IThreadRun } from "@uikit/shell-api/contracts";
-import type { IShellTransport } from "../../transport/types";
+import type { IThreadRun } from "@uikit/shell-api/contracts";
 import {
   commentIsAgent,
   groupCommentThreads,
   type ICommentThread,
+  type IStudioComment,
 } from "../../engine/studio-comments";
 import { XIcon } from "lucide-react";
 import { StudioAgentStatus } from "./StudioAgentStatus";
@@ -12,23 +12,24 @@ import { StudioCommentRow } from "./StudioCommentRow";
 import type { IStudioFocusedThread } from "./useStudioComments";
 
 type IStudioCommentsModalProps = {
-  artifactId: string;
-  versionId: string | null;
-  comments: readonly IArtifactComment[];
-  transport: IShellTransport;
-  principal: boolean;
-  meId: string;
+  comments: readonly IStudioComment[];
+  canResolve: (comment: IStudioComment) => boolean;
   agentRun: IThreadRun | null;
   selectedCommentId: string | null;
   focusedThread: IStudioFocusedThread | null;
   busyId: string | null;
   resolvingAll: boolean;
   error: string;
+  emptyText?: string;
   onClose: () => void;
-  onResolve: (comment: IArtifactComment) => void;
+  onResolve: (comment: IStudioComment) => void;
   onResolveAll: () => void;
   onSelectComment: (commentId: string) => void;
-  onChanged: () => void;
+  onReply: (
+    comment: IStudioComment,
+    body: string,
+    sendToAgent: boolean,
+  ) => Promise<void>;
 };
 
 function CommentsModalHeader({
@@ -75,7 +76,7 @@ function CommentsModalHeader({
 }
 
 const visibleCommentThreads = (
-  comments: readonly IArtifactComment[],
+  comments: readonly IStudioComment[],
   focusThreadId: string | null,
 ) => {
   const threads = groupCommentThreads(comments);
@@ -107,18 +108,14 @@ function CommentThreadItem({
     >
       <StudioCommentRow
         key={`${thread.root.id}:${focused && props.focusedThread?.autoReply ? "reply" : "view"}`}
-        artifactId={props.artifactId}
-        versionId={props.versionId}
         comment={thread.root}
         replies={thread.replies}
-        transport={props.transport}
-        principal={props.principal}
-        meId={props.meId}
+        canResolve={props.canResolve}
         busyId={props.busyId}
         selected={props.selectedCommentId === thread.root.id || focused}
         autoReply={focused && Boolean(props.focusedThread?.autoReply)}
         onResolve={props.onResolve}
-        onChanged={props.onChanged}
+        onReply={props.onReply}
       />
     </div>
   );
@@ -134,7 +131,8 @@ function CommentsModalList(props: IStudioCommentsModalProps) {
       <p className="shell-studio-comments-empty">
         {props.focusedThread
           ? "Comment not found."
-          : "No comments yet. Click the comment icon and click the preview to add one."}
+          : (props.emptyText ??
+            "No comments yet. Click the comment icon and click the preview to add one.")}
       </p>
     );
   }
@@ -176,7 +174,7 @@ export function StudioCommentsModal(props: IStudioCommentsModalProps) {
       comment.status === "open" &&
       !comment.parentId &&
       !commentIsAgent(comment) &&
-      (props.principal || comment.authorUserId === props.meId),
+      props.canResolve(comment),
   ).length;
   return (
     <aside
