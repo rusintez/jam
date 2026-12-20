@@ -51,6 +51,7 @@
 
 .shell-terminal-tab {
   display: flex;
+  max-width: 180px;
   height: 24px;
   flex: none;
   align-items: center;
@@ -75,7 +76,9 @@
 }
 
 .shell-terminal-tab-label {
+  min-width: 0;
   max-width: 140px;
+  flex: 0 1 auto;
   overflow: hidden;
   padding: 0 4px 0 8px;
   font-size: 12px;
@@ -87,10 +90,20 @@
   display: inline-flex;
   width: 20px;
   height: 20px;
+  flex: none;
   align-items: center;
   justify-content: center;
   padding: 0;
   border-radius: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.shell-terminal-tab:hover .shell-terminal-tab-close,
+.shell-terminal-tab:focus-within .shell-terminal-tab-close {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .shell-terminal-tab-label:hover,
