@@ -21,13 +21,23 @@ type ITerminalRefs = {
   socketRef: React.RefObject<WebSocket | null>;
 };
 
-let ghosttyInit: Promise<void> | null = null;
-const ensureGhostty = () => {
-  ghosttyInit ??= init().catch(error => {
-    ghosttyInit = null;
-    throw error;
-  });
-  return ghosttyInit;
+let terminalInit: Promise<void> | null = null;
+const loadTerminalFont = async () => {
+  if (typeof document === "undefined" || !document.fonts) return;
+  try {
+    await document.fonts.load('12px "Geist Mono Variable"');
+  } catch {
+    // Fall back to the system monospace stack when the font cannot load.
+  }
+};
+const ensureTerminalEngine = () => {
+  terminalInit ??= Promise.all([init(), loadTerminalFont()])
+    .then(() => undefined)
+    .catch(error => {
+      terminalInit = null;
+      throw error;
+    });
+  return terminalInit;
 };
 
 const terminalTheme = (resolved: IResolvedTheme): ITheme =>
@@ -73,21 +83,29 @@ const writeServerFrame = (
   });
 };
 
+const terminalOptions = (theme: ITheme) => {
+  const cssMono = getComputedStyle(document.documentElement)
+    .getPropertyValue("--font-mono")
+    .trim();
+  return {
+    cursorBlink: true,
+    convertEol: false,
+    fontFamily:
+      cssMono ||
+      '"Geist Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+    fontSize: 12,
+    scrollback: 5000,
+    theme,
+  };
+};
+
 const setupTerminal = (
   container: HTMLDivElement,
   refs: ITerminalRefs,
   sendResize: () => void,
   theme: ITheme,
 ) => {
-  const terminal = new Terminal({
-    cursorBlink: true,
-    convertEol: false,
-    fontFamily:
-      'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
-    fontSize: 12,
-    scrollback: 5000,
-    theme,
-  });
+  const terminal = new Terminal(terminalOptions(theme));
   const fit = new FitAddon();
   terminal.loadAddon(fit);
   terminal.open(container);
@@ -135,7 +153,7 @@ const useTerminalInstance = (
     if (!container) return;
     let alive = true;
     let cleanup: (() => void) | undefined;
-    void ensureGhostty()
+    void ensureTerminalEngine()
       .then(() => {
         if (!alive) return;
         cleanup = setupTerminal(container, refs, sendResize, initialTheme);
