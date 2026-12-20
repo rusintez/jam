@@ -707,7 +707,7 @@ packages/shell-ui/
 ## Studio topbar + style guide relocation (2026-12-19)
 
 - Studio panel now has one unified 52px top bar matching the thread topbar height (50px under 820px): left artifact selector dropdown (kind icon + title + chevron) and right-aligned version dropdown (`vX`), device dropdown (Desktop/Tablet/Mobile icons), comment actions dropdown, open-in-new-tab, and Close with shared compact tool-trigger styling. The separate `.shell-studio-toolbar` row, `Studio / Artifacts` title, header refresh button, manual preview reload button, and style-guide icon are removed; published versions and version selection reload automatically.
-- Studio artifact/board tabs use UI SDK `Tabs` (`TabsList`/`TabsTab`) styled as folder tabs in `.shell-studio-tabs`: 44px desktop / 42px≤820px (8px shorter than the thread topbar), 13px/1.5/500 labels aligned with topbar breadcrumbs via 8px tab top padding, muted inactive tabs and an active tab that connects to the panel background.
+- Studio artifact/board tabs use UI SDK `Tabs` (`TabsList`/`TabsTab`) styled as folder tabs in `.shell-studio-tabs`: 44px desktop / 42px≤820px (8px shorter than the thread topbar), 13px/1.5/500 labels aligned with topbar breadcrumbs via 8px tab top margin, muted inactive tabs and an active tab that connects to the panel background.
 - Project `DESIGN.md` guides moved out of Studio: Library gains a **Style guides** category (project cards open the editor, configured or not), and thread context Assets shows a `DESIGN.md` row when the thread's project has a guide.
 
 ## Virtualized day-grouped timeline (2026-12-19)
