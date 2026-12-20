@@ -13,17 +13,24 @@ import {
   SPEECH_LANGUAGE_STORAGE_KEY,
   speechErrorMessage,
   speechLanguageOption,
+  speechProviderReady,
+  speechStreamLanguage,
   writeSpeechLanguage,
 } from "../src/shell/engine/speech";
 
 describe("speech languages", () => {
-  it("normalizes and labels English and Russian", () => {
+  it("defaults to auto detection and supports English and Russian overrides", () => {
+    assert.equal(parseSpeechLanguage("auto"), "auto");
     assert.equal(parseSpeechLanguage("ru"), "ru");
     assert.equal(parseSpeechLanguage("en"), "en");
-    assert.equal(parseSpeechLanguage("de"), "en");
-    assert.equal(parseSpeechLanguage(null), "en");
+    assert.equal(parseSpeechLanguage("de"), "auto");
+    assert.equal(parseSpeechLanguage(null), "auto");
+    assert.equal(speechLanguageOption("auto").shortLabel, "AUTO");
     assert.equal(speechLanguageOption("ru").nativeLabel, "Русский");
     assert.equal(speechLanguageOption("en").shortLabel, "EN");
+    assert.equal(speechStreamLanguage("auto", "ru-RU"), "ru");
+    assert.equal(speechStreamLanguage("auto", "en-US"), "en");
+    assert.equal(speechStreamLanguage("ru", "en-US"), "ru");
   });
 
   it("reads and writes the stored language defensively", () => {
@@ -32,7 +39,7 @@ describe("speech languages", () => {
       getItem: (key: string) => values.get(key) ?? null,
       setItem: (key: string, value: string) => values.set(key, value),
     };
-    assert.equal(readSpeechLanguage(storage), "en");
+    assert.equal(readSpeechLanguage(storage), "auto");
     writeSpeechLanguage(storage, "ru");
     assert.equal(values.get(SPEECH_LANGUAGE_STORAGE_KEY), "ru");
     assert.equal(readSpeechLanguage(storage), "ru");
@@ -44,8 +51,34 @@ describe("speech languages", () => {
         throw new Error("denied");
       },
     };
-    assert.equal(readSpeechLanguage(broken), "en");
+    assert.equal(readSpeechLanguage(broken), "auto");
     assert.doesNotThrow(() => writeSpeechLanguage(broken, "ru"));
+  });
+});
+
+describe("speech provider readiness", () => {
+  it("checks provider readiness for cloud and stream speech", () => {
+    assert.equal(
+      speechProviderReady(
+        { enabled: true, provider: "cloudflare", wsUrl: null },
+        { transcribe: true },
+      ),
+      true,
+    );
+    assert.equal(
+      speechProviderReady(
+        { enabled: true, provider: "cloudflare", wsUrl: null },
+        { transcribe: false },
+      ),
+      false,
+    );
+    assert.equal(
+      speechProviderReady(
+        { enabled: true, provider: "oxwhisper", wsUrl: "wss://stt" },
+        { transcribe: false },
+      ),
+      true,
+    );
   });
 });
 

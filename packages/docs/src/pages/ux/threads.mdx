@@ -6,7 +6,7 @@ Every capability of the thread room: timeline, message parts, runs, approvals, p
 
 - Topbar: breadcrumbs, read-only badge, context toggle. Clicking the toggle opens Thread context as a right-anchored overlay/dropdown; it closes on outside click, Escape, or Close and can be resized while open. Header actions: direct copy-thread-link icon and Close (no title/subtitle or Studio icon).
 - Thread context sections: AI Elements Context usage card (no heading), **Participants** (access list with presence, `+` invite, `...` remove), **Workspaces** (linked runtime list with `...` remove and `+` menu to link/create), **Assets** (thread Drive artifacts, live sites, linked resources; no manual add; artifacts open Studio), plus Schedules when present, Changed files, and read-only/member notes. Section counts are hidden.
-- Single icon-only model selector in the composer footer opens one menu with model and thinking groups; workspace defaults are set in settings; per-thread value overrides.
+- Single icon-only details menu in the composer footer opens groups for model, thinking level, Build/Plan mode, and dictation language (Auto/English/Russian); workspace defaults are set in settings; per-thread model/thinking/mode values override.
 - Model choices:
   - **DeepSeek V4.1 Flash** — fast, vision, 1M context; thinking levels Low / High / Max.
   - **DeepSeek V4 Pro** — reasoning, text-only, 1M context; thinking levels High / Max.
@@ -98,7 +98,7 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
 
 ## Plans
 
-- Composer footer includes a **Build / Plan** mode dropdown (principal-only, persisted per thread); Plan mode instructs the agent to investigate read-only and blocks mutating tools until a proposed plan is approved. Approving switches the thread to Build mode automatically.
+- Composer details menu includes the **Build / Plan** mode group (principal-only, persisted per thread); Plan mode instructs the agent to investigate read-only and blocks mutating tools until a proposed plan is approved. Approving switches the thread to Build mode automatically.
 - Proposed/active plan cards use a shadcn card surface with border-bottom step rows and a 300px scroll box; the proposed plan CTA is **Approve & build** / **Deny**. Cards start collapsed and persist expanded/collapsed state per thread/plan in `localStorage` (`shell-plan-open:<threadId>:<planId>`).
 - Agent tool `propose_plan` creates a proposed plan and approval; plan card renders steps with **Approve & build** / **Deny plan** for principal.
 - `update_plan_step` advances step statuses (`pending` / `in_progress` / `completed` / etc.); plan transitions to `active` when approved and `completed` when all steps complete.
@@ -115,7 +115,7 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
   - CoS gets inbox/project/resource-aware starters like “Triage my N inbox updates”, “What needs attention across my N projects?”, “Draft a plan for my week”.
   - After an agent reply, `GET /threads/:threadId/suggestions` asks Breezy (DeepSeek flash) for three short (target 1–4 words) conversation-grounded follow-ups using recent user/assistant messages, plan state, project, and workspace context; results are cached in the ThreadAgent per conversation fingerprint. Chips show a loading skeleton while generating and fall back to the local heuristic suggestions if generation fails or returns empty. Active runs and last-user messages show none.
   - Clicking a suggestion submits through the existing message route.
-- The composer's icon model/thinking dropdown chooses the model and thinking level; disabled while busy where applicable.
+- The composer's icon details dropdown chooses the model, thinking level, Build/Plan mode, and dictation language; disabled while busy where applicable. Dictation defaults to Auto (Whisper auto-detect) with manual English/Russian overrides.
 - CoS composer placeholder differs from regular Breezy threads.
 
 ## Attachments, schedules & notices

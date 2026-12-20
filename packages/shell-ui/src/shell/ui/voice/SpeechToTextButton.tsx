@@ -1,33 +1,15 @@
 import * as React from "react";
 import type { ISpeechConfig } from "@uikit/shell-api/contracts";
 import { PromptInputButton } from "@/components/ai-elements/prompt-input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  LoaderCircleIcon,
-  MicIcon,
-  SquareIcon,
-} from "lucide-react";
+import { LoaderCircleIcon, MicIcon, SquareIcon } from "lucide-react";
 import type { IShellTransport } from "../../transport/types";
 import {
   applySpeechTranscript,
-  DEFAULT_SPEECH_LANGUAGE,
   mergeSpeechTranscript,
-  parseSpeechLanguage,
-  readSpeechLanguage,
-  SPEECH_LANGUAGES,
   speechErrorMessage,
   speechLanguageOption,
-  writeSpeechLanguage,
-  type ISpeechLanguageOption,
+  speechProviderReady,
+  speechStreamLanguage,
   type SpeechLanguage,
 } from "../../engine/speech";
 import type {
@@ -38,56 +20,12 @@ import type {
 
 export type ISpeechToTextButtonProps = {
   transport?: IShellTransport;
+  config: ISpeechConfig | null;
+  language: SpeechLanguage;
   value: string;
   onChange: (value: string) => void;
   getSelection: () => { start: number; end: number };
   onError?: (message: string) => void;
-};
-
-const readStoredLanguage = (): SpeechLanguage => {
-  try {
-    return readSpeechLanguage(globalThis.localStorage);
-  } catch {
-    return DEFAULT_SPEECH_LANGUAGE;
-  }
-};
-
-const persistLanguage = (language: SpeechLanguage) => {
-  try {
-    writeSpeechLanguage(globalThis.localStorage, language);
-  } catch {
-    // Storage can be unavailable; the chosen language still applies locally.
-  }
-};
-
-const useSpeechConfig = (transport?: IShellTransport) => {
-  const [config, setConfig] = React.useState<ISpeechConfig | null>(null);
-  const load = transport?.getSpeechConfig;
-  React.useEffect(() => {
-    if (!load) return;
-    let cancelled = false;
-    void load
-      .call(transport)
-      .then(next => {
-        if (!cancelled) setConfig(next);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setConfig({ enabled: false, provider: null, wsUrl: null });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [load, transport]);
-  if (!load) {
-    return {
-      enabled: false,
-      provider: null,
-      wsUrl: null,
-    } satisfies ISpeechConfig;
-  }
-  return config;
 };
 
 const captureAnchor = (
@@ -145,7 +83,13 @@ const createSpeechSession = async (
   const { startSpeechSession } = await import("./speech-session");
   if (!args.endpoint) throw new Error("Speech-to-text endpoint is missing.");
   return startSpeechSession(
-    { endpoint: args.endpoint, language: args.language },
+    {
+      endpoint: args.endpoint,
+      language: speechStreamLanguage(
+        args.language,
+        globalThis.navigator?.language,
+      ),
+    },
     handlers,
   );
 };
@@ -196,17 +140,6 @@ const stopDictation = async (
   if (mountedRef.current) setStatus("idle");
 };
 
-const speechProviderReady = (
-  config: ISpeechConfig | null,
-  transport?: IShellTransport,
-) => {
-  if (!config?.enabled) return false;
-  if (config.provider === "cloudflare") {
-    return Boolean(transport?.transcribeSpeech);
-  }
-  return Boolean(config.wsUrl);
-};
-
 type IBeginDictationArgs = {
   config: ISpeechConfig | null;
   transport?: IShellTransport;
@@ -221,22 +154,32 @@ type IBeginDictationArgs = {
   setStatus: (status: SpeechSessionStatus) => void;
 };
 
+const dictationSessionArgs = (
+  args: IBeginDictationArgs,
+): IStartDictationArgs => ({
+  provider: args.config?.provider ?? null,
+  endpoint: args.config?.wsUrl ?? null,
+  transcribe: args.transport?.transcribeSpeech,
+  language: args.language,
+  anchorRef: args.anchorRef,
+  sessionRef: args.sessionRef,
+  mountedRef: args.mountedRef,
+  setStatus: args.setStatus,
+  onChange: args.onChange,
+  onError: args.onError,
+});
+
 const beginDictation = (args: IBeginDictationArgs) => {
-  if (!speechProviderReady(args.config, args.transport)) return;
+  if (
+    !speechProviderReady(args.config, {
+      transcribe: Boolean(args.transport?.transcribeSpeech),
+    })
+  ) {
+    return;
+  }
   args.onError?.("");
   args.anchorRef.current = captureAnchor(args.value, args.getSelection);
-  void startDictationSession({
-    provider: args.config?.provider ?? null,
-    endpoint: args.config?.wsUrl ?? null,
-    transcribe: args.transport?.transcribeSpeech,
-    language: args.language,
-    anchorRef: args.anchorRef,
-    sessionRef: args.sessionRef,
-    mountedRef: args.mountedRef,
-    setStatus: args.setStatus,
-    onChange: args.onChange,
-    onError: args.onError,
-  });
+  void startDictationSession(dictationSessionArgs(args));
 };
 
 function useDictationSession({
@@ -290,49 +233,8 @@ function useDictationSession({
   return { status, toggle };
 }
 
-function LanguageMenu({
-  language,
-  disabled,
-  onChoose,
-}: {
-  language: SpeechLanguage;
-  disabled: boolean;
-  onChoose: (language: SpeechLanguage) => void;
-}) {
-  const option = speechLanguageOption(language);
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        className="shell-composer-button shell-voice-language"
-        aria-label={`Dictation language: ${option.label}`}
-        title={`Dictation language: ${option.label}`}
-        disabled={disabled}
-      >
-        <span>{option.shortLabel}</span>
-        <ChevronDownIcon size={10} aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Dictation language</DropdownMenuLabel>
-          {SPEECH_LANGUAGES.map(item => (
-            <DropdownMenuItem
-              key={item.code}
-              onClick={() => onChoose(item.code)}
-            >
-              <span>{item.label}</span>
-              <span className="shell-voice-language-native">
-                {item.nativeLabel}
-              </span>
-              {item.code === language ? (
-                <CheckIcon size={13} aria-hidden="true" />
-              ) : null}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
+const dictationTarget = (language: SpeechLanguage) =>
+  language === "auto" ? "auto-detect" : speechLanguageOption(language).label;
 
 const dictationIcon = (status: SpeechSessionStatus) => {
   if (status === "connecting" || status === "stopping") {
@@ -346,15 +248,15 @@ const dictationIcon = (status: SpeechSessionStatus) => {
   return <MicIcon size={15} aria-hidden="true" />;
 };
 
-const dictationTooltip = (status: SpeechSessionStatus, label: string) => {
+const dictationTooltip = (status: SpeechSessionStatus, target: string) => {
   if (status === "connecting") return "Connecting…";
   if (status === "stopping") return "Finishing…";
-  if (status === "listening") return `Stop dictation (${label})`;
-  return `Dictate in ${label}`;
+  if (status === "listening") return `Stop dictation (${target})`;
+  return `Dictate (${target})`;
 };
 
-const dictationStatusText = (status: SpeechSessionStatus, label: string) => {
-  if (status === "listening") return `Listening in ${label}`;
+const dictationStatusText = (status: SpeechSessionStatus, target: string) => {
+  if (status === "listening") return `Listening (${target})`;
   if (status === "connecting") return "Connecting to speech-to-text";
   if (status === "stopping") return "Finishing transcription";
   return "";
@@ -362,11 +264,11 @@ const dictationStatusText = (status: SpeechSessionStatus, label: string) => {
 
 function DictationControl({
   status,
-  option,
+  target,
   onToggle,
 }: {
   status: SpeechSessionStatus;
-  option: ISpeechLanguageOption;
+  target: string;
   onToggle: () => void;
 }) {
   const recording = status === "listening";
@@ -376,16 +278,16 @@ function DictationControl({
       <PromptInputButton
         className="shell-composer-button shell-voice-button"
         data-recording={recording ? "true" : "false"}
-        aria-label={recording ? "Stop dictation" : `Dictate in ${option.label}`}
+        aria-label={recording ? "Stop dictation" : `Dictate (${target})`}
         aria-pressed={recording}
-        tooltip={dictationTooltip(status, option.label)}
+        tooltip={dictationTooltip(status, target)}
         disabled={busy}
         onClick={onToggle}
       >
         {dictationIcon(status)}
       </PromptInputButton>
       <span className="sr-only" role="status" aria-live="polite">
-        {dictationStatusText(status, option.label)}
+        {dictationStatusText(status, target)}
       </span>
     </>
   );
@@ -393,13 +295,13 @@ function DictationControl({
 
 export function SpeechToTextButton({
   transport,
+  config,
+  language,
   value,
   onChange,
   getSelection,
   onError,
 }: ISpeechToTextButtonProps) {
-  const config = useSpeechConfig(transport);
-  const [language, setLanguage] = React.useState(readStoredLanguage);
   const { status, toggle } = useDictationSession({
     config,
     transport,
@@ -409,22 +311,18 @@ export function SpeechToTextButton({
     getSelection,
     onError,
   });
-  if (!speechProviderReady(config, transport)) return null;
-
-  const option = speechLanguageOption(language);
-  const chooseLanguage = (next: SpeechLanguage) => {
-    if (status !== "idle") return;
-    setLanguage(parseSpeechLanguage(next));
-    persistLanguage(next);
-  };
+  if (
+    !speechProviderReady(config, {
+      transcribe: Boolean(transport?.transcribeSpeech),
+    })
+  ) {
+    return null;
+  }
   return (
-    <>
-      <LanguageMenu
-        language={language}
-        disabled={status !== "idle"}
-        onChoose={chooseLanguage}
-      />
-      <DictationControl status={status} option={option} onToggle={toggle} />
-    </>
+    <DictationControl
+      status={status}
+      target={dictationTarget(language)}
+      onToggle={toggle}
+    />
   );
 }

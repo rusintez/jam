@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const zSpeechLanguage = z.enum(["en", "ru"]);
+export const zSpeechLanguage = z.enum(["auto", "en", "ru"]);
 export type ISpeechLanguage = z.infer<typeof zSpeechLanguage>;
 
 export const zSpeechProvider = z.enum(["cloudflare", "oxwhisper"]);

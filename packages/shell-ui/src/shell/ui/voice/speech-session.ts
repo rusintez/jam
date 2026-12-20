@@ -2,7 +2,7 @@ import {
   buildSpeechListenUrl,
   parseSpeechServerMessage,
   type ISpeechServerMessage,
-  type SpeechLanguage,
+  type SpeechStreamLanguage,
 } from "../../engine/speech";
 import {
   startMicrophoneCapture,
@@ -29,7 +29,7 @@ type ISpeechResultMessage = Extract<ISpeechServerMessage, { type: "results" }>;
 
 type ISessionOptions = {
   endpoint: string;
-  language: SpeechLanguage;
+  language: SpeechStreamLanguage;
 };
 
 const CONNECT_TIMEOUT_MS = 10_000;

@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
+import type { ISpeechConfig } from "@uikit/shell-api/contracts";
 import {
   PromptInput,
   PromptInputBody,
@@ -17,8 +18,9 @@ import {
   capabilitiesForAccount,
 } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
-import { ThreadModelSelector } from "./ThreadModelSelector";
-import { ThreadModeSelector } from "./ThreadModeSelector";
+import type { SpeechLanguage } from "../../engine/speech";
+import { ComposerSettingsMenu } from "./ComposerSettingsMenu";
+import { useComposerSpeechSettings } from "./useComposerSpeech";
 import { useFileUpload } from "./useFileUpload";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -143,6 +145,29 @@ function ComposerFileInput({
   );
 }
 
+function ComposerAttachButton({
+  inputRef,
+  busy,
+  visible,
+}: {
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  busy: boolean;
+  visible: boolean;
+}) {
+  if (!visible) return null;
+  return (
+    <PromptInputButton
+      className="shell-composer-button"
+      aria-label="Attach file"
+      tooltip="Attach file"
+      disabled={busy}
+      onClick={() => inputRef.current?.click()}
+    >
+      <PaperclipIcon size={15} aria-hidden="true" />
+    </PromptInputButton>
+  );
+}
+
 function ComposerTools({
   inputRef,
   busy,
@@ -152,6 +177,8 @@ function ComposerTools({
   api,
   getSelection,
   onSpeechError,
+  speechConfig,
+  speechLanguage,
 }: {
   inputRef: React.RefObject<HTMLInputElement | null>;
   busy: boolean;
@@ -161,26 +188,24 @@ function ComposerTools({
   api: ShellApi;
   getSelection: () => { start: number; end: number };
   onSpeechError: (message: string) => void;
+  speechConfig: ISpeechConfig | null;
+  speechLanguage: SpeechLanguage;
 }) {
   return (
     <PromptInputHeader className="ai-prompt-header">
       <PromptInputTools className="ai-prompt-tools">
-        {visible ? (
-          <PromptInputButton
-            className="shell-composer-button"
-            aria-label="Attach file"
-            tooltip="Attach file"
-            disabled={busy}
-            onClick={() => inputRef.current?.click()}
-          >
-            <PaperclipIcon size={15} aria-hidden="true" />
-          </PromptInputButton>
-        ) : null}
+        <ComposerAttachButton
+          inputRef={inputRef}
+          busy={busy}
+          visible={visible}
+        />
         {transport ? (
           <React.Suspense fallback={null}>
             <SpeechToTextButton
               key={state.snapshot?.thread.id}
               transport={transport}
+              config={speechConfig}
+              language={speechLanguage}
               value={state.composer}
               onChange={api.setComposer}
               getSelection={getSelection}
@@ -197,16 +222,28 @@ function ComposerFooter({
   state,
   api,
   transport,
+  speechReady,
+  speechLanguage,
+  onSpeechLanguageChange,
 }: {
   state: ShellState;
   api: ShellApi;
   transport?: IShellTransport;
+  speechReady: boolean;
+  speechLanguage: SpeechLanguage;
+  onSpeechLanguageChange: (language: SpeechLanguage) => void;
 }) {
   return (
     <PromptInputFooter className="ai-prompt-footer">
       <PromptInputTools className="shell-composer-models">
-        <ThreadModeSelector state={state} api={api} transport={transport} />
-        <ThreadModelSelector state={state} api={api} transport={transport} />
+        <ComposerSettingsMenu
+          state={state}
+          api={api}
+          transport={transport}
+          speechReady={speechReady}
+          speechLanguage={speechLanguage}
+          onSpeechLanguageChange={onSpeechLanguageChange}
+        />
       </PromptInputTools>
       <PromptInputSubmit
         className="shell-composer-button"
@@ -233,6 +270,7 @@ function ComposerForm({
   const file = useComposerFile(transport, state.snapshot?.thread.id);
   const inputRef = useComposerAutoResize(state.composer);
   const speech = useComposerSpeech(state, inputRef);
+  const speechSettings = useComposerSpeechSettings(transport);
   return (
     <div className="shell-composer-wrap">
       <PromptInput className="shell-composer" onSubmit={() => onSend()}>
@@ -246,11 +284,20 @@ function ComposerForm({
           api={api}
           getSelection={speech.getSelection}
           onSpeechError={speech.setSpeechError}
+          speechConfig={speechSettings.config}
+          speechLanguage={speechSettings.language}
         />
         <PromptInputBody>
           <ComposerField state={state} api={api} inputRef={inputRef} />
         </PromptInputBody>
-        <ComposerFooter state={state} api={api} transport={transport} />
+        <ComposerFooter
+          state={state}
+          api={api}
+          transport={transport}
+          speechReady={speechSettings.ready}
+          speechLanguage={speechSettings.language}
+          onSpeechLanguageChange={speechSettings.setLanguage}
+        />
       </PromptInput>
       <ComposerError error={file.error} />
       <ComposerError error={speech.speechError} />

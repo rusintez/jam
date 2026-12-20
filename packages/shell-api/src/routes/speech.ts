@@ -9,6 +9,11 @@ import {
 
 export const speech = new Hono<AppEnv>();
 
+const uploadLanguage = (value: FormDataEntryValue | null) => {
+  if (value === "en" || value === "ru") return value;
+  return "auto" as const;
+};
+
 speech.get("/config", c => c.json(getSpeechConfig(c.env)));
 
 speech.post("/transcribe", async c => {
@@ -22,7 +27,7 @@ speech.post("/transcribe", async c => {
   if (audio.size > MAX_SPEECH_AUDIO_BYTES) {
     return c.json({ error: "Audio recording is too long" }, 413);
   }
-  const language = form.get("language") === "ru" ? "ru" : "en";
+  const language = uploadLanguage(form.get("language"));
   try {
     const text = await transcribeSpeechAudio(
       c.env,

@@ -685,7 +685,7 @@ packages/shell-ui/
 
 - The topbar holds the sidebar toggle followed by breadcrumbs (`workspace / project / thread` on threads, `workspace / section` elsewhere; `engine/breadcrumbs.ts`). On narrow screens only the current crumb remains.
 - The topbar holds breadcrumbs plus the context toggle; the minimal thread context header holds a direct copy-thread-link icon and Close, while participant management lives in the context Participants section. Read-only remains a topbar badge. The context panel opens as a right-anchored overlay/dropdown below the topbar toggle rather than a layout column; outside click, Escape, or Close dismisses it. Studio opens from Assets rows (and artifact links), not a context-header toggle.
-- The model selector moved from the topbar into the composer footer as a single icon-only shadcn Base dropdown beside the send button; its menu combines Model and Thinking level radio groups. Members see a read-only model badge there instead.
+- The composer details menu moved from the topbar into the footer as a single icon-only shadcn Base dropdown beside the send button; its menu combines Model, Thinking level, Mode (Build/Plan), and Dictation language (when speech is configured). Members see read-only model/plan badges plus the menu only when they can change dictation language.
 - The old separate thread header row is gone, giving the timeline/plan more vertical space.
 
 ## Studio topbar + style guide relocation (2026-12-19)
@@ -702,14 +702,14 @@ packages/shell-ui/
 
 ## Plan mode + boxed plan lists (2026-12-20)
 
-- Composer footer has a `Build` / `Plan` mode dropdown (`PATCH /threads/:threadId/mode`, principal-only, persisted on `threads.plan_mode`). Members see a read-only Plan badge. Mode changes broadcast `thread.updated` and update the composer placeholder.
+- Composer details menu includes the `Build` / `Plan` mode radio group (`PATCH /threads/:threadId/mode`, principal-only, persisted on `threads.plan_mode`). Members see a read-only Plan badge. Mode changes broadcast `thread.updated` and update the composer placeholder.
 - In Plan mode the agent prompt requires read-only investigation followed by `propose_plan`; `ThreadAgent` blocks mutating tools until the principal approves and the plan becomes active. Approving a plan switches the thread to Build mode automatically and resumes execution against the plan.
 - Plan cards start collapsed by default; expansion is persisted in `localStorage` per thread/plan (`shell-plan-open:<threadId>:<planId>`). Collapsed proposed plans hide their step list and approval footer until expanded; active/completed plans restore their last expanded state.
 - Proposed and active plan cards use the shadcn card surface (`background`, border, radius), step/queue rows with `border-bottom` separators, and a `300px` internal scroll box so long plans do not cover the thread. Proposed plan CTA reads **Approve & build**; Deny remains.
 
 ## Lazy speech-to-text dictation (2026-12-20)
 
-- Low-resource devices use **Cloudflare Workers AI** `@cf/openai/whisper-large-v3-turbo` by default when the `AI` binding is available: the browser records compressed audio with native `MediaRecorder` (Opus/WebM/OGG or M4A, max 120 s), uploads multipart audio to `POST /api/shell/speech/transcribe`, and inserts the returned English/Russian transcript at the captured cursor.
-- The streaming self-hosted **ox-whisper** WebSocket path remains as fallback when `AI` is unavailable and `OXWHISPER_URL` (`ws://` or `wss://`) is configured.
-- `GET /api/shell/speech/config` returns `{ enabled, provider, wsUrl }` (`provider: "cloudflare" | "oxwhisper" | null`). `SpeechToTextButton` lazy-loads only the recorder/session chunk on first dictation, remembers English/Russian in `localStorage`, and shows connecting/listening/stopping states.
+- Low-resource devices use **Cloudflare Workers AI** `@cf/openai/whisper-large-v3-turbo` by default when the `AI` binding is available: the browser records compressed audio with native `MediaRecorder` (Opus/WebM/OGG or M4A, max 120 s), uploads multipart audio to `POST /api/shell/speech/transcribe`, and inserts the returned transcript at the captured cursor. Dictation language defaults to **Auto** (Whisper auto-detect); English/Russian overrides live in the composer details menu and persist in `localStorage`.
+- The streaming self-hosted **ox-whisper** WebSocket path remains as fallback when `AI` is unavailable and `OXWHISPER_URL` (`ws://` or `wss://`) is configured; Auto resolves to English/Russian from the browser locale for that streaming endpoint.
+- `GET /api/shell/speech/config` returns `{ enabled, provider, wsUrl }` (`provider: "cloudflare" | "oxwhisper" | null`). `SpeechToTextButton` lazy-loads only the recorder/session chunk on first dictation, uses the language from composer settings, and shows connecting/listening/stopping states.
 - Cloud transcription helpers/limits live in `shell-api/src/speech/transcribe.ts` with tests in `tests/speech-transcribe.test.ts`; config parsing and Cloudflare audio upload are covered by speech-config and HTTP transport tests.

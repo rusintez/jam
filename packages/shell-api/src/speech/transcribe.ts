@@ -23,7 +23,7 @@ export const transcribeSpeechAudio = async (
   const result = await env.AI.run(WHISPER_MODEL, {
     audio: bytesToBase64(new Uint8Array(audio)),
     task: "transcribe",
-    language,
+    ...(language === "auto" ? {} : { language }),
     vad_filter: true,
     condition_on_previous_text: false,
   });

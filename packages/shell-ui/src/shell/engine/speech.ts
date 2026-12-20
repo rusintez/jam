@@ -1,18 +1,44 @@
-export type SpeechLanguage = "en" | "ru";
+import type {
+  ISpeechConfig,
+  ISpeechLanguage,
+} from "@uikit/shell-api/contracts";
+
+export type SpeechLanguage = ISpeechLanguage;
+export type SpeechStreamLanguage = "en" | "ru";
 
 export type ISpeechLanguageOption = {
   code: SpeechLanguage;
   label: string;
   nativeLabel: string;
+  description: string;
   shortLabel: string;
 };
 
 export const SPEECH_LANGUAGES: readonly ISpeechLanguageOption[] = [
-  { code: "en", label: "English", nativeLabel: "English", shortLabel: "EN" },
-  { code: "ru", label: "Russian", nativeLabel: "Русский", shortLabel: "RU" },
+  {
+    code: "auto",
+    label: "Auto",
+    nativeLabel: "Auto-detect",
+    description: "Detect from speech",
+    shortLabel: "AUTO",
+  },
+  {
+    code: "en",
+    label: "English",
+    nativeLabel: "English",
+    description: "English",
+    shortLabel: "EN",
+  },
+  {
+    code: "ru",
+    label: "Russian",
+    nativeLabel: "Русский",
+    description: "Русский",
+    shortLabel: "RU",
+  },
 ];
 
-export const DEFAULT_SPEECH_LANGUAGE: SpeechLanguage = "en";
+export const DEFAULT_SPEECH_LANGUAGE: SpeechLanguage = "auto";
 export const SPEECH_LANGUAGE_STORAGE_KEY = "shell-speech-language";
 export const SPEECH_SAMPLE_RATE = 16000;
 export const SPEECH_FRAME_SAMPLES = 1600;
@@ -21,7 +47,26 @@ type IReadableStorage = { getItem(key: string): string | null };
 type IWritableStorage = { setItem(key: string, value: string): void };
 
 export const parseSpeechLanguage = (value: unknown): SpeechLanguage =>
-  value === "ru" ? "ru" : DEFAULT_SPEECH_LANGUAGE;
+  value === "auto" || value === "en" || value === "ru"
+    ? value
+    : DEFAULT_SPEECH_LANGUAGE;
+
+export const speechStreamLanguage = (
+  language: SpeechLanguage,
+  browserLanguage?: string | null,
+): SpeechStreamLanguage => {
+  if (language === "en" || language === "ru") return language;
+  return browserLanguage?.toLowerCase().startsWith("ru") ? "ru" : "en";
+};
+
+export const speechProviderReady = (
+  config: ISpeechConfig | null,
+  options: { transcribe?: boolean } = {},
+): boolean => {
+  if (!config?.enabled) return false;
+  if (config.provider === "cloudflare") return Boolean(options.transcribe);
+  return Boolean(config.wsUrl);
+};
 
 export const speechLanguageOption = (
   code: SpeechLanguage,
@@ -51,7 +96,7 @@ export const writeSpeechLanguage = (
 
 export const buildSpeechListenUrl = (
   endpoint: string,
-  language: SpeechLanguage,
+  language: SpeechStreamLanguage,
 ): string => {
   const url = new URL(endpoint);
   if (url.protocol !== "ws:" && url.protocol !== "wss:") {

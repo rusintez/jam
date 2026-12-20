@@ -29,4 +29,23 @@ describe("speech transcription", () => {
     assert.equal(calls[0]?.input.task, "transcribe");
     assert.equal(calls[0]?.input.audio, "YWJj");
   });
+
+  it("omits language for auto-detection", async () => {
+    const calls: Array<{ input: Record<string, unknown> }> = [];
+    const env = {
+      AI: {
+        run: async (_model: string, input: Record<string, unknown>) => {
+          calls.push({ input });
+          return { text: " detected " };
+        },
+      },
+    } as never;
+    const text = await transcribeSpeechAudio(
+      env,
+      new TextEncoder().encode("abc").buffer,
+      "auto",
+    );
+    assert.equal(text, "detected");
+    assert.equal("language" in (calls[0]?.input ?? {}), false);
+  });
 });
