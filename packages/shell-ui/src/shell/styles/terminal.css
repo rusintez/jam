@@ -75,6 +75,7 @@
 }
 
 .shell-terminal-canvas {
+  position: relative;
   min-width: 0;
   min-height: 0;
   flex: 1;
@@ -82,12 +83,8 @@
   overflow: hidden;
 }
 
-.shell-terminal-canvas .xterm {
-  height: 100%;
-}
-
-.shell-terminal-canvas .xterm-viewport {
-  background: transparent !important;
+.shell-terminal-canvas canvas {
+  display: block;
 }
 
 .shell-terminal-status {

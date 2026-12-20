@@ -1,8 +1,5 @@
 import * as React from "react";
-import { Terminal, type ITheme } from "@xterm/xterm";
-import { FitAddon } from "@xterm/addon-fit";
-import { WebLinksAddon } from "@xterm/addon-web-links";
-import "@xterm/xterm/css/xterm.css";
+import { FitAddon, init, Terminal, type ITheme } from "ghostty-web";
 import { Button } from "@/components/ui/button";
 import type { IResolvedTheme } from "../../engine/theme";
 import {
@@ -11,12 +8,26 @@ import {
 } from "../../engine/terminal";
 import { useShellTheme } from "../theme";
 
-type ITerminalStatus = "connecting" | "connected" | "disconnected" | "exited";
+type ITerminalStatus =
+  | "connecting"
+  | "connected"
+  | "disconnected"
+  | "exited"
+  | "error";
 type ITerminalRefs = {
   containerRef: React.RefObject<HTMLDivElement | null>;
   terminalRef: React.RefObject<Terminal | null>;
   fitRef: React.RefObject<FitAddon | null>;
   socketRef: React.RefObject<WebSocket | null>;
+};
+
+let ghosttyInit: Promise<void> | null = null;
+const ensureGhostty = () => {
+  ghosttyInit ??= init().catch(error => {
+    ghosttyInit = null;
+    throw error;
+  });
+  return ghosttyInit;
 };
 
 const terminalTheme = (resolved: IResolvedTheme): ITheme =>
@@ -66,17 +77,19 @@ const setupTerminal = (
   container: HTMLDivElement,
   refs: ITerminalRefs,
   sendResize: () => void,
+  theme: ITheme,
 ) => {
   const terminal = new Terminal({
     cursorBlink: true,
     convertEol: false,
-    fontFamily: "var(--font-mono)",
+    fontFamily:
+      'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
     fontSize: 12,
     scrollback: 5000,
+    theme,
   });
   const fit = new FitAddon();
   terminal.loadAddon(fit);
-  terminal.loadAddon(new WebLinksAddon());
   terminal.open(container);
   refs.terminalRef.current = terminal;
   refs.fitRef.current = fit;
@@ -103,18 +116,44 @@ const setupTerminal = (
     observer?.disconnect();
     dataSub.dispose();
     resizeSub.dispose();
+    fit.dispose();
     terminal.dispose();
     refs.terminalRef.current = null;
     refs.fitRef.current = null;
   };
 };
 
-const useTerminalInstance = (refs: ITerminalRefs, sendResize: () => void) => {
+const useTerminalInstance = (
+  refs: ITerminalRefs,
+  sendResize: () => void,
+  initialTheme: ITheme,
+) => {
+  const [ready, setReady] = React.useState(false);
+  const [error, setError] = React.useState("");
   React.useEffect(() => {
     const container = refs.containerRef.current;
     if (!container) return;
-    return setupTerminal(container, refs, sendResize);
-  }, [refs, sendResize]);
+    let alive = true;
+    let cleanup: (() => void) | undefined;
+    void ensureGhostty()
+      .then(() => {
+        if (!alive) return;
+        cleanup = setupTerminal(container, refs, sendResize, initialTheme);
+        setReady(true);
+      })
+      .catch(cause => {
+        if (alive) {
+          setError(
+            cause instanceof Error ? cause.message : "Could not load terminal",
+          );
+        }
+      });
+    return () => {
+      alive = false;
+      cleanup?.();
+    };
+  }, [initialTheme, refs, sendResize]);
+  return { ready, error };
 };
 
 type ITerminalSocketArgs = {
@@ -178,12 +217,13 @@ const useTerminalSocket = (
   sendResize: () => void,
   setStatus: (status: ITerminalStatus) => void,
   setNotice: (notice: string) => void,
+  ready: boolean,
 ) => {
   const { socketRef } = refs;
   const [attempt, setAttempt] = React.useState(0);
   React.useEffect(() => {
     const origin = globalThis.location?.origin ?? "";
-    if (!origin || attempt < 0) return;
+    if (!origin || !ready || attempt < 0) return;
     const socket = new WebSocket(
       terminalSocketUrl(workspaceId, sandboxId, origin),
     );
@@ -205,6 +245,7 @@ const useTerminalSocket = (
     workspaceId,
     sandboxId,
     attempt,
+    ready,
     refs,
     socketRef,
     sendResize,
@@ -227,6 +268,7 @@ const useTerminalController = (
     () => ({ containerRef, terminalRef, fitRef, socketRef }),
     [],
   );
+  const [initialTheme] = React.useState(() => terminalTheme(resolved));
   const [status, setStatus] = React.useState<ITerminalStatus>("connecting");
   const [notice, setNotice] = React.useState("");
   const sendResize = React.useCallback(() => {
@@ -241,11 +283,13 @@ const useTerminalController = (
       }),
     );
   }, []);
-  useTerminalInstance(refs, sendResize);
+  const { ready, error: engineError } = useTerminalInstance(
+    refs,
+    sendResize,
+    initialTheme,
+  );
   React.useEffect(() => {
-    if (terminalRef.current) {
-      terminalRef.current.options.theme = terminalTheme(resolved);
-    }
+    terminalRef.current?.renderer?.setTheme(terminalTheme(resolved));
   }, [resolved]);
   const reconnect = useTerminalSocket(
     workspaceId,
@@ -254,8 +298,9 @@ const useTerminalController = (
     sendResize,
     setStatus,
     setNotice,
+    ready,
   );
-  return { containerRef, status, notice, reconnect };
+  return { containerRef, status, notice, reconnect, engineError };
 };
 
 function TerminalStatus({
@@ -291,18 +336,16 @@ export function TerminalSession({
   sandboxId: string;
 }) {
   const { resolved } = useShellTheme();
-  const { containerRef, status, notice, reconnect } = useTerminalController(
-    workspaceId,
-    sandboxId,
-    resolved,
-  );
+  const { containerRef, status, notice, reconnect, engineError } =
+    useTerminalController(workspaceId, sandboxId, resolved);
+  const effectiveStatus = engineError ? "error" : status;
   return (
     <div className="shell-terminal-session" data-theme={resolved}>
       <div ref={containerRef} className="shell-terminal-canvas" />
-      {status === "connected" ? null : (
+      {effectiveStatus === "connected" ? null : (
         <TerminalStatus
-          status={status}
-          notice={notice}
+          status={effectiveStatus}
+          notice={engineError || notice}
           onReconnect={reconnect}
         />
       )}
