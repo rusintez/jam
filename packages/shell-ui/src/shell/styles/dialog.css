@@ -65,7 +65,7 @@
 
 .shell-share-cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -160,6 +160,18 @@
 .shell-share-file-badge[data-kind="markdown"] {
   background: var(--background);
   color: var(--foreground);
+}
+
+.shell-share-file-badge[data-kind="pptx"] {
+  border-color: #c43e1c;
+  background: #c43e1c;
+  color: #fff;
+}
+
+.shell-share-file-badge[data-kind="html"] {
+  border-color: #e34f26;
+  background: #e34f26;
+  color: #fff;
 }
 
 .shell-share-spinner {

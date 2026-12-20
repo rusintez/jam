@@ -164,23 +164,31 @@ const ArtifactPart = ({ part }: IPartProps<"artifact">) => {
     artifactId: part.id,
   };
   return (
-    <StudioLink
-      className="shell-artifact-card"
-      href={part.url}
-      studioTarget={target}
-      label={`Open ${part.title} in Studio`}
-    >
-      <span className="shell-artifact-icon" aria-hidden="true">
-        <FileTextIcon size={16} />
-      </span>
-      <span className="shell-artifact-copy">
-        <strong>{part.title}</strong>
-        <span>{part.kind.replace("_", " ")}</span>
-      </span>
-      <span className="shell-artifact-open">
-        <PanelRightOpenIcon size={16} aria-hidden="true" />
-      </span>
-    </StudioLink>
+    <div className="shell-artifact-row">
+      <StudioLink
+        className="shell-artifact-card"
+        href={part.url}
+        studioTarget={target}
+        label={`Open ${part.title} in Studio`}
+      >
+        <span className="shell-artifact-icon" aria-hidden="true">
+          <FileTextIcon size={16} />
+        </span>
+        <span className="shell-artifact-copy">
+          <strong>{part.title}</strong>
+          <span>{part.kind.replace("_", " ")}</span>
+        </span>
+        <span className="shell-artifact-open">
+          <PanelRightOpenIcon size={16} aria-hidden="true" />
+        </span>
+      </StudioLink>
+      {part.file ? (
+        <DownloadFileLink
+          part={part.file}
+          className="shell-artifact-download"
+        />
+      ) : null}
+    </div>
   );
 };
 
@@ -237,9 +245,12 @@ const FileSummary = ({ part }: IPartProps<"file">) => {
   );
 };
 
-const DownloadFileLink = ({ part }: IPartProps<"file">) => (
+const DownloadFileLink = ({
+  part,
+  className = "shell-file-download",
+}: IPartProps<"file"> & { className?: string }) => (
   <a
-    className="shell-file-download"
+    className={className}
     href={fileUrlOf(part.id)}
     download={part.name}
     aria-label={`Download ${part.name}`}

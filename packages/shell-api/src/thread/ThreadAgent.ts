@@ -30,6 +30,7 @@ import { createShellWebSearchSource } from "../web/search";
 import type {
   IApprovalPart,
   IArtifactType,
+  IFilePart,
   ISchedule,
   IScheduleInput,
   IScheduledJobPayload,
@@ -293,6 +294,28 @@ const pickThinkingLevel = (
       parseThinkingLevel(workspace?.default_thinking_level) ??
       DEFAULT_THINKING_LEVEL,
   );
+
+const artifactEntryDownload = async (
+  env: Env,
+  thread: IThreadRow,
+  args: { path?: string; entry?: string },
+  actorId: string,
+): Promise<IFilePart | undefined> => {
+  try {
+    const entry = (args.entry?.trim() || "index.html").replace(/^\/+/, "");
+    const dir = args.path?.trim() || "site";
+    return await readSandboxAttachment(
+      env,
+      thread,
+      undefined,
+      `${dir}/${entry}`,
+      entry.split("/").pop() || "index.html",
+      actorId,
+    );
+  } catch {
+    return undefined;
+  }
+};
 
 export class ThreadAgent extends DurableObject<Env> {
   private readonly models = createDeepSeekModels(this.env.DEEPSEEK_API_KEY);
@@ -918,6 +941,12 @@ export class ThreadAgent extends DurableObject<Env> {
       createdBy: studioUserId,
       ...args,
     });
+    const download = await artifactEntryDownload(
+      this.env,
+      thread,
+      args,
+      studioUserId,
+    );
     const message: Omit<IThreadMessage, "seq"> = {
       id: `m-${crypto.randomUUID()}`,
       threadId: this.threadId,
@@ -932,6 +961,7 @@ export class ThreadAgent extends DurableObject<Env> {
           kind: result.kind,
           title: result.title,
           url: result.previewUrl,
+          ...(download ? { file: download } : {}),
         },
       ],
       runId: null,

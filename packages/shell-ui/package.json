@@ -31,10 +31,12 @@
     "highlight.js": "^11.13.0",
     "lucide-react": "^1.91.0",
     "mermaid": "13.0.0-beta.6",
+    "pptxgenjs": "^4.0.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.18.7",
     "stats.js": "^0.17.0",
+    "turndown": "^7.2.5",
     "zod": "^4.1.12"
   },
   "devDependencies": {
@@ -43,6 +45,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/stats.js": "^0.17.4",
+    "@types/turndown": "^5.0.6",
     "@vitejs/plugin-react": "^5.1.0",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^27.0.0",

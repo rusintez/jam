@@ -290,6 +290,18 @@ a.shell-artifact-card {
   text-decoration: none;
 }
 
+.shell-artifact-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.shell-artifact-row > .shell-artifact-card {
+  min-width: 0;
+  flex: 1;
+}
+
 a.shell-artifact-card:hover strong,
 .shell-message-text a {
   text-decoration: underline;
@@ -316,10 +328,26 @@ a.shell-artifact-card:hover strong,
   text-decoration: none;
 }
 
-a.shell-artifact-card:hover .shell-artifact-open {
+a.shell-artifact-card:hover .shell-artifact-open,
+.shell-artifact-row:hover .shell-artifact-download,
+.shell-artifact-download:hover,
+.shell-artifact-download:focus-visible {
   border-color: var(--border);
   background: var(--muted);
   color: var(--foreground);
+}
+
+.shell-artifact-download {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  text-decoration: none;
 }
 
 .shell-artifact-copy,

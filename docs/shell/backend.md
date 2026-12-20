@@ -907,6 +907,7 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 ## 31. Library resource detail/edit (2026-12-19)
 
 - `GET /api/shell/workspaces/:id/resources/:resourceId` returns `{ resource, config, configMasked, linkedThreadIds }` (principal-only). Secret/vault resources always return `config: null`, `configMasked: true`; stored secret JSON is never sent to the UI.
+- Artifact previews send `access-control-allow-origin: *` (public preview assets) and support `?raw=1` to return the unmodified R2 entry file without preview bridge/markdown rendering for client-side artifact exports.
 - Library resource cards open the resource dialog: rename, edit config JSON for non-secret resources, link/unlink workspace threads (using existing thread resource endpoints), and delete with inline confirmation. Changes apply through workspace events and resource system notices.
 - `zi`/MCP resource CRUD remains the write path; UI uses the shared HTTP resource endpoints.
 

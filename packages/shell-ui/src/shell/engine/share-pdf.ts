@@ -1,10 +1,12 @@
 import type { IThreadExportDocument } from "./share-export";
+import type { IArtifactTextSection } from "./share-artifact";
 
 type IPdfLine = {
   text: string;
   size: number;
   bold?: boolean;
   spaceBefore?: number;
+  pageBreakBefore?: boolean;
 };
 
 const PAGE_WIDTH = 595;
@@ -100,19 +102,32 @@ const exportLines = (document: IThreadExportDocument): IPdfLine[] => [
   ...document.messages.flatMap(messagePdfLines),
 ];
 
+const pdfLineMetrics = (line: IPdfLine) => ({
+  height: line.size * 1.4,
+  spaceBefore: line.spaceBefore ?? 0,
+});
+
+const shouldBreakPage = (
+  line: IPdfLine,
+  pageLength: number,
+  y: number,
+  needed: number,
+) =>
+  pageLength > 0 &&
+  (Boolean(line.pageBreakBefore) || y - needed < MARGIN_BOTTOM);
+
 const paginateLines = (lines: readonly IPdfLine[]): IPdfLine[][] => {
   const pages: IPdfLine[][] = [];
   let page: IPdfLine[] = [];
   let y = MARGIN_TOP;
   for (const line of lines) {
-    const height = line.size * 1.4;
-    const needed = (line.spaceBefore ?? 0) + height;
-    if (page.length > 0 && y - needed < MARGIN_BOTTOM) {
+    const { height, spaceBefore } = pdfLineMetrics(line);
+    if (shouldBreakPage(line, page.length, y, spaceBefore + height)) {
       pages.push(page);
       page = [];
       y = MARGIN_TOP;
     }
-    y -= line.spaceBefore ?? 0;
+    y -= spaceBefore;
     page.push(line);
     y -= height;
   }
@@ -153,10 +168,7 @@ const buildObjects = (pages: readonly IPdfLine[][]): string[] => {
   return objects;
 };
 
-export const threadExportPdf = (
-  document: IThreadExportDocument,
-): Uint8Array => {
-  const pages = paginateLines(exportLines(document));
+const buildPdfBytes = (pages: readonly IPdfLine[][]): Uint8Array => {
   const objects = buildObjects(pages);
   let pdf = "%PDF-1.4\n";
   const offsets: number[] = [0];
@@ -171,4 +183,33 @@ export const threadExportPdf = (
   }
   pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
   return new TextEncoder().encode(pdf);
+};
+
+export const threadExportPdf = (document: IThreadExportDocument): Uint8Array =>
+  buildPdfBytes(paginateLines(exportLines(document)));
+
+export const artifactExportPdf = (
+  title: string,
+  sections: readonly IArtifactTextSection[],
+): Uint8Array => {
+  const lines: IPdfLine[] = [
+    { text: title, size: 18, bold: true, spaceBefore: 0 },
+  ];
+  for (const section of sections) {
+    if (section.heading) {
+      lines.push({
+        text: section.heading,
+        size: 14,
+        bold: true,
+        spaceBefore: 14,
+        pageBreakBefore: section.pageBreak,
+      });
+    }
+    const sectionLines = section.lines
+      .flatMap(raw => wrapPdfLine(raw.trim(), 10))
+      .filter(line => line.length > 0)
+      .map(text => ({ text, size: 10 }));
+    lines.push(...sectionLines);
+  }
+  return buildPdfBytes(paginateLines(lines));
 };

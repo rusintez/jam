@@ -1,5 +1,4 @@
 import * as React from "react";
-import type { StateOf, TypesOf } from "@ui-sdk/core";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -8,7 +7,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type {
-  IThreadMessage,
+  IArtifactDetail,
+  IArtifactVersion,
   IThreadSnapshot,
 } from "@uikit/shell-api/contracts";
 import {
@@ -17,160 +17,22 @@ import {
   Link2Icon,
   LoaderCircleIcon,
   Share2Icon,
-  UsersIcon,
 } from "lucide-react";
-import { shell } from "../../shell";
 import { copyText } from "../../engine/clipboard";
-import { mergeThreadMessages } from "../../engine/timeline";
+import { accountThreadPath } from "../../engine/routes";
 import {
-  buildThreadExportDocument,
-  downloadBlob,
-  threadExportFileName,
-  threadExportMarkdown,
-  threadExportWordHtml,
-  type IThreadExportDocument,
-} from "../../engine/share-export";
-import { threadExportPdf } from "../../engine/share-pdf";
-import { accountThreadPath, threadPermalink } from "../../engine/routes";
-import {
-  canInviteToThreadUi,
-  capabilitiesForAccount,
-} from "../../engine/permissions";
-import type { IShellTransport } from "../../transport/types";
-
-type ShellState = StateOf<typeof shell, "root">;
-type ShellApi = TypesOf<typeof shell>["api"];
-
-const MAX_EXPORT_PAGES = 80;
-
-const fetchOlderMessagePage = async (
-  threadId: string,
-  transport: IShellTransport | undefined,
-  before: number | null,
-) => {
-  const fetchPage = transport?.getThreadMessages;
-  if (!fetchPage || before === null) return null;
-  return fetchPage.call(transport, threadId, { before, limit: 100 });
-};
-
-const loadExportMessages = async (
-  snapshot: IThreadSnapshot,
-  transport: IShellTransport | undefined,
-): Promise<IThreadMessage[]> => {
-  let messages = snapshot.messages;
-  let before = snapshot.messagePage?.nextBefore ?? null;
-  for (let page = 0; page < MAX_EXPORT_PAGES && before !== null; page += 1) {
-    const next = await fetchOlderMessagePage(
-      snapshot.thread.id,
-      transport,
-      before,
-    );
-    if (!next) break;
-    messages = mergeThreadMessages(next.messages, messages);
-    const advanced = next.messages.length > 0 && next.nextBefore !== before;
-    before = next.nextBefore;
-    if (!advanced) break;
-  }
-  return messages;
-};
-
-const exportDocumentFor = async (
-  state: ShellState,
-  snapshot: IThreadSnapshot,
-  transport: IShellTransport | undefined,
-): Promise<IThreadExportDocument> => {
-  const thread = snapshot.thread;
-  const projectName = thread.projectId
-    ? (state.home?.projects.find(project => project.id === thread.projectId)
-        ?.name ?? null)
-    : null;
-  return buildThreadExportDocument({
-    thread,
-    messages: await loadExportMessages(snapshot, transport),
-    workspaceName: state.home?.workspace.name ?? "Workspace",
-    projectName,
-    exportedAt: Date.now(),
-  });
-};
-
-const exportBlob = (
-  format: "word" | "pdf" | "markdown",
-  document: IThreadExportDocument,
-) => {
-  if (format === "markdown") {
-    return new Blob([threadExportMarkdown(document)], {
-      type: "text/markdown;charset=utf-8",
-    });
-  }
-  if (format === "word") {
-    return new Blob([threadExportWordHtml(document)], {
-      type: "application/msword;charset=utf-8",
-    });
-  }
-  const bytes = threadExportPdf(document);
-  const buffer = bytes.buffer.slice(
-    bytes.byteOffset,
-    bytes.byteOffset + bytes.byteLength,
-  ) as ArrayBuffer;
-  return new Blob([buffer], { type: "application/pdf" });
-};
-
-const saveExport = async (input: {
-  format: "word" | "pdf" | "markdown";
-  state: ShellState;
-  snapshot: IThreadSnapshot;
-  transport: IShellTransport | undefined;
-}) => {
-  const document = await exportDocumentFor(
-    input.state,
-    input.snapshot,
-    input.transport,
-  );
-  const extension =
-    input.format === "markdown"
-      ? "md"
-      : input.format === "word"
-        ? "doc"
-        : "pdf";
-  downloadBlob(
-    threadExportFileName(document, extension),
-    exportBlob(input.format, document),
-  );
-};
-
-const useThreadExport = (
-  state: ShellState,
-  snapshot: IThreadSnapshot,
-  transport: IShellTransport | undefined,
-) => {
-  const [busy, setBusy] = React.useState<"word" | "pdf" | "markdown" | null>(
-    null,
-  );
-  const [error, setError] = React.useState("");
-  const run = (format: "word" | "pdf" | "markdown") => {
-    if (busy) return;
-    setBusy(format);
-    setError("");
-    void saveExport({ format, state, snapshot, transport })
-      .catch(cause => {
-        setError(
-          cause instanceof Error ? cause.message : "Could not export thread",
-        );
-      })
-      .finally(() => setBusy(null));
-  };
-  return { busy, error, run };
-};
+  artifactExportOptions,
+  type ArtifactExportFormat,
+} from "../../engine/share-artifact";
+import { downloadArtifactExport } from "../../engine/share-artifact-export";
 
 function ShareCard({
   icon,
   title,
-  disabled,
   onClick,
 }: {
   icon: React.ReactNode;
   title: string;
-  disabled?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -178,7 +40,6 @@ function ShareCard({
       type="button"
       variant="ghost"
       className="shell-share-card"
-      disabled={disabled}
       onClick={onClick}
     >
       <span className="shell-share-card-icon" aria-hidden="true">
@@ -192,17 +53,18 @@ function ShareCard({
 function ShareDownloadRow({
   kind,
   label,
+  badge,
   busy,
   disabled,
   onClick,
 }: {
-  kind: "word" | "pdf" | "markdown";
+  kind: ArtifactExportFormat;
   label: string;
+  badge: string;
   busy: boolean;
   disabled: boolean;
   onClick: () => void;
 }) {
-  const badge = kind === "word" ? "W" : kind === "pdf" ? "PDF" : "MD";
   return (
     <Button
       type="button"
@@ -236,14 +98,10 @@ function ShareDownloadRow({
 
 function ShareLinkSection({
   copied,
-  canInvite,
   onCopy,
-  onInvite,
 }: {
   copied: boolean;
-  canInvite: boolean;
   onCopy: () => void;
-  onInvite: () => void;
 }) {
   return (
     <section className="shell-share-section">
@@ -254,51 +112,38 @@ function ShareLinkSection({
           title={copied ? "Link copied" : "Copy link"}
           onClick={onCopy}
         />
-        <ShareCard
-          icon={<UsersIcon size={18} />}
-          title="Invite people"
-          disabled={!canInvite}
-          onClick={onInvite}
-        />
       </div>
     </section>
   );
 }
 
 function ShareDownloadSection({
+  detail,
   busy,
   error,
   onDownload,
 }: {
-  busy: "word" | "pdf" | "markdown" | null;
+  detail: IArtifactDetail;
+  busy: ArtifactExportFormat | null;
   error: string;
-  onDownload: (format: "word" | "pdf" | "markdown") => void;
+  onDownload: (format: ArtifactExportFormat) => void;
 }) {
+  const options = artifactExportOptions(detail.artifact.kind);
   return (
     <section className="shell-share-section">
       <h2 className="shell-share-section-label">Download as</h2>
       <div className="shell-share-downloads">
-        <ShareDownloadRow
-          kind="word"
-          label="Word"
-          busy={busy === "word"}
-          disabled={busy !== null}
-          onClick={() => onDownload("word")}
-        />
-        <ShareDownloadRow
-          kind="pdf"
-          label="PDF"
-          busy={busy === "pdf"}
-          disabled={busy !== null}
-          onClick={() => onDownload("pdf")}
-        />
-        <ShareDownloadRow
-          kind="markdown"
-          label="Markdown"
-          busy={busy === "markdown"}
-          disabled={busy !== null}
-          onClick={() => onDownload("markdown")}
-        />
+        {options.map(option => (
+          <ShareDownloadRow
+            key={option.format}
+            kind={option.format}
+            label={option.label}
+            badge={option.badge}
+            busy={busy === option.format}
+            disabled={busy !== null}
+            onClick={() => onDownload(option.format)}
+          />
+        ))}
       </div>
       {error ? (
         <p className="shell-form-error" role="alert">
@@ -309,79 +154,68 @@ function ShareDownloadSection({
   );
 }
 
-const useShareLinkActions = (
-  state: ShellState,
-  api: ShellApi,
-  snapshot: IThreadSnapshot,
-  artifactId: string | undefined,
-  onClose: () => void,
-) => {
+const useCopyArtifactLink = (snapshot: IThreadSnapshot, artifactId: string) => {
   const [copied, setCopied] = React.useState(false);
-  const canInvite = canInviteToThreadUi(
-    snapshot.thread,
-    capabilitiesForAccount(state.me, state.home),
-  );
   const copyLink = () => {
     const origin = globalThis.location?.origin ?? "";
-    const url = artifactId
-      ? `${origin.replace(/\/+$/, "")}${accountThreadPath(
-          snapshot.thread.workspaceId,
-          snapshot.thread.id,
-          { artifactId },
-        )}`
-      : threadPermalink(
-          origin,
-          snapshot.thread.workspaceId,
-          snapshot.thread.id,
-        );
+    const url = `${origin.replace(/\/+$/, "")}${accountThreadPath(
+      snapshot.thread.workspaceId,
+      snapshot.thread.id,
+      { artifactId },
+    )}`;
     void copyText(url).then(ok => {
       if (!ok) return;
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     });
   };
-  const openInvite = () => {
-    onClose();
-    api.openInvite();
+  return { copied, copyLink };
+};
+
+const useArtifactExport = (
+  detail: IArtifactDetail,
+  version: IArtifactVersion | null,
+) => {
+  const [busy, setBusy] = React.useState<ArtifactExportFormat | null>(null);
+  const [error, setError] = React.useState("");
+  const run = (format: ArtifactExportFormat) => {
+    if (busy) return;
+    setBusy(format);
+    setError("");
+    void downloadArtifactExport({ detail, version, format })
+      .catch(cause => {
+        setError(
+          cause instanceof Error ? cause.message : "Could not export artifact",
+        );
+      })
+      .finally(() => setBusy(null));
   };
-  return { copied, canInvite, copyLink, openInvite };
+  return { busy, error, run };
 };
 
 function ShareDialogBody({
-  state,
-  api,
-  transport,
   snapshot,
-  artifactId,
-  onClose,
+  detail,
+  version,
 }: {
-  state: ShellState;
-  api: ShellApi;
-  transport?: IShellTransport;
   snapshot: IThreadSnapshot;
-  artifactId?: string;
-  onClose: () => void;
+  detail: IArtifactDetail;
+  version: IArtifactVersion | null;
 }) {
-  const link = useShareLinkActions(state, api, snapshot, artifactId, onClose);
-  const exporter = useThreadExport(state, snapshot, transport);
+  const link = useCopyArtifactLink(snapshot, detail.artifact.id);
+  const exporter = useArtifactExport(detail, version);
   return (
     <DialogContent
       showCloseButton={false}
       className="shell-dialog shell-share-dialog"
     >
-      <DialogTitle className="sr-only">
-        {artifactId ? "Share artifact" : "Share thread"}
-      </DialogTitle>
+      <DialogTitle className="sr-only">Share artifact</DialogTitle>
       <DialogDescription className="sr-only">
-        Copy a link, invite people, or download the thread.
+        Copy an artifact link or download the artifact.
       </DialogDescription>
-      <ShareLinkSection
-        copied={link.copied}
-        canInvite={link.canInvite}
-        onCopy={link.copyLink}
-        onInvite={link.openInvite}
-      />
+      <ShareLinkSection copied={link.copied} onCopy={link.copyLink} />
       <ShareDownloadSection
+        detail={detail}
         busy={exporter.busy}
         error={exporter.error}
         onDownload={exporter.run}
@@ -390,27 +224,23 @@ function ShareDialogBody({
   );
 }
 
-export function ShareThreadButton({
-  state,
-  api,
-  transport,
-  artifactId,
+export function ShareArtifactButton({
+  snapshot,
+  detail,
+  version,
 }: {
-  state: ShellState;
-  api: ShellApi;
-  transport?: IShellTransport;
-  artifactId?: string;
+  snapshot: IThreadSnapshot;
+  detail: IArtifactDetail;
+  version: IArtifactVersion | null;
 }) {
   const [open, setOpen] = React.useState(false);
-  const snapshot = state.snapshot;
-  if (!snapshot) return null;
   return (
     <>
       <Button
         variant="ghost"
         size="sm"
         className="shell-share-trigger"
-        aria-label={artifactId ? "Share artifact" : "Share thread"}
+        aria-label="Share artifact"
         title="Share"
         onClick={() => setOpen(true)}
       >
@@ -425,12 +255,9 @@ export function ShareThreadButton({
       >
         {open ? (
           <ShareDialogBody
-            state={state}
-            api={api}
-            transport={transport}
             snapshot={snapshot}
-            artifactId={artifactId}
-            onClose={() => setOpen(false)}
+            detail={detail}
+            version={version}
           />
         ) : null}
       </Dialog>

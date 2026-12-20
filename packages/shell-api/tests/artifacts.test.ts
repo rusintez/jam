@@ -351,6 +351,35 @@ describe("markdown file artifacts", () => {
     assert.equal(writes.length, 1);
   });
 });
+describe("artifact raw export previews", () => {
+  it("serves raw source with CORS for artifact exports", async () => {
+    const base = markdownPreviewEnv();
+    const rawEnv = {
+      ...base,
+      BUCKET: {
+        get: async (key: string) =>
+          key === "artifacts/w1/art-1/ver-1/index.md"
+            ? {
+                body: new Response("# Notes").body,
+                text: async () => "# Notes",
+              }
+            : null,
+      },
+    } as unknown as Env;
+    const response = await handlePreviewRequest(
+      new Request("https://preview.test/p/art-1/ver-1/index.md?raw=1"),
+      rawEnv,
+    );
+    assert.equal(response.status, 200);
+    assert.equal(
+      response.headers.get("content-type"),
+      "text/markdown; charset=utf-8",
+    );
+    assert.equal(response.headers.get("access-control-allow-origin"), "*");
+    assert.equal(await response.text(), "# Notes");
+  });
+});
+
 describe("preview bridge injection", () => {
   it("injects the scroll bridge before the closing body tag", () => {
     const html = injectPreviewBridge("<html><body><h1>Hi</h1></body></html>");

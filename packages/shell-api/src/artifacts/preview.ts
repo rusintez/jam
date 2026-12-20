@@ -55,6 +55,7 @@ const parsePath = (pathname: string) => {
 const headersFor = (contentType: string) => ({
   "content-type": contentType,
   "cache-control": "public, max-age=300",
+  "access-control-allow-origin": "*",
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
   "content-security-policy":
@@ -104,8 +105,15 @@ const respondWithObject = async (
   found: IFoundObject,
   method: string,
   appOrigin?: string,
+  raw?: boolean,
 ) => {
   const contentType = mimeFor(found.resolved);
+  if (raw) {
+    const headers = headersFor(contentType);
+    return new Response(method === "HEAD" ? null : found.object.body, {
+      headers,
+    });
+  }
   if (isMarkdownContent(contentType, found.resolved)) {
     return markdownResponse(found, method, appOrigin);
   }
@@ -124,7 +132,9 @@ export const handlePreviewRequest = async (request: Request, env: Env) => {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405 });
   }
-  const parsed = parsePath(new URL(request.url).pathname);
+  const requestUrl = new URL(request.url);
+  const raw = requestUrl.searchParams.get("raw") === "1";
+  const parsed = parsePath(requestUrl.pathname);
   if (!parsed) return notFound();
   const version = await env.DB.prepare(
     `SELECT r2_prefix, entry_path FROM artifact_versions
@@ -139,5 +149,10 @@ export const handlePreviewRequest = async (request: Request, env: Env) => {
     parsed.relative || version.entry_path,
   );
   if (!found) return notFound();
-  return await respondWithObject(found, request.method, env.SHELL_APP_ORIGIN);
+  return await respondWithObject(
+    found,
+    request.method,
+    env.SHELL_APP_ORIGIN,
+    raw,
+  );
 };

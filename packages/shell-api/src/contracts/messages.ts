@@ -89,6 +89,7 @@ export const zArtifactPart = z.object({
   title: z.string(),
   url: z.string().optional(),
   mimeType: z.string().optional(),
+  file: zFilePart.optional(),
 });
 
 export const zResourceCardPart = z.object({

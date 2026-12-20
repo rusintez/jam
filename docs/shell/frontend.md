@@ -140,11 +140,12 @@ is convenience only.
 - Topbar: breadcrumbs, read-only badge, context toggle. Studio's artifact
   preview toolbar (only when an artifact is loaded; not the thread topbar) has
   the **Share** button. The Share dialog has **Send a link** → **Copy link**
-  (artifact deep link) / **Invite people** (no access-setting subtitle;
-  principal-only invite transition) and **Download as** → **Word**, **PDF**,
-  **Markdown** client-side thread exports (Markdown/Word HTML `.doc`/minimal PDF
-  transcript; exports load older message pages first and use a plain-text PDF
-  fallback for non-ASCII glyphs). The context header
+  (artifact deep link) and **Download as** with formats chosen by artifact kind:
+  deck → PowerPoint/PDF/HTML; site → HTML; doc → Word/PDF/Markdown; design/board →
+  PDF/HTML; file → HTML/PDF/Markdown; other → PDF/HTML. Downloads fetch the
+  preview entry with CORS and `?raw=1` (HTML/Markdown), wrap rendered HTML for
+  Word, extract text/sections for PDF, or build a PowerPoint from deck slides.
+  The context header
   exposes a direct copy-thread-link icon and Close (no title/subtitle/Studio
   icon); participants are added from the Participants section `+` and removed
   from each row's `...` menu.
