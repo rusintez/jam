@@ -89,11 +89,12 @@ export const buildShellExecUrl = (
     for (const arg of ["/bin/bash", "-l"]) {
       url.searchParams.append("cmd", arg);
     }
-    url.searchParams.set("tty", "true");
     url.searchParams.set("dir", "/workspace");
     url.searchParams.append("env", "TERM=xterm-256color");
     url.searchParams.append("env", "COLORTERM=truecolor");
   }
+  // Sprites treats a reattached socket as non-TTY unless tty=true is repeated.
+  url.searchParams.set("tty", "true");
   url.searchParams.set("rows", String(options.rows));
   url.searchParams.set("cols", String(options.cols));
   return url;
@@ -399,7 +400,11 @@ const wireBridge = (
   server: WebSocket,
 ) => {
   server.addEventListener("message", event => {
-    if (state.upstream.readyState === 1) state.upstream.send(event.data);
+    try {
+      state.upstream.send(event.data);
+    } catch {
+      // Upstream may already be closed; the close handler tears down the pair.
+    }
   });
   server.addEventListener("close", event => {
     state.clientClosed = true;

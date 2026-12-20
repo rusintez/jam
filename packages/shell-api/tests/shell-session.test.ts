@@ -66,6 +66,6 @@ describe("workspace shell upstream URLs", () => {
     assert.equal(url.searchParams.get("id"), "session-1");
     assert.equal(url.searchParams.get("output_offset"), "0");
     assert.deepEqual(url.searchParams.getAll("cmd"), []);
-    assert.equal(url.searchParams.get("tty"), null);
+    assert.equal(url.searchParams.get("tty"), "true");
   });
 });
