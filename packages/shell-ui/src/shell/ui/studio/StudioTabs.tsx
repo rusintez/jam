@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Tabs, TabsList, TabsTab, TabsTabIcon } from "@ui-sdk/react/tabs";
 import type {
   IArtifactSummary,
   IBoardSummary,
@@ -29,32 +30,67 @@ export type IStudioTabSelection =
   | { kind: "board"; id: string }
   | null;
 
-function TabButton({
+const tabValue = (kind: "artifact" | "board", id: string) => `${kind}:${id}`;
+
+function StudioTab({
   icon,
   title,
-  active,
-  onSelect,
+  value,
 }: {
   icon: React.ReactNode;
   title: string;
-  active: boolean;
-  onSelect: () => void;
+  value: string;
 }) {
   return (
-    <button
-      type="button"
-      role="tab"
-      className="shell-studio-tab"
-      data-active={active}
-      aria-selected={active}
-      title={title}
-      onClick={onSelect}
-    >
-      {icon}
-      <span>{title}</span>
-    </button>
+    <TabsTab value={value} className="shell-studio-tab" title={title}>
+      <TabsTabIcon className="shell-studio-tab-icon">{icon}</TabsTabIcon>
+      <span className="shell-studio-tab-label">{title}</span>
+    </TabsTab>
   );
 }
+
+function StudioTabItems({
+  boards,
+  artifacts,
+}: {
+  boards: readonly IBoardSummary[];
+  artifacts: readonly IArtifactSummary[];
+}) {
+  return (
+    <>
+      {boards.map(board => (
+        <StudioTab
+          key={`board-${board.id}`}
+          value={tabValue("board", board.id)}
+          icon={<LayoutDashboardIcon size={14} aria-hidden="true" />}
+          title={board.title}
+        />
+      ))}
+      {artifacts.map(artifact => {
+        const Icon = ARTIFACT_ICONS[artifact.kind] ?? BoxIcon;
+        return (
+          <StudioTab
+            key={`artifact-${artifact.id}`}
+            value={tabValue("artifact", artifact.id)}
+            icon={<Icon size={14} aria-hidden="true" />}
+            title={artifact.title}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+const selectionFromValue = (value: string | null): IStudioTabSelection => {
+  if (!value) return null;
+  const separator = value.indexOf(":");
+  if (separator < 0) return null;
+  const kind = value.slice(0, separator);
+  const id = value.slice(separator + 1);
+  if (kind === "board") return { kind: "board", id };
+  if (kind === "artifact") return { kind: "artifact", id };
+  return null;
+};
 
 export function StudioTabs({
   artifacts,
@@ -70,31 +106,23 @@ export function StudioTabs({
   onSelectBoard: (boardId: string) => void;
 }) {
   if (artifacts.length === 0 && boards.length === 0) return null;
+  const selectedValue = selection
+    ? tabValue(selection.kind, selection.id)
+    : null;
+  const onValueChange = (value: string | null) => {
+    const next = selectionFromValue(value);
+    if (next?.kind === "board") onSelectBoard(next.id);
+    if (next?.kind === "artifact") onSelectArtifact(next.id);
+  };
   return (
-    <div className="shell-studio-tabs" role="tablist" aria-label="Studio tabs">
-      {boards.map(board => (
-        <TabButton
-          key={`board-${board.id}`}
-          icon={<LayoutDashboardIcon size={13} aria-hidden="true" />}
-          title={board.title}
-          active={selection?.kind === "board" && selection.id === board.id}
-          onSelect={() => onSelectBoard(board.id)}
-        />
-      ))}
-      {artifacts.map(artifact => {
-        const Icon = ARTIFACT_ICONS[artifact.kind] ?? BoxIcon;
-        return (
-          <TabButton
-            key={`artifact-${artifact.id}`}
-            icon={<Icon size={13} aria-hidden="true" />}
-            title={artifact.title}
-            active={
-              selection?.kind === "artifact" && selection.id === artifact.id
-            }
-            onSelect={() => onSelectArtifact(artifact.id)}
-          />
-        );
-      })}
-    </div>
+    <Tabs
+      value={selectedValue}
+      onValueChange={onValueChange}
+      className="shell-studio-tabs-root"
+    >
+      <TabsList className="shell-studio-tabs" aria-label="Studio tabs">
+        <StudioTabItems boards={boards} artifacts={artifacts} />
+      </TabsList>
+    </Tabs>
   );
 }
