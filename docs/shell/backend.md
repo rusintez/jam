@@ -714,7 +714,9 @@ Testing:
   `comment`). ThreadAgent calls `notifyThreadReply` via `ctx.waitUntil` for agent
   messages to all thread collaborators + principal, pruning 404/410 endpoints.
   Profile menu exposes Enable / Turn off / Send test notification with browser
-  permission + PushManager subscription flow.
+  permission + PushManager subscription flow. All push payloads pass through
+  `push/plain-text.ts` (`sanitizePushPayload`) to strip Markdown/HTML formatting
+  and collapse/truncate bodies to 160 plain-text characters before delivery.
 - **Stacked thinking fix:** ThreadAgent reconciles stale `running`/`queued` run
   records against `harness.pending()` on snapshot/postMessage (marking
   interrupted runs completed/aborted/error and broadcasting run events), and

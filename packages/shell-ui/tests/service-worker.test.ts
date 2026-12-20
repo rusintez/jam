@@ -149,3 +149,20 @@ it("rejects protocol-relative targets from push payloads", async () => {
   );
   assert.equal(worker.notifications[0]?.options.data?.url, "/");
 });
+
+it("shows push titles and bodies as plain text", async () => {
+  const worker = createWorker([]);
+  await worker.dispatch(
+    "push",
+    pushEvent({
+      title: "## Release **notes**",
+      body: "# Changes\n- **Fixed** [login](https://example.com) `now`",
+      url: "/",
+    }),
+  );
+  assert.equal(worker.notifications[0]?.title, "Release notes");
+  assert.equal(
+    worker.notifications[0]?.options.body,
+    "Changes Fixed login now",
+  );
+});

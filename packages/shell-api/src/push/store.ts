@@ -5,7 +5,8 @@ import type {
 } from "../contracts";
 import type { IThreadMessage } from "../contracts";
 import type { IThreadRow } from "../db/rows";
-import { messageText, summaryLine } from "../db/rows";
+import { messageText } from "../db/rows";
+import { sanitizePushPayload } from "./plain-text";
 import type { Env } from "../env";
 import {
   pushArtifactCommentPath,
@@ -132,13 +133,14 @@ export const deliverPush = async (
   subscriptions: IPushSubscriptionRow[],
   payload: Record<string, unknown>,
 ) => {
+  const safePayload = sanitizePushPayload(payload);
   let sent = 0;
   let failed = 0;
   let configured = true;
   await Promise.all(
     subscriptions.map(async subscription => {
       try {
-        const result = await sendWebPush(env, subscription, payload);
+        const result = await sendWebPush(env, subscription, safePayload);
         if (result.reason === "not_configured") configured = false;
         if (result.ok) {
           sent += 1;
@@ -210,7 +212,7 @@ export const notifyThreadReply = async (
   const recipients = await threadRecipients(env, thread.id);
   const subscriptions = await listSubscriptionsForUsers(env, recipients);
   if (subscriptions.length === 0) return;
-  const body = summaryLine(messageText(message.parts) || "New reply", 160);
+  const body = messageText(message.parts) || "New reply";
   await deliverPush(env, subscriptions, {
     title: thread.title,
     body,
@@ -246,7 +248,7 @@ export const notifyApprovalRequested = async (
   if (subscriptions.results.length === 0) return;
   await deliverPush(env, subscriptions.results, {
     title: `Approval needed: ${input.title}`,
-    body: summaryLine(input.description, 160),
+    body: input.description,
     url: pushThreadPath(input.workspaceId, input.threadId),
     tag: `approval:${input.approvalId}`,
     threadId: input.threadId,
@@ -272,10 +274,7 @@ export const notifyArtifactComment = async (
   );
   const subscriptions = await listSubscriptionsForUsers(env, recipients);
   if (subscriptions.length === 0) return;
-  const body = summaryLine(
-    `${input.comment.authorName}: ${input.comment.body}`,
-    160,
-  );
+  const body = `${input.comment.authorName}: ${input.comment.body}`;
   await deliverPush(env, subscriptions, {
     title: `New comment on “${input.artifactTitle}”`,
     body,

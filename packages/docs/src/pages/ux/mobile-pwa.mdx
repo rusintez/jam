@@ -39,6 +39,7 @@ Responsive layout, touch/keyboard behavior, installability, caching, and push de
   - Invite accepted / member added to thread (access notification with thread deep link).
   - Pending approval requires principal attention (`Approval needed: <title>`).
 - **Notification click:** service worker validates same-origin targets, focuses existing Shell window and navigates it (opening a new window if navigation fails), and stores workspace/thread/artifact/version/comment metadata for fallback URL reconstruction. Deep links use canonical `/a/<workspaceId>/threads/<threadId>` plus Studio query for comments; OAuth sign-in preserves deep-link `next` paths.
+- **Plain-text payloads:** notification titles and bodies strip Markdown/HTML before delivery and again before `showNotification`; bodies are collapsed and capped at 160 plain-text characters.
 - **Profile menu controls:** Enable / Turn off / Send test notification; permission and subscription errors surface as toast.
 
 ## Related docs

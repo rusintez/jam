@@ -128,10 +128,68 @@ const notificationData = (data, url) => ({
   commentId: data.commentId || null,
 });
 
+const isTableSeparator = line =>
+  line.includes("|") && line.includes("-") && /^[\s|:-]+$/.test(line);
+
+const stripMarkdownLine = line => {
+  const trimmed = line.trim();
+  if (!trimmed) return "";
+  if (/^(?:[-*_]\s*){3,}$/.test(trimmed)) return "";
+  if (/^\[[^\]]+\]:\s+\S+.*$/.test(trimmed)) return "";
+  if (isTableSeparator(trimmed)) return "";
+  let next = trimmed
+    .replace(/^#{1,6}\s+/, "")
+    .replace(/^(?:>\s?)+/, "")
+    .replace(/^(?:[-*+]|\d+[.)])\s+/, "")
+    .replace(/^\[[ xX]\]\s+/, "");
+  if (next.startsWith("|") && next.endsWith("|")) {
+    next = next
+      .slice(1, -1)
+      .split("|")
+      .map(cell => cell.trim())
+      .join(" ");
+  }
+  return next;
+};
+
+const plainText = (value, maxLength) => {
+  if (typeof value !== "string") return "";
+  const fencedFree = value
+    .replace(/\r\n?/g, "\n")
+    .replace(/```[^\n]*\n?([\s\S]*?)```/g, "$1")
+    .replace(/~~~[^\n]*\n?([\s\S]*?)~~~/g, "$1");
+  const htmlFree = fencedFree
+    .replace(/<((?:https?|mailto):[^>]+)>/gi, "$1")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<\/?[a-z][^>]*>/gi, " ");
+  const text = htmlFree
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1")
+    .split("\n")
+    .map(stripMarkdownLine)
+    .filter(Boolean)
+    .join("\n")
+    .replace(/`+([^`]*)`+/g, "$1")
+    .replace(/\*\*\*([^*\n]+)\*\*\*/g, "$1")
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+    .replace(/__([^_\n]+)__/g, "$1")
+    .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/gm, "$1$2")
+    .replace(/\*([^*\n]+)\*/g, "$1")
+    .replace(/~~([^~\n]+)~~/g, "$1")
+    .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (maxLength && text.length > maxLength) {
+    return `${text.slice(0, Math.max(1, maxLength - 1)).trimEnd()}…`;
+  }
+  return text;
+};
+
 const pushNotificationFor = data => ({
-  title: data.title || "Shell",
+  title: plainText(data.title, 120) || "Shell",
   options: {
-    body: data.body || "New activity in Shell",
+    body: plainText(data.body, 160) || "New activity in Shell",
     tag: data.tag || "shell",
     renotify: true,
     icon: "/icons/icon-192.png",

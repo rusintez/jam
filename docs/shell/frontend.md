@@ -458,7 +458,8 @@ packages/shell-ui/
   download link to `/api/shell/files/:id`).
 - PWA metadata is linked from both HTML entrypoints; `sw.js` is registered from
   `main.tsx` and provides offline shell caching + push/notificationclick
-  deep-links.
+  deep-links. Push notification titles and bodies are converted to plain text
+  both server-side and in the service worker before `showNotification`.
 - Profile menu has a Notifications group (enable / turn off / send test) backed
   by `usePushNotifications` (service worker, permission, PushManager, VAPID key,
   backend subscription sync). Errors surface through the shell error toast.
