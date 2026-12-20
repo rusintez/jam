@@ -33,6 +33,13 @@ describe("mobile bottom bar layout", () => {
   });
 
   it("collapses everything except primary tools on very narrow widths", () => {
+    const withActions = bottomBarLayout(460, true, false, true);
+    assert.ok(withActions.compact);
+    assert.ok(withActions.overflowTools.length > 0);
+    assert.ok(
+      withActions.visibleTools.length <
+        bottomBarLayout(460, true, false, false).visibleTools.length,
+    );
     const layout = bottomBarLayout(260, true);
     assert.deepEqual(layout.visibleTools, ["select", "sticky"]);
     assert.ok(layout.overflowTools.includes("comment"));

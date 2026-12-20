@@ -1,3 +1,4 @@
+import type * as React from "react";
 import type { StateOf, TypesOf } from "@ui-sdk/core";
 import type {
   BoardRole,
@@ -18,4 +19,5 @@ export type IBoardSurfaceProps = {
   role: BoardRole;
   user?: BoardUser | null;
   runtime?: IBoardRuntime;
+  bottomActions?: React.ReactNode;
 };

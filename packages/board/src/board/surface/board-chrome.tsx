@@ -7,7 +7,7 @@ import { ToolbarOverflowItems } from "../chrome/toolbar-overflow";
 import type { ToolbarProps } from "../chrome/toolbar-types";
 import { ZoomBar } from "../chrome/zoom-bar";
 import type { IBoardSurface } from "./use-board-surface";
-import { useViewportWidth } from "./use-visual-viewport";
+import { useBoardWidth } from "./use-visual-viewport";
 
 type IBoardChromeProps = { board: IBoardSurface };
 
@@ -61,15 +61,27 @@ const bottomToolbarProps = (board: IBoardSurface): ToolbarProps => ({
   onExitComment: board.toggles.exitCommentMode,
 });
 
-const BoardBottom = ({ board }: IBoardChromeProps) => {
-  const width = useViewportWidth();
-  const layout = bottomBarLayout(width, board.canComment, board.readOnly);
-  const allowedTools = filterTools(layout.visibleTools, board.features.images);
-  const overflowTools = filterTools(
-    layout.overflowTools,
-    board.features.images,
+const useBoardBottomState = (board: IBoardSurface) => {
+  const bottomRef = React.useRef<HTMLDivElement>(null);
+  const width = useBoardWidth(bottomRef);
+  const layout = bottomBarLayout(
+    width,
+    board.canComment,
+    board.readOnly,
+    Boolean(board.bottomActions),
   );
-  const toolbarProps = bottomToolbarProps(board);
+  return {
+    bottomRef,
+    layout,
+    allowedTools: filterTools(layout.visibleTools, board.features.images),
+    overflowTools: filterTools(layout.overflowTools, board.features.images),
+    toolbarProps: bottomToolbarProps(board),
+  };
+};
+
+const BoardBottom = ({ board }: IBoardChromeProps) => {
+  const { bottomRef, layout, allowedTools, overflowTools, toolbarProps } =
+    useBoardBottomState(board);
   const renderMenuTools = overflowTools.length
     ? (onClose: () => void) => (
         <ToolbarOverflowItems
@@ -80,7 +92,7 @@ const BoardBottom = ({ board }: IBoardChromeProps) => {
       )
     : undefined;
   return (
-    <div className="board-bottom">
+    <div className="board-bottom" ref={bottomRef}>
       <Toolbar {...toolbarProps} visibleTools={allowedTools} />
       {board.readOnly && !board.canComment ? null : (
         <span className="board-bottom-divider" />
@@ -99,6 +111,12 @@ const BoardBottom = ({ board }: IBoardChromeProps) => {
         onExportPdf={() => void board.boardExport.exportPdf()}
         exporting={board.boardExport.exporting}
       />
+      {board.bottomActions ? (
+        <>
+          <span className="board-bottom-divider" />
+          {board.bottomActions}
+        </>
+      ) : null}
     </div>
   );
 };

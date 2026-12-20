@@ -35,10 +35,26 @@ export type IBottomBarLayout = {
   overflowTools: BottomToolId[];
 };
 
+const pickVisibleTools = (
+  available: readonly BottomToolId[],
+  budget: number,
+) => {
+  let used = 0;
+  const visible = new Set<BottomToolId>();
+  for (const id of PRIORITY) {
+    if (!available.includes(id)) continue;
+    if (used + TOOL_COST > budget) break;
+    visible.add(id);
+    used += TOOL_COST;
+  }
+  return available.filter(id => visible.has(id));
+};
+
 export const bottomBarLayout = (
   viewportWidth: number,
   canComment: boolean,
   readOnly = false,
+  hasActions = false,
 ): IBottomBarLayout => {
   const available = readOnly
     ? canComment
@@ -48,18 +64,15 @@ export const bottomBarLayout = (
   if (viewportWidth > COMPACT_BREAKPOINT) {
     return { compact: false, visibleTools: [...available], overflowTools: [] };
   }
-  const budget = Math.max(0, viewportWidth - COMPACT_ZOOM_COST - CHROME_COST);
-  let used = 0;
-  const visible = new Set<BottomToolId>();
-  for (const id of PRIORITY) {
-    if (!available.includes(id)) continue;
-    if (used + TOOL_COST > budget) break;
-    visible.add(id);
-    used += TOOL_COST;
-  }
+  const budget = Math.max(
+    0,
+    viewportWidth - COMPACT_ZOOM_COST - CHROME_COST - (hasActions ? 40 : 0),
+  );
+  const visibleTools = pickVisibleTools(available, budget);
+  const visible = new Set(visibleTools);
   return {
     compact: true,
-    visibleTools: available.filter(id => visible.has(id)),
+    visibleTools,
     overflowTools: available.filter(id => !visible.has(id)),
   };
 };

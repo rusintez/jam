@@ -355,16 +355,6 @@
   overflow: hidden;
 }
 
-.shell-studio-board-title {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--foreground);
-  font-size: calc(var(--shell-font-size) - 0.0625rem);
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .shell-studio-board {
   position: relative;
   min-height: 0;

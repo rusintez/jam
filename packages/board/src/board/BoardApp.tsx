@@ -44,6 +44,7 @@ export function BoardApp({
   user,
   initialSnapshot,
   runtime,
+  bottomActions,
 }: {
   docId?: string;
   cloud?: IBoardCloud;
@@ -51,6 +52,7 @@ export function BoardApp({
   user?: BoardUser | null;
   initialSnapshot?: BoardStateDoc;
   runtime?: IBoardRuntime;
+  bottomActions?: React.ReactNode;
 } = {}) {
   const handle = usePrimitive(board, {});
   const api = handle.api;
@@ -75,6 +77,7 @@ export function BoardApp({
           role={role}
           user={user}
           runtime={runtime}
+          bottomActions={bottomActions}
         />
       ),
     },

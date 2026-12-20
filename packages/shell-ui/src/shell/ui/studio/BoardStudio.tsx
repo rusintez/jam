@@ -7,7 +7,6 @@ import type { IBoardSummary } from "@uikit/shell-api/contracts";
 import { shell } from "../../shell";
 import type { IShellTransport } from "../../transport/types";
 import { createBoardCloud, createShellBoardRuntime } from "./boardRuntime";
-import { StudioHeader } from "./StudioHeader";
 
 type ShellState = StateOf<typeof shell, "root">;
 
@@ -21,12 +20,12 @@ function CopyBoardLinkButton() {
   return (
     <button
       type="button"
-      className="shell-studio-tool"
+      className="board-icon-btn"
       onClick={() => void copy()}
       aria-label="Copy board link"
       title="Copy board link"
     >
-      {copied ? <CheckIcon size={13} /> : <LinkIcon size={13} />}
+      {copied ? <CheckIcon size={17} /> : <LinkIcon size={17} />}
     </button>
   );
 }
@@ -59,10 +58,6 @@ export function BoardStudio({
     : null;
   return (
     <div className="shell-studio-board-wrap">
-      <StudioHeader>
-        <span className="shell-studio-board-title">{board.title}</span>
-        <CopyBoardLinkButton />
-      </StudioHeader>
       <div className="shell-studio-board">
         <BoardApp
           key={`${board.id}:${board.role}`}
@@ -71,6 +66,7 @@ export function BoardStudio({
           role={board.role}
           user={user}
           runtime={runtime}
+          bottomActions={<CopyBoardLinkButton />}
         />
       </div>
     </div>

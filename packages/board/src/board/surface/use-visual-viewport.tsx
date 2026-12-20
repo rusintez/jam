@@ -29,16 +29,22 @@ export function useVisualViewport() {
   }, []);
 }
 
-export function useViewportWidth() {
+export function useBoardWidth(ref: React.RefObject<HTMLElement | null>) {
   const [width, setWidth] = React.useState(() => window.innerWidth);
   React.useEffect(() => {
-    const update = () => setWidth(window.innerWidth);
+    const root = ref.current?.closest(".board-root");
+    if (!(root instanceof HTMLElement)) return;
+    const update = () => setWidth(root.clientWidth || window.innerWidth);
+    const observer =
+      typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+    observer?.observe(root);
     window.addEventListener("resize", update);
     window.addEventListener("orientationchange", update);
     return () => {
+      observer?.disconnect();
       window.removeEventListener("resize", update);
       window.removeEventListener("orientationchange", update);
     };
-  }, []);
+  }, [ref]);
   return width;
 }
