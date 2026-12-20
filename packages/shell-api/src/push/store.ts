@@ -1,5 +1,6 @@
 import type {
   IArtifactComment,
+  IBoardCommentMessage,
   IPushConfig,
   IPushSubscribeInput,
 } from "../contracts";
@@ -10,6 +11,7 @@ import { sanitizePushPayload } from "./plain-text";
 import type { Env } from "../env";
 import {
   pushArtifactCommentPath,
+  pushBoardCommentPath,
   pushInboxPath,
   pushThreadPath,
 } from "./links";
@@ -255,6 +257,39 @@ export const notifyApprovalRequested = async (
     workspaceId: input.workspaceId,
     approvalId: input.approvalId,
     toolName: input.toolName,
+  });
+};
+
+export const notifyBoardComment = async (
+  env: Env,
+  input: {
+    workspaceId: string;
+    threadId: string;
+    boardId: string;
+    boardTitle: string;
+    commentThreadId: string;
+    comment: IBoardCommentMessage;
+  },
+) => {
+  if (!getPushConfig(env).enabled) return;
+  const recipients = (await threadRecipients(env, input.threadId)).filter(
+    userId => userId !== input.comment.author.id,
+  );
+  const subscriptions = await listSubscriptionsForUsers(env, recipients);
+  if (subscriptions.length === 0) return;
+  const authorName =
+    input.comment.author.name?.trim() ||
+    input.comment.author.email.split("@")[0] ||
+    "Someone";
+  await deliverPush(env, subscriptions, {
+    title: `New comment on “${input.boardTitle}”`,
+    body: `${authorName}: ${input.comment.body}`,
+    url: pushBoardCommentPath(input),
+    tag: `board-comment:${input.comment.id}`,
+    threadId: input.threadId,
+    workspaceId: input.workspaceId,
+    boardId: input.boardId,
+    commentId: input.commentThreadId,
   });
 };
 

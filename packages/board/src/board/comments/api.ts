@@ -1,5 +1,5 @@
 import { timeoutSignal } from "../abort";
-import type { IBoardCommentsApi } from "../app-types";
+import type { IBoardCommentPostOptions, IBoardCommentsApi } from "../app-types";
 import type { CommentAnchor, CommentMessage, CommentThread } from "./types";
 
 export const readError = async (response: Response, fallback: string) => {
@@ -25,13 +25,20 @@ export const createThread = async (
   y: number,
   body: string,
   anchor?: CommentAnchor,
+  options?: IBoardCommentPostOptions,
 ) => {
   const response = await fetch(
     `/api/docs/${encodeURIComponent(docId)}/comments`,
     {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ x, y, body, ...anchor }),
+      body: JSON.stringify({
+        x,
+        y,
+        body,
+        ...anchor,
+        ...(options?.sendToAgent ? { sendToAgent: true } : {}),
+      }),
       signal: timeoutSignal(10_000),
     },
   );
@@ -80,13 +87,17 @@ export const addReply = async (
   docId: string,
   threadId: string,
   body: string,
+  options?: IBoardCommentPostOptions,
 ) => {
   const response = await fetch(
     `/api/docs/${encodeURIComponent(docId)}/comments/${encodeURIComponent(threadId)}/messages`,
     {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ body }),
+      body: JSON.stringify({
+        body,
+        ...(options?.sendToAgent ? { sendToAgent: true } : {}),
+      }),
       signal: timeoutSignal(10_000),
     },
   );

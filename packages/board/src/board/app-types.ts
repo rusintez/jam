@@ -37,6 +37,14 @@ export type BoardUser = {
   picture?: string | null;
 };
 
+export type IBoardCommentPostOptions = {
+  sendToAgent?: boolean;
+};
+
+export type IBoardCommentEvent = {
+  type: "comment.created" | "comment.updated" | "comment.deleted";
+};
+
 export type IBoardVersionsApi = {
   list(docId: string): Promise<{ versions: Version[] }>;
   snapshot(docId: string): Promise<void>;
@@ -51,11 +59,13 @@ export type IBoardCommentsApi = {
     y: number,
     body: string,
     anchor?: CommentAnchor,
+    options?: IBoardCommentPostOptions,
   ): Promise<{ thread: CommentThread }>;
   addReply(
     docId: string,
     threadId: string,
     body: string,
+    options?: IBoardCommentPostOptions,
   ): Promise<{ message: CommentMessage }>;
   resolveThread(
     docId: string,
@@ -64,12 +74,17 @@ export type IBoardCommentsApi = {
   ): Promise<void>;
   deleteThread(docId: string, threadId: string): Promise<void>;
   markThreadRead(docId: string, threadId: string): Promise<void>;
+  subscribe?: (
+    docId: string,
+    onChange: (event: IBoardCommentEvent) => void,
+  ) => () => void;
 };
 
 export type IBoardFeatures = {
   embedded: boolean;
   agent: boolean;
   comments: boolean;
+  commentAgent: boolean;
   share: boolean;
   versions: boolean;
   images: boolean;
@@ -90,6 +105,7 @@ export const boardFeatures = (runtime?: IBoardRuntime): IBoardFeatures => {
     embedded,
     agent: !embedded,
     comments: true,
+    commentAgent: false,
     share: !embedded,
     versions: !embedded,
     images: !embedded,

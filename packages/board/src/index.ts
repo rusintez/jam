@@ -4,6 +4,8 @@ export type {
   BoardRole,
   BoardUser,
   IBoardCloud,
+  IBoardCommentEvent,
+  IBoardCommentPostOptions,
   IBoardCommentsApi,
   IBoardFeatures,
   IBoardRuntime,

@@ -6,6 +6,18 @@ export const pushInboxPath = (workspaceId: string) =>
 export const pushThreadPath = (workspaceId: string, threadId: string) =>
   `/a/${encodeURIComponent(workspaceId)}/threads/${encodeURIComponent(threadId)}`;
 
+export const pushBoardCommentPath = (input: {
+  workspaceId: string;
+  threadId: string;
+  boardId: string;
+  commentThreadId: string;
+}) => {
+  const params = new URLSearchParams();
+  params.set("board", input.boardId);
+  params.set("comment", input.commentThreadId);
+  return `${pushThreadPath(input.workspaceId, input.threadId)}?${params.toString()}`;
+};
+
 export const pushArtifactCommentPath = (input: {
   workspaceId: string;
   threadId: string;

@@ -14,8 +14,8 @@ const ActiveCommentPopover = ({ board }: IBoardCommentOverlaysProps) => {
       user={user}
       screen={board.api.viewport.toScreen({ x: active.x, y: active.y })}
       onClose={() => board.placement.setActiveCommentId(null)}
-      onReply={async body => {
-        await board.comments.reply(active.id, body);
+      onReply={async (body, options) => {
+        await board.comments.reply(active.id, body, options);
       }}
       onResolve={async () => {
         await board.comments.resolve(active.id);
@@ -26,6 +26,7 @@ const ActiveCommentPopover = ({ board }: IBoardCommentOverlaysProps) => {
         board.placement.setActiveCommentId(null);
       }}
       canDelete={active.createdBy === user.id}
+      canSendToAgent={board.features.commentAgent}
     />
   );
 };
@@ -39,7 +40,7 @@ const CommentDraftPopover = ({ board }: IBoardCommentOverlaysProps) => {
       screen={board.api.viewport.toScreen({ x: draft.x, y: draft.y })}
       user={user}
       onCancel={() => board.placement.setCommentDraft(null)}
-      onCreate={async body => {
+      onCreate={async (body, options) => {
         const thread = await board.comments.create(
           draft.x,
           draft.y,
@@ -51,10 +52,12 @@ const CommentDraftPopover = ({ board }: IBoardCommentOverlaysProps) => {
                 offsetY: draft.offsetY,
               }
             : undefined,
+          options,
         );
         board.placement.setCommentDraft(null);
         board.placement.setActiveCommentId(thread.id);
       }}
+      canSendToAgent={board.features.commentAgent}
     />
   );
 };

@@ -1,4 +1,8 @@
-import type { IBoardCommentThread } from "../contracts";
+import {
+  AGENT_AUTHOR_NAME,
+  AGENT_AUTHOR_USER_ID,
+  type IBoardCommentThread,
+} from "../contracts";
 import type { Env } from "../env";
 import { boardStub, requireBoardAccess } from "./store";
 
@@ -164,6 +168,12 @@ export const markBoardCommentRead = async (
   return { ok: true };
 };
 
+export const getBoardCommentThread = (
+  env: Env,
+  boardId: string,
+  threadId: string,
+) => loadThread(env, boardId, threadId);
+
 const broadcast = async (env: Env, boardId: string, payload: unknown) => {
   await boardStub(env, boardId)
     .fetch("https://board.internal/event", {
@@ -277,13 +287,13 @@ export const createBoardComment = async (
   const now = Date.now();
   const threadId = `bcmt-${crypto.randomUUID()}`;
   await insertCommentThread(env, {
+    ...input,
     threadId,
     boardId,
     workspaceId: access.board.workspace_id,
     userId,
     user,
     now,
-    ...input,
   });
   const thread = await loadThread(env, boardId, threadId);
   if (!thread) throw new Error("Could not create comment");
@@ -358,6 +368,78 @@ export const replyBoardComment = async (
     },
     thread: updated,
   };
+};
+
+const agentUser: ICommentUser = {
+  id: AGENT_AUTHOR_USER_ID,
+  email: "",
+  name: AGENT_AUTHOR_NAME,
+  picture: null,
+};
+
+export const addAgentBoardCommentReply = async (
+  env: Env,
+  input: { boardId: string; threadId: string; body: string },
+) => {
+  const existing = await loadThread(env, input.boardId, input.threadId);
+  if (!existing) throw new Error("Comment not found");
+  const now = Date.now();
+  const messageId = await insertReply(env, {
+    threadId: input.threadId,
+    boardId: input.boardId,
+    user: agentUser,
+    body: input.body,
+    now,
+  });
+  const updated = await loadThread(env, input.boardId, input.threadId);
+  if (!updated) throw new Error("Comment not found");
+  await broadcast(env, input.boardId, {
+    type: "comment.updated",
+    thread: updated,
+  });
+  return {
+    message: {
+      id: messageId,
+      body: input.body,
+      createdAt: now,
+      author: agentUser,
+    },
+    thread: updated,
+  };
+};
+
+export const updateAgentBoardCommentReply = async (
+  env: Env,
+  input: {
+    boardId: string;
+    threadId: string;
+    messageId: string;
+    body: string;
+  },
+) => {
+  await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE board_comment_messages SET body = ?
+       WHERE id = ? AND thread_id = ? AND board_id = ? AND author_user_id = ?`,
+    ).bind(
+      input.body,
+      input.messageId,
+      input.threadId,
+      input.boardId,
+      AGENT_AUTHOR_USER_ID,
+    ),
+    env.DB.prepare(
+      "UPDATE board_comment_threads SET updated_at = ? WHERE id = ?",
+    ).bind(Date.now(), input.threadId),
+  ]);
+  const updated = await loadThread(env, input.boardId, input.threadId);
+  if (updated) {
+    await broadcast(env, input.boardId, {
+      type: "comment.updated",
+      thread: updated,
+    });
+  }
+  return updated;
 };
 
 export const resolveBoardComment = async (

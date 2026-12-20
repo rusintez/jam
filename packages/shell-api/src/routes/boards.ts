@@ -1,15 +1,26 @@
 import { Hono, type Context } from "hono";
 import {
+  shouldSendCommentToAgent,
+  tagCommentForAgent,
   zBoardCommentCreate,
   zBoardCommentReply,
   zBoardCommentResolve,
   zBoardCreateInput,
   zBoardRenameInput,
   zBoardSnapshot,
+  type IBoardCommentCreate,
+  type IBoardCommentMessage,
+  type IBoardCommentReply,
+  type IBoardCommentThread,
 } from "../contracts";
-import { getThreadAccess } from "../db/threads";
+import { getThreadAccess, type IThreadAccess } from "../db/threads";
 import type { AppEnv } from "../env";
-import { ShellServiceError } from "../mcp/service/core";
+import { ShellServiceError, writeAudit } from "../mcp/service/core";
+import { notifyBoardComment } from "../push/store";
+import {
+  dispatchBoardCommentAgent,
+  resolveBoardCommentThread,
+} from "../boards/agent-comments";
 import {
   readBoardAsset,
   readBoardThumbnail,
@@ -19,6 +30,7 @@ import {
 import {
   createBoardComment,
   deleteBoardComment,
+  getBoardCommentThread,
   listBoardComments,
   markBoardCommentRead,
   replyBoardComment,
@@ -41,9 +53,204 @@ import {
   saveBoardSnapshot,
   setBoardShare,
   toBoardSummary,
+  type IBoardAccess,
 } from "../boards/store";
 
 const boards = new Hono<AppEnv>();
+
+const auditBoardComment = (
+  c: Context<AppEnv>,
+  board: IBoardAccess["board"],
+  threadId: string | null,
+  kind: string,
+  data: Record<string, unknown>,
+) =>
+  writeAudit(c.env, c.get("user"), {
+    workspaceId: board.workspace_id,
+    accountId: board.account_id,
+    threadId,
+    kind,
+    data: { boardId: board.id, ...data },
+  });
+
+const commentThreadTarget = (
+  c: Context<AppEnv>,
+  boardId: string,
+  preferredThreadId?: string,
+) =>
+  resolveBoardCommentThread({
+    env: c.env,
+    userId: c.get("userId"),
+    boardId,
+    preferredThreadId,
+  });
+
+const notifyBoardCommentMessage = async (
+  c: Context<AppEnv>,
+  board: IBoardAccess["board"],
+  thread: IThreadAccess | null,
+  commentThread: IBoardCommentThread,
+  message: IBoardCommentMessage,
+) => {
+  if (!thread) return;
+  await notifyBoardComment(c.env, {
+    workspaceId: board.workspace_id,
+    threadId: thread.thread.id,
+    boardId: board.id,
+    boardTitle: board.title,
+    commentThreadId: commentThread.id,
+    comment: message,
+  }).catch(error => console.error("board comment push failed", error));
+};
+
+const dispatchBoardAgent = async (
+  c: Context<AppEnv>,
+  access: IBoardAccess,
+  thread: IThreadAccess | null,
+  commentThread: IBoardCommentThread,
+  message: IBoardCommentMessage,
+  rootMessageId: string,
+  rootBody?: string,
+) => {
+  if (!thread || thread.thread.read_only) return;
+  const user = c.get("user");
+  await dispatchBoardCommentAgent({
+    env: c.env,
+    board: {
+      id: access.board.id,
+      title: access.board.title,
+      workspaceId: access.board.workspace_id,
+    },
+    commentThread,
+    message,
+    rootMessageId,
+    ...(rootBody ? { rootBody } : {}),
+    thread,
+    actor: { id: user.id, name: user.name, picture: user.picture },
+    principal: access.isPrincipal,
+  }).catch(error => console.error("board comment agent trigger failed", error));
+};
+
+type ICreateBoardCommentTarget = {
+  access: IBoardAccess;
+  sendToAgent: boolean;
+  thread: IBoardCommentThread;
+  target: IThreadAccess | null;
+};
+
+type IReplyBoardCommentTarget = {
+  access: IBoardAccess;
+  sendToAgent: boolean;
+  existing: IBoardCommentThread | null;
+  result: { message: IBoardCommentMessage; thread: IBoardCommentThread };
+  target: IThreadAccess | null;
+};
+
+const createBoardCommentTarget = async (
+  c: Context<AppEnv>,
+  boardId: string,
+  input: IBoardCommentCreate,
+): Promise<ICreateBoardCommentTarget> => {
+  const access = await requireBoardAccess(c.env, c.get("userId"), boardId);
+  const sendToAgent = shouldSendCommentToAgent(input);
+  const body = input.sendToAgent ? tagCommentForAgent(input.body) : input.body;
+  const thread = await createBoardComment(
+    c.env,
+    c.get("userId"),
+    access.board.id,
+    { ...input, body },
+  );
+  const target = await commentThreadTarget(c, access.board.id, input.threadId);
+  return { access, sendToAgent, thread, target };
+};
+
+const recordCreatedBoardComment = async (
+  c: Context<AppEnv>,
+  data: ICreateBoardCommentTarget,
+) => {
+  const { access, sendToAgent, thread, target } = data;
+  const message = thread.messages[0];
+  if (!message) return;
+  await auditBoardComment(
+    c,
+    access.board,
+    target?.thread.id ?? null,
+    "board.comment_created",
+    { commentThreadId: thread.id, messageId: message.id },
+  );
+  await notifyBoardCommentMessage(c, access.board, target, thread, message);
+  if (sendToAgent) {
+    await dispatchBoardAgent(c, access, target, thread, message, message.id);
+  }
+};
+
+const replyBoardCommentTarget = async (
+  c: Context<AppEnv>,
+  boardId: string,
+  threadId: string,
+  input: IBoardCommentReply,
+): Promise<IReplyBoardCommentTarget> => {
+  const access = await requireBoardAccess(c.env, c.get("userId"), boardId);
+  const sendToAgent = shouldSendCommentToAgent(input);
+  const body = input.sendToAgent ? tagCommentForAgent(input.body) : input.body;
+  const existing = await getBoardCommentThread(
+    c.env,
+    access.board.id,
+    threadId,
+  );
+  const result = await replyBoardComment(
+    c.env,
+    c.get("userId"),
+    access.board.id,
+    threadId,
+    body,
+  );
+  const target = await commentThreadTarget(c, access.board.id, input.threadId);
+  return { access, sendToAgent, existing, result, target };
+};
+
+const replyAgentContext = (data: IReplyBoardCommentTarget) => {
+  const root = data.existing?.messages[0];
+  if (!root || root.id === data.result.message.id) {
+    return { rootMessageId: data.result.message.id };
+  }
+  return { rootMessageId: root.id, rootBody: root.body };
+};
+
+const recordRepliedBoardComment = async (
+  c: Context<AppEnv>,
+  data: IReplyBoardCommentTarget,
+) => {
+  const { access, sendToAgent, result, target } = data;
+  await auditBoardComment(
+    c,
+    access.board,
+    target?.thread.id ?? null,
+    "board.comment_created",
+    {
+      commentThreadId: result.thread.id,
+      messageId: result.message.id,
+    },
+  );
+  await notifyBoardCommentMessage(
+    c,
+    access.board,
+    target,
+    result.thread,
+    result.message,
+  );
+  if (!sendToAgent) return;
+  const root = replyAgentContext(data);
+  await dispatchBoardAgent(
+    c,
+    access,
+    target,
+    result.thread,
+    result.message,
+    root.rootMessageId,
+    root.rootBody,
+  );
+};
 
 const failRoute = (c: Context<AppEnv>, error: unknown) => {
   if (error instanceof ShellServiceError) {
@@ -428,13 +635,13 @@ boards.post("/boards/:boardId/comments", async c => {
   );
   if (!parsed.success) return c.json({ error: "Invalid comment" }, 400);
   try {
-    const thread = await createBoardComment(
-      c.env,
-      c.get("userId"),
+    const flow = await createBoardCommentTarget(
+      c,
       c.req.param("boardId"),
       parsed.data,
     );
-    return c.json({ thread }, { status: 201 });
+    await recordCreatedBoardComment(c, flow);
+    return c.json({ thread: flow.thread }, { status: 201 });
   } catch (error) {
     return failRoute(c, error);
   }
@@ -446,14 +653,17 @@ boards.post("/boards/:boardId/comments/:threadId/messages", async c => {
   );
   if (!parsed.success) return c.json({ error: "Invalid reply" }, 400);
   try {
-    const result = await replyBoardComment(
-      c.env,
-      c.get("userId"),
+    const flow = await replyBoardCommentTarget(
+      c,
       c.req.param("boardId"),
       c.req.param("threadId"),
-      parsed.data.body,
+      parsed.data,
     );
-    return c.json({ message: result.message, thread: result.thread });
+    await recordRepliedBoardComment(c, flow);
+    return c.json({
+      message: flow.result.message,
+      thread: flow.result.thread,
+    });
   } catch (error) {
     return failRoute(c, error);
   }
@@ -485,15 +695,23 @@ boards.patch("/boards/:boardId/comments/:threadId", async c => {
   );
   if (!parsed.success) return c.json({ error: "Invalid update" }, 400);
   try {
-    return c.json(
-      await resolveBoardComment(
-        c.env,
-        c.get("userId"),
-        c.req.param("boardId"),
-        c.req.param("threadId"),
-        parsed.data.resolved,
-      ),
+    const access = await requireBoardAccess(
+      c.env,
+      c.get("userId"),
+      c.req.param("boardId"),
     );
+    const updated = await resolveBoardComment(
+      c.env,
+      c.get("userId"),
+      access.board.id,
+      c.req.param("threadId"),
+      parsed.data.resolved,
+    );
+    await auditBoardComment(c, access.board, null, "board.comment_updated", {
+      commentThreadId: updated.id,
+      resolved: parsed.data.resolved,
+    });
+    return c.json(updated);
   } catch (error) {
     return failRoute(c, error);
   }
@@ -506,15 +724,17 @@ boards.delete("/boards/:boardId/comments/:threadId", async c => {
       c.get("userId"),
       c.req.param("boardId"),
     );
-    return c.json(
-      await deleteBoardComment(
-        c.env,
-        c.get("userId"),
-        access.board.id,
-        c.req.param("threadId"),
-        access.role === "owner",
-      ),
+    const result = await deleteBoardComment(
+      c.env,
+      c.get("userId"),
+      access.board.id,
+      c.req.param("threadId"),
+      access.role === "owner",
     );
+    await auditBoardComment(c, access.board, null, "board.comment_deleted", {
+      commentThreadId: c.req.param("threadId"),
+    });
+    return c.json(result);
   } catch (error) {
     return failRoute(c, error);
   }

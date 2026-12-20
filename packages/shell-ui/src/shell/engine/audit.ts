@@ -6,6 +6,7 @@ export type IAuditCategory = {
 export const AUDIT_CATEGORIES: IAuditCategory[] = [
   { value: "", label: "All activity" },
   { value: "artifact.", label: "Artifacts" },
+  { value: "board.", label: "Boards" },
   { value: "site.", label: "Sites" },
   { value: "thread.", label: "Threads" },
   { value: "project.", label: "Projects" },
@@ -22,6 +23,9 @@ export const AUDIT_KIND_LABELS: Record<string, string> = {
   "account.member_removed": "Removed member from account",
   "artifact.comment_created": "Added artifact comment",
   "artifact.comment_updated": "Updated artifact comment",
+  "board.comment_created": "Added board comment",
+  "board.comment_updated": "Updated board comment",
+  "board.comment_deleted": "Deleted board comment",
   "artifact.deleted": "Deleted artifact",
   "approval.approved": "Approved action",
   "approval.cancelled": "Cancelled approval",

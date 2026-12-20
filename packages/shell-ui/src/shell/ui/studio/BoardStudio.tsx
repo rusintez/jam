@@ -43,12 +43,13 @@ export function BoardStudio({
   onClose: () => void;
 }) {
   const location = useLocation();
+  const threadId = state.snapshot?.thread.id;
   const commentThreadId =
     new URLSearchParams(location.search).get("comment") ?? undefined;
   const cloud = React.useMemo(() => createBoardCloud(transport), [transport]);
   const runtime = React.useMemo(
-    () => createShellBoardRuntime(transport),
-    [transport],
+    () => createShellBoardRuntime(transport, { threadId, commentThreadId }),
+    [commentThreadId, threadId, transport],
   );
   const user = state.me?.user
     ? {

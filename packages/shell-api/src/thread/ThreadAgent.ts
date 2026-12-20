@@ -149,6 +149,15 @@ import {
 import { getBoardSnapshot, listBoards } from "../boards/store";
 import { renderBoardContext } from "../boards/sense";
 import {
+  boardCommentAgentPrompt,
+  zBoardCommentAgentRequest,
+  type IBoardCommentAgentRequest,
+} from "../boards/agent-comments";
+import {
+  addAgentBoardCommentReply,
+  updateAgentBoardCommentReply,
+} from "../boards/comments";
+import {
   getEffectiveStyleGuideForThread,
   renderStyleGuidePrompt,
   setProjectStyleGuide,
@@ -2290,10 +2299,8 @@ export class ThreadAgent extends DurableObject<Env> {
     };
   }
 
-  private appendCommentNotice(text: string) {
-    const parts: IThreadMessage["parts"] = [
-      { type: "system", text, event: "artifact.comment" },
-    ];
+  private appendCommentNotice(text: string, event = "artifact.comment") {
+    const parts: IThreadMessage["parts"] = [{ type: "system", text, event }];
     const created = appendMessage(this.sql, {
       id: `m-${crypto.randomUUID()}`,
       threadId: this.threadId,
@@ -2306,6 +2313,154 @@ export class ThreadAgent extends DurableObject<Env> {
     });
     this.broadcast(created.event);
     return created.message;
+  }
+
+  private boardCommentRunReporter(
+    boardId: string,
+    commentThreadId: string,
+    messageId: string,
+  ): ICommentRunHooks {
+    let chain: Promise<void> = Promise.resolve();
+    let lastBody = "";
+    const enqueue = (body: string) => {
+      if (!body || body === lastBody) return chain;
+      lastBody = body;
+      chain = chain
+        .then(async () => {
+          await updateAgentBoardCommentReply(this.env, {
+            boardId,
+            threadId: commentThreadId,
+            messageId,
+            body,
+          });
+        })
+        .catch(error => {
+          console.error("board comment agent update failed", error);
+        });
+      return chain;
+    };
+    return {
+      onProgress: text => {
+        void enqueue(commentAgentProgressBody(text));
+      },
+      onFinish: async input => {
+        await enqueue(commentAgentFinalBody(input));
+      },
+    };
+  }
+
+  private boardLinkedToThread(boardId: string) {
+    return this.env.DB.prepare(
+      `SELECT r.id, r.name AS title
+       FROM resources r
+       JOIN boards b ON b.resource_id = r.id
+       JOIN thread_resource_links l ON l.resource_id = r.id
+       WHERE r.id = ? AND l.thread_id = ? AND r.kind = 'jam_board'
+         AND r.archived_at IS NULL`,
+    )
+      .bind(boardId, this.threadId)
+      .first<{ id: string; title: string }>();
+  }
+
+  private async triggerBoardCommentAgent(request: Request) {
+    const parsed = zBoardCommentAgentRequest.safeParse(
+      await request.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return Response.json(
+        { error: "Invalid board comment agent request" },
+        { status: 400 },
+      );
+    }
+    const thread = await getThreadById(this.env.DB, this.threadId);
+    if (!thread) {
+      return Response.json({ error: "Thread not found" }, { status: 404 });
+    }
+    if (thread.read_only) {
+      return Response.json({ error: "Thread is read-only" }, { status: 403 });
+    }
+    const board = await this.boardLinkedToThread(parsed.data.boardId);
+    if (!board) {
+      return Response.json({ error: "Board not found" }, { status: 404 });
+    }
+    const user = internalUser(request);
+    this.activeActor = { id: user.id, name: user.name };
+    this.activePrincipal = request.headers.get("x-shell-principal") === "true";
+    await this.ensureSeeded(thread);
+    await this.reconcileRuns();
+    const input = parsed.data;
+    const existingRun = this.existingBoardCommentRun(input.triggerMessageId);
+    if (existingRun) return Response.json({ ok: true, ...existingRun });
+    const reply = await addAgentBoardCommentReply(this.env, {
+      boardId: board.id,
+      threadId: input.commentThreadId,
+      body: COMMENT_AGENT_START_BODY,
+    }).catch(() => null);
+    if (!reply) {
+      return Response.json({ error: "Comment not found" }, { status: 404 });
+    }
+    const runId = this.startBoardCommentRun(
+      thread,
+      board,
+      input,
+      reply.message.id,
+    );
+    this.recordBoardCommentRun(input.triggerMessageId, runId, reply.message.id);
+    return Response.json({ ok: true, runId, replyCommentId: reply.message.id });
+  }
+
+  private existingBoardCommentRun(triggerMessageId: string) {
+    const row = this.sql
+      .exec<{ run_id: string; reply_message_id: string }>(
+        `SELECT run_id, reply_message_id FROM board_comment_agent_runs
+         WHERE trigger_message_id = ?`,
+        triggerMessageId,
+      )
+      .toArray()[0];
+    return row
+      ? { runId: row.run_id, replyCommentId: row.reply_message_id }
+      : null;
+  }
+
+  private recordBoardCommentRun(
+    triggerMessageId: string,
+    runId: string,
+    replyMessageId: string,
+  ) {
+    this.sql.exec(
+      `INSERT OR REPLACE INTO board_comment_agent_runs
+        (trigger_message_id, run_id, reply_message_id, created_at)
+       VALUES (?, ?, ?, ?)`,
+      triggerMessageId,
+      runId,
+      replyMessageId,
+      Date.now(),
+    );
+  }
+
+  private startBoardCommentRun(
+    thread: IThreadRow,
+    board: { id: string; title: string },
+    input: IBoardCommentAgentRequest,
+    replyMessageId: string,
+  ) {
+    const notice = this.appendCommentNotice(
+      `${input.authorName} commented on “${board.title}”: ${input.body}`,
+      "board.comment",
+    );
+    return this.startRun(
+      thread,
+      `board-comment-agent:${input.triggerMessageId}`,
+      notice,
+      boardCommentAgentPrompt({ ...input, boardTitle: board.title }),
+      {
+        commentReply: this.boardCommentRunReporter(
+          board.id,
+          input.commentThreadId,
+          replyMessageId,
+        ),
+      },
+    );
   }
 
   private async triggerCommentAgent(request: Request) {
@@ -2431,6 +2586,9 @@ export class ThreadAgent extends DurableObject<Env> {
     if (pathname.endsWith("/events")) return this.appendInternalEvent(request);
     if (pathname.endsWith("/comment-agent")) {
       return this.triggerCommentAgent(request);
+    }
+    if (pathname.endsWith("/board-comment-agent")) {
+      return this.triggerBoardCommentAgent(request);
     }
     if (pathname.endsWith("/system-messages")) {
       return this.appendSystemMessage(request);

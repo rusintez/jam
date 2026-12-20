@@ -1,4 +1,5 @@
 import * as React from "react";
+import type { IBoardCommentPostOptions } from "../app-types";
 import { CommentAvatar } from "./avatar";
 import { CommentComposer, MessageList } from "./composer";
 import { commentPosition } from "./shared";
@@ -9,11 +10,13 @@ export function NewCommentPopover({
   user,
   onCancel,
   onCreate,
+  canSendToAgent = false,
 }: {
   screen: { x: number; y: number };
   user: CommentUser;
   onCancel: () => void;
-  onCreate: (body: string) => Promise<void>;
+  onCreate: (body: string, options?: IBoardCommentPostOptions) => Promise<void>;
+  canSendToAgent?: boolean;
 }) {
   const position = commentPosition({ screen });
   return (
@@ -34,6 +37,7 @@ export function NewCommentPopover({
         onCancel={onCancel}
         placeholder="Leave feedback… use @email to mention"
         submitLabel="Comment"
+        canSendToAgent={canSendToAgent}
       />
     </section>
   );
@@ -137,9 +141,11 @@ function CommentThreadHeader({
 function CommentReply({
   user,
   onReply,
+  canSendToAgent,
 }: {
   user: CommentUser;
-  onReply: (body: string) => Promise<void>;
+  onReply: (body: string, options?: IBoardCommentPostOptions) => Promise<void>;
+  canSendToAgent?: boolean;
 }) {
   return (
     <div className="board-comment-as">
@@ -148,10 +154,21 @@ function CommentReply({
         onSubmit={onReply}
         placeholder="Reply… use @email to mention"
         submitLabel="Reply"
+        canSendToAgent={canSendToAgent}
       />
     </div>
   );
 }
+
+const useCloseOnEscape = (onClose: () => void) => {
+  React.useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+};
 
 export function CommentThreadPopover({
   thread,
@@ -162,25 +179,20 @@ export function CommentThreadPopover({
   onResolve,
   onDelete,
   canDelete,
+  canSendToAgent = false,
 }: {
   thread: CommentThread;
   user: CommentUser;
   screen: { x: number; y: number };
   onClose: () => void;
-  onReply: (body: string) => Promise<void>;
+  onReply: (body: string, options?: IBoardCommentPostOptions) => Promise<void>;
   onResolve: () => Promise<void>;
   onDelete: () => Promise<void>;
   canDelete: boolean;
+  canSendToAgent?: boolean;
 }) {
   const position = commentPosition({ screen });
-  React.useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
+  useCloseOnEscape(onClose);
   return (
     <section
       className="board-comment-popover"
@@ -195,7 +207,11 @@ export function CommentThreadPopover({
         onDelete={onDelete}
       />
       <MessageList messages={thread.messages} />
-      <CommentReply user={user} onReply={onReply} />
+      <CommentReply
+        user={user}
+        onReply={onReply}
+        canSendToAgent={canSendToAgent}
+      />
     </section>
   );
 }

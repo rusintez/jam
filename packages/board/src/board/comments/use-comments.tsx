@@ -1,5 +1,9 @@
 import * as React from "react";
-import type { IBoardCommentsApi } from "../app-types";
+import type {
+  IBoardCommentEvent,
+  IBoardCommentPostOptions,
+  IBoardCommentsApi,
+} from "../app-types";
 import { jamCommentsApi } from "./api";
 import { errorText } from "./format";
 import { appendReply } from "./state";
@@ -17,6 +21,20 @@ function useCommentPoll(
     }, 12_000);
     return () => window.clearInterval(timer);
   }, [docId, enabled, refresh]);
+}
+
+function useCommentSubscription(
+  docId: string | undefined,
+  enabled: boolean,
+  api: IBoardCommentsApi,
+  refresh: () => Promise<void>,
+) {
+  React.useEffect(() => {
+    if (!docId || !enabled || !api.subscribe) return;
+    return api.subscribe(docId, (_event: IBoardCommentEvent) => {
+      void refresh();
+    });
+  }, [api, docId, enabled, refresh]);
 }
 
 function useCommentInitialLoad(
@@ -52,27 +70,36 @@ function useCommentInitialLoad(
   return currentDoc;
 }
 
-function useCommentThreads(
+const flushPendingRefresh = (
+  pending: React.MutableRefObject<boolean>,
+  refreshRef: React.MutableRefObject<(() => Promise<void>) | undefined>,
+) => {
+  if (!pending.current) return;
+  pending.current = false;
+  const next = refreshRef.current;
+  refreshRef.current = undefined;
+  if (next) queueMicrotask(() => void next());
+};
+
+function useCommentRefresh(
   docId: string | undefined,
   enabled: boolean,
   api: IBoardCommentsApi,
+  currentDoc: React.MutableRefObject<string | undefined>,
+  setThreads: React.Dispatch<React.SetStateAction<CommentThread[]>>,
+  setLoadedDoc: React.Dispatch<React.SetStateAction<string | null>>,
+  setError: React.Dispatch<React.SetStateAction<string>>,
 ) {
-  const [threads, setThreads] = React.useState<CommentThread[]>([]);
-  const [error, setError] = React.useState("");
-  const [loadedDoc, setLoadedDoc] = React.useState<string | null>(null);
   const refreshing = React.useRef(false);
   const refreshId = React.useRef(0);
-  const currentDoc = useCommentInitialLoad(
-    docId,
-    enabled,
-    api,
-    setThreads,
-    setError,
-    setLoadedDoc,
-  );
-
+  const pending = React.useRef(false);
+  const refreshRef = React.useRef<(() => Promise<void>) | undefined>(undefined);
   const refresh = React.useCallback(async () => {
-    if (!docId || !enabled || refreshing.current) return;
+    if (!docId || !enabled) return;
+    if (refreshing.current) {
+      pending.current = true;
+      return;
+    }
     const id = ++refreshId.current;
     refreshing.current = true;
     try {
@@ -88,46 +115,96 @@ function useCommentThreads(
       }
     } finally {
       if (refreshId.current === id) refreshing.current = false;
+      flushPendingRefresh(pending, refreshRef);
     }
-  }, [docId, enabled, api, currentDoc]);
+  }, [api, currentDoc, docId, enabled, setError, setLoadedDoc, setThreads]);
+  React.useEffect(() => {
+    refreshRef.current = refresh;
+  }, [refresh]);
+  return refresh;
+}
 
-  useCommentPoll(docId, enabled, refresh);
-
-  const loaded = Boolean(docId && loadedDoc === docId);
+function useCommentThreads(
+  docId: string | undefined,
+  enabled: boolean,
+  api: IBoardCommentsApi,
+) {
+  const [threads, setThreads] = React.useState<CommentThread[]>([]);
+  const [error, setError] = React.useState("");
+  const [loadedDoc, setLoadedDoc] = React.useState<string | null>(null);
+  const currentDoc = useCommentInitialLoad(
+    docId,
+    enabled,
+    api,
+    setThreads,
+    setError,
+    setLoadedDoc,
+  );
+  const refresh = useCommentRefresh(
+    docId,
+    enabled,
+    api,
+    currentDoc,
+    setThreads,
+    setLoadedDoc,
+    setError,
+  );
+  useCommentPoll(docId, enabled && !api.subscribe, refresh);
+  useCommentSubscription(docId, enabled, api, refresh);
   return {
     threads,
-    error: loaded ? error : "",
+    error: loadedDoc === docId ? error : "",
     refresh,
     setThreads,
-    loaded,
+    loaded: Boolean(docId && loadedDoc === docId),
   };
 }
 
-function useCommentActions(
+const useCommentCreate = (
   docId: string | undefined,
   api: IBoardCommentsApi,
   setThreads: React.Dispatch<React.SetStateAction<CommentThread[]>>,
-) {
-  const create = React.useCallback(
-    async (x: number, y: number, body: string, anchor?: CommentAnchor) => {
+) =>
+  React.useCallback(
+    async (
+      x: number,
+      y: number,
+      body: string,
+      anchor?: CommentAnchor,
+      options?: IBoardCommentPostOptions,
+    ) => {
       if (!docId) throw new Error("Comments need a cloud board");
-      const data = await api.createThread(docId, x, y, body, anchor);
+      const data = await api.createThread(docId, x, y, body, anchor, options);
       setThreads(current => [data.thread, ...current]);
       return data.thread;
     },
     [api, docId, setThreads],
   );
 
-  const reply = React.useCallback(
-    async (threadId: string, body: string) => {
+const useCommentReply = (
+  docId: string | undefined,
+  api: IBoardCommentsApi,
+  setThreads: React.Dispatch<React.SetStateAction<CommentThread[]>>,
+) =>
+  React.useCallback(
+    async (
+      threadId: string,
+      body: string,
+      options?: IBoardCommentPostOptions,
+    ) => {
       if (!docId) throw new Error("Comments need a cloud board");
-      const data = await api.addReply(docId, threadId, body);
+      const data = await api.addReply(docId, threadId, body, options);
       setThreads(current => appendReply(current, threadId, data.message));
       return data.message;
     },
     [api, docId, setThreads],
   );
 
+const useCommentRemove = (
+  docId: string | undefined,
+  api: IBoardCommentsApi,
+  setThreads: React.Dispatch<React.SetStateAction<CommentThread[]>>,
+) => {
   const resolve = React.useCallback(
     async (threadId: string) => {
       if (!docId) throw new Error("Comments need a cloud board");
@@ -136,7 +213,6 @@ function useCommentActions(
     },
     [api, docId, setThreads],
   );
-
   const remove = React.useCallback(
     async (threadId: string) => {
       if (!docId) throw new Error("Comments need a cloud board");
@@ -145,8 +221,19 @@ function useCommentActions(
     },
     [api, docId, setThreads],
   );
+  return { resolve, remove };
+};
 
-  return { create, reply, resolve, remove };
+function useCommentActions(
+  docId: string | undefined,
+  api: IBoardCommentsApi,
+  setThreads: React.Dispatch<React.SetStateAction<CommentThread[]>>,
+) {
+  return {
+    create: useCommentCreate(docId, api, setThreads),
+    reply: useCommentReply(docId, api, setThreads),
+    ...useCommentRemove(docId, api, setThreads),
+  };
 }
 
 function useCommentRead(

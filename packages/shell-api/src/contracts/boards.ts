@@ -254,11 +254,15 @@ export const zBoardCommentCreate = z.object({
   objectId: z.string().max(120).optional(),
   offsetX: z.number().finite().optional(),
   offsetY: z.number().finite().optional(),
+  sendToAgent: z.boolean().optional(),
+  threadId: z.string().min(1).optional(),
 });
 export type IBoardCommentCreate = z.infer<typeof zBoardCommentCreate>;
 
 export const zBoardCommentReply = z.object({
   body: z.string().trim().min(1).max(2_000),
+  sendToAgent: z.boolean().optional(),
+  threadId: z.string().min(1).optional(),
 });
 export type IBoardCommentReply = z.infer<typeof zBoardCommentReply>;
 

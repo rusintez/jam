@@ -237,6 +237,38 @@
   font-size: 9px;
 }
 
+.board-comment-submit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.board-comment-agent-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--b-muted);
+  font-size: 10px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.board-comment-agent-toggle input {
+  margin: 0;
+  accent-color: var(--b-accent);
+}
+
+.board-comment-agent-chip {
+  margin-left: 4px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--b-accent-soft);
+  color: var(--b-accent);
+  font-size: 9px;
+  font-weight: 600;
+}
+
 .board-comment-composer button {
   min-height: 26px;
   padding: 3px 9px;
