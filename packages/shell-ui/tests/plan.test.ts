@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type { IThreadPlan, IThreadSnapshot } from "@uikit/shell-api/contracts";
-import { planProgress, planTriggerTitle } from "../src/shell/engine/plan";
+import {
+  PLAN_OPEN_STORAGE_PREFIX,
+  planOpenStorageKey,
+  planProgress,
+  planTriggerTitle,
+  readPlanExpanded,
+  writePlanExpanded,
+  type IPlanStorage,
+} from "../src/shell/engine/plan";
 import { applyThreadEventToSnapshot } from "../src/shell/engine/snapshot";
 
 const plan: IThreadPlan = {
@@ -44,6 +52,43 @@ describe("plan helpers", () => {
       planTriggerTitle({ ...plan, status: "proposed" }),
       "Proposed plan",
     );
+  });
+});
+
+describe("plan expansion preference", () => {
+  it("defaults to collapsed and persists per thread/plan", () => {
+    const values = new Map<string, string>();
+    const storage: IPlanStorage = {
+      getItem: key => values.get(key) ?? null,
+      setItem: (key, value) => {
+        values.set(key, value);
+      },
+    };
+    assert.equal(readPlanExpanded(storage, "t1", "plan-1"), false);
+    writePlanExpanded(storage, "t1", "plan-1", true);
+    assert.equal(readPlanExpanded(storage, "t1", "plan-1"), true);
+    assert.equal(readPlanExpanded(storage, "t1", "plan-2"), false);
+    assert.equal(readPlanExpanded(storage, "t2", "plan-1"), false);
+    assert.equal(values.get(planOpenStorageKey("t1", "plan-1")), "1");
+    assert.ok(
+      planOpenStorageKey("t1", "plan-1").startsWith(PLAN_OPEN_STORAGE_PREFIX),
+    );
+    writePlanExpanded(storage, "t1", "plan-1", false);
+    assert.equal(readPlanExpanded(storage, "t1", "plan-1"), false);
+  });
+
+  it("tolerates unavailable storage", () => {
+    assert.equal(readPlanExpanded(null, "t1", "plan-1"), false);
+    const failing: IPlanStorage = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    };
+    assert.equal(readPlanExpanded(failing, "t1", "plan-1"), false);
+    assert.doesNotThrow(() => writePlanExpanded(failing, "t1", "plan-1", true));
   });
 });
 

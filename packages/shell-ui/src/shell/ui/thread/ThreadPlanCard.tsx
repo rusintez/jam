@@ -19,8 +19,32 @@ import { Task, TaskContent, TaskTrigger } from "@/components/ai-elements/task";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CheckIcon, ListTodoIcon, XIcon } from "lucide-react";
-import { planProgress, planTriggerTitle } from "../../engine/plan";
+import {
+  planProgress,
+  planTriggerTitle,
+  readPlanExpanded,
+  writePlanExpanded,
+} from "../../engine/plan";
 import { useApprovalActions } from "../../thread/approval-context";
+
+const usePlanExpanded = (plan: IThreadPlan) => {
+  const [expanded, setExpanded] = React.useState(() => {
+    try {
+      return readPlanExpanded(globalThis.localStorage, plan.threadId, plan.id);
+    } catch {
+      return false;
+    }
+  });
+  const change = (next: boolean) => {
+    setExpanded(next);
+    try {
+      writePlanExpanded(globalThis.localStorage, plan.threadId, plan.id, next);
+    } catch {
+      // Storage can be unavailable in private or embedded contexts.
+    }
+  };
+  return [expanded, change] as const;
+};
 
 function PlanStepsList({ steps }: { steps: readonly IPlanStep[] }) {
   return (
@@ -112,8 +136,13 @@ function ProposedPlanFooter({ plan }: { plan: IThreadPlan }) {
 }
 
 function ProposedPlanCard({ plan }: { plan: IThreadPlan }) {
+  const [expanded, setExpanded] = usePlanExpanded(plan);
   return (
-    <Plan className="shell-thread-plan shell-plan-proposed" defaultOpen>
+    <Plan
+      className="shell-thread-plan shell-plan-proposed"
+      open={expanded}
+      onOpenChange={setExpanded}
+    >
       <PlanHeader>
         <div className="shell-plan-heading">
           <span className="shell-plan-kicker">
@@ -133,7 +162,7 @@ function ProposedPlanCard({ plan }: { plan: IThreadPlan }) {
       <PlanContent>
         <PlanStepsList steps={plan.steps} />
       </PlanContent>
-      <ProposedPlanFooter plan={plan} />
+      {expanded ? <ProposedPlanFooter plan={plan} /> : null}
     </Plan>
   );
 }
@@ -174,11 +203,14 @@ function PlanQueue({ steps }: { steps: readonly IPlanStep[] }) {
 
 function ActivePlanTask({ plan }: { plan: IThreadPlan }) {
   const progress = planProgress(plan);
+  const [expanded, setExpanded] = usePlanExpanded(plan);
   return (
     <Task
       className="shell-thread-plan shell-plan-active"
       data-status={plan.status}
-      defaultOpen={plan.status === "active"}
+      open={expanded}
+      onOpenChange={setExpanded}
+      defaultOpen={false}
     >
       <TaskTrigger
         className="shell-plan-task-trigger"
@@ -202,8 +234,8 @@ function ActivePlanTask({ plan }: { plan: IThreadPlan }) {
 export function ThreadPlanCard({ plan }: { plan?: IThreadPlan | null }) {
   if (!plan) return null;
   return plan.status === "proposed" ? (
-    <ProposedPlanCard plan={plan} />
+    <ProposedPlanCard key={plan.id} plan={plan} />
   ) : (
-    <ActivePlanTask plan={plan} />
+    <ActivePlanTask key={plan.id} plan={plan} />
   );
 }

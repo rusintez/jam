@@ -700,6 +700,7 @@ packages/shell-ui/
 
 - Composer footer has a `Build` / `Plan` mode dropdown (`PATCH /threads/:threadId/mode`, principal-only, persisted on `threads.plan_mode`). Members see a read-only Plan badge. Mode changes broadcast `thread.updated` and update the composer placeholder.
 - In Plan mode the agent prompt requires read-only investigation followed by `propose_plan`; `ThreadAgent` blocks mutating tools until the principal approves and the plan becomes active. Approving a plan switches the thread to Build mode automatically and resumes execution against the plan.
+- Plan cards start collapsed by default; expansion is persisted in `localStorage` per thread/plan (`shell-plan-open:<threadId>:<planId>`). Collapsed proposed plans hide their step list and approval footer until expanded; active/completed plans restore their last expanded state.
 - Proposed and active plan cards use the shadcn card surface (`background`, border, radius), step/queue rows with `border-bottom` separators, and a `300px` internal scroll box so long plans do not cover the thread. Proposed plan CTA reads **Approve & build**; Deny remains.
 
 ## Lazy speech-to-text dictation (2026-12-20)

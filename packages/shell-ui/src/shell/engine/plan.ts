@@ -21,6 +21,44 @@ export const planProgress = (
   return { total: plan.steps.length, completed, inProgress, pending };
 };
 
+export const PLAN_OPEN_STORAGE_PREFIX = "shell-plan-open:";
+
+export type IPlanStorage = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+};
+
+export const planOpenStorageKey = (threadId: string, planId: string) =>
+  `${PLAN_OPEN_STORAGE_PREFIX}${encodeURIComponent(threadId)}:${encodeURIComponent(planId)}`;
+
+export const readPlanExpanded = (
+  storage: IPlanStorage | null | undefined,
+  threadId: string,
+  planId: string,
+): boolean => {
+  try {
+    return storage?.getItem(planOpenStorageKey(threadId, planId)) === "1";
+  } catch {
+    return false;
+  }
+};
+
+export const writePlanExpanded = (
+  storage: IPlanStorage | null | undefined,
+  threadId: string,
+  planId: string,
+  expanded: boolean,
+): void => {
+  try {
+    storage?.setItem(
+      planOpenStorageKey(threadId, planId),
+      expanded ? "1" : "0",
+    );
+  } catch {
+    // Storage can be unavailable in private or embedded contexts.
+  }
+};
+
 export const planTriggerTitle = (plan: IThreadPlan): string => {
   const progress = planProgress(plan);
   if (plan.status === "active") {
