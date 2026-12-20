@@ -69,10 +69,11 @@
 
 .shell-sidebar-section-head {
   display: flex;
+  min-height: 2rem;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0;
+  padding-inline-end: 5px;
 }
 
 .shell-access-note {
