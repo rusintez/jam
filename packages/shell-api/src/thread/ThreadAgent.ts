@@ -176,6 +176,8 @@ import { studioSkillSource } from "../skills/studio";
 import { sitesSkillSource } from "../skills/sites";
 import { createWidgetToolRegistration } from "../widgets/tools";
 import { createPlanToolRegistrations } from "./plan-tools";
+import { createThreadConnectToolRegistrations } from "../connect/tools";
+import { renderGoogleConnectPrompt } from "../connect/prompt";
 import {
   activatePlan,
   createProposedPlan,
@@ -448,6 +450,25 @@ export class ThreadAgent extends DurableObject<Env> {
     };
   }
 
+  private googleConnectSection() {
+    return {
+      key: "google-connect",
+      render: async () =>
+        this.activePrincipal
+          ? renderGoogleConnectPrompt(this.env, this.threadId)
+          : undefined,
+      tag: false,
+    };
+  }
+
+  private teamSection() {
+    return {
+      key: "workspace-team",
+      render: async () => this.renderTeamPrompt(),
+      tag: false,
+    };
+  }
+
   private shellSections() {
     return [
       { key: "preamble", render: () => sandboxSystemPrompt(), tag: false },
@@ -487,11 +508,8 @@ export class ThreadAgent extends DurableObject<Env> {
           ),
         tag: false,
       },
-      {
-        key: "workspace-team",
-        render: async () => this.renderTeamPrompt(),
-        tag: false,
-      },
+      this.teamSection(),
+      this.googleConnectSection(),
     ];
   }
 
@@ -675,9 +693,17 @@ export class ThreadAgent extends DurableObject<Env> {
     ];
   }
 
-  private retrievalTools() {
+  private retrievalTools(includeConnect = true) {
     return [
       this.attachFileTool(),
+      ...(includeConnect
+        ? createThreadConnectToolRegistrations({
+            env: this.env,
+            threadId: this.threadId,
+            actorId: () => this.activeActor.id,
+            isPrincipal: () => this.activePrincipal,
+          })
+        : []),
       webSearchTool({
         source: createShellWebSearchSource(this.env.AI),
         limit: 5,
@@ -687,8 +713,11 @@ export class ThreadAgent extends DurableObject<Env> {
     ];
   }
 
-  private shellTools() {
-    return [...this.collaborationTools(), ...this.retrievalTools()];
+  private shellTools(includeConnect = true) {
+    return [
+      ...this.collaborationTools(),
+      ...this.retrievalTools(includeConnect),
+    ];
   }
 
   private installApprovalHook() {
@@ -798,10 +827,11 @@ export class ThreadAgent extends DurableObject<Env> {
     if (this.toolsInstalled) return;
     this.toolsInstalled = true;
     this.installApprovalHook();
+    const thread = await getThreadById(this.env.DB, this.threadId);
     this.registry.install({
       name: "shell-sandbox",
       sections: this.shellSections(),
-      tools: this.shellTools(),
+      tools: this.shellTools(thread?.kind !== "cos"),
     });
     this.registry.install(
       await piSkills([

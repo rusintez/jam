@@ -115,6 +115,28 @@ const APPROVAL_POLICIES: Record<string, IApprovalToolPolicy> = {
     description:
       "Activates the proposed multi-step plan and switches the thread to Build mode before the agent continues.",
   },
+  gmail_labels_delete: {
+    risk: "destructive",
+    title: "Delete Gmail label",
+    description:
+      "Deletes a Gmail label from the connected Google account and removes it from messages.",
+  },
+  google_calendar_delete: {
+    risk: "destructive",
+    title: "Delete Google Calendar",
+    description:
+      "Deletes an app-created Google Calendar and all of its events.",
+  },
+  google_calendar_event_delete: {
+    risk: "destructive",
+    title: "Delete Google Calendar event",
+    description: "Deletes an event from an app-created Google Calendar.",
+  },
+  google_drive_delete_file: {
+    risk: "destructive",
+    title: "Delete Google Drive file",
+    description: "Permanently deletes an app-accessible Google Drive file.",
+  },
 };
 
 const READ_ONLY_TOOLS: Record<string, true> = {
@@ -150,6 +172,18 @@ const READ_ONLY_TOOLS: Record<string, true> = {
   schedule_list: true,
   show_widget: true,
   update_plan_step: true,
+  google_connection_status: true,
+  gmail_labels_list: true,
+  google_calendar_list: true,
+  google_calendar_events_list: true,
+  google_calendar_event_get: true,
+  google_drive_list_files: true,
+  google_drive_get_file: true,
+  google_drive_export_file: true,
+  google_docs_read: true,
+  google_sheets_read: true,
+  google_slides_read: true,
+  google_meet_get_space: true,
 };
 
 export const isReadOnlyTool = (toolName: string): boolean =>

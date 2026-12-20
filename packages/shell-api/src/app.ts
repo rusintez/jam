@@ -1,4 +1,5 @@
 import { onboarding } from "./routes/onboarding";
+import { connect } from "./routes/connect";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { authMiddleware } from "./auth/middleware";
@@ -58,6 +59,7 @@ const app = new Hono<AppEnv>()
   .route("/api/shell/mcp-tokens", mcpTokens)
   .route("/api/shell/push", push)
   .route("/api/shell/speech", speech)
+  .route("/api/shell/connect", connect)
   .route("/api/shell", files)
   .route("/api/shell", sandboxes)
   .route("/api/shell", schedules)

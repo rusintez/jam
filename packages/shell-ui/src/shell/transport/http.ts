@@ -59,6 +59,7 @@ import {
   type IFileArtifactResult,
   type IProject,
   type IProjectCreateInput,
+  type IGoogleConnectStatus,
   type IProjectStyleGuideInput,
   type IProjectStyleGuideList,
   type IProjectUpdateInput,
@@ -739,6 +740,25 @@ const auditQueryString = (
   return suffix ? `?${suffix}` : "";
 };
 
+const createHttpGoogleConnect = (baseUrl: string) => {
+  const requestJson = makeRequester(baseUrl);
+  return {
+    getGoogleConnection: (workspaceId: string) =>
+      requestJson<IGoogleConnectStatus>(
+        `/api/shell/connect/google/status?workspaceId=${encodeURIComponent(workspaceId)}`,
+      ),
+    disconnectGoogle: (workspaceId: string) =>
+      requestJson<IGoogleConnectStatus>(
+        "/api/shell/connect/google/disconnect",
+        {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({ workspaceId }),
+        },
+      ),
+  };
+};
+
 const createHttpTeam = (requestJson: Requester) => ({
   getWorkspaceTeam: (workspaceId: string) =>
     requestJson<IWorkspaceTeam>(
@@ -996,6 +1016,7 @@ export const createHttpTransport = (baseUrl = ""): IShellTransport => ({
   ...createHttpSpeech(baseUrl),
   ...createHttpMcpTokens(baseUrl),
   ...createBoardTransport(baseUrl),
+  ...createHttpGoogleConnect(baseUrl),
   subscribeWorkspace,
   subscribeAccount,
   subscribeThread,

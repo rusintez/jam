@@ -16,6 +16,7 @@ export default defineConfig({
         "src/cos/**",
         "src/computers/**",
         "src/routes/**",
+        "src/connect/**",
         "src/db/**",
         "src/auth/middleware.ts",
         "src/auth/oauth.ts",

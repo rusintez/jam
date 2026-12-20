@@ -48,7 +48,7 @@ contract for both packages; detailed frontend and backend designs live in
 
 ## 2. Decisions and rationale
 
-### 2.1 Two isolated packages
+### 2.1 Isolated packages
 
 - **`@uikit/shell-ui`**: product UI + pure UI/domain engine; exports TS source
   directly like `@uikit/board`; owns a standalone Vite dev harness
@@ -56,7 +56,11 @@ contract for both packages; detailed frontend and backend designs live in
 - **`@uikit/shell-api`**: standalone Cloudflare Worker + DOs + D1/R2 + Fly
   Sprites integration. Owns auth, tenancy, loops, durable agent runtime, and
   browser-safe contracts exported at `@uikit/shell-api/contracts`.
-- Both packages are isolated from existing Jam packages from day one. Do not
+- **`@uikit/connect`**: isolated provider-connector library (`packages/connect`)
+  owning non-sensitive OAuth scopes/helpers, token sealing, Google API clients,
+  and tool definitions consumed by `shell-api`; it has no Cloudflare or UI
+  imports and can be reused by other backend packages.
+- All packages are isolated from existing Jam packages from day one. Do not
   import `packages/board`, `packages/app`, `packages/api`, or
   `packages/api-client`.
 
@@ -246,3 +250,4 @@ Account ──1:N── Workspaces ──1:N── Projects ──1:N── Thre
 | 2026-12-15 | Backend: Worker/Hono/D1/R2/DOs + `agents` + `pi-durable` + Fly Sprites; custom HTTP+WebSocket shell transport                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 2026-12-15 | PWA deferred, architecture kept PWA-ready with workspace-scoped caching                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 2026-12-19 | [Onboarding](onboarding-spec.md) renders a private thread from the setup record. A tool-free assistant suggests editable replies and one optional follow-up. The API stores setup records and confirmed profiles by session user and workspace in D1, with 30-day draft expiry and revision checks. Company style guides are constructed from a public website URL by `POST /workspaces/:id/style-guide/from-url` into professional brand guidelines plus a component library, with manual fallback when the site is unavailable; guides live by workspace, are overridden by project DESIGN.md, and feed threads and Studio generation. Members read effective guidance through thread-authorized endpoints. Private profiles enter only the principal's private CoS prompt, never shared prompts or workspace events. |
+| 2026-12-20 | Added isolated `packages/connect` (`@uikit/connect`) and the Shell Google Workspace connector using a separate `GOOGLE_CONNECT_*` OAuth client with non-sensitive scopes only: Gmail labels, app-created/public calendars, `drive.file` for Drive/Docs/Sheets/Slides, and Meet space settings; Contacts excluded. Connection stored per account in D1 (`google_connections`, `google_app_calendars`, migration 0023) with AES-GCM token sealing, principal-only routes/UI Library → Connectors, and tools/resources exposed to MCP, CoS, and principal ThreadAgent runs. See [google-connect.md](google-connect.md).                                                                                                                                                                                                    |

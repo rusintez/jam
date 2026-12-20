@@ -7,7 +7,7 @@ import { mcpApprovalGate, type IClientApprovalContext } from "./approval-gate";
 import { shellTools } from "./tools";
 import type { IShellToolContext } from "./tools-base";
 
-const INSTRUCTIONS = `Shell is your team's multiplayer AI workspace. Use these tools and resources to inspect and manage the signed-in user's accessible workspaces: projects, threads, inbox replies, teammates, invites, Library resources/sandboxes, and audit history. Permissions mirror the signed-in user (principals manage everything; members only access shared threads). Read before mutating, use real ids returned by tools, and report what changed. Destructive actions require care. CoS can clean up the workspace, fix access via invites/removals, share/unlink resources, follow up with send_thread_message, and summarize work/blockers from digests and thread reads.`;
+const INSTRUCTIONS = `Shell is your team's multiplayer AI workspace. Use these tools and resources to inspect and manage the signed-in user's accessible workspaces: projects, threads, inbox replies, teammates, invites, Library resources/sandboxes, audit history, and (when the principal connected it) the non-sensitive Google Workspace connector for Gmail labels, app-created/public calendars, app-accessible Drive/Docs/Sheets/Slides files, and Meet space settings. Permissions mirror the signed-in user (principals manage everything; members only access shared threads). Read before mutating, use real ids returned by tools, and report what changed. Destructive actions require care. CoS can clean up the workspace, fix access via invites/removals, share/unlink resources, follow up with send_thread_message, and summarize work/blockers from digests and thread reads.`;
 
 type IResourceSpec = {
   name: string;
@@ -44,6 +44,33 @@ const registerReadResource = (
       ],
     }),
   );
+};
+
+const googleResourceSpecs = (workspaceId: string): IResourceSpec[] => {
+  const base = `shell://workspace/${workspaceId}`;
+  return [
+    {
+      name: `workspace-google-${workspaceId}`,
+      uri: `${base}/google`,
+      title: "Google Workspace connection",
+      description:
+        "Google connector status, non-sensitive capabilities, limitations, and app-created calendars.",
+    },
+    {
+      name: `workspace-google-drive-${workspaceId}`,
+      uri: `${base}/google-drive`,
+      title: "Google Drive app files",
+      description:
+        "Recent Drive files created or picked for this app (drive.file scope).",
+    },
+    {
+      name: `workspace-google-gmail-${workspaceId}`,
+      uri: `${base}/google-gmail`,
+      title: "Gmail labels",
+      description:
+        "Gmail labels visible to the non-sensitive gmail.labels scope.",
+    },
+  ];
 };
 
 const workspaceResourceSpecs = (workspaceId: string, principal: boolean) => {
@@ -90,6 +117,7 @@ const workspaceResourceSpecs = (workspaceId: string, principal: boolean) => {
         title: "Pending thread invites",
         description: "Pending invites with emails, threads, and expiry.",
       },
+      ...googleResourceSpecs(workspaceId),
     );
   }
   return specs;

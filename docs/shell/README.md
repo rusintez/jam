@@ -1,7 +1,7 @@
 # Shell: multiplayer AI workspace
 
 > Durable design record for the new Codex/ChatGPT-desktop-style web app.
-> **Status (2026-12-16): deployed for real at https://breezy.zsx.app (`/` and `/ui/`, Google OAuth callback `/api/auth/callback/google`).**
+> **Status (2026-12-20): deployed for real at https://breezy.zsx.app (`/` and `/ui/`, Google OAuth callback `/api/auth/callback/google`); Google Workspace connector (`@uikit/connect`, non-sensitive scopes) implemented in Library → Connectors, MCP/CoS tools, and principal thread agents. The Google Cloud project `breezy-connect` is configured and published (External/In production), Worker secrets `GOOGLE_CONNECT_CLIENT_ID`/`GOOGLE_CONNECT_CLIENT_SECRET` are uploaded, remote migration 0023 is applied, and the public privacy policy is at https://privacy.zsx.app/ (separate `breezy-privacy` Worker). Connector application code still needs merging/deploying from this branch; setup in [google-connect.md](google-connect.md).**
 > `packages/shell-ui` + `packages/shell-api` now implement real Google
 > sign-in/sign-up, per-user accounts/workspaces with default sandbox + CoS,
 > real thread invite links and acceptance, MCP resources/tools over the workspace
@@ -13,8 +13,10 @@
 > first Google sign-in. Agents can inspect/manage projects, threads, inbox,
 > teammates, invites, Library resources/sandboxes, and audit history through the
 > `/api/mcp` Streamable HTTP MCP server (bearer token created in Library →
-> Agent access) and through CoS's workspace tools. `SPRITES_TOKEN`, `DEEPSEEK_API_KEY`, Google OAuth
-> credentials, and `SESSION_SECRET` are production Worker secrets.
+> Agent access) and through CoS's workspace tools. `SPRITES_TOKEN`,
+> `DEEPSEEK_API_KEY`, Google OAuth credentials, `SESSION_SECRET`, and (for the
+> connector) `GOOGLE_CONNECT_CLIENT_ID` / `GOOGLE_CONNECT_CLIENT_SECRET` are
+> production Worker secrets.
 
 This directory is the source of truth for the Shell product. Read it in this
 order:
@@ -26,6 +28,7 @@ order:
 | [backend.md](backend.md)                     | `shell-api`: Cloudflare Worker, D1 schema/authz, WorkspaceDO, ThreadAgent/pi-durable, CoSAgent, ComputerDO/Fly Sprites, APIs/WS protocol |
 | [plan.md](plan.md)                           | Phased implementation plan, acceptance criteria, guardrails, decision log, compaction handoff checklist                                  |
 | [studio-drive-spec.md](studio-drive-spec.md) | Wishlist spec: Studio backport + comments, Drive, Studio 2.0, preview panel/local hosting, plan mode                                     |
+| [google-connect.md](google-connect.md)       | Google Workspace connector app setup, non-sensitive scope matrix, OAuth/storage security, tools/resources, limitations                   |
 
 Update these docs whenever a decision or milestone changes; do not rely on chat
 history for architecture context.
@@ -61,9 +64,11 @@ Shell is a multiplayer ChatGPT/Codex-like web workspace:
 
 1. **Library** is the sidebar label for the resource hub. Resources are
    principal-only; members only get resources explicitly shared into a thread.
-2. Two packages: **`packages/shell-ui`** (`@uikit/shell-ui`) and
-   **`packages/shell-api`** (`@uikit/shell-api`). `shell-ui` owns its own
-   isolated Vite dev harness; no third app package is required.
+2. Isolated packages: **`packages/shell-ui`** (`@uikit/shell-ui`),
+   **`packages/shell-api`** (`@uikit/shell-api`), and **`packages/connect`**
+   (`@uikit/connect`, provider-connector scope/OAuth/API/tool library consumed
+   by `shell-api`). `shell-ui` owns its own isolated Vite dev harness; no third
+   app package is required.
 3. **Read-only threads** are completely read-only: no composer, invites,
    context edits, or agent mutations. They can still be linked as reference
    context.

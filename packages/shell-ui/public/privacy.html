@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="index, follow" />
+    <title>Breezy Google Workspace Connector Privacy Policy</title>
+    <style>
+      :root { color-scheme: light; }
+      body {
+        margin: 0;
+        background: #f7f7f8;
+        color: #18181b;
+        font: 16px/1.6 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 48px auto;
+        padding: 40px;
+        background: #fff;
+        border: 1px solid #e4e4e7;
+        border-radius: 16px;
+      }
+      h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.2; }
+      h2 { margin: 28px 0 8px; font-size: 18px; }
+      .updated { color: #71717a; margin: 0 0 24px; }
+      p { margin: 0 0 12px; }
+      a { color: #2563eb; }
+      @media (max-width: 640px) {
+        main { margin: 0; padding: 24px; border: 0; border-radius: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Breezy Google Workspace Connector Privacy Policy</h1>
+      <p class="updated">Last updated: 20 December 2026</p>
+
+      <p>
+        Breezy offers an optional Google Workspace connector that lets a
+        workspace principal connect a Google Account so that Breezy workspace
+        agents can access Google Workspace data at the user's request. The
+        connector uses Google OAuth 2.0 and requests only non-sensitive scopes.
+      </p>
+
+      <h2>Data accessed</h2>
+      <ul>
+        <li>
+          Google Account email address and basic profile
+          (<code>openid</code>, <code>email</code>, <code>profile</code>) to
+          identify the connected account.
+        </li>
+        <li>
+          Gmail labels (<code>gmail.labels</code>) to list and manage labels.
+          Breezy does not access Gmail messages, threads, drafts, attachments,
+          or send email.
+        </li>
+        <li>
+          Secondary Google Calendars and events created by the app
+          (<code>calendar.app.created</code>), and public calendar events
+          (<code>calendar.events.public.readonly</code>). Breezy does not access
+          the user's primary or private calendars.
+        </li>
+        <li>
+          Files created by or explicitly opened for the app in Google Drive,
+          Google Docs, Google Sheets and Google Slides
+          (<code>drive.file</code>). Breezy does not browse other Drive files.
+        </li>
+        <li>
+          Google Meet space settings
+          (<code>meetings.space.settings</code>) to view or update settings for
+          Meet spaces supplied by the user. Breezy does not access recordings,
+          transcripts, or conference records.
+        </li>
+      </ul>
+
+      <h2>How data is used and stored</h2>
+      <p>
+        We use this access only to provide the features requested by the
+        workspace principal and its agents inside Breezy. OAuth access and
+        refresh tokens are encrypted at rest and stored in the workspace's
+        Cloudflare D1 database. Google Workspace data is not sold, shared for
+        advertising, or used to train AI models. Authorized agents may read or
+        modify data only through Breezy's Google Workspace tools while the
+        connector is connected.
+      </p>
+
+      <h2>Disconnecting</h2>
+      <p>
+        You can disconnect the connector at any time in Breezy under
+        Library &rarr; Connectors. Disconnecting revokes the OAuth grant when
+        possible and deletes the stored tokens and tracked app calendar
+        metadata.
+      </p>
+
+      <h2>Limited Use</h2>
+      <p>
+        Breezy's use and transfer to any other app of information received from
+        Google APIs will adhere to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer"
+          >Google API Services User Data Policy</a
+        >, including the Limited Use requirements.
+      </p>
+
+      <h2>Contact</h2>
+      <p><a href="mailto:vlad@zsx.app">vlad@zsx.app</a></p>
+    </main>
+  </body>
+</html>

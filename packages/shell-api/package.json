@@ -33,6 +33,7 @@
     "@earendil-works/pi-durable": "1.8.0",
     "@earendil-works/pi-schema": "1.8.0",
     "@modelcontextprotocol/server": "2.5.0",
+    "@uikit/connect": "workspace:*",
     "agents": "0.35.1",
     "hono": "^4.10.4",
     "marked": "^18.4.1",

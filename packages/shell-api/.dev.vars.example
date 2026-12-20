@@ -5,6 +5,10 @@ SHELL_APP_ORIGIN=http://localhost:5175,http://127.0.0.1:5175
 # Production Google OAuth (same client as Jam; callback https://breezy.zsx.app/api/auth/callback/google).
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+# Separate Google OAuth client for the Google Workspace connector (non-sensitive scopes only).
+# Authorized redirect URI: {AUTH_ORIGIN}/api/shell/connect/google/callback.
+GOOGLE_CONNECT_CLIENT_ID=
+GOOGLE_CONNECT_CLIENT_SECRET=
 # Generate with: openssl rand -hex 48
 SESSION_SECRET=
 DEEPSEEK_API_KEY=

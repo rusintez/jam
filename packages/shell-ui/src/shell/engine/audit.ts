@@ -16,6 +16,7 @@ export const AUDIT_CATEGORIES: IAuditCategory[] = [
   { value: "file.", label: "Files" },
   { value: "invite.", label: "Invites" },
   { value: "approval.", label: "Approvals" },
+  { value: "google.", label: "Google Workspace" },
   { value: "account.", label: "Account membership" },
 ];
 
@@ -28,6 +29,8 @@ export const AUDIT_KIND_LABELS: Record<string, string> = {
   "board.comment_deleted": "Deleted board comment",
   "artifact.deleted": "Deleted artifact",
   "approval.approved": "Approved action",
+  "google.connected": "Connected Google Workspace",
+  "google.disconnected": "Disconnected Google Workspace",
   "approval.cancelled": "Cancelled approval",
   "approval.denied": "Denied action",
   "approval.expired": "Expired approval",

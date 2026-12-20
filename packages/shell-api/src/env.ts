@@ -14,6 +14,8 @@ export type Env = {
   SESSION_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  GOOGLE_CONNECT_CLIENT_ID?: string;
+  GOOGLE_CONNECT_CLIENT_SECRET?: string;
   DEEPSEEK_API_KEY?: string;
   DEEPSEEK_MODEL?: string;
   SPRITE_TOKEN?: string;

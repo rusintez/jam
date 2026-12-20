@@ -28,6 +28,7 @@ import { SkillsCategoryView } from "./SkillsCategoryView";
 import { StyleGuidesCategoryView } from "./StyleGuidesCategoryView";
 import { TeammatesCategoryView } from "./TeammatesCategoryView";
 import { ActivityCategoryView } from "./audit/ActivityCategoryView";
+import { ConnectorsCategoryView } from "./ConnectorsCategoryView";
 import { WorkspaceCard, NewWorkspaceCard } from "./WorkspaceCard";
 import { WorkspaceDetail } from "./WorkspaceDetail";
 import {
@@ -412,6 +413,30 @@ function SkillsContent({ data }: { data: ILibraryData }) {
   );
 }
 
+type ISimpleRenderer = (
+  data: ILibraryData,
+  actions: ICategoryActions,
+) => React.ReactNode;
+
+const SIMPLE_RENDERERS: Partial<Record<LibraryCategoryKey, ISimpleRenderer>> = {
+  workspaces: (data, actions) => (
+    <WorkspacesGrid home={data.home} actions={actions} />
+  ),
+  teammates: data => (
+    <TeammatesCategoryView team={data.team} loading={data.teamLoading} />
+  ),
+  activity: data => <ActivityContent data={data} />,
+  schedules: data => (
+    <SchedulesCategoryView
+      schedules={data.schedules}
+      loading={data.schedulesLoading}
+      onCancel={data.onCancelSchedule}
+    />
+  ),
+  styleGuides: data => <StyleGuidesContent data={data} />,
+  skills: data => <SkillsContent data={data} />,
+};
+
 function CategoryContent({
   category,
   data,
@@ -421,21 +446,14 @@ function CategoryContent({
   data: ILibraryData;
   actions: ICategoryActions;
 }) {
-  if (category === "workspaces") {
-    return <WorkspacesGrid home={data.home} actions={actions} />;
-  }
-  if (category === "teammates") {
+  const renderSimple = SIMPLE_RENDERERS[category];
+  if (renderSimple) return renderSimple(data, actions);
+  if (category === "connectors") {
     return (
-      <TeammatesCategoryView team={data.team} loading={data.teamLoading} />
-    );
-  }
-  if (category === "activity") return <ActivityContent data={data} />;
-  if (category === "schedules") {
-    return (
-      <SchedulesCategoryView
-        schedules={data.schedules}
-        loading={data.schedulesLoading}
-        onCancel={data.onCancelSchedule}
+      <ConnectorsCategoryView
+        home={data.home}
+        transport={data.transport}
+        onEvent={event => data.api.applyAccountEvent(event)}
       />
     );
   }

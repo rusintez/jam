@@ -13,6 +13,7 @@ import { listWorkspaceAudit } from "../../audit/service";
 import { getWorkspaceHome, listUserWorkspaces } from "../../db/workspaces";
 import type { Env } from "../../env";
 import { requireThread, requireWorkspace, type IMcpActor } from "./core";
+import { readGoogleConnectResource } from "../../connect/tools";
 
 const truncate = (value: string | undefined, max = 500) => {
   if (!value) return undefined;
@@ -363,6 +364,11 @@ export const readResource = async (env: Env, actor: IMcpActor, uri: string) => {
     library: () => listLibrary(env, actor, workspaceId),
     teammates: () => listTeammates(env, actor, workspaceId),
     invites: () => listInvites(env, actor, workspaceId),
+    google: () => readGoogleConnectResource(env, actor, workspaceId, "google"),
+    "google-drive": () =>
+      readGoogleConnectResource(env, actor, workspaceId, "google-drive"),
+    "google-gmail": () =>
+      readGoogleConnectResource(env, actor, workspaceId, "google-gmail"),
   };
   const reader = readers[leaf ?? "overview"];
   if (!reader) throw new Error("Unknown workspace resource");
