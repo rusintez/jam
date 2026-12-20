@@ -17,6 +17,7 @@ import { NewAccountDialog } from "./NewAccountDialog";
 import { StudioPanel } from "./studio/StudioPanel";
 import { UiAgentBridge } from "./UiAgentBridge";
 import { ShellAgentSurface } from "./ShellAgentSurface";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Sidebar } from "./sidebar/Sidebar";
 import { CommandPalette } from "./command-palette/CommandPalette";
 import { PanelResizer } from "./panel-resizer";
@@ -66,7 +67,9 @@ function MainLoading() {
   return (
     <div className="shell-empty-state">
       <span className="shell-spinner" aria-hidden="true" />
-      <p>Loading account…</p>
+      <p>
+        <Shimmer>Loading account…</Shimmer>
+      </p>
     </div>
   );
 }

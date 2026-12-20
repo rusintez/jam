@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { Virtualizer } from "@ui-sdk/core";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
 import type { IThreadSnapshot } from "@uikit/shell-api/contracts";
 import { activeRuns } from "../../engine/runs";
@@ -35,7 +36,9 @@ function TimelineStatus({
       data-visible={loading || error ? "" : undefined}
       aria-live="polite"
     >
-      <span>{loading ? "Loading earlier messages…" : error}</span>
+      <span>
+        {loading ? <Shimmer>Loading earlier messages…</Shimmer> : error}
+      </span>
     </div>
   );
 }

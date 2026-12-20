@@ -5,6 +5,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "cn";
+import { Shimmer } from "./shimmer";
 import {
   CheckCircleIcon,
   ChevronDownIcon,
@@ -81,7 +82,13 @@ export function ToolHeader({
       </span>
       <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs">
         {statusIcons[state]}
-        {statusLabels[state]}
+        {state === "input-streaming" ||
+        state === "input-available" ||
+        state === "approval-requested" ? (
+          <Shimmer>{statusLabels[state]}</Shimmer>
+        ) : (
+          statusLabels[state]
+        )}
       </span>
       <ChevronDownIcon className="ai-tool-chevron size-4 shrink-0 transition-transform" />
     </CollapsibleTrigger>

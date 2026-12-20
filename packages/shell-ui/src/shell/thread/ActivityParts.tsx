@@ -24,6 +24,7 @@ import {
 } from "@/components/ai-elements/tool";
 import type { IMessagePart } from "@uikit/shell-api/contracts";
 import { BrainIcon, ChevronDownIcon } from "lucide-react";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { friendlyThought, friendlyToolLabel } from "../engine/friendly";
 
 export type IActivityPart = Extract<IMessagePart, { type: "thought" | "tool" }>;
@@ -56,7 +57,13 @@ export function ThoughtPart({
           <BrainIcon size={16} />
         </span>
         <span className="shell-activity-label">
-          <span>{label.title}</span>
+          <span>
+            {part.status === "streaming" ? (
+              <Shimmer>{label.title}</Shimmer>
+            ) : (
+              label.title
+            )}
+          </span>
           {label.detail ? (
             <span className="shell-activity-snippet">· {label.detail}</span>
           ) : null}
@@ -202,7 +209,11 @@ export function ActivityGroup({ parts }: { parts: readonly IActivityPart[] }) {
         {summary.status ? (
           <span className="shell-activity-status">
             <span className="shell-activity-dot" aria-hidden="true" />
-            {summary.status}
+            {summary.statusKind === "running" ? (
+              <Shimmer>{summary.status}</Shimmer>
+            ) : (
+              summary.status
+            )}
           </span>
         ) : null}
         <span className="shell-activity-count">{parts.length} steps</span>

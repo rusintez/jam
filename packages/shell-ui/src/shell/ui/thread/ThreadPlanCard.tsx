@@ -18,6 +18,7 @@ import {
 import { Task, TaskContent, TaskTrigger } from "@/components/ai-elements/task";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { CheckIcon, ListTodoIcon, XIcon } from "lucide-react";
 import {
   planProgress,
@@ -122,7 +123,7 @@ function ProposedPlanFooter({ plan }: { plan: IThreadPlan }) {
           />
         ) : (
           <span className="shell-plan-wait">
-            Waiting for principal approval
+            <Shimmer>Waiting for principal approval</Shimmer>
           </span>
         )}
       </PlanFooter>
@@ -181,17 +182,25 @@ function PlanQueue({ steps }: { steps: readonly IPlanStep[] }) {
             <QueueItemIndicator completed={completed} />
             <div className="shell-plan-queue-body">
               <QueueItemContent completed={completed}>
-                {step.title}
+                {step.status === "in_progress" ? (
+                  <Shimmer>{step.title}</Shimmer>
+                ) : (
+                  step.title
+                )}
               </QueueItemContent>
               {step.detail ? (
                 <QueueItemDescription completed={completed}>
-                  {step.detail}
+                  {step.status === "in_progress" ? (
+                    <Shimmer>{step.detail}</Shimmer>
+                  ) : (
+                    step.detail
+                  )}
                 </QueueItemDescription>
               ) : null}
             </div>
             {step.status === "in_progress" ? (
               <Badge className="shell-plan-step-badge" variant="secondary">
-                In progress
+                <Shimmer>In progress</Shimmer>
               </Badge>
             ) : null}
           </li>

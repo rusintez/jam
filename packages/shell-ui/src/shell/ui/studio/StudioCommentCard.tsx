@@ -7,6 +7,7 @@ import {
   commentWorkingStep,
   relativeCommentTime,
 } from "../../engine/studio-comments";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { initials } from "../avatar";
 import { StudioThinkingDots } from "./StudioThinkingDots";
 
@@ -154,9 +155,9 @@ function CommentWorking({ step }: { step: string }) {
       role="status"
       aria-live="polite"
     >
-      <span>Working…</span>
+      <Shimmer>Working…</Shimmer>
       {step ? (
-        <span className="shell-studio-comment-working-step">{step}</span>
+        <Shimmer className="shell-studio-comment-working-step">{step}</Shimmer>
       ) : null}
     </p>
   );

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { ArrowUpIcon, WandSparklesIcon } from "lucide-react";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Button } from "@/components/ui/button";
 import type {
   ISetupPrompt,
@@ -114,7 +115,9 @@ function Pending({ text }: { text: string }) {
   return (
     <>
       <p className="setup-user">{text}</p>
-      <p role="status">Thinking…</p>
+      <p role="status">
+        <Shimmer>Thinking…</Shimmer>
+      </p>
     </>
   );
 }

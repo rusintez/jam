@@ -1,5 +1,6 @@
 /* oxlint-disable react/iframe-missing-sandbox */
 import * as React from "react";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { Button } from "@/components/ui/button";
 import type { IWorkspaceDesktopState } from "@uikit/shell-api/contracts";
 import { ExternalLinkIcon, MonitorIcon, RefreshCwIcon } from "lucide-react";
@@ -160,7 +161,9 @@ function DesktopPending({
   return (
     <div className="shell-desktop-pending">
       <span className="shell-spinner" aria-hidden="true" />
-      <strong>Preparing workspace desktop…</strong>
+      <strong>
+        <Shimmer>Preparing workspace desktop…</Shimmer>
+      </strong>
       <p>
         First launch installs KasmVNC, Chrome, and the desktop session. This can
         take a few minutes.

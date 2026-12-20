@@ -27,6 +27,7 @@ import { DriveView } from "./DriveView";
 import { InboxView } from "./InboxView";
 import { InviteAccept } from "./InviteAccept";
 import { LibraryView } from "./LibraryView";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { ShellLayout } from "./ShellLayout";
 import { ShellViewContext, useShellView } from "./shell-view-context";
 import { AccountSettingsView } from "./settings/AccountSettingsView";
@@ -59,7 +60,9 @@ function ShellLoading() {
   return (
     <div className="shell-empty-state">
       <span className="shell-spinner" aria-hidden="true" />
-      <p>Loading account…</p>
+      <p>
+        <Shimmer>Loading account…</Shimmer>
+      </p>
     </div>
   );
 }

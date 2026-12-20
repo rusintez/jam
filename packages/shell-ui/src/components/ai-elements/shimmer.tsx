@@ -16,8 +16,10 @@ export function Shimmer({
 }: IShimmerProps) {
   return (
     <Component
-      className={cn("ai-shimmer", className)}
-      style={{ "--ai-shimmer-duration": `${duration}s` } as React.CSSProperties}
+      className={cn("shimmer", className)}
+      style={
+        { "--shimmer-duration": `${duration * 1000}ms` } as React.CSSProperties
+      }
     >
       {children}
     </Component>
