@@ -113,7 +113,7 @@ email/profile scopes only.
    pnpm exec wrangler deploy
    ```
 
-   Migration `0025_google_connect.sql` is already applied remotely. Deploy from
+   Migration `0026_google_connect.sql` is already applied remotely. Deploy from
    `main` (which includes Durable Object migration `v2` for `BoardDO`). Local dev
    applies the migration through Wrangler's D1 migrations during
    `wrangler dev` / `pnpm dev:api` setup.
