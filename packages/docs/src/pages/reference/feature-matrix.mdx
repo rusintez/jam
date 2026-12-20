@@ -107,7 +107,7 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 ### Drive & Studio
 
 - [x] Drive search by title/thread/creator and kind filter (sites, decks, docs, designs, boards, files, other); artifact cards with metadata/actions.
-- [x] Rename/delete artifact dialogs (principal/creator).
+- [x] Rename/archive artifact dialogs (principal/creator).
 - [x] Studio panel resizable/persisted; overlay below 1080px; unified 52px topbar (50px mobile) with left artifact selector dropdown and right version/device/comments/open/close, no title, header refresh, manual reload, or separate toolbar row.
 - [x] Right-aligned version dropdown (`vX`), device dropdown (desktop/tablet/mobile), open external, sandboxed preview iframe in the unified topbar; new versions auto-reload.
 - [x] Preview scroll/resize bridge + metrics messages.
@@ -169,7 +169,8 @@ Canonical checklist of every shipped capability, grouped by UX surface and compo
 
 ## Storage & operations capabilities
 
-- [x] D1 migrations `0001`–`0021` covering users/sessions/accounts/workspaces/projects/threads/invites/resources/computers/audit/oauth/mcp/files/push/desktops/artifacts/comments/style guides/sites/portals/approval policy/sessions/download URLs/model settings/plans/inbox reads/project appearance/thread agent status/thread plan mode.
+- [x] D1 migrations `0001`-`0022` covering users/sessions/accounts/workspaces/projects/threads/invites/resources/computers/audit/oauth/mcp/files/push/desktops/artifacts/comments/style guides/sites/portals/approval policy/sessions/download URLs/model settings/plans/inbox reads/project appearance/thread agent status/thread plan mode/archive timestamps.
+- [x] Archive instead of delete for threads, projects, Library resources/skills, Studio artifacts, sites, and style guides; only workspaces/accounts remain destructive. Archive view deferred.
 - [x] R2 prefixes for thread files/artifacts/workspace images; workspace deletion cleanup.
 - [x] Wrangler bindings/routes/secrets model and production domains.
 - [x] Local dev commands, local migrations, remote migrations, deploy script.

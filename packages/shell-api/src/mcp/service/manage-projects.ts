@@ -1,7 +1,6 @@
 import type { IProjectColor, IProjectGlyph } from "../../contracts";
 import type { Env } from "../../env";
 import { notifyWorkspace } from "../../workspace/notify";
-import { getThreadSummary } from "../../db/threads";
 import {
   DEFAULT_PROJECT_COLOR,
   DEFAULT_PROJECT_GLYPH,
@@ -73,7 +72,7 @@ export const updateProject = async (
   const access = await requireWorkspace(env, actor, workspaceId);
   ensurePrincipal(access);
   const existing = await env.DB.prepare(
-    "SELECT name, glyph, color, created_at FROM projects WHERE id = ? AND workspace_id = ?",
+    "SELECT name, glyph, color, created_at FROM projects WHERE id = ? AND workspace_id = ? AND archived_at IS NULL",
   )
     .bind(projectIdValue, workspaceId)
     .first<{
@@ -110,7 +109,7 @@ export const updateProject = async (
   return project;
 };
 
-export const deleteProject = async (
+export const archiveProject = async (
   env: Env,
   actor: IMcpActor,
   workspaceId: string,
@@ -119,40 +118,42 @@ export const deleteProject = async (
   const access = await requireWorkspace(env, actor, workspaceId);
   ensurePrincipal(access);
   const existing = await env.DB.prepare(
-    "SELECT id, name FROM projects WHERE id = ? AND workspace_id = ?",
+    `SELECT name, glyph, color, created_at, archived_at
+     FROM projects WHERE id = ? AND workspace_id = ?`,
   )
     .bind(projectIdValue, workspaceId)
-    .first<{ id: string; name: string }>();
+    .first<{
+      name: string;
+      glyph: string | null;
+      color: string | null;
+      created_at: number;
+      archived_at: number | null;
+    }>();
   if (!existing) return fail("Project not found", 404);
-  const movedRows = await env.DB.prepare(
-    "SELECT id FROM threads WHERE project_id = ? AND workspace_id = ?",
+  const archivedAt = existing.archived_at ?? Date.now();
+  await env.DB.prepare(
+    "UPDATE projects SET archived_at = ? WHERE id = ? AND workspace_id = ?",
   )
-    .bind(projectIdValue, workspaceId)
-    .all<{ id: string }>();
-  await env.DB.batch([
-    env.DB.prepare(
-      "UPDATE threads SET project_id = NULL WHERE project_id = ? AND workspace_id = ?",
-    ).bind(projectIdValue, workspaceId),
-    env.DB.prepare("DELETE FROM projects WHERE id = ?").bind(projectIdValue),
-  ]);
+    .bind(archivedAt, projectIdValue, workspaceId)
+    .run();
+  const project = {
+    id: projectIdValue,
+    workspaceId,
+    name: existing.name,
+    glyph: parseProjectGlyph(existing.glyph),
+    color: parseProjectColor(existing.color),
+    archivedAt,
+    createdAt: existing.created_at,
+  };
   await writeAudit(env, actor, {
     workspaceId,
     accountId: access.workspace.account_id,
-    kind: "project.deleted",
+    kind: "project.archived",
     data: { projectId: projectIdValue, name: existing.name },
   });
   await notifyWorkspace(env, workspaceId, {
-    type: "project.deleted",
-    projectId: projectIdValue,
+    type: "project.updated",
+    project,
   });
-  for (const row of movedRows.results) {
-    const summary = await getThreadSummary(env.DB, row.id);
-    if (summary) {
-      await notifyWorkspace(env, workspaceId, {
-        type: "thread.updated",
-        thread: summary,
-      });
-    }
-  }
-  return { deleted: true, projectId: projectIdValue };
+  return project;
 };

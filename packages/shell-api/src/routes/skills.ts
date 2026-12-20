@@ -5,8 +5,8 @@ import { isStudioSkillName, studioLibrarySkill } from "../skills/studio";
 import { isBuiltinAiheroName, toBuiltinLibrarySkills } from "../skills/aihero";
 import type { AppEnv, Env } from "../env";
 import {
+  archiveResource,
   createResource,
-  deleteResource,
   updateResource,
 } from "../mcp/service/manage-library";
 
@@ -54,7 +54,8 @@ const listSkillRows = async (env: Env, workspaceId: string) =>
   (
     await env.DB.prepare(
       `SELECT id, workspace_id, name, config_json, created_at
-       FROM resources WHERE workspace_id = ? AND kind = 'skill'
+       FROM resources
+       WHERE workspace_id = ? AND kind = 'skill' AND archived_at IS NULL
        ORDER BY created_at ASC`,
     )
       .bind(workspaceId)
@@ -64,7 +65,8 @@ const listSkillRows = async (env: Env, workspaceId: string) =>
 const findSkill = async (env: Env, workspaceId: string, skillId: string) =>
   env.DB.prepare(
     `SELECT id, workspace_id, name, config_json, created_at
-     FROM resources WHERE id = ? AND workspace_id = ? AND kind = 'skill'`,
+     FROM resources
+     WHERE id = ? AND workspace_id = ? AND kind = 'skill' AND archived_at IS NULL`,
   )
     .bind(skillId, workspaceId)
     .first<ISkillRow>();
@@ -77,7 +79,8 @@ const duplicateName = async (
 ) => {
   const row = await env.DB.prepare(
     `SELECT id FROM resources
-     WHERE workspace_id = ? AND kind = 'skill' AND lower(name) = lower(?)`,
+     WHERE workspace_id = ? AND kind = 'skill' AND lower(name) = lower(?)
+       AND archived_at IS NULL`,
   )
     .bind(workspaceId, name)
     .first<{ id: string }>();
@@ -170,15 +173,20 @@ skills.patch("/workspaces/:workspaceId/skills/:skillId", async c => {
   return c.json({ ...toSkill(existing), ...parsed.data });
 });
 
-skills.delete("/workspaces/:workspaceId/skills/:skillId", async c => {
+skills.post("/workspaces/:workspaceId/skills/:skillId/archive", async c => {
   const workspaceId = c.req.param("workspaceId");
   const access = await requirePrincipal(c, workspaceId);
   if (!access) return c.json({ error: "Forbidden" }, 403);
   const skillId = c.req.param("skillId");
   const existing = await findSkill(c.env, workspaceId, skillId);
   if (!existing) return c.json({ error: "Skill not found" }, 404);
-  await deleteResource(c.env, c.get("user"), workspaceId, skillId);
-  return c.json({ deleted: true, skillId });
+  const resource = await archiveResource(
+    c.env,
+    c.get("user"),
+    workspaceId,
+    skillId,
+  );
+  return c.json({ archived: true, skillId, resource });
 });
 
 export { skills };

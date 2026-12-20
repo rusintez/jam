@@ -9,7 +9,7 @@ describe("MCP destructive tool approval", () => {
 
   it("returns an elicitation request before executing", () => {
     const gate = mcpApprovalGate(
-      "delete_project",
+      "archive_project",
       { workspaceId: "w1", projectId: "p1", token: "secret" },
       {},
     );
@@ -22,7 +22,7 @@ describe("MCP destructive tool approval", () => {
 
   it("executes only after accepted approval", () => {
     const accepted = mcpApprovalGate(
-      "delete_project",
+      "archive_project",
       { workspaceId: "w1", projectId: "p1" },
       {
         mcpReq: {
@@ -34,7 +34,7 @@ describe("MCP destructive tool approval", () => {
     );
     assert.equal(accepted, null);
     const declined = mcpApprovalGate(
-      "delete_project",
+      "archive_project",
       { workspaceId: "w1", projectId: "p1" },
       {
         mcpReq: {

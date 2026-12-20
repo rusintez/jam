@@ -3,6 +3,7 @@ import { CommandGroup } from "@/components/ui/command";
 import type { IProject, IThreadSummary } from "@uikit/shell-api/contracts";
 import {
   ActivityIcon,
+  ArchiveIcon,
   BellRingIcon,
   Building2Icon,
   FolderIcon,
@@ -24,7 +25,6 @@ import {
   SparklesIcon,
   SunIcon,
   SunMoonIcon,
-  Trash2Icon,
   UserPlusIcon,
   WrenchIcon,
 } from "lucide-react";
@@ -330,12 +330,12 @@ function ProjectPaletteItems({
       ) : null}
       {principal ? (
         <PaletteItem
-          id={`project-delete-${project.id}`}
-          label={`Delete project: ${project.name}`}
-          keywords={`${project.name} remove project`}
-          icon={<Trash2Icon size={15} />}
+          id={`project-archive-${project.id}`}
+          label={`Archive project: ${project.name}`}
+          keywords={`${project.name} archive remove project`}
+          icon={<ArchiveIcon size={15} />}
           onSelect={() =>
-            props.run(() => openProjectDialog({ kind: "delete", project }))
+            props.run(() => openProjectDialog({ kind: "archive", project }))
           }
         />
       ) : null}

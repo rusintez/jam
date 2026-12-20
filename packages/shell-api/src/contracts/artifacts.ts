@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { zTimestamp } from "./tenancy";
 
 export const zArtifactType = z.enum([
   "site",
@@ -62,6 +63,7 @@ export const zArtifactSummary = z.object({
   previewUrl: z.string().nullable(),
   createdBy: z.string().min(1),
   creatorName: z.string(),
+  archivedAt: zTimestamp.nullable().optional(),
   createdAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative(),
   commentCount: z.number().int().nonnegative(),

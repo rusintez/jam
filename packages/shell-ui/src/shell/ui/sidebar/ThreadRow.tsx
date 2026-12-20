@@ -9,6 +9,7 @@ import {
 import { SidebarMenuButton } from "@/components/ui/sidebar";
 import type { IThreadSummary } from "@uikit/shell-api/contracts";
 import {
+  ArchiveIcon,
   LockIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -25,12 +26,16 @@ const STATUS_LABEL: Record<IThreadSidebarStatus, string> = {
 function ThreadRowMenu({
   thread,
   canRename,
+  canArchive,
   onRename,
+  onArchive,
   onSettings,
 }: {
   thread: IThreadSummary;
   canRename: boolean;
+  canArchive: boolean;
   onRename: () => void;
+  onArchive: () => void;
   onSettings: () => void;
 }) {
   return (
@@ -42,7 +47,6 @@ function ThreadRowMenu({
             size="icon-sm"
             className="shell-thread-menu"
             aria-label={`Actions for ${thread.title}`}
-            title="Thread actions"
           >
             <MoreHorizontalIcon size={14} aria-hidden="true" />
           </Button>
@@ -59,6 +63,12 @@ function ThreadRowMenu({
           <SettingsIcon size={14} />
           Thread settings
         </DropdownMenuItem>
+        {canArchive ? (
+          <DropdownMenuItem onClick={onArchive}>
+            <ArchiveIcon size={14} />
+            Archive thread
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -87,16 +97,20 @@ export function ThreadRow({
   active,
   status,
   canRename,
+  canArchive,
   onOpen,
   onRename,
+  onArchive,
   onSettings,
 }: {
   thread: IThreadSummary;
   active: boolean;
   status: IThreadSidebarStatus | null;
   canRename: boolean;
+  canArchive: boolean;
   onOpen: () => void;
   onRename: () => void;
+  onArchive: () => void;
   onSettings: () => void;
 }) {
   return (
@@ -120,7 +134,9 @@ export function ThreadRow({
       <ThreadRowMenu
         thread={thread}
         canRename={canRename}
+        canArchive={canArchive}
         onRename={onRename}
+        onArchive={onArchive}
         onSettings={onSettings}
       />
     </div>

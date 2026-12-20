@@ -67,7 +67,7 @@ pattern adapted for shell) and 16px input font size.
   actions.
 - Sidebar shows **Inbox**, **CoS**, **Library**, projects, and all workspace
   threads.
-- Can create/rename/delete projects and threads, invite members to a thread,
+- Can create/rename/archive projects and threads, invite members to a thread,
   link resources into a thread, open CoS/Library.
 
 **Member** (invited teammate):
@@ -127,6 +127,8 @@ is convenience only.
   Studio), and every Library category/resource. Library actions use
   `?category=…&workspace=…&resource=…&new=1` deep-link queries; project and
   session dialogs are triggered through `ui-events.ts` shell events.
+
+- **Archive instead of delete (2026-12-20):** project, thread, Library resource/skill, Studio artifact, and site exposure actions now archive rows rather than hard-deleting them. Archived items disappear from active sidebar, Inbox, Library, linked-thread context, Drive, Sites, and public site routing; the archive view is intentionally deferred. Only runtime workspaces and account/workspace removal remain destructive. Thread rows expose **Archive thread** in the `...` menu; project dialogs use **Archive project**; resources/skills/artifacts/sites use archive confirmations.
 
 ### 2.4 Thread main
 

@@ -58,7 +58,7 @@ export const getProjectStyleGuide = async (
   projectId: string,
 ): Promise<IProjectStyleGuide | null> => {
   const row = await env.DB.prepare(
-    "SELECT * FROM project_style_guides WHERE project_id = ?",
+    "SELECT * FROM project_style_guides WHERE project_id = ? AND archived_at IS NULL",
   )
     .bind(projectId)
     .first<IStyleGuideRow>();
@@ -71,7 +71,7 @@ export const listProjectStyleGuides = async (
 ): Promise<IProjectStyleGuide[]> => {
   const rows = await env.DB.prepare(
     `SELECT * FROM project_style_guides
-     WHERE workspace_id = ? ORDER BY updated_at DESC`,
+     WHERE workspace_id = ? AND archived_at IS NULL ORDER BY updated_at DESC`,
   )
     .bind(workspaceId)
     .all<IStyleGuideRow>();
@@ -83,7 +83,7 @@ export const getWorkspaceStyleGuide = async (
   workspaceId: string,
 ): Promise<IWorkspaceStyleGuide | null> => {
   const row = await env.DB.prepare(
-    "SELECT * FROM workspace_style_guides WHERE workspace_id = ?",
+    "SELECT * FROM workspace_style_guides WHERE workspace_id = ? AND archived_at IS NULL",
   )
     .bind(workspaceId)
     .first<IWorkspaceStyleGuideRow>();
@@ -98,7 +98,8 @@ export const listStyleGuideOverrides = async (
     `SELECT g.project_id, p.name AS project_name, g.name, g.updated_at
      FROM project_style_guides g
      JOIN projects p ON p.id = g.project_id
-     WHERE g.workspace_id = ?
+     WHERE g.workspace_id = ? AND g.archived_at IS NULL
+       AND p.archived_at IS NULL
      ORDER BY p.name ASC`,
   )
     .bind(workspaceId)
@@ -155,6 +156,7 @@ export const setProjectStyleGuide = async (
        name = excluded.name,
        content = excluded.content,
        updated_by = excluded.updated_by,
+       archived_at = NULL,
        updated_at = excluded.updated_at`,
   )
     .bind(
@@ -187,7 +189,8 @@ const writeWorkspaceGuide = async (
   const saved = current
     ? await env.DB.prepare(
         `UPDATE workspace_style_guides
-         SET name = ?, content = ?, updated_by = ?, revision = revision + 1, updated_at = ?
+         SET name = ?, content = ?, updated_by = ?, revision = revision + 1,
+             archived_at = NULL, updated_at = ?
          WHERE workspace_id = ? AND revision = ?`,
       )
         .bind(
@@ -203,7 +206,14 @@ const writeWorkspaceGuide = async (
         `INSERT INTO workspace_style_guides
           (workspace_id, name, content, updated_by, revision, created_at, updated_at)
          VALUES (?, ?, ?, ?, 1, ?, ?)
-         ON CONFLICT(workspace_id) DO NOTHING`,
+         ON CONFLICT(workspace_id) DO UPDATE SET
+           name = excluded.name,
+           content = excluded.content,
+           updated_by = excluded.updated_by,
+           revision = workspace_style_guides.revision + 1,
+           archived_at = NULL,
+           updated_at = excluded.updated_at
+         WHERE workspace_style_guides.archived_at IS NOT NULL`,
       )
         .bind(
           input.workspaceId,
@@ -250,8 +260,10 @@ export const setWorkspaceStyleGuide = async (
 };
 
 export const deleteProjectStyleGuide = async (env: Env, projectId: string) => {
-  await env.DB.prepare("DELETE FROM project_style_guides WHERE project_id = ?")
-    .bind(projectId)
+  await env.DB.prepare(
+    "UPDATE project_style_guides SET archived_at = ?, updated_at = ? WHERE project_id = ? AND archived_at IS NULL",
+  )
+    .bind(Date.now(), Date.now(), projectId)
     .run();
 };
 
@@ -260,9 +272,9 @@ export const deleteWorkspaceStyleGuide = async (
   workspaceId: string,
 ) => {
   await env.DB.prepare(
-    "DELETE FROM workspace_style_guides WHERE workspace_id = ?",
+    "UPDATE workspace_style_guides SET archived_at = ?, updated_at = ? WHERE workspace_id = ? AND archived_at IS NULL",
   )
-    .bind(workspaceId)
+    .bind(Date.now(), Date.now(), workspaceId)
     .run();
 };
 

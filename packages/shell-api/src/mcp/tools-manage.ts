@@ -6,14 +6,14 @@ import {
   zResourceKind,
 } from "../contracts";
 import {
+  archiveArtifactTool,
   createArtifactCommentTool,
-  deleteArtifactTool,
   renameArtifactTool,
   updateArtifactCommentTool,
 } from "./service/artifacts";
 import {
+  archiveProject,
   createProject,
-  deleteProject,
   updateProject,
 } from "./service/manage-projects";
 import {
@@ -24,9 +24,9 @@ import {
   revokeInvite,
 } from "./service/manage-access";
 import {
+  archiveResource,
   createSandbox,
   createResource,
-  deleteResource,
   linkResourceToThread,
   unlinkResourceFromThread,
   updateResource,
@@ -37,13 +37,13 @@ import {
   renameWorkspace,
 } from "../workspaces/management";
 import {
+  archiveThread,
   createThread,
-  deleteThread,
   sendThreadMessage,
   updateThread,
 } from "./service/manage-threads";
 import {
-  deleteWorkspaceSite,
+  archiveWorkspaceSite,
   exposeWorkspaceSite,
   listWorkspaceSites,
   updateWorkspaceSite,
@@ -104,14 +104,14 @@ export const shellManageTools: IShellToolDefinition[] = [
       ),
   }),
   defineTool({
-    name: "delete_project",
-    title: "Delete project",
+    name: "archive_project",
+    title: "Archive project",
     description:
-      "Delete a project; its threads are moved to the top-level thread list, not deleted (principal only).",
+      "Archive a project and its threads from active views (principal only).",
     replay: "unsafe",
     inputSchema: workspaceInput.extend({ projectId: z.string().min(1) }),
     execute: (ctx, args) =>
-      deleteProject(
+      archiveProject(
         ctx.env,
         ctx.actor,
         resolveWorkspaceId(ctx, args.workspaceId),
@@ -197,13 +197,13 @@ export const shellManageTools: IShellToolDefinition[] = [
       }),
   }),
   defineTool({
-    name: "delete_thread",
-    title: "Delete thread",
+    name: "archive_thread",
+    title: "Archive thread",
     description:
-      "Delete a regular thread, its invites, and links. The CoS thread cannot be deleted (principal only).",
+      "Archive a regular thread from active views. The CoS thread cannot be archived (principal only).",
     replay: "unsafe",
     inputSchema: z.object({ threadId: z.string().min(1) }),
-    execute: (ctx, args) => deleteThread(ctx.env, ctx.actor, args.threadId),
+    execute: (ctx, args) => archiveThread(ctx.env, ctx.actor, args.threadId),
   }),
   defineTool({
     name: "send_thread_message",
@@ -319,14 +319,14 @@ export const shellManageTools: IShellToolDefinition[] = [
       }),
   }),
   defineTool({
-    name: "delete_resource",
-    title: "Delete Library resource",
+    name: "archive_resource",
+    title: "Archive Library resource",
     description:
-      "Delete a non-sandbox Library resource and unlink it from threads (principal only).",
+      "Archive a non-sandbox Library resource and hide it from Library and linked threads (principal only).",
     replay: "unsafe",
     inputSchema: workspaceInput.extend({ resourceId: z.string().min(1) }),
     execute: (ctx, args) =>
-      deleteResource(
+      archiveResource(
         ctx.env,
         ctx.actor,
         resolveWorkspaceId(ctx, args.workspaceId),
@@ -445,14 +445,14 @@ export const shellManageTools: IShellToolDefinition[] = [
       ),
   }),
   defineTool({
-    name: "delete_site",
-    title: "Delete site",
+    name: "archive_site",
+    title: "Archive site",
     description:
-      "Remove a site exposure; the server process in the sandbox keeps running (principal only).",
+      "Archive a site exposure; the public URL stops serving and the sandbox process keeps running (principal only).",
     replay: "unsafe",
     inputSchema: workspaceInput.extend({ siteId: z.string().min(1) }),
     execute: (ctx, args) =>
-      deleteWorkspaceSite(
+      archiveWorkspaceSite(
         ctx.env,
         ctx.actor,
         resolveWorkspaceId(ctx, args.workspaceId),
@@ -472,14 +472,14 @@ export const shellManageTools: IShellToolDefinition[] = [
       renameArtifactTool(ctx.env, ctx.actor, args.artifactId, args.title),
   }),
   defineTool({
-    name: "delete_artifact",
-    title: "Delete artifact",
+    name: "archive_artifact",
+    title: "Archive artifact",
     description:
-      "Delete a Studio artifact, its versions, stored files, and comments (principal or artifact creator).",
+      "Archive a Studio artifact and hide it from Drive and Studio lists (principal or artifact creator).",
     replay: "unsafe",
     inputSchema: z.object({ artifactId: z.string().min(1) }),
     execute: (ctx, args) =>
-      deleteArtifactTool(ctx.env, ctx.actor, args.artifactId),
+      archiveArtifactTool(ctx.env, ctx.actor, args.artifactId),
   }),
   defineTool({
     name: "create_artifact_comment",

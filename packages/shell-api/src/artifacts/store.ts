@@ -22,8 +22,9 @@ type IArtifactJoinedRow = {
   current_version_id: string | null;
   created_by: string;
   creator_name: string | null;
-  created_at: number;
+  archived_at?: number | null;
   updated_at: number;
+  created_at: number;
   comment_count: number;
   open_comment_count: number;
   version_count: number;
@@ -88,7 +89,7 @@ const summarySelect = `
   SELECT a.id, a.workspace_id, a.project_id, a.thread_id,
          t.title AS thread_title, p.name AS project_name,
          a.kind, a.title, a.current_version_id,
-         a.created_by, u.name AS creator_name, a.created_at, a.updated_at,
+         a.created_by, u.name AS creator_name, a.archived_at, a.created_at, a.updated_at,
          (SELECT COUNT(*) FROM artifact_comments c WHERE c.artifact_id = a.id) AS comment_count,
          (SELECT COUNT(*) FROM artifact_comments c WHERE c.artifact_id = a.id AND c.status = 'open') AS open_comment_count,
          (SELECT COUNT(*) FROM artifact_versions v WHERE v.artifact_id = a.id) AS version_count
@@ -110,6 +111,7 @@ const toSummary = (env: Env, row: IArtifactJoinedRow): IArtifactSummary => ({
   previewUrl: null,
   createdBy: row.created_by,
   creatorName: row.creator_name ?? "Teammate",
+  ...(row.archived_at ? { archivedAt: row.archived_at } : {}),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
   commentCount: Number(row.comment_count),
@@ -143,7 +145,7 @@ export const listArtifacts = async (
     kind?: string;
   },
 ): Promise<IArtifactSummary[]> => {
-  const clauses = ["a.workspace_id = ?"];
+  const clauses = ["a.workspace_id = ?", "a.archived_at IS NULL"];
   const binds: unknown[] = [input.workspaceId];
   if (!input.principal) {
     clauses.push(
@@ -372,26 +374,15 @@ export const renameArtifactRow = async (
     .run();
 };
 
-export const deleteArtifactRow = async (env: Env, artifactId: string) => {
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM artifact_comments WHERE artifact_id = ?").bind(
-      artifactId,
-    ),
-    env.DB.prepare("DELETE FROM artifact_versions WHERE artifact_id = ?").bind(
-      artifactId,
-    ),
-    env.DB.prepare("DELETE FROM artifacts WHERE id = ?").bind(artifactId),
-  ]);
+export const archiveArtifactRow = async (env: Env, artifactId: string) => {
+  const now = Date.now();
+  await env.DB.prepare(
+    "UPDATE artifacts SET archived_at = COALESCE(archived_at, ?), updated_at = ? WHERE id = ?",
+  )
+    .bind(now, now, artifactId)
+    .run();
+  return now;
 };
-
-export const listArtifactVersionRows = async (env: Env, artifactId: string) =>
-  (
-    await env.DB.prepare(
-      "SELECT * FROM artifact_versions WHERE artifact_id = ?",
-    )
-      .bind(artifactId)
-      .all<IVersionRow>()
-  ).results;
 
 export const findArtifactByThreadTitle = async (
   env: Env,
@@ -400,7 +391,8 @@ export const findArtifactByThreadTitle = async (
 ) =>
   env.DB.prepare(
     `SELECT * FROM artifacts
-     WHERE thread_id = ? AND lower(title) = lower(?) ORDER BY updated_at DESC LIMIT 1`,
+     WHERE thread_id = ? AND lower(title) = lower(?) AND archived_at IS NULL
+     ORDER BY updated_at DESC LIMIT 1`,
   )
     .bind(threadId, title)
     .first<{
@@ -428,17 +420,6 @@ export const getArtifactCommentById = async (
     .bind(commentId)
     .first<ICommentRow>();
   return row ? toComment(row) : null;
-};
-
-export const deleteArtifactCascade = async (env: Env, artifactId: string) => {
-  const versions = await listArtifactVersionRows(env, artifactId);
-  for (const version of versions) {
-    const listed = await env.BUCKET.list({ prefix: `${version.r2_prefix}/` });
-    if (listed.objects.length > 0) {
-      await env.BUCKET.delete(listed.objects.map(object => object.key));
-    }
-  }
-  await deleteArtifactRow(env, artifactId);
 };
 
 export type { IArtifactJoinedRow, IVersionRow, ICommentRow };

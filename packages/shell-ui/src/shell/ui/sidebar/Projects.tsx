@@ -15,13 +15,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  ArchiveIcon,
   ChevronDownIcon,
   FolderPlusIcon,
   MessageSquarePlusIcon,
   MoreHorizontalIcon,
   PencilIcon,
   PlusIcon,
-  Trash2Icon,
 } from "lucide-react";
 import { shell } from "../../shell";
 import type { IShellTransport } from "../../transport/types";
@@ -33,7 +33,7 @@ import {
 } from "../../engine/threads";
 import { ThreadRow } from "./ThreadRow";
 import {
-  DeleteProjectDialog,
+  ArchiveProjectDialog,
   EditProjectDialog,
   NewProjectDialog,
   type IProjectDraft,
@@ -41,6 +41,7 @@ import {
 import { ProjectGlyph } from "../ProjectGlyph";
 import { useIncrementalList } from "../useIncrementalList";
 import { RenameThreadDialog } from "../thread/ThreadRename";
+import { ThreadArchiveDialog } from "../thread/ThreadArchive";
 import {
   onProjectDialog,
   onThreadDialog,
@@ -58,15 +59,15 @@ const errorText = (error: unknown) =>
 function ProjectMenu({
   project,
   onEdit,
-  onDelete,
+  onArchive,
 }: {
   project: IProject;
   onEdit: () => void;
-  onDelete: () => void;
+  onArchive: () => void;
 }) {
   const onAction = (value: string) => {
     if (value === "edit") onEdit();
-    if (value === "delete") onDelete();
+    if (value === "archive") onArchive();
   };
   return (
     <DropdownMenu>
@@ -91,9 +92,9 @@ function ProjectMenu({
           <PencilIcon size={14} />
           Edit project
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onAction("delete")}>
-          <Trash2Icon size={14} />
-          Delete
+        <DropdownMenuItem onClick={() => onAction("archive")}>
+          <ArchiveIcon size={14} />
+          Archive
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -111,11 +112,11 @@ function ThreadRows({
   api: ShellApi;
   className: string;
 }) {
-  const activeIndex = threads.findIndex(
-    thread =>
-      (state.activeNav === "thread" || state.activeNav === "thread-settings") &&
-      state.activeThreadId === thread.id,
-  );
+  const activeId =
+    state.activeNav === "thread" || state.activeNav === "thread-settings"
+      ? state.activeThreadId
+      : null;
+  const activeIndex = threads.findIndex(thread => activeId === thread.id);
   const { visibleCount, sentinelRef } = useIncrementalList(
     threads.length,
     12,
@@ -128,15 +129,13 @@ function ThreadRows({
         <ThreadRow
           key={thread.id}
           thread={thread}
-          active={
-            (state.activeNav === "thread" ||
-              state.activeNav === "thread-settings") &&
-            state.activeThreadId === thread.id
-          }
+          active={activeId === thread.id}
           status={threadSidebarStatus(state.home, thread)}
           canRename={principal && thread.kind === "thread"}
+          canArchive={principal && thread.kind === "thread"}
           onOpen={() => api.openThread(thread.id)}
           onRename={() => openThreadDialog({ kind: "rename", thread })}
+          onArchive={() => openThreadDialog({ kind: "archive", thread })}
           onSettings={() => api.openThreadSettings(thread.id)}
         />
       ))}
@@ -226,14 +225,14 @@ function ProjectGroup({
   api,
   principal,
   onEdit,
-  onDelete,
+  onArchive,
 }: {
   group: IThreadGroup;
   state: ShellState;
   api: ShellApi;
   principal: boolean;
   onEdit: (project: IProject) => void;
-  onDelete: (project: IProject) => void;
+  onArchive: (project: IProject) => void;
 }) {
   const project = group.project;
   return (
@@ -254,7 +253,7 @@ function ProjectGroup({
           <ProjectMenu
             project={project}
             onEdit={() => onEdit(project)}
-            onDelete={() => onDelete(project)}
+            onArchive={() => onArchive(project)}
           />
         ) : null}
       </div>
@@ -273,7 +272,7 @@ function ProjectGroup({
 type IProjectActions = {
   create: (input: IProjectDraft) => Promise<string | null>;
   update: (projectId: string, input: IProjectDraft) => Promise<string | null>;
-  remove: (projectId: string) => Promise<string | null>;
+  archive: (projectId: string) => Promise<string | null>;
 };
 
 const projectActionsFor = (
@@ -305,17 +304,17 @@ const projectActionsFor = (
       return errorText(error);
     }
   };
-  const remove = async (projectId: string) => {
-    if (!transport?.deleteProject) return "Projects are unavailable";
+  const archive = async (projectId: string) => {
+    if (!transport?.archiveProject) return "Projects are unavailable";
     try {
-      await transport.deleteProject(workspaceId, projectId);
-      api.applyAccountEvent({ type: "project.deleted", projectId });
+      const project = await transport.archiveProject(workspaceId, projectId);
+      api.applyAccountEvent({ type: "project.updated", project });
       return null;
     } catch (error) {
       return errorText(error);
     }
   };
-  return { create, update, remove };
+  return { create, update, archive };
 };
 
 function ProjectDialogsOverlay({
@@ -346,11 +345,11 @@ function ProjectDialogsOverlay({
     );
   }
   return (
-    <DeleteProjectDialog
+    <ArchiveProjectDialog
       key={dialog.project.id}
       name={dialog.project.name}
       onClose={onClose}
-      onConfirm={() => actions.remove(dialog.project.id)}
+      onConfirm={() => actions.archive(dialog.project.id)}
     />
   );
 }
@@ -361,14 +360,14 @@ function ProjectGroups({
   api,
   principal,
   onEdit,
-  onDelete,
+  onArchive,
 }: {
   projects: IThreadGroup[];
   state: ShellState;
   api: ShellApi;
   principal: boolean;
   onEdit: (project: IProject) => void;
-  onDelete: (project: IProject) => void;
+  onArchive: (project: IProject) => void;
 }) {
   return (
     <>
@@ -380,7 +379,7 @@ function ProjectGroups({
           api={api}
           principal={principal}
           onEdit={onEdit}
-          onDelete={onDelete}
+          onArchive={onArchive}
         />
       ))}
     </>
@@ -396,7 +395,7 @@ function ProjectNav({
   projects,
   onNewProject,
   onEdit,
-  onDelete,
+  onArchive,
 }: {
   state: ShellState;
   api: ShellApi;
@@ -406,7 +405,7 @@ function ProjectNav({
   projects: IThreadGroup[];
   onNewProject: () => void;
   onEdit: (project: IProject) => void;
-  onDelete: (project: IProject) => void;
+  onArchive: (project: IProject) => void;
 }) {
   const empty = unfiled.length === 0 && projects.length === 0;
   return (
@@ -424,7 +423,7 @@ function ProjectNav({
         api={api}
         principal={principal}
         onEdit={onEdit}
-        onDelete={onDelete}
+        onArchive={onArchive}
       />
       {unfiled.length > 0 ? (
         <ThreadRows
@@ -435,6 +434,43 @@ function ProjectNav({
         />
       ) : null}
     </nav>
+  );
+}
+
+function ThreadDialogsOverlay({
+  dialog,
+  state,
+  api,
+  transport,
+  onClose,
+}: {
+  dialog: IShellThreadDialog | null;
+  state: ShellState;
+  api: ShellApi;
+  transport?: IShellTransport;
+  onClose: () => void;
+}) {
+  if (!dialog || !transport) return null;
+  if (dialog.kind === "rename") {
+    return (
+      <RenameThreadDialog
+        key={`${dialog.thread.id}-${dialog.thread.title}`}
+        thread={dialog.thread}
+        transport={transport}
+        api={api}
+        onClose={onClose}
+      />
+    );
+  }
+  return (
+    <ThreadArchiveDialog
+      key={dialog.thread.id}
+      thread={dialog.thread}
+      active={state.activeThreadId === dialog.thread.id}
+      transport={transport}
+      api={api}
+      onClose={onClose}
+    />
   );
 }
 
@@ -467,22 +503,20 @@ export function ProjectList({
         projects={projects}
         onNewProject={() => setDialog({ kind: "new" })}
         onEdit={project => setDialog({ kind: "edit", project })}
-        onDelete={project => setDialog({ kind: "delete", project })}
+        onArchive={project => setDialog({ kind: "archive", project })}
       />
       <ProjectDialogsOverlay
         dialog={dialog}
         onClose={() => setDialog(null)}
         actions={projectActionsFor(home.workspace.id, api, transport)}
       />
-      {threadDialog?.kind === "rename" && transport ? (
-        <RenameThreadDialog
-          key={`${threadDialog.thread.id}-${threadDialog.thread.title}`}
-          thread={threadDialog.thread}
-          transport={transport}
-          api={api}
-          onClose={() => setThreadDialog(null)}
-        />
-      ) : null}
+      <ThreadDialogsOverlay
+        dialog={threadDialog}
+        state={state}
+        api={api}
+        transport={transport}
+        onClose={() => setThreadDialog(null)}
+      />
     </>
   );
 }

@@ -10,7 +10,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { IProjectColor, IProjectGlyph } from "@uikit/shell-api/contracts";
-import { XIcon } from "lucide-react";
+import { ArchiveIcon, XIcon } from "lucide-react";
 import {
   DEFAULT_PROJECT_COLOR,
   DEFAULT_PROJECT_GLYPH,
@@ -317,7 +317,7 @@ export function EditProjectDialog({
   );
 }
 
-export function DeleteProjectDialog({
+export function ArchiveProjectDialog({
   name,
   onClose,
   onConfirm,
@@ -340,8 +340,8 @@ export function DeleteProjectDialog({
   };
   return (
     <ProjectDialogFrame
-      title={`Delete ${name}?`}
-      description="Threads in this project move to the top-level thread list. The project itself is removed and this cannot be undone."
+      title={`Archive ${name}?`}
+      description="The project and its threads will be hidden from active views. They will be available in the archive later."
       onClose={onClose}
     >
       {error ? (
@@ -352,7 +352,8 @@ export function DeleteProjectDialog({
       <div className="shell-modal-actions">
         <DialogClose>Cancel</DialogClose>
         <Button disabled={busy} onClick={confirm}>
-          {busy ? "Deleting…" : "Delete project"}
+          <ArchiveIcon size={14} aria-hidden="true" />
+          {busy ? "Archiving…" : "Archive project"}
         </Button>
       </div>
     </ProjectDialogFrame>

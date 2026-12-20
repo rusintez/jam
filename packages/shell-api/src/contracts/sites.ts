@@ -14,6 +14,7 @@ export const zSite = z.object({
   url: z.string().min(1),
   createdBy: z.string().min(1),
   creatorName: z.string(),
+  archivedAt: zTimestamp.nullable().optional(),
   createdAt: zTimestamp,
   updatedAt: zTimestamp,
 });

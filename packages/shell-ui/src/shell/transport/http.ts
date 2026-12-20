@@ -397,12 +397,11 @@ const createHttpProjectMutations = (baseUrl: string) => {
         `${workspaceProjectsPath(workspaceId)}/${encodeURIComponent(projectId)}`,
         { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
       ),
-    deleteProject: async (workspaceId: string, projectId: string) => {
-      await requestJson(
-        `${workspaceProjectsPath(workspaceId)}/${encodeURIComponent(projectId)}`,
-        { method: "DELETE" },
-      );
-    },
+    archiveProject: (workspaceId: string, projectId: string) =>
+      requestJson<IProject>(
+        `${workspaceProjectsPath(workspaceId)}/${encodeURIComponent(projectId)}/archive`,
+        { method: "POST" },
+      ),
   };
 };
 
@@ -424,11 +423,11 @@ const createHttpThreadMutations = (baseUrl: string) => {
         `/api/shell/threads/${encodeURIComponent(threadId)}/mode`,
         { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
       ),
-    deleteThread: async (threadId: string) => {
-      await requestJson(`/api/shell/threads/${encodeURIComponent(threadId)}`, {
-        method: "DELETE",
-      });
-    },
+    archiveThread: (threadId: string) =>
+      requestJson<IThreadSummary>(
+        `/api/shell/threads/${encodeURIComponent(threadId)}/archive`,
+        { method: "POST" },
+      ),
     resolveApproval: async (
       threadId: string,
       approvalId: string,
@@ -531,10 +530,10 @@ const createHttpSkills = (requestJson: Requester) => ({
         body: JSON.stringify(input),
       },
     ),
-  deleteWorkspaceSkill: async (workspaceId: string, skillId: string) => {
+  archiveWorkspaceSkill: async (workspaceId: string, skillId: string) => {
     await requestJson(
-      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/skills/${encodeURIComponent(skillId)}`,
-      { method: "DELETE" },
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/skills/${encodeURIComponent(skillId)}/archive`,
+      { method: "POST" },
     );
   },
 });
@@ -588,10 +587,10 @@ const createHttpArtifactComments = (requestJson: Requester) => ({
       `/api/shell/artifacts/${encodeURIComponent(artifactId)}`,
       { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
     ),
-  deleteArtifact: async (artifactId: string) => {
+  archiveArtifact: async (artifactId: string) => {
     await requestJson(
-      `/api/shell/artifacts/${encodeURIComponent(artifactId)}`,
-      { method: "DELETE" },
+      `/api/shell/artifacts/${encodeURIComponent(artifactId)}/archive`,
+      { method: "POST" },
     );
   },
 });
@@ -672,10 +671,13 @@ const createHttpSites = (requestJson: Requester) => ({
       `/api/shell/sites/${encodeURIComponent(siteId)}`,
       { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
     ),
-  deleteSite: async (siteId: string) => {
-    await requestJson(`/api/shell/sites/${encodeURIComponent(siteId)}`, {
-      method: "DELETE",
-    });
+  archiveSite: async (siteId: string) => {
+    await requestJson(
+      `/api/shell/sites/${encodeURIComponent(siteId)}/archive`,
+      {
+        method: "POST",
+      },
+    );
   },
 });
 
@@ -693,12 +695,14 @@ const createHttpResourceLinks = (requestJson: Requester) => ({
       `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/resources/${encodeURIComponent(resourceId)}`,
       { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(input) },
     ),
-  deleteWorkspaceResource: async (workspaceId: string, resourceId: string) => {
-    await requestJson(
-      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/resources/${encodeURIComponent(resourceId)}`,
-      { method: "DELETE" },
-    );
-  },
+  archiveWorkspaceResource: (
+    workspaceId: string,
+    resourceId: string,
+  ): Promise<IResource> =>
+    requestJson<IResource>(
+      `/api/shell/workspaces/${encodeURIComponent(workspaceId)}/resources/${encodeURIComponent(resourceId)}/archive`,
+      { method: "POST" },
+    ),
   linkThreadResource: async (threadId: string, resourceId: string) => {
     await requestJson(
       `/api/shell/threads/${encodeURIComponent(threadId)}/resources`,

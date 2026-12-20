@@ -8,8 +8,8 @@ import { getThreadAccess } from "../db/threads";
 import type { AppEnv } from "../env";
 import { ShellServiceError } from "../mcp/service/core";
 import {
+  archiveResource,
   createResource,
-  deleteResource,
   getResourceDetail,
   linkResourceToThread,
   unlinkResourceFromThread,
@@ -92,20 +92,23 @@ resources.patch("/workspaces/:workspaceId/resources/:resourceId", async c => {
   }
 });
 
-resources.delete("/workspaces/:workspaceId/resources/:resourceId", async c => {
-  try {
-    return c.json(
-      await deleteResource(
-        c.env,
-        c.get("user"),
-        c.req.param("workspaceId") ?? "",
-        c.req.param("resourceId") ?? "",
-      ),
-    );
-  } catch (error) {
-    return fail(c, error);
-  }
-});
+resources.post(
+  "/workspaces/:workspaceId/resources/:resourceId/archive",
+  async c => {
+    try {
+      return c.json(
+        await archiveResource(
+          c.env,
+          c.get("user"),
+          c.req.param("workspaceId") ?? "",
+          c.req.param("resourceId") ?? "",
+        ),
+      );
+    } catch (error) {
+      return fail(c, error);
+    }
+  },
+);
 
 const requirePrincipalThread = async (c: Context<AppEnv>, threadId: string) => {
   const access = await getThreadAccess(c.env.DB, c.get("userId"), threadId);

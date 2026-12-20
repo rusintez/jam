@@ -3,9 +3,11 @@ import type { IProject, IThreadSummary } from "@uikit/shell-api/contracts";
 export type IShellProjectDialog =
   | { kind: "new" }
   | { kind: "edit"; project: IProject }
-  | { kind: "delete"; project: IProject };
+  | { kind: "archive"; project: IProject };
 
-export type IShellThreadDialog = { kind: "rename"; thread: IThreadSummary };
+export type IShellThreadDialog =
+  | { kind: "rename"; thread: IThreadSummary }
+  | { kind: "archive"; thread: IThreadSummary };
 
 const PROJECT_DIALOG_EVENT = "shell:project-dialog";
 const THREAD_DIALOG_EVENT = "shell:thread-dialog";

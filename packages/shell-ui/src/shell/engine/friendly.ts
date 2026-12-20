@@ -80,8 +80,8 @@ const TOOL_FORMATTERS: Record<string, IToolFormatter> = {
   expose_port: exposePhrase,
   list_sites: (_args, done) =>
     pick(done, "Checking live sites", "Checked live sites"),
-  remove_site: (_args, done) =>
-    pick(done, "Taking a site offline", "Took a site offline"),
+  archive_site: (_args, done) =>
+    pick(done, "Archiving a site", "Archived a site"),
   schedule_create: (_args, done) =>
     pick(done, "Setting a reminder", "Set a reminder"),
   schedule_list: (_args, done) =>

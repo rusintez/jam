@@ -12,6 +12,7 @@ export type ISiteRow = {
   port: number;
   title: string;
   created_by: string;
+  archived_at?: number | null;
   created_at: number;
   updated_at: number;
 };
@@ -40,6 +41,7 @@ const toSite = (env: Env, row: ISiteJoinedRow): ISite => ({
   url: siteUrl(env, row.slug),
   createdBy: row.created_by,
   creatorName: row.creator_name ?? "Teammate",
+  ...(row.archived_at ? { archivedAt: row.archived_at } : {}),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -53,7 +55,7 @@ export const listSites = async (
     threadId?: string;
   },
 ): Promise<ISiteList> => {
-  const clauses = ["s.workspace_id = ?"];
+  const clauses = ["s.workspace_id = ?", "s.archived_at IS NULL"];
   const binds: unknown[] = [input.workspaceId];
   if (!input.principal) {
     clauses.push(
@@ -74,19 +76,21 @@ export const listSites = async (
 };
 
 export const getSiteBySlugRow = async (env: Env, slug: string) =>
-  env.DB.prepare(`${SITE_SELECT} WHERE s.slug = ?`)
+  env.DB.prepare(`${SITE_SELECT} WHERE s.slug = ? AND s.archived_at IS NULL`)
     .bind(slug)
     .first<ISiteJoinedRow>();
 
 export const getSiteById = async (env: Env, siteId: string) => {
-  const row = await env.DB.prepare(`${SITE_SELECT} WHERE s.id = ?`)
+  const row = await env.DB.prepare(
+    `${SITE_SELECT} WHERE s.id = ? AND s.archived_at IS NULL`,
+  )
     .bind(siteId)
     .first<ISiteJoinedRow>();
   return row ? toSite(env, row) : null;
 };
 
 export const getSiteRowById = async (env: Env, siteId: string) =>
-  env.DB.prepare("SELECT * FROM sites WHERE id = ?")
+  env.DB.prepare("SELECT * FROM sites WHERE id = ? AND archived_at IS NULL")
     .bind(siteId)
     .first<ISiteRow>();
 
@@ -96,7 +100,8 @@ export const findSiteForThread = async (
   identifier: string,
 ) => {
   const row = await env.DB.prepare(
-    `SELECT * FROM sites WHERE thread_id = ? AND (id = ? OR slug = ?)`,
+    `SELECT * FROM sites
+     WHERE thread_id = ? AND (id = ? OR slug = ?) AND archived_at IS NULL`,
   )
     .bind(threadId, identifier, identifier)
     .first<ISiteRow>();
@@ -148,6 +153,12 @@ export const updateSiteRow = async (
     .run();
 };
 
-export const deleteSiteRow = async (env: Env, siteId: string) => {
-  await env.DB.prepare("DELETE FROM sites WHERE id = ?").bind(siteId).run();
+export const archiveSiteRow = async (env: Env, siteId: string) => {
+  const now = Date.now();
+  await env.DB.prepare(
+    "UPDATE sites SET archived_at = COALESCE(archived_at, ?), updated_at = ? WHERE id = ?",
+  )
+    .bind(now, now, siteId)
+    .run();
+  return now;
 };

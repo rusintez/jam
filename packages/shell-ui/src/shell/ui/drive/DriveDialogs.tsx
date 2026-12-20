@@ -1,21 +1,24 @@
 import * as React from "react";
 import type { IArtifactSummary } from "@uikit/shell-api/contracts";
 import type { IShellTransport } from "../../transport/types";
-import { DeleteArtifactDialog, RenameArtifactDialog } from "../ArtifactDialogs";
+import {
+  ArchiveArtifactDialog,
+  RenameArtifactDialog,
+} from "../ArtifactDialogs";
 
 export function DriveDialogs({
   renaming,
-  deleting,
+  archiving,
   transport,
   onCloseRename,
-  onCloseDelete,
+  onCloseArchive,
   onChanged,
 }: {
   renaming: IArtifactSummary | null;
-  deleting: IArtifactSummary | null;
+  archiving: IArtifactSummary | null;
   transport: IShellTransport;
   onCloseRename: () => void;
-  onCloseDelete: () => void;
+  onCloseArchive: () => void;
   onChanged: () => void;
 }) {
   return (
@@ -28,12 +31,12 @@ export function DriveDialogs({
           onRenamed={onChanged}
         />
       ) : null}
-      {deleting ? (
-        <DeleteArtifactDialog
-          artifact={deleting}
+      {archiving ? (
+        <ArchiveArtifactDialog
+          artifact={archiving}
           transport={transport}
-          onClose={onCloseDelete}
-          onDeleted={onChanged}
+          onClose={onCloseArchive}
+          onArchived={onChanged}
         />
       ) : null}
     </>

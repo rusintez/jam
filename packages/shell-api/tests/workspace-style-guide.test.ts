@@ -41,7 +41,8 @@ const seed = (db: DatabaseSync) => {
     INSERT INTO accounts(id,principal_user_id,name,created_at)
       VALUES ('a','owner','A',0);
     INSERT INTO workspaces VALUES ('w','a','W','w',0), ('x','a','X','x',0);
-    INSERT INTO projects VALUES ('p1','w','Launch',0);
+    INSERT INTO projects(id,workspace_id,name,created_at)
+      VALUES ('p1','w','Launch',0);
     INSERT INTO threads(id,workspace_id,project_id,title,created_by,created_at)
       VALUES
         ('t1','w',NULL,'General','owner',0),
@@ -67,6 +68,15 @@ const createDb = async () => {
       ),
     );
   }
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS artifacts (id TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS sites (id TEXT PRIMARY KEY);",
+  );
+  db.exec(
+    readFileSync(
+      new URL("../migrations/0022_archive.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   for (const user of ["owner", "guest"]) {
     db.prepare("INSERT INTO users(id,email,created_at) VALUES (?,?,0)").run(
       user,

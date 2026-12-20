@@ -97,8 +97,8 @@ describe("friendly publishing tool labels", () => {
     );
     assert.equal(friendlyToolLabel("list_sites"), "Checking live sites");
     assert.equal(
-      friendlyToolLabel("remove_site", "{}", "done"),
-      "Took a site offline",
+      friendlyToolLabel("archive_site", "{}", "done"),
+      "Archived a site",
     );
   });
 });

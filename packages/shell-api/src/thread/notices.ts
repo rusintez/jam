@@ -6,7 +6,12 @@ export type INoticeInput = {
   clientMutationId?: string;
 };
 
-export type IResourceNoticeAction = "added" | "removed" | "updated" | "deleted";
+export type IResourceNoticeAction =
+  | "added"
+  | "removed"
+  | "updated"
+  | "archived"
+  | "deleted";
 
 const RESOURCE_LABELS: Record<string, string> = {
   sandbox: "workspace",
@@ -43,6 +48,9 @@ export const resourceNoticeText = (input: {
       return `${input.actorName} renamed ${label} ${quoted} to "${input.nextName}"`;
     }
     return `${input.actorName} updated ${label} ${quoted}`;
+  }
+  if (input.action === "archived") {
+    return `${input.actorName} archived ${label} ${quoted}`;
   }
   return `${input.actorName} deleted ${label} ${quoted}`;
 };

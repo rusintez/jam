@@ -90,9 +90,9 @@ const listTool = (deps: ISiteToolDeps): ToolRegistration => ({
 });
 
 const removeTool = (deps: ISiteToolDeps): ToolRegistration => ({
-  name: "remove_site",
+  name: "archive_site",
   description:
-    "Remove a public site exposure by slug or site id. Does not stop the server process in the sandbox.",
+    "Archive a public site exposure by slug or site id. Stops serving the URL; does not stop the server process in the sandbox.",
   parameters: schemaOf({ identifier: z.string().trim().min(1) }),
   replay: "unsafe",
   execute: async (args: Record<string, unknown>) => {
@@ -103,7 +103,7 @@ const removeTool = (deps: ISiteToolDeps): ToolRegistration => ({
         output: [
           {
             type: "text" as const,
-            text: `Removed site "${removed.title}" (${removed.slug}).`,
+            text: `Archived site "${removed.title}" (${removed.slug}).`,
           },
         ],
       };

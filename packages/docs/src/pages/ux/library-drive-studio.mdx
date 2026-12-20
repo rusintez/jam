@@ -82,7 +82,7 @@ Empty/fallback resource categories show kind-filtered cards and open the shared 
 - Controls: search input (`Search artifacts…`) matching title, source thread, creator; kind filter select (All / Sites / Decks / Docs / Designs / Boards / Files / Other); refresh.
 - Artifact cards show title, kind, source thread, creator, version count, comment count, external preview link.
 - Clicking a card opens its source thread with the Studio panel focused on that artifact.
-- Cards expose icon-only Rename/Delete for principal or artifact creator; dialogs call `PATCH` / `DELETE /artifacts/:id`.
+- Cards expose icon-only Rename/Archive for principal or artifact creator; dialogs call `PATCH /artifacts/:id` and `POST /artifacts/:id/archive`.
 - Empty/loading/error states included; pure filtering logic in `engine/drive.ts`.
 
 ## Studio panel

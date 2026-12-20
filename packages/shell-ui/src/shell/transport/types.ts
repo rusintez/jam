@@ -141,7 +141,7 @@ export type IShellTransport = {
     threadId: string,
     input: IThreadModeInput,
   ): Promise<IThreadSummary>;
-  deleteThread?(threadId: string): Promise<void>;
+  archiveThread?(threadId: string): Promise<IThreadSummary>;
   createProject?(
     workspaceId: string,
     input: IProjectCreateInput,
@@ -151,7 +151,7 @@ export type IShellTransport = {
     projectId: string,
     input: IProjectUpdateInput,
   ): Promise<IProject>;
-  deleteProject?(workspaceId: string, projectId: string): Promise<void>;
+  archiveProject?(workspaceId: string, projectId: string): Promise<IProject>;
   inviteToThread?(input: IInviteInput): Promise<IInviteSummary>;
   revokeInvite?(inviteId: string): Promise<void>;
   addThreadMember?(
@@ -239,7 +239,7 @@ export type IShellTransport = {
     skillId: string,
     input: ISkillInput,
   ): Promise<ISkill>;
-  deleteWorkspaceSkill?(workspaceId: string, skillId: string): Promise<void>;
+  archiveWorkspaceSkill?(workspaceId: string, skillId: string): Promise<void>;
   listWorkspaceArtifacts?(
     workspaceId: string,
     query?: {
@@ -264,7 +264,7 @@ export type IShellTransport = {
     artifactId: string,
     input: IArtifactRenameInput,
   ): Promise<IArtifactDetail>;
-  deleteArtifact?(artifactId: string): Promise<void>;
+  archiveArtifact?(artifactId: string): Promise<void>;
   getProjectStyleGuide?(
     workspaceId: string,
     projectId: string,
@@ -301,7 +301,7 @@ export type IShellTransport = {
     siteId: string,
     input: ISiteUpdateInput,
   ): Promise<{ site: ISite }>;
-  deleteSite?(siteId: string): Promise<void>;
+  archiveSite?(siteId: string): Promise<void>;
   getResourceDetail?(
     workspaceId: string,
     resourceId: string,
@@ -311,10 +311,10 @@ export type IShellTransport = {
     resourceId: string,
     input: IUpdateResourceInput,
   ): Promise<IResource>;
-  deleteWorkspaceResource?(
+  archiveWorkspaceResource?(
     workspaceId: string,
     resourceId: string,
-  ): Promise<void>;
+  ): Promise<IResource>;
   linkThreadResource?(threadId: string, resourceId: string): Promise<void>;
   unlinkThreadResource?(threadId: string, resourceId: string): Promise<void>;
   createSandbox?(

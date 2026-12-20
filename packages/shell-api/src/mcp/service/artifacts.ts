@@ -2,8 +2,8 @@ import type { IArtifactAnchor, IArtifactCommentUpdate } from "../../contracts";
 import type { Env } from "../../env";
 import { announceArtifactComment } from "../../artifacts/comments";
 import {
+  archiveArtifactRow,
   createArtifactComment,
-  deleteArtifactCascade,
   getArtifactById,
   getArtifactDetail,
   listArtifacts,
@@ -84,21 +84,21 @@ export const renameArtifactTool = async (
   return getArtifactDetail(env, { ...row, title });
 };
 
-export const deleteArtifactTool = async (
+export const archiveArtifactTool = async (
   env: Env,
   actor: IMcpActor,
   artifactId: string,
 ) => {
   const { row, access } = await requireArtifactManager(env, actor, artifactId);
-  await deleteArtifactCascade(env, row.id);
+  await archiveArtifactRow(env, row.id);
   await writeAudit(env, actor, {
     workspaceId: row.workspace_id,
     accountId: access.workspace.account_id,
     threadId: row.thread_id,
-    kind: "artifact.deleted",
+    kind: "artifact.archived",
     data: { artifactId: row.id, title: row.title },
   });
-  return { deleted: true, artifactId: row.id };
+  return { archived: true, artifactId: row.id };
 };
 
 export const createArtifactCommentTool = async (

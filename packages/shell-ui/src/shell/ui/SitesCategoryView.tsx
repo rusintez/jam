@@ -1,15 +1,15 @@
 import * as React from "react";
 import type { ISite } from "@uikit/shell-api/contracts";
 import {
+  ArchiveIcon,
   CheckIcon,
   CopyIcon,
   ExternalLinkIcon,
   GlobeIcon,
   PencilIcon,
-  Trash2Icon,
 } from "lucide-react";
 import type { IShellTransport } from "../transport/types";
-import { DeleteSiteDialog, EditSiteDialog } from "./SiteDialogs";
+import { ArchiveSiteDialog, EditSiteDialog } from "./SiteDialogs";
 
 const hostOf = (site: ISite) => {
   try {
@@ -25,14 +25,14 @@ function SiteActions({
   title,
   onCopy,
   onEdit,
-  onRemove,
+  onArchive,
 }: {
   busy: boolean;
   copied: boolean;
   title: string;
   onCopy: () => void;
   onEdit: () => void;
-  onRemove: () => void;
+  onArchive: () => void;
 }) {
   return (
     <div className="shell-site-actions">
@@ -58,11 +58,11 @@ function SiteActions({
         type="button"
         className="shell-site-action"
         disabled={busy}
-        onClick={onRemove}
-        aria-label={`Remove ${title}`}
+        onClick={onArchive}
+        aria-label={`Archive ${title}`}
       >
-        <Trash2Icon size={13} />
-        Remove
+        <ArchiveIcon size={13} />
+        Archive
       </button>
     </div>
   );
@@ -74,14 +74,14 @@ function SiteCard({
   copied,
   onCopy,
   onEdit,
-  onRemove,
+  onArchive,
 }: {
   site: ISite;
   busy: boolean;
   copied: boolean;
   onCopy: () => void;
   onEdit: () => void;
-  onRemove: () => void;
+  onArchive: () => void;
 }) {
   return (
     <article className="shell-library-card shell-site-card">
@@ -108,7 +108,7 @@ function SiteCard({
         title={site.title}
         onCopy={onCopy}
         onEdit={onEdit}
-        onRemove={onRemove}
+        onArchive={onArchive}
       />
     </article>
   );
@@ -127,17 +127,17 @@ const useSiteActions = () => {
 
 function SiteDialogsHost({
   editing,
-  removing,
+  archiving,
   transport,
   onEditing,
-  onRemoving,
+  onArchiving,
   onRefresh,
 }: {
   editing: ISite | null;
-  removing: ISite | null;
+  archiving: ISite | null;
   transport: IShellTransport;
   onEditing: (site: ISite | null) => void;
-  onRemoving: (site: ISite | null) => void;
+  onArchiving: (site: ISite | null) => void;
   onRefresh: () => void;
 }) {
   return (
@@ -153,13 +153,13 @@ function SiteDialogsHost({
           }}
         />
       ) : null}
-      {removing ? (
-        <DeleteSiteDialog
-          site={removing}
+      {archiving ? (
+        <ArchiveSiteDialog
+          site={archiving}
           transport={transport}
-          onClose={() => onRemoving(null)}
-          onDeleted={() => {
-            onRemoving(null);
+          onClose={() => onArchiving(null)}
+          onArchived={() => {
+            onArchiving(null);
             onRefresh();
           }}
         />
@@ -181,7 +181,7 @@ export function SitesCategoryView({
 }) {
   const actions = useSiteActions();
   const [editing, setEditing] = React.useState<ISite | null>(null);
-  const [removing, setRemoving] = React.useState<ISite | null>(null);
+  const [archiving, setArchiving] = React.useState<ISite | null>(null);
   if (loading || sites === null) {
     return <p className="shell-library-empty">Loading sites…</p>;
   }
@@ -199,19 +199,19 @@ export function SitesCategoryView({
         <SiteCard
           key={site.id}
           site={site}
-          busy={removing?.id === site.id}
+          busy={archiving?.id === site.id}
           copied={actions.copiedId === site.id}
           onCopy={() => actions.copy(site)}
           onEdit={() => setEditing(site)}
-          onRemove={() => setRemoving(site)}
+          onArchive={() => setArchiving(site)}
         />
       ))}
       <SiteDialogsHost
         editing={editing}
-        removing={removing}
+        archiving={archiving}
         transport={transport}
         onEditing={setEditing}
-        onRemoving={setRemoving}
+        onArchiving={setArchiving}
         onRefresh={onRefresh}
       />
     </div>

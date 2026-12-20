@@ -150,43 +150,43 @@ export function EditSiteDialog({
     </Dialog>
   );
 }
-const useDeleteSite = (
+const useArchiveSite = (
   site: ISite,
   transport: IShellTransport,
-  onDeleted: () => void,
+  onArchived: () => void,
 ) => {
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const remove = () => {
-    if (!transport.deleteSite || busy) return;
+  const archive = () => {
+    if (!transport.archiveSite || busy) return;
     setBusy(true);
     setError("");
     void transport
-      .deleteSite(site.id)
+      .archiveSite(site.id)
       .then(() => {
         setBusy(false);
-        onDeleted();
+        onArchived();
       })
       .catch(nextError => {
         setBusy(false);
         setError(errorText(nextError));
       });
   };
-  return { error, busy, remove };
+  return { error, busy, archive };
 };
 
-export function DeleteSiteDialog({
+export function ArchiveSiteDialog({
   site,
   transport,
   onClose,
-  onDeleted,
+  onArchived,
 }: {
   site: ISite;
   transport: IShellTransport;
   onClose: () => void;
-  onDeleted: () => void;
+  onArchived: () => void;
 }) {
-  const deletion = useDeleteSite(site, transport, onDeleted);
+  const deletion = useArchiveSite(site, transport, onArchived);
   return (
     <Dialog
       open
@@ -199,8 +199,8 @@ export function DeleteSiteDialog({
         className="shell-dialog shell-site-dialog"
       >
         <DialogHeader
-          title="Remove site"
-          description={`Remove ${site.title} from ${site.slug}.breezy.zsx.app? The server in the sandbox keeps running.`}
+          title="Archive site"
+          description={`Archive ${site.title} from ${site.slug}.breezy.zsx.app? The public URL stops serving; the server in the sandbox keeps running.`}
           onClose={onClose}
         />
         {deletion.error ? (
@@ -212,8 +212,8 @@ export function DeleteSiteDialog({
           <span />
           <div className="shell-skill-actions-right">
             <DialogClose>Cancel</DialogClose>
-            <Button disabled={deletion.busy} onClick={deletion.remove}>
-              {deletion.busy ? "Removing…" : "Remove site"}
+            <Button disabled={deletion.busy} onClick={deletion.archive}>
+              {deletion.busy ? "Archiving…" : "Archive site"}
             </Button>
           </div>
         </div>

@@ -69,25 +69,25 @@ Route parsing and builders live in `shell/engine/routes.ts`. Route → state syn
 
 ## Dialogs, overlays & feedback
 
-| Surface                                      | Purpose                                                                                                  | Access                                   |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `AuthScreen`                                 | Google sign-in (dev-local button outside production)                                                     | Signed-out                               |
-| `InviteDialog`                               | Add existing workspace teammate or create/copy reusable invite link                                      | Principal, writable non-read-only thread |
-| `InviteAccept`                               | Public invite preview, sign-in, email check, accept, open thread                                         | Any invite link                          |
-| `NewThreadDialog`                            | Create thread with project + sandbox selection                                                           | Principal                                |
-| `NewAccountDialog`                           | Create workspace + default sandbox + CoS                                                                 | Principal                                |
-| `NewSandboxDialog`                           | Create workspace runtime, optionally link to active thread                                               | Principal                                |
-| `ProjectDialogs`                             | Create/edit/delete project (name, Lucide glyph, palette color)                                           | Principal                                |
-| `WorkspaceDialogs` / `DeleteWorkspaceDialog` | Rename/delete workspace with confirmation and last-workspace guard                                       | Principal                                |
-| `SessionsDialog`                             | List sessions `/me`, revoke one, revoke others                                                           | Any signed-in user                       |
-| `ResourceDialog`                             | Inspect/edit resource name/config JSON, link/unlink threads, delete; secrets are write-only/masked       | Principal                                |
-| `SkillDialog`                                | Create/edit/delete custom skill; built-ins read-only                                                     | Principal                                |
-| `SiteDialogs`                                | Edit site title/slug/host; remove site in-app confirmation                                               | Principal                                |
-| `ArtifactDialogs` / `DriveDialogs`           | Rename/delete artifacts                                                                                  | Principal or creator                     |
-| `StyleGuideDialog`                           | Edit/clear project `DESIGN.md` from Library Style guides or thread context Assets, pick from 138 presets | Principal edits; members read            |
-| `StudioCommentPopover`                       | Floating composer next to clicked preview point; Escape cancels, Cmd/Ctrl+Enter submits                  | Thread participants                      |
-| Error toast                                  | Dismissible shell error banner for mutations/upload/push failures                                        | Global                                   |
-| Empty/loading states                         | Spinners, skeletons, empty preview/drive/library/thread states                                           | Global                                   |
+| Surface                                      | Purpose                                                                                                    | Access                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `AuthScreen`                                 | Google sign-in (dev-local button outside production)                                                       | Signed-out                               |
+| `InviteDialog`                               | Add existing workspace teammate or create/copy reusable invite link                                        | Principal, writable non-read-only thread |
+| `InviteAccept`                               | Public invite preview, sign-in, email check, accept, open thread                                           | Any invite link                          |
+| `NewThreadDialog`                            | Create thread with project + sandbox selection                                                             | Principal                                |
+| `NewAccountDialog`                           | Create workspace + default sandbox + CoS                                                                   | Principal                                |
+| `NewSandboxDialog`                           | Create workspace runtime, optionally link to active thread                                                 | Principal                                |
+| `ProjectDialogs`                             | Create/edit/archive project (name, Lucide glyph, palette color)                                            | Principal                                |
+| `WorkspaceDialogs` / `DeleteWorkspaceDialog` | Rename/delete workspace with confirmation and last-workspace guard                                         | Principal                                |
+| `SessionsDialog`                             | List sessions `/me`, revoke one, revoke others                                                             | Any signed-in user                       |
+| `ResourceDialog`                             | Inspect/edit resource name/config JSON, link/unlink threads, archive; secrets are write-only/masked        | Principal                                |
+| `SkillDialog`                                | Create/edit/archive custom skill; built-ins read-only                                                      | Principal                                |
+| `SiteDialogs`                                | Edit site title/slug/host; archive site in-app confirmation                                                | Principal                                |
+| `ArtifactDialogs` / `DriveDialogs`           | Rename/archive artifacts                                                                                   | Principal or creator                     |
+| `StyleGuideDialog`                           | Edit/archive project `DESIGN.md` from Library Style guides or thread context Assets, pick from 138 presets | Principal edits; members read            |
+| `StudioCommentPopover`                       | Floating composer next to clicked preview point; Escape cancels, Cmd/Ctrl+Enter submits                    | Thread participants                      |
+| Error toast                                  | Dismissible shell error banner for mutations/upload/push failures                                          | Global                                   |
+| Empty/loading states                         | Spinners, skeletons, empty preview/drive/library/thread states                                             | Global                                   |
 
 ## Permission projection
 

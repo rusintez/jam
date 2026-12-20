@@ -36,6 +36,7 @@ type IResourceDbRow = {
   name: string;
   config_json: string;
   owner_user_id: string;
+  archived_at?: number | null;
   created_at: number;
 };
 
@@ -51,6 +52,7 @@ const toResource = (row: {
   kind: string;
   name: string;
   owner_user_id: string;
+  archived_at?: number | null;
   created_at: number;
 }): IResource => ({
   id: row.id,
@@ -58,6 +60,7 @@ const toResource = (row: {
   kind: row.kind as IResourceKind,
   name: row.name,
   ownerUserId: row.owner_user_id,
+  ...(row.archived_at ? { archivedAt: row.archived_at } : {}),
   createdAt: row.created_at,
 });
 
@@ -106,7 +109,7 @@ const resourceForWorkspace = async (
   resourceId: string,
 ) => {
   const row = await env.DB.prepare(
-    "SELECT * FROM resources WHERE id = ? AND workspace_id = ?",
+    "SELECT * FROM resources WHERE id = ? AND workspace_id = ? AND archived_at IS NULL",
   )
     .bind(resourceId, workspaceId)
     .first<IResourceDbRow>();
@@ -293,7 +296,7 @@ export const updateResource = async (
   return resource;
 };
 
-export const deleteResource = async (
+export const archiveResource = async (
   env: Env,
   actor: IMcpActor,
   workspaceId: string,
@@ -305,38 +308,32 @@ export const deleteResource = async (
   if (row.kind === "sandbox") {
     throw new Error("Sandboxes are managed through sandbox controls");
   }
-  const linked = await env.DB.prepare(
-    "SELECT thread_id FROM thread_resource_links WHERE resource_id = ?",
-  )
-    .bind(resourceId)
-    .all<{ thread_id: string }>();
-  await env.DB.batch([
-    env.DB.prepare(
-      "DELETE FROM thread_resource_links WHERE resource_id = ?",
-    ).bind(resourceId),
-    env.DB.prepare("DELETE FROM resources WHERE id = ?").bind(resourceId),
-  ]);
+  const archivedAt = Date.now();
+  await env.DB.prepare("UPDATE resources SET archived_at = ? WHERE id = ?")
+    .bind(archivedAt, resourceId)
+    .run();
+  const resource = toResource({ ...row, archived_at: archivedAt });
   await notifyWorkspace(env, workspaceId, {
-    type: "resource.deleted",
-    resourceId,
+    type: "resource.updated",
+    resource,
   });
   await writeAudit(env, actor, {
     workspaceId,
     accountId: access.workspace.account_id,
-    kind: "resource.deleted",
-    data: { resourceId, name: row.name },
+    kind: "resource.archived",
+    data: { resourceId, kind: row.kind, name: row.name },
   });
-  const threadIds = new Set(linked.results.map(item => item.thread_id));
-  await refreshLinkedThreads(env, [...threadIds], {
-    event: "resource.deleted",
+  const threadIds = await linkedThreadIdsForResource(env, resourceId);
+  await refreshLinkedThreads(env, threadIds, {
+    event: "resource.archived",
     text: resourceNoticeText({
       actorName: actor.name,
-      action: "deleted",
+      action: "archived",
       kind: row.kind,
       name: row.name,
     }),
   });
-  return { deleted: true, resourceId };
+  return resource;
 };
 
 const linkAccessFor = (

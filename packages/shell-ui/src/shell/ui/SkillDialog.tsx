@@ -11,7 +11,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ISkill, ISkillInput } from "@uikit/shell-api/contracts";
-import { Trash2Icon, XIcon } from "lucide-react";
+import { ArchiveIcon, XIcon } from "lucide-react";
 
 const initialInput = (skill?: ISkill): ISkillInput => ({
   name: skill?.name ?? "",
@@ -24,7 +24,7 @@ type IProps = {
   readOnly?: boolean;
   onClose: () => void;
   onSave: (input: ISkillInput) => Promise<string | null>;
-  onDelete?: () => Promise<string | null>;
+  onArchive?: () => Promise<string | null>;
 };
 
 const useSkillFields = (skill: ISkill | undefined) => {
@@ -120,7 +120,7 @@ function SkillEditorFields({
 const useSkillActions = (
   onClose: () => void,
   onSave: IProps["onSave"],
-  onDelete: IProps["onDelete"] | undefined,
+  onArchive: IProps["onArchive"] | undefined,
   canSubmit: boolean,
 ) => {
   const [error, setError] = React.useState("");
@@ -140,11 +140,11 @@ const useSkillActions = (
     if (!canSubmit) return;
     run(() => onSave(input));
   };
-  const remove = () => {
-    if (!onDelete) return;
-    run(onDelete);
+  const archive = () => {
+    if (!onArchive) return;
+    run(onArchive);
   };
-  return { error, busy, confirmDelete, setConfirmDelete, submit, remove };
+  return { error, busy, confirmDelete, setConfirmDelete, submit, archive };
 };
 
 function SkillReadOnlyFooter({ skill }: { skill?: ISkill }) {
@@ -161,7 +161,7 @@ function SkillReadOnlyFooter({ skill }: { skill?: ISkill }) {
   );
 }
 
-function SkillDeleteButton({
+function SkillArchiveButton({
   skill,
   actions,
 }: {
@@ -172,20 +172,21 @@ function SkillDeleteButton({
     return (
       <Button
         disabled={actions.busy}
-        onClick={actions.remove}
-        aria-label={`Confirm delete ${skill.name}`}
+        onClick={actions.archive}
+        aria-label={`Confirm archive ${skill.name}`}
       >
-        {actions.busy ? "Deleting…" : "Confirm delete"}
+        <ArchiveIcon size={14} aria-hidden="true" />
+        {actions.busy ? "Archiving…" : "Confirm archive"}
       </Button>
     );
   }
   return (
     <Button
       onClick={() => actions.setConfirmDelete(true)}
-      aria-label={`Delete ${skill.name}`}
+      aria-label={`Archive ${skill.name}`}
     >
-      <Trash2Icon size={14} aria-hidden="true" />
-      Delete
+      <ArchiveIcon size={14} aria-hidden="true" />
+      Archive
     </Button>
   );
 }
@@ -204,7 +205,11 @@ function SkillActions({
   if (readOnly) return <SkillReadOnlyFooter skill={skill} />;
   return (
     <div className="shell-modal-actions shell-skill-actions">
-      {skill ? <SkillDeleteButton skill={skill} actions={actions} /> : <span />}
+      {skill ? (
+        <SkillArchiveButton skill={skill} actions={actions} />
+      ) : (
+        <span />
+      )}
       <div className="shell-skill-actions-right">
         <DialogClose>Cancel</DialogClose>
         <Button
@@ -246,10 +251,10 @@ export function SkillDialog({
   readOnly = false,
   onClose,
   onSave,
-  onDelete,
+  onArchive,
 }: IProps) {
   const form = useSkillFields(skill);
-  const actions = useSkillActions(onClose, onSave, onDelete, form.canSubmit);
+  const actions = useSkillActions(onClose, onSave, onArchive, form.canSubmit);
   const title = readOnly
     ? "Built-in skill"
     : skill

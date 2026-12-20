@@ -128,7 +128,8 @@ const listWorkspaceResources = async (
   const rows = await db
     .prepare(
       `SELECT id, workspace_id, kind, name, owner_user_id, created_at
-       FROM resources WHERE workspace_id = ? AND kind != 'sandbox'
+       FROM resources
+       WHERE workspace_id = ? AND kind != 'sandbox' AND archived_at IS NULL
        ORDER BY created_at ASC`,
     )
     .bind(workspaceId)
@@ -160,7 +161,9 @@ export const getWorkspaceHome = async (
   const { workspace, role, isPrincipal } = access;
   const projectRows = await db
     .prepare(
-      "SELECT * FROM projects WHERE workspace_id = ? ORDER BY created_at ASC",
+      `SELECT * FROM projects
+       WHERE workspace_id = ? AND archived_at IS NULL
+       ORDER BY created_at ASC`,
     )
     .bind(workspaceId)
     .all<IProjectRow>();

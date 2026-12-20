@@ -313,7 +313,7 @@ export function ResourceThreadsSection({
   );
 }
 
-const useResourceDelete = (input: {
+const useResourceArchive = (input: {
   resource: IResource;
   workspaceId: string;
   transport: IShellTransport;
@@ -325,23 +325,20 @@ const useResourceDelete = (input: {
   const [error, setError] = React.useState("");
   const request = () => {
     if (busy) return;
-    if (!input.transport.deleteWorkspaceResource) {
-      setError("Deleting resources is unavailable");
+    if (!input.transport.archiveWorkspaceResource) {
+      setError("Archiving resources is unavailable");
       return;
     }
     setBusy(true);
     setError("");
     void input.transport
-      .deleteWorkspaceResource(input.workspaceId, input.resource.id)
-      .then(() => {
-        input.onEvent({
-          type: "resource.deleted",
-          resourceId: input.resource.id,
-        });
+      .archiveWorkspaceResource(input.workspaceId, input.resource.id)
+      .then(resource => {
+        input.onEvent({ type: "resource.updated", resource });
         input.onClose();
       })
       .catch(cause => {
-        setError(resourceErrorText(cause, "Could not delete resource"));
+        setError(resourceErrorText(cause, "Could not archive resource"));
         setBusy(false);
       });
   };
@@ -352,7 +349,7 @@ const useResourceDelete = (input: {
   return { confirming, busy, error, action };
 };
 
-export function ResourceDeleteSection({
+export function ResourceArchiveSection({
   resource,
   workspaceId,
   transport,
@@ -365,7 +362,7 @@ export function ResourceDeleteSection({
   onEvent: (event: IWorkspaceEvent) => void;
   onClose: () => void;
 }) {
-  const removal = useResourceDelete({
+  const removal = useResourceArchive({
     resource,
     workspaceId,
     transport,
@@ -373,10 +370,10 @@ export function ResourceDeleteSection({
     onClose,
   });
   return (
-    <section className="shell-settings-section shell-settings-danger">
+    <section className="shell-settings-section">
       <div className="shell-settings-section-head">
-        <h2>Remove resource</h2>
-        <span>Removes it from linked threads</span>
+        <h2>Archive resource</h2>
+        <span>Hides it from Library and linked threads</span>
       </div>
       {removal.error ? (
         <p className="shell-form-error" role="alert">
@@ -385,10 +382,10 @@ export function ResourceDeleteSection({
       ) : null}
       <Button disabled={removal.busy} onClick={removal.action}>
         {removal.busy
-          ? "Deleting…"
+          ? "Archiving…"
           : removal.confirming
-            ? "Confirm delete resource"
-            : "Delete resource"}
+            ? "Confirm archive resource"
+            : "Archive resource"}
       </Button>
     </section>
   );

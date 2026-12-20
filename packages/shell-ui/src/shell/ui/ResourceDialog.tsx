@@ -15,7 +15,7 @@ import type {
 import { XIcon } from "lucide-react";
 import type { IShellTransport } from "../transport/types";
 import {
-  ResourceDeleteSection,
+  ResourceArchiveSection,
   ResourceEditSection,
   ResourceThreadsSection,
   resourceErrorText,
@@ -107,7 +107,7 @@ function ResourceDialogSections({
         threads={threads}
         transport={transport}
       />
-      <ResourceDeleteSection
+      <ResourceArchiveSection
         resource={resource}
         workspaceId={workspaceId}
         transport={transport}

@@ -30,6 +30,7 @@ export const zResource = z.object({
   kind: zResourceKind,
   name: z.string().min(1),
   ownerUserId: z.string().min(1),
+  archivedAt: zTimestamp.nullable().optional(),
   createdAt: zTimestamp,
 });
 export type IResource = z.infer<typeof zResource>;

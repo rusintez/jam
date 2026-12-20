@@ -43,7 +43,7 @@ const run = (): IThreadRun => ({
 
 describe("approval policy", () => {
   it("gates destructive and external tools only", () => {
-    assert.equal(approvalPolicyFor("delete_project")?.risk, "destructive");
+    assert.equal(approvalPolicyFor("archive_project")?.risk, "destructive");
     assert.equal(approvalPolicyFor("expose_port")?.risk, "external");
     assert.equal(approvalPolicyFor("create_project"), null);
     assert.equal(approvalPolicyFor("sandbox_exec"), null);
@@ -57,7 +57,7 @@ describe("approval policy", () => {
     assert.equal(approvalPolicyFor("create_project", "all")?.risk, "write");
     assert.equal(approvalPolicyFor("list_threads", "all"), null);
     assert.equal(
-      approvalPolicyFor("delete_project", "all")?.risk,
+      approvalPolicyFor("archive_project", "all")?.risk,
       "destructive",
     );
   });
@@ -65,11 +65,11 @@ describe("approval policy", () => {
 
 describe("approval keys and previews", () => {
   it("derives stable keys independent of argument key order", async () => {
-    const first = await approvalArgsKey("delete_project", {
+    const first = await approvalArgsKey("archive_project", {
       projectId: "p1",
       workspaceId: "w1",
     });
-    const second = await approvalArgsKey("delete_project", {
+    const second = await approvalArgsKey("archive_project", {
       workspaceId: "w1",
       projectId: "p1",
     });

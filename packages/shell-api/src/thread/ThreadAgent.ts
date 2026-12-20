@@ -152,7 +152,7 @@ import {
 import { createStyleGuideToolRegistration } from "../style-guides/tools";
 import { createSiteToolRegistrations } from "../sites/tools";
 import { listThreadSandboxRows } from "../sandboxes/store";
-import { createSite, removeSite } from "../sites/service";
+import { archiveSite, createSite } from "../sites/service";
 import { findSiteForThread, listSites } from "../sites/store";
 import { studioSkillSource } from "../skills/studio";
 import { sitesSkillSource } from "../skills/sites";
@@ -1025,7 +1025,7 @@ export class ThreadAgent extends DurableObject<Env> {
     );
     if (!row)
       throw new Error(`Site "${identifier}" was not found in this thread`);
-    await removeSite(this.env, {
+    await archiveSite(this.env, {
       site: row,
       actor: { id: this.activeActor.id, name: this.activeActor.name },
     });

@@ -3,8 +3,8 @@ import { zProjectCreateInput, zProjectUpdateInput } from "../contracts";
 import type { AppEnv } from "../env";
 import { ShellServiceError } from "../mcp/service/core";
 import {
+  archiveProject,
   createProject,
-  deleteProject,
   updateProject,
 } from "../mcp/service/manage-projects";
 
@@ -64,19 +64,22 @@ projects.patch("/workspaces/:workspaceId/projects/:projectId", async c => {
   }
 });
 
-projects.delete("/workspaces/:workspaceId/projects/:projectId", async c => {
-  try {
-    return c.json(
-      await deleteProject(
-        c.env,
-        c.get("user"),
-        c.req.param("workspaceId") ?? "",
-        c.req.param("projectId") ?? "",
-      ),
-    );
-  } catch (error) {
-    return fail(c, error);
-  }
-});
+projects.post(
+  "/workspaces/:workspaceId/projects/:projectId/archive",
+  async c => {
+    try {
+      return c.json(
+        await archiveProject(
+          c.env,
+          c.get("user"),
+          c.req.param("workspaceId") ?? "",
+          c.req.param("projectId") ?? "",
+        ),
+      );
+    } catch (error) {
+      return fail(c, error);
+    }
+  },
+);
 
 export { projects };

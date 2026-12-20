@@ -44,7 +44,7 @@ Breezy (thread agent) and CoS capabilities: durable runs, system prompts, tool c
 
 - `expose_port` — expose a listening sandbox HTTP/WS port at `<slug>.breezy.zsx.app`; validates listening port via `ss`, slug rules, installs portal, inserts site row, returns URL (principal only; external risk).
 - `list_sites` — list workspace/thread live sites.
-- `remove_site` — remove public site exposure/portal (destructive).
+- `archive_site` — archive public site exposure (stops serving URL; destructive).
 
 ### Schedules
 

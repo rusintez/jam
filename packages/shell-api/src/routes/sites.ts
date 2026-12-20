@@ -18,7 +18,7 @@ import {
   listSites,
   type ISiteRow,
 } from "../sites/store";
-import { createSite, removeSite, updateSite } from "../sites/service";
+import { archiveSite, createSite, updateSite } from "../sites/service";
 
 const sites = new Hono<AppEnv>();
 
@@ -229,17 +229,17 @@ sites.patch("/sites/:siteId", async c => {
   }
 });
 
-sites.delete("/sites/:siteId", async c => {
+sites.post("/sites/:siteId/archive", async c => {
   const row = await getSiteRowById(c.env, c.req.param("siteId"));
   if (!row) return c.json({ error: "Site not found" }, 404);
   if (!(await siteAccess(c, row, true))) {
     return c.json({ error: "Forbidden" }, 403);
   }
-  await removeSite(c.env, {
+  await archiveSite(c.env, {
     site: row,
     actor: actorOf(c),
   });
-  return c.json({ deleted: true, siteId: row.id });
+  return c.json({ archived: true, siteId: row.id });
 });
 
 export { sites };

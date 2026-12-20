@@ -385,13 +385,13 @@ describe("http transport skill requests", () => {
     await transport.listWorkspaceSkills?.("w1");
     await transport.createWorkspaceSkill?.("w1", input);
     await transport.updateWorkspaceSkill?.("w1", "sk1", input);
-    await transport.deleteWorkspaceSkill?.("w1", "sk1");
+    await transport.archiveWorkspaceSkill?.("w1", "sk1");
     assert.equal(calls.length, 4);
     assert.equal(calls[0]!.url, "/api/shell/workspaces/w1/skills");
     assert.equal(calls[1]!.init!.method, "POST");
     assert.equal(calls[2]!.url, "/api/shell/workspaces/w1/skills/sk1");
     assert.equal(calls[2]!.init!.method, "PATCH");
-    assert.equal(calls[3]!.init!.method, "DELETE");
+    assert.equal(calls[3]!.init!.method, "POST");
   });
 });
 
@@ -430,7 +430,7 @@ describe("http transport artifact requests", () => {
       status: "resolved",
     });
     await transport.renameArtifact?.("a1", { title: "New" });
-    await transport.deleteArtifact?.("a1");
+    await transport.archiveArtifact?.("a1");
     assert.equal(calls.length, 7);
     assert.equal(calls[0]!.url, "/api/shell/workspaces/w1/artifacts?kind=site");
     assert.equal(calls[1]!.url, "/api/shell/threads/t1/artifacts");
@@ -443,7 +443,7 @@ describe("http transport artifact requests", () => {
     });
     assert.equal(calls[4]!.init!.method, "PATCH");
     assert.equal(calls[5]!.init!.method, "PATCH");
-    assert.equal(calls[6]!.init!.method, "DELETE");
+    assert.equal(calls[6]!.init!.method, "POST");
   });
 });
 
@@ -548,12 +548,12 @@ describe("http transport site requests", () => {
     await transport.listWorkspaceSites?.("w1");
     await transport.createSite?.("w1", { port: 3000, slug: "demo" });
     await transport.updateSite?.("s1", { title: "Demo 2" });
-    await transport.deleteSite?.("s1");
+    await transport.archiveSite?.("s1");
     assert.equal(calls.length, 4);
     assert.equal(calls[0]!.url, "/api/shell/workspaces/w1/sites");
     assert.equal(calls[1]!.init!.method, "POST");
     assert.equal(calls[2]!.init!.method, "PATCH");
-    assert.equal(calls[3]!.init!.method, "DELETE");
+    assert.equal(calls[3]!.init!.method, "POST");
   });
 });
 

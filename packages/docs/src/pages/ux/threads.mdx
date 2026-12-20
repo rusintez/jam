@@ -88,7 +88,7 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
 ## Approvals
 
 - Durable `beforeTool` approval gate installed by `ThreadAgent`; destructive/external tools are gated under default policy, and all mutating/shell tools under workspace policy `all`.
-- Gated examples: `delete_workspace`, `delete_project`, `delete_thread`, `delete_resource`, `delete_artifact`, `delete_site`, `expose_workspace_site`, `update_site`, `expose_port`, `remove_site`, `revoke_invite`, `remove_thread_member`, `remove_workspace_member`, `sandbox_delete`, `propose_plan`.
+- Gated examples: `delete_workspace`, `archive_project`, `archive_thread`, `archive_resource`, `archive_artifact`, `archive_site`, `expose_workspace_site`, `update_site`, `expose_port`, `revoke_invite`, `remove_thread_member`, `remove_workspace_member`, `sandbox_delete`, `propose_plan`.
 - Each approval card shows title, description, risk badge, redacted args preview, status (`Pending`, `Approved`, `Denied`, `Expired`, `Cancelled`), decider, and reason.
 - Principal sees a shadcn Base `Questionnaire` decision form (**Approve** / **Deny** choices + **Submit decision**) while pending; member sees «Waiting for principal approval».
 - Resolution flows: HTTP `POST /threads/:threadId/approvals/:approvalId` and WS `resolve_approval`; duplicate same-decision retries are idempotent; closed/expired signals return `409/410`.

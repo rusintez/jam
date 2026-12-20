@@ -21,6 +21,15 @@ const createDb = (now: number, sessions: Record<string, string>) => {
       ),
     );
   }
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS artifacts (id TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS sites (id TEXT PRIMARY KEY); CREATE TABLE IF NOT EXISTS project_style_guides (project_id TEXT PRIMARY KEY);",
+  );
+  db.exec(
+    readFileSync(
+      new URL("../migrations/0022_archive.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   for (const user of ["owner", "guest"]) {
     db.prepare("INSERT INTO users(id,email,created_at) VALUES (?,?,0)").run(
       user,

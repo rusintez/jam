@@ -42,7 +42,7 @@ Complete route inventory by domain. All `/api/shell/*` routes pass session auth 
 | `PATCH`  | `/api/shell/threads/:threadId`                         | Update thread title/project/read-only (principal)                                 |
 | `PATCH`  | `/api/shell/threads/:threadId/model`                   | Set thread model/thinking level                                                   |
 | `PATCH`  | `/api/shell/threads/:threadId/mode`                    | Set thread mode `plan` / `build` (principal)                                      |
-| `DELETE` | `/api/shell/threads/:threadId`                         | Delete thread (principal)                                                         |
+| `POST`   | `/api/shell/threads/:threadId/archive`                 | Archive thread (principal)                                                        |
 | `POST`   | `/api/shell/workspaces/:workspaceId/sandboxes`         | Create workspace runtime + link to workspace                                      |
 | `POST`   | `/api/shell/threads/:threadId/sandboxes`               | Create/link workspace runtime to thread                                           |
 | `POST`   | `/api/shell/threads/:threadId/members`                 | Add existing workspace member to thread                                           |
@@ -72,7 +72,7 @@ Complete route inventory by domain. All `/api/shell/*` routes pass session auth 
 | `GET`    | `/api/shell/workspaces/:workspaceId/team`                            | Members + pending invites                       |
 | `POST`   | `/api/shell/workspaces/:workspaceId/projects`                        | Create project                                  |
 | `PATCH`  | `/api/shell/workspaces/:workspaceId/projects/:projectId`             | Rename project                                  |
-| `DELETE` | `/api/shell/workspaces/:workspaceId/projects/:projectId`             | Delete project                                  |
+| `POST`   | `/api/shell/workspaces/:workspaceId/projects/:projectId/archive`     | Archive project                                 |
 | `GET`    | `/api/shell/workspaces/:workspaceId/style-guides`                    | List workspace project style guides (principal) |
 | `GET`    | `/api/shell/workspaces/:workspaceId/projects/:projectId/style-guide` | Get project DESIGN.md                           |
 | `PUT`    | `/api/shell/workspaces/:workspaceId/projects/:projectId/style-guide` | Save style guide (principal)                    |
@@ -80,19 +80,19 @@ Complete route inventory by domain. All `/api/shell/*` routes pass session auth 
 
 ## Library, resources & skills
 
-| Method   | Path                                                       | Notes                                      |
-| -------- | ---------------------------------------------------------- | ------------------------------------------ |
-| `GET`    | `/api/shell/workspaces/:workspaceId/resources/:resourceId` | Resource detail with masked secrets        |
-| `POST`   | `/api/shell/workspaces/:workspaceId/resources`             | Create resource                            |
-| `PATCH`  | `/api/shell/workspaces/:workspaceId/resources/:resourceId` | Update resource                            |
-| `DELETE` | `/api/shell/workspaces/:workspaceId/resources/:resourceId` | Delete resource                            |
-| `POST`   | `/api/shell/threads/:threadId/resources`                   | Link resource into thread                  |
-| `DELETE` | `/api/shell/threads/:threadId/resources/:resourceId`       | Unlink resource                            |
-| `GET`    | `/api/shell/workspaces/:workspaceId/skills`                | Custom skills + built-ins list             |
-| `POST`   | `/api/shell/workspaces/:workspaceId/skills`                | Create custom skill                        |
-| `PATCH`  | `/api/shell/workspaces/:workspaceId/skills/:skillId`       | Update custom skill                        |
-| `DELETE` | `/api/shell/workspaces/:workspaceId/skills/:skillId`       | Delete custom skill                        |
-| `GET`    | `/api/shell/workspaces/:workspaceId/audit`                 | Audit list with filters/cursor (principal) |
+| Method   | Path                                                               | Notes                                      |
+| -------- | ------------------------------------------------------------------ | ------------------------------------------ |
+| `GET`    | `/api/shell/workspaces/:workspaceId/resources/:resourceId`         | Resource detail with masked secrets        |
+| `POST`   | `/api/shell/workspaces/:workspaceId/resources`                     | Create resource                            |
+| `PATCH`  | `/api/shell/workspaces/:workspaceId/resources/:resourceId`         | Update resource                            |
+| `POST`   | `/api/shell/workspaces/:workspaceId/resources/:resourceId/archive` | Archive resource                           |
+| `POST`   | `/api/shell/threads/:threadId/resources`                           | Link resource into thread                  |
+| `DELETE` | `/api/shell/threads/:threadId/resources/:resourceId`               | Unlink resource                            |
+| `GET`    | `/api/shell/workspaces/:workspaceId/skills`                        | Custom skills + built-ins list             |
+| `POST`   | `/api/shell/workspaces/:workspaceId/skills`                        | Create custom skill                        |
+| `PATCH`  | `/api/shell/workspaces/:workspaceId/skills/:skillId`               | Update custom skill                        |
+| `POST`   | `/api/shell/workspaces/:workspaceId/skills/:skillId/archive`       | Archive custom skill                       |
+| `GET`    | `/api/shell/workspaces/:workspaceId/audit`                         | Audit list with filters/cursor (principal) |
 
 ## Sandboxes / workspace runtime
 
@@ -116,7 +116,7 @@ Complete route inventory by domain. All `/api/shell/*` routes pass session auth 
 | `GET`    | `/api/shell/threads/:threadId/artifacts`                                     | Thread artifacts                              |
 | `GET`    | `/api/shell/artifacts/:artifactId`                                           | Artifact detail, versions, comments           |
 | `PATCH`  | `/api/shell/artifacts/:artifactId`                                           | Rename artifact (principal/creator)           |
-| `DELETE` | `/api/shell/artifacts/:artifactId`                                           | Delete artifact + R2 objects                  |
+| `POST`   | `/api/shell/artifacts/:artifactId/archive`                                   | Archive artifact                              |
 | `POST`   | `/api/shell/artifacts/:artifactId/comments`                                  | Create comment/reply with anchor              |
 | `PATCH`  | `/api/shell/artifacts/:artifactId/comments/:commentId`                       | Resolve/reopen comment                        |
 | `GET`    | `/api/shell/workspaces/:workspaceId/sites`                                   | Workspace sites                               |
@@ -124,7 +124,7 @@ Complete route inventory by domain. All `/api/shell/*` routes pass session auth 
 | `POST`   | `/api/shell/workspaces/:workspaceId/sites`                                   | Create/expose site                            |
 | `GET`    | `/api/shell/sites/:siteId`                                                   | Site detail                                   |
 | `PATCH`  | `/api/shell/sites/:siteId`                                                   | Update title/slug                             |
-| `DELETE` | `/api/shell/sites/:siteId`                                                   | Delete site/portal                            |
+| `POST`   | `/api/shell/sites/:siteId/archive`                                           | Archive site exposure                         |
 | `GET`    | `/api/shell/workspaces/:workspaceId/schedules`                               | Workspace schedules                           |
 | `POST`   | `/api/shell/workspaces/:workspaceId/schedules`                               | Create schedule                               |
 | `DELETE` | `/api/shell/workspaces/:workspaceId/schedules/:scheduleId`                   | Cancel schedule (needs threadId)              |

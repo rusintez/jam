@@ -12,8 +12,8 @@ import { dispatchCommentAgent } from "../artifacts/agent-comments";
 import { shouldSendCommentToAgent, tagCommentForAgent } from "../contracts";
 import { writeAudit } from "../mcp/service/core";
 import {
+  archiveArtifactRow,
   createArtifactComment,
-  deleteArtifactCascade,
   getArtifactById,
   getArtifactDetail,
   listArtifacts,
@@ -208,19 +208,19 @@ artifacts.patch("/artifacts/:artifactId", async c => {
   );
 });
 
-artifacts.delete("/artifacts/:artifactId", async c => {
+artifacts.post("/artifacts/:artifactId/archive", async c => {
   const found = await artifactAccess(c, c.req.param("artifactId"));
   if ("error" in found) return found.error;
   const { row, access } = found;
   if (access.role !== "principal" && row.created_by !== c.get("userId")) {
     return c.json({ error: "Forbidden" }, 403);
   }
-  await deleteArtifactCascade(c.env, row.id);
-  await audit(c, row.workspace_id, row.thread_id, "artifact.deleted", {
+  await archiveArtifactRow(c.env, row.id);
+  await audit(c, row.workspace_id, row.thread_id, "artifact.archived", {
     artifactId: row.id,
     title: row.title,
   });
-  return c.json({ deleted: true, artifactId: row.id });
+  return c.json({ archived: true, artifactId: row.id });
 });
 
 export { artifacts };

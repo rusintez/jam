@@ -39,31 +39,30 @@ const APPROVAL_POLICIES: Record<string, IApprovalToolPolicy> = {
     description:
       "Permanently deletes the workspace, its threads, resources, and sandboxes.",
   },
-  delete_project: {
+  archive_project: {
     risk: "destructive",
-    title: "Delete project",
-    description: "Deletes the project and moves its threads to Unfiled.",
+    title: "Archive project",
+    description: "Hides the project and its threads from active views.",
   },
-  delete_thread: {
+  archive_thread: {
     risk: "destructive",
-    title: "Delete thread",
-    description: "Permanently deletes the thread, its messages, and files.",
+    title: "Archive thread",
+    description: "Hides the thread from active views.",
   },
-  delete_resource: {
+  archive_resource: {
     risk: "destructive",
-    title: "Delete resource",
-    description:
-      "Deletes a Library resource and removes it from linked threads.",
+    title: "Archive resource",
+    description: "Hides a Library resource from Library and linked threads.",
   },
-  delete_artifact: {
+  archive_artifact: {
     risk: "destructive",
-    title: "Delete artifact",
-    description: "Permanently deletes the artifact and its versions.",
+    title: "Archive artifact",
+    description: "Hides the artifact and its versions from Drive and Studio.",
   },
-  delete_site: {
+  archive_site: {
     risk: "destructive",
-    title: "Delete site exposure",
-    description: "Removes the public site URL and portal.",
+    title: "Archive site exposure",
+    description: "Stops serving the public site URL and archives it.",
   },
   expose_workspace_site: {
     risk: "external",
@@ -80,10 +79,10 @@ const APPROVAL_POLICIES: Record<string, IApprovalToolPolicy> = {
     title: "Expose sandbox port",
     description: "Publishes a sandbox port at a public HTTPS URL.",
   },
-  remove_site: {
+  archive_port: {
     risk: "destructive",
-    title: "Remove site exposure",
-    description: "Removes the public site URL and portal.",
+    title: "Archive site exposure",
+    description: "Stops serving the public site URL and archives it.",
   },
   revoke_invite: {
     risk: "destructive",

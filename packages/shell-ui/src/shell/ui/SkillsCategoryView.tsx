@@ -63,17 +63,17 @@ const useSkillOperations = (
       return errorText(nextError);
     }
   };
-  const remove = async (skill: ISkill) => {
-    if (!transport.deleteWorkspaceSkill) return "Deleting is unavailable";
+  const archive = async (skill: ISkill) => {
+    if (!transport.archiveWorkspaceSkill) return "Archiving is unavailable";
     try {
-      await transport.deleteWorkspaceSkill(workspaceId, skill.id);
+      await transport.archiveWorkspaceSkill(workspaceId, skill.id);
       onRefresh();
       return null;
     } catch (nextError) {
       return errorText(nextError);
     }
   };
-  return { error, save, remove };
+  return { error, save, archive };
 };
 
 function SkillGrid({
@@ -114,11 +114,11 @@ function SkillEditor({
       readOnly={readOnly}
       onClose={onClose}
       onSave={input => operations.save(input, isNew ? undefined : editing)}
-      onDelete={
+      onArchive={
         isNew || readOnly
           ? undefined
           : async () => {
-              const result = await operations.remove(editing);
+              const result = await operations.archive(editing);
               if (!result) onClose();
               return result;
             }

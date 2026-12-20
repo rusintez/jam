@@ -58,6 +58,7 @@ export type IProjectRow = {
   name: string;
   glyph?: string | null;
   color?: string | null;
+  archived_at?: number | null;
   created_at: number;
 };
 
@@ -77,6 +78,7 @@ export type IThreadRow = {
   thinking_level?: string | null;
   agent_status?: string | null;
   plan_mode?: number | null;
+  archived_at?: number | null;
 };
 
 export const parseThreadAgentStatus = (
@@ -97,6 +99,7 @@ export const toProject = (row: IProjectRow): IProject => ({
   name: row.name,
   glyph: parseProjectGlyph(row.glyph),
   color: parseProjectColor(row.color),
+  ...(row.archived_at ? { archivedAt: row.archived_at } : {}),
   createdAt: row.created_at,
 });
 
@@ -131,6 +134,7 @@ export const toThreadSummary = (
     readOnly: Boolean(row.read_only),
     ...(agentStatus ? { agentStatus } : {}),
     planMode: Boolean(row.plan_mode),
+    ...(row.archived_at ? { archivedAt: row.archived_at } : {}),
     createdBy: row.created_by,
     lastMessageAt: row.last_message_at,
     lastSummary: row.last_summary,

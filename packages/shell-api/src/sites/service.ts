@@ -6,7 +6,7 @@ import { normalizeSiteSlug, siteHost, suggestedSiteSlug } from "./config";
 import { ensureSitePortal } from "./portal";
 import { SITE_PORTAL_PORT } from "./portal-script";
 import {
-  deleteSiteRow,
+  archiveSiteRow,
   getSiteById,
   insertSiteRow,
   slugTaken,
@@ -177,7 +177,7 @@ export const updateSite = async (
   return getSiteById(env, input.site.id);
 };
 
-export const removeSite = async (
+export const archiveSite = async (
   env: Env,
   input: {
     site: {
@@ -190,11 +190,11 @@ export const removeSite = async (
     actor: ISiteActor;
   },
 ) => {
-  await deleteSiteRow(env, input.site.id);
+  await archiveSiteRow(env, input.site.id);
   await siteAudit(env, input.actor, {
     workspaceId: input.site.workspace_id,
     threadId: input.site.thread_id,
-    kind: "site.deleted",
+    kind: "site.archived",
     data: { siteId: input.site.id, slug: input.site.slug },
   });
 };

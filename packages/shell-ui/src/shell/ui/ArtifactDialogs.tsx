@@ -141,43 +141,43 @@ export function RenameArtifactDialog({
   );
 }
 
-const useDeleteArtifact = (
+const useArchiveArtifact = (
   artifact: IArtifactSummary,
   transport: IShellTransport,
-  onDeleted: () => void,
+  onArchived: () => void,
 ) => {
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const remove = () => {
-    if (!transport.deleteArtifact || busy) return;
+  const archive = () => {
+    if (!transport.archiveArtifact || busy) return;
     setBusy(true);
     setError("");
     void transport
-      .deleteArtifact(artifact.id)
+      .archiveArtifact(artifact.id)
       .then(() => {
         setBusy(false);
-        onDeleted();
+        onArchived();
       })
       .catch(nextError => {
         setBusy(false);
         setError(errorText(nextError));
       });
   };
-  return { error, busy, remove };
+  return { error, busy, archive };
 };
 
-export function DeleteArtifactDialog({
+export function ArchiveArtifactDialog({
   artifact,
   transport,
   onClose,
-  onDeleted,
+  onArchived,
 }: {
   artifact: IArtifactSummary;
   transport: IShellTransport;
   onClose: () => void;
-  onDeleted: () => void;
+  onArchived: () => void;
 }) {
-  const deletion = useDeleteArtifact(artifact, transport, onDeleted);
+  const deletion = useArchiveArtifact(artifact, transport, onArchived);
   return (
     <Dialog
       open
@@ -190,8 +190,8 @@ export function DeleteArtifactDialog({
         className="shell-dialog shell-site-dialog"
       >
         <ArtifactDialogHeader
-          title="Delete artifact"
-          description={`Delete ${artifact.title} and all of its stored versions and comments? This cannot be undone.`}
+          title="Archive artifact"
+          description={`Archive ${artifact.title}? It will be hidden from Drive and Studio and kept for the archive view.`}
           onClose={onClose}
         />
         {deletion.error ? (
@@ -203,8 +203,8 @@ export function DeleteArtifactDialog({
           <span />
           <div className="shell-skill-actions-right">
             <DialogClose>Cancel</DialogClose>
-            <Button disabled={deletion.busy} onClick={deletion.remove}>
-              {deletion.busy ? "Deleting…" : "Delete artifact"}
+            <Button disabled={deletion.busy} onClick={deletion.archive}>
+              {deletion.busy ? "Archiving…" : "Archive artifact"}
             </Button>
           </div>
         </div>

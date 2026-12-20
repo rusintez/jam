@@ -921,6 +921,13 @@ Minimal design built directly on the existing `Lifecycle` job queue + `PiHarness
 - `GET /api/shell/threads/:threadId/suggestions` (thread-access checked, proxied to ThreadAgent) generates 3 contextual follow-up user messages with DeepSeek flash from the recent conversation, plan, workspace/project context via `thread/suggestions.ts`; cached in `thread_meta` by event/plan/message fingerprint; returns `{ suggestions: [] }` when busy, last message is not from the agent, or generation fails (client keeps heuristic fallback).
 - Live thread WS events are unchanged: new/updated messages still append to `snapshot.messages`; older pages are loaded on demand, so initial open/reload payload is bounded.
 
+## 36. Archive instead of delete (2026-12-20)
+
+- Migration `0022_archive.sql` adds nullable `archived_at` to `projects`, `threads`, `resources`, `artifacts`, `sites`, `project_style_guides`, and `workspace_style_guides`.
+- Active workspace home filters archived projects/threads/resources (and threads under archived projects); thread resource links ignore archived resources; skill/artifact/site lists filter archived rows; public site slug lookup ignores archived sites.
+- New archive operations: `POST /api/shell/workspaces/:workspaceId/projects/:projectId/archive`, `POST /api/shell/threads/:threadId/archive`, `POST /api/shell/workspaces/:workspaceId/resources/:resourceId/archive`, `POST /api/shell/workspaces/:workspaceId/skills/:skillId/archive`, `POST /api/shell/artifacts/:artifactId/archive`, and `POST /api/shell/sites/:siteId/archive`. Project/thread/resource/skill updates broadcast existing entity events with `archivedAt` so active views remove them live; audit kinds are `*.archived`.
+- MCP/CoS tools renamed `archive_project`, `archive_thread`, `archive_resource`, `archive_artifact`, `archive_site`; agent tool `remove_site` is now `archive_site`. Style-guide clear endpoints archive rows and revive them on next save. Runtime workspace/account deletion remains destructive by design.
+
 ## 34. Plan mode + Cloudflare speech transcription (2026-12-20)
 
 - **Plan mode persistence:** migration `0021_thread_plan_mode.sql` adds `threads.plan_mode INTEGER NOT NULL DEFAULT 0`; `zThreadSummary.planMode` projects it to the UI. `PATCH /api/shell/threads/:threadId/mode` (principal-only, audited `thread.mode_updated`) updates it through `manage-threads.ts` and broadcasts `thread.updated`.

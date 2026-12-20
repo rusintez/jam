@@ -1,6 +1,6 @@
 import type { ISiteInput } from "../../contracts";
 import type { Env } from "../../env";
-import { createSite, removeSite, updateSite } from "../../sites/service";
+import { archiveSite, createSite, updateSite } from "../../sites/service";
 import { getSiteRowById, listSites, type ISiteRow } from "../../sites/store";
 import {
   listThreadSandboxRows,
@@ -106,7 +106,7 @@ export const updateWorkspaceSite = async (
   };
 };
 
-export const deleteWorkspaceSite = async (
+export const archiveWorkspaceSite = async (
   env: Env,
   actor: IMcpActor,
   workspaceId: string,
@@ -117,6 +117,6 @@ export const deleteWorkspaceSite = async (
   if (!row || row.workspace_id !== workspaceId) {
     throw new Error("Site not found");
   }
-  await removeSite(env, { site: row, actor });
-  return { deleted: true, siteId, slug: row.slug };
+  await archiveSite(env, { site: row, actor });
+  return { archived: true, siteId, slug: row.slug };
 };

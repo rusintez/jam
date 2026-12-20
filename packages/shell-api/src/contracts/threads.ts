@@ -32,6 +32,7 @@ export const zThreadSummary = z.object({
   readOnly: z.boolean(),
   agentStatus: zThreadAgentStatus.nullable().optional(),
   planMode: z.boolean().optional(),
+  archivedAt: zTimestamp.nullable().optional(),
   createdBy: z.string().min(1),
   lastMessageAt: zTimestamp.nullable(),
   lastSummary: z.string().nullable(),
@@ -91,6 +92,7 @@ export const zProject = z.object({
   name: z.string().min(1),
   glyph: zProjectGlyph,
   color: zProjectColor,
+  archivedAt: zTimestamp.nullable().optional(),
   createdAt: zTimestamp,
 });
 export type IProject = z.infer<typeof zProject>;

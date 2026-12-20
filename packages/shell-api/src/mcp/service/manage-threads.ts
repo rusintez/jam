@@ -246,7 +246,7 @@ export const setThreadMode = async (
   return summary;
 };
 
-export const deleteThread = async (
+export const archiveThread = async (
   env: Env,
   actor: IMcpActor,
   threadId: string,
@@ -254,33 +254,26 @@ export const deleteThread = async (
   const access = await requireThread(env, actor, threadId);
   ensureThreadPrincipal(access);
   if (access.thread.kind !== "thread") {
-    throw new Error("The CoS thread cannot be deleted");
+    throw new Error("The CoS thread cannot be archived");
   }
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM invites WHERE thread_id = ?").bind(threadId),
-    env.DB.prepare(
-      "DELETE FROM thread_resource_links WHERE thread_id = ?",
-    ).bind(threadId),
-    env.DB.prepare("DELETE FROM thread_members WHERE thread_id = ?").bind(
-      threadId,
-    ),
-    env.DB.prepare("DELETE FROM thread_plans WHERE thread_id = ?").bind(
-      threadId,
-    ),
-    env.DB.prepare("DELETE FROM threads WHERE id = ?").bind(threadId),
-  ]);
+  const archivedAt = access.thread.archived_at ?? Date.now();
+  await env.DB.prepare("UPDATE threads SET archived_at = ? WHERE id = ?")
+    .bind(archivedAt, threadId)
+    .run();
+  const summary = await getThreadSummary(env.DB, threadId);
+  if (!summary) throw new Error("Thread not found");
   await notifyWorkspace(env, access.thread.workspace_id, {
-    type: "thread.deleted",
-    threadId,
+    type: "thread.updated",
+    thread: summary,
   });
   await writeAudit(env, actor, {
     workspaceId: access.thread.workspace_id,
     accountId: access.workspace.account_id,
     threadId,
-    kind: "thread.deleted",
+    kind: "thread.archived",
     data: { title: access.thread.title },
   });
-  return { deleted: true, threadId };
+  return summary;
 };
 
 const threadStub = (env: Env, threadId: string) =>

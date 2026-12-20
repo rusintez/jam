@@ -62,6 +62,7 @@ export const updateThreadInHome = (
 ): IWorkspaceHome => {
   if (thread.workspaceId !== home.workspace.id) return home;
   if (thread.kind === "cos") return home;
+  if (thread.archivedAt) return removeThreadFromHome(home, thread.id);
   if (!canViewThread(thread, viewer)) {
     return removeThreadFromHome(home, thread.id);
   }
@@ -83,6 +84,19 @@ const applyProjectUpdated = (
   project: Extract<IWorkspaceEvent, { type: "project.updated" }>["project"],
 ) => {
   if (project.workspaceId !== home.workspace.id) return home;
+  if (project.archivedAt) {
+    const threadIds = new Set(
+      home.threads
+        .filter(thread => thread.projectId === project.id)
+        .map(thread => thread.id),
+    );
+    return {
+      ...home,
+      projects: home.projects.filter(item => item.id !== project.id),
+      threads: home.threads.filter(thread => thread.projectId !== project.id),
+      inbox: home.inbox.filter(row => !threadIds.has(row.threadId)),
+    };
+  }
   const exists = home.projects.some(item => item.id === project.id);
   return {
     ...home,
@@ -131,21 +145,36 @@ const applyHomeThreadEvent = (
   return home;
 };
 
+const applyUpsertResource = (
+  home: IWorkspaceHome,
+  resource: Extract<
+    IWorkspaceEvent,
+    { type: "resource.created" | "resource.updated" }
+  >["resource"],
+): IWorkspaceHome => {
+  const resources = home.resources ?? [];
+  if (resource.archivedAt) {
+    return {
+      ...home,
+      resources: resources.filter(item => item.id !== resource.id),
+    };
+  }
+  const exists = resources.some(item => item.id === resource.id);
+  return {
+    ...home,
+    resources: exists
+      ? resources.map(item => (item.id === resource.id ? resource : item))
+      : [...resources, resource],
+  };
+};
+
 const applyResourceEvent = (
   home: IWorkspaceHome,
   event: IWorkspaceEvent,
 ): IWorkspaceHome => {
   if (event.type === "resource.created" || event.type === "resource.updated") {
     if (event.resource.workspaceId !== home.workspace.id) return home;
-    const resources = home.resources ?? [];
-    return {
-      ...home,
-      resources: resources.some(item => item.id === event.resource.id)
-        ? resources.map(item =>
-            item.id === event.resource.id ? event.resource : item,
-          )
-        : [...resources, event.resource],
-    };
+    return applyUpsertResource(home, event.resource);
   }
   if (event.type === "resource.deleted") {
     return {

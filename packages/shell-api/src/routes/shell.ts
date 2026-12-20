@@ -38,8 +38,8 @@ import {
 } from "../mcp/service/manage-access";
 import { linkResourceToThread } from "../mcp/service/manage-library";
 import {
+  archiveThread,
   createThread,
-  deleteThread,
   setThreadModel,
   setThreadMode,
   updateThread,
@@ -306,10 +306,10 @@ shell.patch("/threads/:threadId/mode", async c => {
   }
 });
 
-shell.delete("/threads/:threadId", async c => {
+shell.post("/threads/:threadId/archive", async c => {
   try {
     return c.json(
-      await deleteThread(c.env, c.get("user"), c.req.param("threadId")),
+      await archiveThread(c.env, c.get("user"), c.req.param("threadId")),
     );
   } catch (error) {
     return failService(c, error);

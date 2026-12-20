@@ -130,7 +130,7 @@ function DriveContent({
   canManage,
   onOpen,
   onRename,
-  onDelete,
+  onArchive,
   onRefresh,
 }: {
   artifacts: IArtifactSummary[] | null;
@@ -139,7 +139,7 @@ function DriveContent({
   canManage: (artifact: IArtifactSummary) => boolean;
   onOpen: (artifact: IArtifactSummary) => void;
   onRename: (artifact: IArtifactSummary) => void;
-  onDelete: (artifact: IArtifactSummary) => void;
+  onArchive: (artifact: IArtifactSummary) => void;
   onRefresh: () => void;
 }) {
   if (error) {
@@ -164,7 +164,7 @@ function DriveContent({
           canManage={canManage(artifact)}
           onOpen={() => onOpen(artifact)}
           onRename={() => onRename(artifact)}
-          onDelete={() => onDelete(artifact)}
+          onArchive={() => onArchive(artifact)}
         />
       ))}
     </div>
@@ -208,7 +208,9 @@ const useDriveViewState = (
   const [query, setQuery] = React.useState("");
   const [kind, setKind] = React.useState("all");
   const [renaming, setRenaming] = React.useState<IArtifactSummary | null>(null);
-  const [deleting, setDeleting] = React.useState<IArtifactSummary | null>(null);
+  const [archiving, setArchiving] = React.useState<IArtifactSummary | null>(
+    null,
+  );
   const { artifacts, error, load } = useDriveArtifacts(transport, workspaceId);
   return {
     query,
@@ -217,8 +219,8 @@ const useDriveViewState = (
     setKind,
     renaming,
     setRenaming,
-    deleting,
-    setDeleting,
+    archiving,
+    setArchiving,
     artifacts,
     error,
     load,
@@ -256,18 +258,18 @@ export function DriveView({
         canManage={artifact => principal || artifact.createdBy === meId}
         onOpen={artifact => api.openArtifact(artifact.threadId, artifact.id)}
         onRename={view.setRenaming}
-        onDelete={view.setDeleting}
+        onArchive={view.setArchiving}
         onRefresh={view.load}
       />
       <DriveDialogs
         renaming={view.renaming}
-        deleting={view.deleting}
+        archiving={view.archiving}
         transport={transport}
         onCloseRename={() => view.setRenaming(null)}
-        onCloseDelete={() => view.setDeleting(null)}
+        onCloseArchive={() => view.setArchiving(null)}
         onChanged={() => {
           view.setRenaming(null);
-          view.setDeleting(null);
+          view.setArchiving(null);
           view.load();
         }}
       />

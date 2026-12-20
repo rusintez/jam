@@ -157,7 +157,8 @@ export const getResourceLinks = async (
        FROM thread_resource_links l
        JOIN resources r ON r.id = l.resource_id
        LEFT JOIN computers c ON c.id = r.id
-       WHERE l.thread_id = ? ORDER BY l.created_at ASC`,
+       WHERE l.thread_id = ? AND r.archived_at IS NULL
+       ORDER BY l.created_at ASC`,
     )
     .bind(threadId)
     .all<IResourceLinkRow>();
@@ -223,7 +224,14 @@ export const listThreadSummaries = async (
   const rows = await db
     .prepare(
       `SELECT t.* FROM threads t
-       WHERE t.workspace_id = ? AND (? = 1 OR t.kind = 'thread')
+       WHERE t.workspace_id = ? AND t.archived_at IS NULL
+         AND (? = 1 OR t.kind = 'thread')
+         AND (
+           t.project_id IS NULL OR EXISTS (
+             SELECT 1 FROM projects p
+             WHERE p.id = t.project_id AND p.archived_at IS NULL
+           )
+         )
          AND (
            ? = 1 OR EXISTS (
              SELECT 1 FROM thread_members tm

@@ -1,6 +1,7 @@
 import * as React from "react";
 import type { IArtifactSummary } from "@uikit/shell-api/contracts";
 import {
+  ArchiveIcon,
   BoxIcon,
   ExternalLinkIcon,
   FileIcon,
@@ -11,7 +12,6 @@ import {
   PaletteIcon,
   PencilIcon,
   PresentationIcon,
-  Trash2Icon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -32,12 +32,12 @@ function ArtifactCardActions({
   artifact,
   canManage,
   onRename,
-  onDelete,
+  onArchive,
 }: {
   artifact: IArtifactSummary;
   canManage: boolean;
   onRename: () => void;
-  onDelete: () => void;
+  onArchive: () => void;
 }) {
   return (
     <div className="shell-drive-card-actions">
@@ -67,11 +67,11 @@ function ArtifactCardActions({
           <button
             type="button"
             className="shell-drive-action"
-            aria-label={`Delete ${artifact.title}`}
-            title="Delete"
-            onClick={onDelete}
+            aria-label={`Archive ${artifact.title}`}
+            title="Archive"
+            onClick={onArchive}
           >
-            <Trash2Icon size={13} aria-hidden="true" />
+            <ArchiveIcon size={13} aria-hidden="true" />
           </button>
         </>
       ) : null}
@@ -84,13 +84,13 @@ export function ArtifactCard({
   canManage,
   onOpen,
   onRename,
-  onDelete,
+  onArchive,
 }: {
   artifact: IArtifactSummary;
   canManage: boolean;
   onOpen: () => void;
   onRename: () => void;
-  onDelete: () => void;
+  onArchive: () => void;
 }) {
   const kindMeta = KIND_META[artifact.kind] ?? {
     label: artifact.kind,
@@ -123,7 +123,7 @@ export function ArtifactCard({
         artifact={artifact}
         canManage={canManage}
         onRename={onRename}
-        onDelete={onDelete}
+        onArchive={onArchive}
       />
     </article>
   );
