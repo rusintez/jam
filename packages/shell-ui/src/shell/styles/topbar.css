@@ -131,6 +131,18 @@
   padding: 0;
 }
 
+[data-slot="button"].shell-share-trigger {
+  height: 28px;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--foreground);
+}
+
+.shell-share-label {
+  font-size: calc(var(--shell-font-size) - 0.0625rem);
+  font-weight: 500;
+}
+
 .shell-context-toggle[data-open=""] {
   background: var(--muted);
 }

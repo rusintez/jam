@@ -62,10 +62,18 @@ function MainLoading() {
   );
 }
 
-function MainColumn({ state, api }: { state: ShellState; api: ShellApi }) {
+function MainColumn({
+  state,
+  api,
+  transport,
+}: {
+  state: ShellState;
+  api: ShellApi;
+  transport: IShellTransport;
+}) {
   return (
     <div className="shell-main-column">
-      <Topbar state={state} api={api} />
+      <Topbar state={state} api={api} transport={transport} />
       <ShellMain className="shell-main">
         {state.loading && !state.home ? <MainLoading /> : <Outlet />}
       </ShellMain>
@@ -324,7 +332,7 @@ function WorkspaceContent(props: IShellLayoutProps) {
   if (open) return <SetupThread />;
   return (
     <>
-      <MainColumn state={state} api={api} />
+      <MainColumn state={state} api={api} transport={props.transport} />
       <LayoutContext
         state={state}
         api={api}
