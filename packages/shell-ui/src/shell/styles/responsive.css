@@ -29,8 +29,8 @@
   }
 
   .shell-studio-tabs {
-    height: calc(42px + env(safe-area-inset-top, 0px));
-    padding: env(safe-area-inset-top, 0px) 8px 0;
+    height: calc(50px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 6px 0;
   }
 
   .shell-context {
