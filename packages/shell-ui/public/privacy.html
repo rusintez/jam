@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="index, follow" />
-    <title>Breezy Google Workspace Connector Privacy Policy</title>
+    <title>Breezy Connector Privacy Policy</title>
     <style>
       :root { color-scheme: light; }
       body {
@@ -33,18 +33,19 @@
   </head>
   <body>
     <main>
-      <h1>Breezy Google Workspace Connector Privacy Policy</h1>
-      <p class="updated">Last updated: 20 December 2026 (Gmail send)</p>
+      <h1>Breezy Connector Privacy Policy</h1>
+      <p class="updated">Last updated: 21 December 2026 (Microsoft 365 connector)</p>
 
       <p>
-        Breezy offers an optional Google Workspace connector that lets a
-        workspace principal connect a Google Account so that Breezy workspace
-        agents can access Google Workspace data at the user's request. The
+        Breezy offers optional Google Workspace and Microsoft 365 connectors
+        that let a workspace principal connect an account so that Breezy
+        workspace agents can access data at the user's request. The Google
         connector uses Google OAuth 2.0 and requests non-sensitive scopes plus
-        the sensitive Gmail send scope.
+        the sensitive Gmail send scope. The Microsoft connector uses Microsoft
+        identity platform OAuth 2.0 with delegated Microsoft Graph permissions.
       </p>
 
-      <h2>Data accessed</h2>
+      <h2>Google Workspace data accessed</h2>
       <ul>
         <li>
           Google Account email address and basic profile
@@ -78,23 +79,54 @@
         </li>
       </ul>
 
+      <h2>Microsoft 365 data accessed</h2>
+      <ul>
+        <li>
+          Microsoft account email address and basic profile
+          (<code>openid</code>, <code>profile</code>, <code>email</code>,
+          <code>User.Read</code>, <code>offline_access</code>) to identify the
+          connected account and keep the connection active.
+        </li>
+        <li>
+          Outlook mail and drafts (<code>Mail.ReadWrite</code>) to let
+          workspace agents search, read, create, update, and delete mail and
+          drafts for the signed-in user when requested.
+        </li>
+        <li>
+          Outlook send (<code>Mail.Send</code>) to send email or drafts from the
+          connected Microsoft account when requested by the user.
+        </li>
+        <li>
+          Outlook calendars and events (<code>Calendars.ReadWrite</code>) to
+          list the signed-in user's calendars and read, create, update, or
+          delete events, including optional Microsoft Teams meeting links.
+        </li>
+        <li>
+          OneDrive files and Word documents (<code>Files.ReadWrite</code>) to
+          list, read, create, update, and delete files in the signed-in user's
+          OneDrive when requested.
+        </li>
+      </ul>
+
       <h2>How data is used and stored</h2>
       <p>
         We use this access only to provide the features requested by the
         workspace principal and its agents inside Breezy. OAuth access and
         refresh tokens are encrypted at rest and stored in the workspace's
-        Cloudflare D1 database. Google Workspace data is not sold, shared for
-        advertising, or used to train AI models. Authorized agents may read or
-        modify data only through Breezy's Google Workspace tools while the
-        connector is connected.
+        Cloudflare D1 database. Google Workspace and Microsoft 365 data is not
+        sold, shared for advertising, or used to train AI models. Authorized
+        agents may read or modify data only through Breezy's connector tools
+        while the corresponding connector is connected. Microsoft 365 access is
+        delegated to the signed-in user's mailbox, calendars, and OneDrive.
       </p>
 
       <h2>Disconnecting</h2>
       <p>
         You can disconnect the connector at any time in Breezy under
-        Library &rarr; Connectors. Disconnecting revokes the OAuth grant when
-        possible and deletes the stored tokens and tracked app calendar
-        metadata.
+        Library &rarr; Connectors. Disconnecting revokes the Google OAuth grant
+        when possible, deletes the stored tokens and tracked app calendar
+        metadata, and deletes stored Microsoft tokens. You can also revoke the
+        Microsoft app's access from your Microsoft account permissions page.
       </p>
 
       <h2>Limited Use</h2>
@@ -103,7 +135,11 @@
         Google APIs will adhere to the
         <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer"
           >Google API Services User Data Policy</a
-        >, including the Limited Use requirements.
+        >, including the Limited Use requirements. Breezy's use of Microsoft
+        Graph data adheres to the
+        <a href="https://learn.microsoft.com/en-us/legal/microsoft-apis/terms-of-use" rel="noopener noreferrer"
+          >Microsoft APIs Terms of Use</a
+        >.
       </p>
 
       <h2>Contact</h2>

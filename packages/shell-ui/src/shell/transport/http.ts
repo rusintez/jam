@@ -62,6 +62,7 @@ import {
   type IProject,
   type IProjectCreateInput,
   type IGoogleConnectStatus,
+  type IMicrosoftConnectStatus,
   type IProjectStyleGuideInput,
   type IProjectStyleGuideList,
   type IProjectUpdateInput,
@@ -767,6 +768,19 @@ const createHttpGoogleConnect = (baseUrl: string) => {
     disconnectGoogle: (workspaceId: string) =>
       requestJson<IGoogleConnectStatus>(
         "/api/shell/connect/google/disconnect",
+        {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({ workspaceId }),
+        },
+      ),
+    getMicrosoftConnection: (workspaceId: string) =>
+      requestJson<IMicrosoftConnectStatus>(
+        `/api/shell/connect/microsoft/status?workspaceId=${encodeURIComponent(workspaceId)}`,
+      ),
+    disconnectMicrosoft: (workspaceId: string) =>
+      requestJson<IMicrosoftConnectStatus>(
+        "/api/shell/connect/microsoft/disconnect",
         {
           method: "POST",
           headers: jsonHeaders,

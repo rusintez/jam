@@ -126,6 +126,33 @@ const APPROVAL_POLICIES: Record<string, IApprovalToolPolicy> = {
     title: "Send Gmail email",
     description: "Sends an email from the connected Google account.",
   },
+  microsoft_mail_send: {
+    risk: "external",
+    title: "Send Outlook email",
+    description: "Sends an email from the connected Microsoft account.",
+  },
+  microsoft_drafts_send: {
+    risk: "external",
+    title: "Send Outlook draft",
+    description:
+      "Sends an existing draft from the connected Microsoft account.",
+  },
+  microsoft_drafts_delete: {
+    risk: "destructive",
+    title: "Delete Outlook draft",
+    description: "Deletes a draft from the connected Microsoft mailbox.",
+  },
+  microsoft_calendar_event_delete: {
+    risk: "destructive",
+    title: "Delete Outlook calendar event",
+    description:
+      "Deletes a calendar event from the connected Microsoft account.",
+  },
+  microsoft_drive_delete: {
+    risk: "destructive",
+    title: "Delete OneDrive item",
+    description: "Deletes a file or folder from the connected OneDrive.",
+  },
   google_calendar_delete: {
     risk: "destructive",
     title: "Delete Google Calendar",
@@ -178,6 +205,17 @@ const READ_ONLY_TOOLS: Record<string, true> = {
   show_widget: true,
   update_plan_step: true,
   google_connection_status: true,
+  microsoft_connection_status: true,
+  microsoft_mail_list: true,
+  microsoft_mail_get: true,
+  microsoft_drafts_list: true,
+  microsoft_drafts_get: true,
+  microsoft_calendar_list: true,
+  microsoft_calendar_events_list: true,
+  microsoft_calendar_event_get: true,
+  microsoft_drive_list: true,
+  microsoft_drive_get: true,
+  microsoft_drive_read_file: true,
   gmail_labels_list: true,
   google_calendar_list: true,
   google_calendar_events_list: true,

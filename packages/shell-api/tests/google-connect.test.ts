@@ -10,7 +10,7 @@ import {
 import { renderGoogleConnectPrompt } from "../src/connect/prompt";
 import { shellConnectTools } from "../src/connect/tools";
 import { approvalPolicyFor, isReadOnlyTool } from "../src/thread/approvals";
-import { googleTools } from "@uikit/connect";
+import { googleTools, microsoftTools } from "@uikit/connect";
 
 const baseEnv = (overrides: Partial<Env> = {}) =>
   ({
@@ -110,8 +110,11 @@ describe("google connect prompt", () => {
 
 describe("google connect tools and approvals", () => {
   it("exposes every package tool as a shell tool", () => {
-    assert.equal(shellConnectTools.length, googleTools.length);
-    for (const tool of googleTools) {
+    assert.equal(
+      shellConnectTools.length,
+      googleTools.length + microsoftTools.length,
+    );
+    for (const tool of [...googleTools, ...microsoftTools]) {
       const shellTool = shellConnectTools.find(item => item.name === tool.name);
       assert.ok(shellTool, `missing shell tool ${tool.name}`);
       assert.equal(shellTool.replay, tool.replay);

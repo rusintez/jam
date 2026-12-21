@@ -28,3 +28,28 @@ export const zGoogleConnectStatus = z.object({
   lastError: z.string().nullable(),
 });
 export type IGoogleConnectStatus = z.infer<typeof zGoogleConnectStatus>;
+
+export const zMicrosoftConnectCapabilities = z.object({
+  mailRead: z.boolean(),
+  mailSend: z.boolean(),
+  mailDrafts: z.boolean(),
+  calendar: z.boolean(),
+  drive: z.boolean(),
+  docs: z.boolean(),
+});
+export type IMicrosoftConnectCapabilities = z.infer<
+  typeof zMicrosoftConnectCapabilities
+>;
+
+export const zMicrosoftConnectStatus = z.object({
+  configured: z.boolean(),
+  connected: z.boolean(),
+  microsoftEmail: z.string().nullable(),
+  scopes: z.array(z.string()),
+  capabilities: zMicrosoftConnectCapabilities,
+  limitations: z.array(z.string()),
+  connectedAt: zTimestamp.nullable(),
+  needsReconnect: z.boolean(),
+  lastError: z.string().nullable(),
+});
+export type IMicrosoftConnectStatus = z.infer<typeof zMicrosoftConnectStatus>;

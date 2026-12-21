@@ -38,6 +38,7 @@ import type {
   IResourceLinkAccess,
   IFileArtifactResult,
   IGoogleConnectStatus,
+  IMicrosoftConnectStatus,
   IProjectStyleGuideInput,
   IProjectStyleGuideList,
   IProjectStyleGuideResponse,
@@ -266,6 +267,10 @@ export type IShellTransport = {
   getWorkspaceTeam?(workspaceId: string): Promise<IWorkspaceTeam>;
   getGoogleConnection?(workspaceId: string): Promise<IGoogleConnectStatus>;
   disconnectGoogle?(workspaceId: string): Promise<IGoogleConnectStatus>;
+  getMicrosoftConnection?(
+    workspaceId: string,
+  ): Promise<IMicrosoftConnectStatus>;
+  disconnectMicrosoft?(workspaceId: string): Promise<IMicrosoftConnectStatus>;
   listWorkspaceAudit?(
     workspaceId: string,
     query?: {

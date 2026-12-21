@@ -178,6 +178,7 @@ import { createWidgetToolRegistration } from "../widgets/tools";
 import { createPlanToolRegistrations } from "./plan-tools";
 import { createThreadConnectToolRegistrations } from "../connect/tools";
 import { renderGoogleConnectPrompt } from "../connect/prompt";
+import { renderMicrosoftConnectPrompt } from "../connect/microsoft-prompt";
 import {
   activatePlan,
   createProposedPlan,
@@ -461,6 +462,17 @@ export class ThreadAgent extends DurableObject<Env> {
     };
   }
 
+  private microsoftConnectSection() {
+    return {
+      key: "microsoft-connect",
+      render: async () =>
+        this.activePrincipal
+          ? renderMicrosoftConnectPrompt(this.env, this.threadId)
+          : undefined,
+      tag: false,
+    };
+  }
+
   private teamSection() {
     return {
       key: "workspace-team",
@@ -510,6 +522,7 @@ export class ThreadAgent extends DurableObject<Env> {
       },
       this.teamSection(),
       this.googleConnectSection(),
+      this.microsoftConnectSection(),
     ];
   }
 

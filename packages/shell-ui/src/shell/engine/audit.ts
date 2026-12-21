@@ -17,6 +17,7 @@ export const AUDIT_CATEGORIES: IAuditCategory[] = [
   { value: "invite.", label: "Invites" },
   { value: "approval.", label: "Approvals" },
   { value: "google.", label: "Google Workspace" },
+  { value: "microsoft.", label: "Microsoft 365" },
   { value: "account.", label: "Account membership" },
 ];
 
@@ -31,6 +32,8 @@ export const AUDIT_KIND_LABELS: Record<string, string> = {
   "approval.approved": "Approved action",
   "google.connected": "Connected Google Workspace",
   "google.disconnected": "Disconnected Google Workspace",
+  "microsoft.connected": "Connected Microsoft 365",
+  "microsoft.disconnected": "Disconnected Microsoft 365",
   "approval.cancelled": "Cancelled approval",
   "approval.denied": "Denied action",
   "approval.expired": "Expired approval",
