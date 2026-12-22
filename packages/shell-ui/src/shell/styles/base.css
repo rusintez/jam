@@ -41,6 +41,18 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  :root {
+    --shell-vh: 100vh;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100vh;
+  }
+}
+
 .shell-root {
   position: fixed;
   top: var(--shell-vv-top, 0px);

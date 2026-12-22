@@ -39,6 +39,14 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
   `--board-vv-height` and `--board-vv-bottom` on the document root; CSS can use
   them with `dvh` fallbacks. Do not position important controls using only
   `window.innerHeight` or `100vh` while a keyboard may open.
+- **iOS standalone full height:** installed iOS Home Screen apps with
+  `viewport-fit=cover` report a `visualViewport.height`/`innerHeight` one
+  status-bar shorter than the screen, leaving an un-layoutable strip at the
+  bottom. In standalone/fullscreen display mode with the keyboard closed,
+  `shell-ui` sizes `--shell-vh` and `html/body/#root` with `100vh` instead
+  (CSS media fallback + `shellViewportStyle`); it switches back to pixel-based
+  visual-viewport sizing while the keyboard is open. Mobile sidebar sheet and
+  overlay also size from `--shell-vh`/`--shell-vv-top` instead of `inset-y-0`.
 - **Comment sheets:** below 720px or on coarse pointers, comment popovers are a
   bottom sheet centered over the board. They clear the bottom bar when the
   keyboard is closed and sit above the visual viewport bottom when it is open.

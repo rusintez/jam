@@ -16,6 +16,7 @@ import { SIDEBAR_WIDTH_STORAGE_KEY } from "../engine/sidebar";
 import { CONTEXT_WIDTH_STORAGE_KEY } from "../engine/context";
 import { STUDIO_WIDTH_STORAGE_KEY } from "../engine/studio";
 import { TERMINAL_HEIGHT_STORAGE_KEY } from "../engine/terminal";
+import { shellViewportStyle } from "../engine/viewport";
 
 type ShellApi = TypesOf<typeof shell>["api"];
 
@@ -192,12 +193,27 @@ const keyboardVisible = () => {
   return globalThis.innerHeight - viewport.height > 100;
 };
 
+const standaloneDisplay = () => {
+  const navigatorWithStandalone = globalThis.navigator as Navigator & {
+    standalone?: boolean;
+  };
+  return (
+    navigatorWithStandalone?.standalone === true ||
+    globalThis.matchMedia?.("(display-mode: standalone)")?.matches === true ||
+    globalThis.matchMedia?.("(display-mode: fullscreen)")?.matches === true
+  );
+};
+
 const syncViewportHeight = (root: HTMLElement) => {
   const viewport = globalThis.visualViewport;
-  const height = viewport?.height ?? globalThis.innerHeight;
-  const top = viewport?.offsetTop ?? 0;
-  root.style.setProperty("--shell-vh", `${Math.round(height)}px`);
-  root.style.setProperty("--shell-vv-top", `${Math.round(top)}px`);
+  const style = shellViewportStyle({
+    visualHeight: viewport?.height ?? globalThis.innerHeight,
+    innerHeight: globalThis.innerHeight,
+    offsetTop: viewport?.offsetTop ?? 0,
+    standalone: standaloneDisplay(),
+  });
+  root.style.setProperty("--shell-vh", style.height);
+  root.style.setProperty("--shell-vv-top", style.top);
 };
 
 export const useShellViewport = () => {

@@ -28,11 +28,18 @@
 }
 
 [data-slot="sheet-overlay"] {
+  top: var(--shell-vv-top, 0px);
+  bottom: auto;
+  height: var(--shell-vh, 100dvh);
   background: var(--overlay);
 }
 
 [data-slot="sidebar"][data-mobile="true"] {
+  top: var(--shell-vv-top, 0px);
+  bottom: auto;
   width: min(310px, 88vw);
+  height: var(--shell-vh, 100dvh);
+  max-height: var(--shell-vh, 100dvh);
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
   color: var(--sidebar-foreground);
