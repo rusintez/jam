@@ -2,6 +2,9 @@
   "name": "uikit-monorepo",
   "version": "0.0.0",
   "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
   "type": "module",
   "scripts": {
     "dev": "turbo run dev --filter=@uikit/app",
@@ -14,12 +17,12 @@
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "dev:api": "turbo run dev --filter=@uikit/api",
-    "deploy": "pnpm --filter @uikit/api run deploy",
+    "deploy": "bun run --filter @uikit/api deploy",
     "breezy:scaffold": "node scripts/breezy-dev/scaffold.mjs",
     "docs:embed": "node scripts/breezy-dev/assemble-docs.mjs",
     "breezy:winddown": "node scripts/breezy-dev/winddown.mjs",
     "breezy:preview": "node scripts/breezy-dev/preview.mjs",
-    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
+    "verify": "bun run lint && bun run format:check && bun run typecheck && bun run test && bun run build",
     "coverage:gaps": "node scripts/coverage-gaps.mjs",
     "codegraph:status": "codegraph status",
     "codegraph:sync": "codegraph sync",
@@ -31,7 +34,7 @@
     "snapshot": "repomix --compress --style markdown --include \"package.json,packages/*/package.json,packages/*/src/index.ts,packages/app/src/main.tsx,packages/api/src/app.ts,packages/api/src/agent.ts,packages/board/src/App.tsx,packages/board/src/board/board.ts,packages/board/src/board/BoardApp.tsx,packages/board/src/flow/flow.ts,docs/code-organization.md\" --include-full-directory-structure --token-budget 15000 --output repomix-output.md",
     "tla:cloud": "tla specs/cloud-sync.tla.ts",
     "tla:agent": "tla specs/agent-run.tla.ts",
-    "tla:check": "pnpm tla:cloud && pnpm tla:agent"
+    "tla:check": "bun run tla:cloud && bun run tla:agent"
   },
   "devDependencies": {
     "@ast-grep/cli": "^0.51.4",
@@ -43,5 +46,15 @@
     "turbo": "^2.11.13",
     "typescript": "~5.9.3"
   },
-  "packageManager": "pnpm@12.11.2"
+  "packageManager": "bun@1.5.0",
+  "trustedDependencies": [
+    "@ast-grep/cli",
+    "core-js",
+    "core-js-pure",
+    "es5-ext",
+    "esbuild",
+    "protobufjs",
+    "vue-demi",
+    "workerd"
+  ]
 }

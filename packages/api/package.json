@@ -26,7 +26,7 @@
     "test": "vitest run",
     "test:ci": "vitest run",
     "build": "wrangler deploy --dry-run --outdir dist",
-    "predeploy": "pnpm --filter @uikit/app build"
+    "predeploy": "bun run --cwd ../app build"
   },
   "dependencies": {
     "@earendil-works/chord": "1.8.0",

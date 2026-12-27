@@ -26,7 +26,7 @@
     "test:ci": "vitest run --coverage",
     "db:migrate:local": "wrangler d1 migrations apply uikit-shell --local",
     "db:migrate": "wrangler d1 migrations apply uikit-shell --remote",
-    "deploy": "SHELL_BUILD_ID=$(git rev-parse HEAD) pnpm --filter @uikit/shell-ui build && pnpm --filter @uikit/docs build && node ../../scripts/breezy-dev/assemble-docs.mjs && wrangler deploy"
+    "deploy": "SHELL_BUILD_ID=$(git rev-parse HEAD) bun run --cwd ../shell-ui build && bun run --cwd ../docs build && node ../../scripts/breezy-dev/assemble-docs.mjs && bunx wrangler deploy"
   },
   "dependencies": {
     "@cloudflare/puppeteer": "3.0.0",
