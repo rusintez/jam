@@ -550,8 +550,8 @@ packages/shell-api/
 Commands planned:
 
 ```bash
-pnpm --filter @uikit/shell-api db:migrate:local
-pnpm --filter @uikit/shell-api dev -- --port 8788   # or wrangler dev --port 8788
+bun run --filter @uikit/shell-api db:migrate:local
+bun run --filter @uikit/shell-api dev -- --port 8788   # or wrangler dev --port 8788
 ```
 
 D1/R2/DO names are isolated (`uikit-shell`, `uikit-shell-assets`,
@@ -565,7 +565,7 @@ Testing:
   ordering, replay after seq, idempotent sends, read-only rejection,
   principal/member 403 boundaries, invite acceptance.
 - Keep new packages' typecheck/lint/test in root verification when added;
-  don't break existing `pnpm verify`.
+  don't break existing `bun run verify`.
 
 ### 6.5 Sandbox implementation status (2026-12-16)
 

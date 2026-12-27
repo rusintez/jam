@@ -102,7 +102,7 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
 
 ## Testing mobile changes
 
-Run the full local stack from the README (`pnpm dev:api` and `pnpm dev`) with
+Run the full local stack from the README (`bun run dev:api` and `bun run dev`) with
 development auth, open `/board/new`, and use a narrow preview viewport:
 
 ```text
@@ -127,4 +127,4 @@ Checklist:
    a size and confirm it applies.
 6. Canvas pan, object tap/double-tap edit, and toolbar tool switching still work
    with the mobile chrome.
-7. Run `pnpm verify` and `pnpm test:coverage`.
+7. Run `bun run verify` and `bun run test:coverage`.

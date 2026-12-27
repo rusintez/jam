@@ -40,7 +40,7 @@ task-list checkboxes, fenced code with language classes, strikethrough.
 
 ## Benchmark
 
-`pnpm --filter @uikit/board benchmark:markdown`
+`bun run --filter @uikit/board benchmark:markdown`
 
 400 parses of a mixed Markdown fixture on Node 24:
 

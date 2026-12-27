@@ -67,10 +67,10 @@ Use a **new** app registration rather than modifying any other Microsoft app.
 7. Configure Worker secrets:
    ```bash
    cd packages/shell-api
-   pnpm exec wrangler secret put MICROSOFT_CONNECT_CLIENT_ID
-   pnpm exec wrangler secret put MICROSOFT_CONNECT_CLIENT_SECRET
+   bun x wrangler secret put MICROSOFT_CONNECT_CLIENT_ID
+   bun x wrangler secret put MICROSOFT_CONNECT_CLIENT_SECRET
    # optional, defaults to "common"
-   pnpm exec wrangler secret put MICROSOFT_CONNECT_TENANT_ID
+   bun x wrangler secret put MICROSOFT_CONNECT_TENANT_ID
    ```
    Local `packages/shell-api/.dev.vars`:
    ```dotenv
@@ -82,9 +82,9 @@ Use a **new** app registration rather than modifying any other Microsoft app.
    AES-GCM key that seals access/refresh tokens in D1.
 8. Apply migration `0028_microsoft_connect.sql` and deploy from `main`:
    ```bash
-   pnpm exec wrangler d1 migrations apply uikit-shell --remote
-   pnpm --filter @uikit/shell-ui build
-   pnpm exec wrangler deploy
+   bun x wrangler d1 migrations apply uikit-shell --remote
+   bun run --cwd ../shell-ui build
+   bun x wrangler deploy
    ```
    Keep the public privacy policy at `https://privacy.zsx.app/` in sync with
    `packages/shell-ui/public/privacy.html` (assets-only `breezy-privacy` Worker).

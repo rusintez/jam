@@ -164,6 +164,6 @@ When resuming this work after context loss:
    the current milestone in `plan.md` when completing work.
 4. Do not make unrecorded architecture decisions. Record decisions in
    `architecture.md` (Decision log) and `plan.md` (Status / next step).
-5. Keep existing Jam packages green: `pnpm verify` must pass for repo changes.
+5. Keep existing Jam packages green: `bun run verify` must pass for repo changes.
    New packages must keep source modules ≤300 lines, functions ≤50 lines,
    complexity ≤8, and pure `.ts` modules tested.

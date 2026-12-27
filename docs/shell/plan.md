@@ -123,7 +123,7 @@ relevant frontend/backend doc first.
   `https://breezy.zsx.app/docs`. `/docs/changelog` uses Vocs `Changelog.github` and
   `::changelog` to render GitHub Releases; the deploy workflow publishes one release
   per deployment (`scripts/breezy-dev/release.mjs`) with generated release notes.
-- **Local preview:** `pnpm --filter @uikit/shell-ui dev` serves the real app on
+- **Local preview:** `bun run --filter @uikit/shell-ui dev` serves the real app on
   loopback port 5175 (proxying `/api` to `shell-api` on 8788). Local preview has
   a dev-only sign-in button; production is Google-only.
 - **Production deploy:** `.github/workflows/deploy.yml` deploys `main` after CI
@@ -133,9 +133,8 @@ relevant frontend/backend doc first.
   remote D1 migrations, runs `wrangler deploy`, and smoke-tests the app,
   `/version.json`, `/docs/`, and `/docs/changelog/`.
   Requires repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-  Local equivalent from `packages/shell-api`:
-  `pnpm --filter @uikit/shell-ui build && pnpm --filter @uikit/docs build && node ../../scripts/breezy-dev/assemble-docs.mjs && pnpm exec wrangler deploy`.
-  Remote migrations: `pnpm exec wrangler d1 migrations apply uikit-shell --remote`.
+  Local equivalent: `bun run --filter @uikit/shell-api deploy`.
+  Remote migrations: `bun run --filter @uikit/shell-api db:migrate`.
 - **Checks:** lint, format, typecheck, tests, package coverage, shell-ui Vite
   build, and shell-api Wrangler dry-run build are green. Existing Jam packages
   are untouched.
@@ -155,17 +154,17 @@ Deliverables:
 - `packages/shell-ui/`: `package.json` (`@uikit/shell-ui`), `tsconfig.json`,
   isolated `vite.config.ts` + `index.html` dev host, `src/index.ts`,
   `src/dev/main.tsx`, test setup.
-- Root scripts/workspace integration if needed (pnpm auto-detects
-  `packages/*`; add shell dev/test commands only when they don't break existing
-  `pnpm verify`/deploy). Existing package scripts and deploy stay untouched.
+- Root scripts/workspace integration if needed (Bun uses `workspaces` in
+  `package.json`; add shell dev/test commands only when they don't break existing
+  `bun run verify`/deploy). Existing package scripts and deploy stay untouched.
 - Base lint/format/typecheck/tests for new packages follow repo rules:
   source ≤300 lines, functions ≤50 lines, complexity ≤8, pure `.ts` tested,
   no broad barrels, no new lint overrides.
 
 Acceptance:
 
-- `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`,
-  `pnpm build` stay green for the monorepo.
+- `bun run lint`, `bun run format:check`, `bun run typecheck`, `bun run test`,
+  `bun run build` stay green for the monorepo.
 - `packages/shell-api` wrangler config uses isolated resource names; no Jam D1
   / R2 / DO bindings or imports.
 - `packages/shell-ui` Vite dev page renders isolated shell placeholder.
@@ -396,6 +395,7 @@ Acceptance:
 | 2026-12-27 | User-visible PR changes require a GitHub Pull Request Artifact with before/after screenshots or a short screen recording plus verification notes; non-visual changes require a verification artifact with test/smoke results. The human maintainer checks the Artifacts tab and current head commit association before approving. |
 | 2026-12-27 | PR review/approval is a human SDLC step: the builder opens the PR and asks Vladimir or Jonah to review and approve in the thread/PR; there is no automated reviewer agent or GitHub PR webhook. Merge is rebase-only after CI and explicit maintainer approval. |
 | 2026-12-27 | CI split into parallel `static`, `unit`, `coverage`, `build-app` and `build-docs` jobs with a single `test:ci` run per package (no duplicate test + coverage), Turbo cache restored/saved via Actions cache (docs excluded from cache, `SHELL_BUILD_ID` hashed), and main `build-docs` publishes the release before docs build and uploads `docs-dist` + release metadata while `build-app` uploads `shell-ui-dist`. Deploy reuses those artifacts on `workflow_run`; manual deploy still builds. |
+| 2026-12-27 | Full package-manager migration to Bun 1.5: `bun.lock` + `workspaces` + `trustedDependencies`, scripts/CI/sandbox/scaffold/preview use Bun, `pnpm-lock.yaml` and `pnpm-workspace.yaml` removed. CI runs on Blacksmith 2 vCPU with `setup-bun`, no pnpm cache; Bun install measured 2.5s cold in CI. |
 | 2026-12-27 | Sandbox init installs `gh >= 2.105.0` and agents wait on PR events with `gh event listen` (`check_suite.status.changed.v1`, `review.submitted.v1`, `state.changed.v1`) plus bounded `--timeout`, reading current PR state after attach/event; bounded `gh pr checks`/`gh pr view` are fallback when Event Streams is unavailable. |
 | 2026-12-27 | Account switcher lists only workspaces where the user is principal; member workspaces are not switchable accounts and render in the sidebar "Shared with you" group (collapsible workspace rows + nested read-only shared threads, no role labels). |
 | 2026-12-27 | Opening a shared thread keeps the active account: route stays `/a/:activeAccountId/threads/:threadId`, and thread-scoped UI capabilities derive from the thread workspace role (`capabilitiesForThread`). |
@@ -419,11 +419,11 @@ Acceptance:
    update **Status** above when a milestone completes.
 3. For code changes, run:
    ```bash
-   pnpm lint
-   pnpm format:check
-   pnpm typecheck
-   pnpm test
-   pnpm build
+   bun run lint
+   bun run format:check
+   bun run typecheck
+   bun run test
+   bun run build
    ```
    Also run package tests/coverage as they are added.
 4. Record any architecture/decision change in `architecture.md` and this plan;

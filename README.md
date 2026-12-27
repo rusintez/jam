@@ -61,14 +61,14 @@ The API uses:
 ## Requirements
 
 - Node.js 24 or newer (CI uses Node 24)
-- pnpm 12 (`corepack enable` is the easiest way to get it)
+- Bun 1.5 (`curl -fsSL https://bun.sh/install | bash`)
 - Optional: a Cloudflare account for the API and deployment
 
 ## Local development
 
 ```bash
-pnpm install
-pnpm dev
+bun install
+bun run dev
 ```
 
 Open <http://localhost:5173>. The local-only board is at `/board`; it autosaves
@@ -80,14 +80,14 @@ The cloud board needs the Worker and a local D1 database.
 
 ```bash
 cp packages/api/.dev.vars.example packages/api/.dev.vars
-pnpm --filter @uikit/api db:migrate:local
-pnpm dev:api
+bun run --filter @uikit/api db:migrate:local
+bun run dev:api
 ```
 
 In a second terminal:
 
 ```bash
-pnpm dev
+bun run dev
 ```
 
 Then open <http://localhost:5173/board/new>. The Vite dev server proxies `/api`
@@ -106,7 +106,7 @@ To reset local state, stop the Worker and remove the local Wrangler state:
 
 ```bash
 rm -rf packages/api/.wrangler
-pnpm --filter @uikit/api db:migrate:local
+bun run --filter @uikit/api db:migrate:local
 ```
 
 ## Environment and secrets
@@ -119,9 +119,9 @@ Required production secrets:
 
 ```bash
 cd packages/api
-pnpm exec wrangler secret put SESSION_SECRET
-pnpm exec wrangler secret put GOOGLE_CLIENT_ID
-pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
+bun x wrangler secret put SESSION_SECRET
+bun x wrangler secret put GOOGLE_CLIENT_ID
+bun x wrangler secret put GOOGLE_CLIENT_SECRET
 ```
 
 Optional secrets:
@@ -141,20 +141,20 @@ that file are project configuration, not credentials.
 ## Quality checks
 
 ```bash
-pnpm verify
+bun run verify
 ```
 
-`pnpm verify` runs lint, format check, typecheck, tests, and build. CI runs the
-same command plus `pnpm test:coverage` for every push and pull request.
+`bun run verify` runs lint, format check, typecheck, tests, and build. CI runs the
+same checks split into parallel jobs plus coverage for every push and pull request.
 
-Lint is strict: `pnpm lint` fails on any warning. The board coverage floor is
+Lint is strict: `bun run lint` fails on any warning. The board coverage floor is
 96% statements, 86% branches, 97% functions, and 97% lines. Coverage is
 concentrated in the extracted `.ts` engine modules as well as the remaining
-canvas primitives (`board.ts` and `flow.ts`). Use `pnpm coverage:gaps` to list
+canvas primitives (`board.ts` and `flow.ts`). Use `bun run coverage:gaps` to list
 the exact uncovered locations.
 
-Run individual checks with `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`,
-`pnpm lint`, `pnpm format:check`, and `pnpm build`.
+Run individual checks with `bun run typecheck`, `bun run test`, `bun run test:coverage`,
+`bun run lint`, `bun run format:check`, and `bun run build`.
 
 - **Vitest** runs the board, API, and protocol tests.
 - **Oxlint** enforces correctness, complexity 8, and 50 lines per function. Only
@@ -177,19 +177,19 @@ committed).
 
 ```bash
 # Fresh checkout: create .codegraph/ and build the graph.
-pnpm exec codegraph init
+bun x codegraph init
 
 # Query the graph from the CLI.
-pnpm exec codegraph explore "how does cloud sync resolve conflicts?"
-pnpm exec codegraph node startRun
-pnpm exec codegraph callers requireRole
-pnpm exec codegraph impact saveBoardState
-pnpm exec codegraph files --format package
+bun x codegraph explore "how does cloud sync resolve conflicts?"
+bun x codegraph node startRun
+bun x codegraph callers requireRole
+bun x codegraph impact saveBoardState
+bun x codegraph files --format package
 
 # Index maintenance.
-pnpm codegraph:status
-pnpm codegraph:sync
-pnpm codegraph:reindex
+bun run codegraph:status
+bun run codegraph:sync
+bun run codegraph:reindex
 ```
 
 ## Structural edits and architecture snapshots
@@ -198,17 +198,17 @@ Two additional local tools are available as root dev dependencies:
 
 ```bash
 # ast-grep: syntax-aware search and mechanical rewrite (sg alias).
-pnpm exec ast-grep run -p 'old($A)' -l ts packages
-pnpm exec ast-grep run -p 'old($A)' -r 'new($A)' -l ts --interactive packages
-pnpm exec ast-grep outline packages/board/src/board/board.ts
+bun x ast-grep run -p 'old($A)' -l ts packages
+bun x ast-grep run -p 'old($A)' -r 'new($A)' -l ts --interactive packages
+bun x ast-grep outline packages/board/src/board/board.ts
 
 # Repomix: compact architecture snapshot (manifests, entrypoints, module tree).
-pnpm snapshot
+bun run snapshot
 ```
 
-`ast-grep` (`pnpm sg` is a shortcut script) handles structural search and
+`ast-grep` (`bun run sg` is a shortcut script) handles structural search and
 replace using AST patterns; prefer it over regex for code edits. Repomix with
-`--compress` keeps declarations and structure while dropping bodies. `pnpm
+`--compress` keeps declarations and structure while dropping bodies. `bun run
 snapshot` is scoped to high-level architecture (~10k tokens, guarded by a 15k
 token budget); avoid default full-source or full-repo packs, which are much
 larger and stale quickly. Use snapshots for orientation, not as a source of
@@ -217,7 +217,7 @@ guidance is in [`AGENTS.md`](AGENTS.md).
 
 If your agent supports MCP, configure the CodeGraph server with
 `codegraph serve --mcp` (project-local fallback:
-`pnpm exec codegraph serve --mcp`) and use its `codegraph_explore` tool before
+`bun x codegraph serve --mcp`) and use its `codegraph_explore` tool before
 broad file searches. Agent-specific workflow guidance lives in
 [`AGENTS.md`](AGENTS.md). The CodeGraph database is local and never committed;
 MCP configuration is machine-specific and also not committed.
@@ -227,7 +227,7 @@ State-machine audit and reduced TLA-ts models live in
 [`specs/`](specs/README.md):
 
 ```bash
-pnpm tla:check    # also runs in CI
+bun run tla:check    # also runs in CI
 ```
 
 ## Deployment
@@ -236,20 +236,20 @@ The API is designed for Cloudflare Workers.
 
 ```bash
 # One-time resources. Use your own names and update wrangler.toml.
-pnpm --filter @uikit/api exec wrangler d1 create jam
-pnpm --filter @uikit/api exec wrangler r2 bucket create jam-assets
-pnpm --filter @uikit/api exec wrangler r2 bucket create jam-workspaces
+(cd packages/api && bun x wrangler d1 create jam)
+(cd packages/api && bun x wrangler r2 bucket create jam-assets)
+(cd packages/api && bun x wrangler r2 bucket create jam-workspaces)
 
 # Apply D1 migrations and set secrets.
-pnpm --filter @uikit/api db:migrate
+bun run --filter @uikit/api db:migrate
 cd packages/api
-pnpm exec wrangler secret put SESSION_SECRET
-pnpm exec wrangler secret put GOOGLE_CLIENT_ID
-pnpm exec wrangler secret put GOOGLE_CLIENT_SECRET
+bun x wrangler secret put SESSION_SECRET
+bun x wrangler secret put GOOGLE_CLIENT_ID
+bun x wrangler secret put GOOGLE_CLIENT_SECRET
 cd ../..
 
 # Build the app and deploy the Worker.
-pnpm deploy
+bun run deploy
 ```
 
 The current project is deployed at <https://jam.zsx.app>.

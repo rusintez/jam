@@ -7,7 +7,8 @@ DEV_HOME="${BREEZY_DEV_HOME:-/workspace/breezy-dev}"
 REPO_DIR="${BREEZY_DEV_REPO_DIR:-/workspace/repo}"
 REPO_URL="${BREEZY_DEV_REPO_URL:-https://github.com/brzy-dev/v5.git}"
 
-export PATH="$HOME/.local/bin:/.sprite/bin:$PATH"
+export BUN_INSTALL="${BUN_INSTALL:-$HOME/.bun}"
+export PATH="$HOME/.local/bin:$BUN_INSTALL/bin:/.sprite/bin:$PATH"
 NODE_PREFIX="$(npm prefix -g 2>/dev/null || true)"
 if [ -n "$NODE_PREFIX" ]; then
   export PATH="$NODE_PREFIX/bin:$PATH"
@@ -57,10 +58,9 @@ if ! command -v gh >/dev/null 2>&1 || ! gh_supports_events; then
   fi
 fi
 
-if ! command -v pnpm >/dev/null 2>&1; then
-  corepack enable >/dev/null 2>&1 || true
-  corepack prepare pnpm@12.11.2 --activate >/dev/null 2>&1 ||
-    npm install -g pnpm@12.11.2
+if ! command -v bun >/dev/null 2>&1; then
+  curl -fsSL https://bun.sh/install | BUN_INSTALL="$BUN_INSTALL" bash >/dev/null 2>&1 ||
+    npm install -g bun@1.5.0 >/dev/null 2>&1
 fi
 if ! command -v linear >/dev/null 2>&1; then
   npm install -g @rusintez/linear@1.1.6 >/dev/null 2>&1 || true
@@ -69,12 +69,17 @@ if ! command -v wrangler >/dev/null 2>&1; then
   npm install -g wrangler@4.151.0 >/dev/null 2>&1 || true
 fi
 if [ -n "$NODE_PREFIX" ]; then
-  for tool in pnpm pnpx linear wrangler; do
+  for tool in linear wrangler; do
     if [ -x "$NODE_PREFIX/bin/$tool" ]; then
       ln -sf "$NODE_PREFIX/bin/$tool" "$HOME/.local/bin/$tool"
     fi
   done
 fi
+for tool in bun; do
+  if [ -x "$BUN_INSTALL/bin/$tool" ]; then
+    ln -sf "$BUN_INSTALL/bin/$tool" "$HOME/.local/bin/$tool"
+  fi
+done
 
 if [ -n "${GH_TOKEN:-}" ]; then
   printf '%s\n' "$GH_TOKEN" |
@@ -104,7 +109,7 @@ fi
 
 cd "$REPO_DIR"
 if [ "${BREEZY_SKIP_INSTALL:-0}" != "1" ] && [ ! -d node_modules ]; then
-  pnpm install --frozen-lockfile
+  bun install --frozen-lockfile
 fi
 
 cat <<EOF
@@ -114,5 +119,5 @@ breezy-dev sandbox ready.
   worktrees: $DEV_HOME/worktrees
 Next:
   cd $REPO_DIR
-  pnpm breezy:scaffold <slug> [--issue ENG-123]
+  bun run breezy:scaffold <slug> [--issue ENG-123]
 EOF

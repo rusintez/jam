@@ -36,15 +36,14 @@ jobs:
         with:
           ref: ${{ env.DEPLOY_SHA }}
           fetch-depth: ${{ github.event_name == 'workflow_run' && 1 || 0 }}
-      - uses: pnpm/action-setup@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          version: 12.11.2
+          bun-version: 1.5.0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: bun install --frozen-lockfile
       - name: Download production assets
         if: github.event_name == 'workflow_run'
         uses: actions/download-artifact@v4
@@ -71,7 +70,7 @@ jobs:
           github-token: ${{ github.token }}
       - name: Embed docs
         if: github.event_name == 'workflow_run'
-        run: pnpm docs:embed
+        run: bun run docs:embed
       - name: Publish GitHub release
         if: github.event_name == 'workflow_dispatch'
         run: node scripts/breezy-dev/release.mjs publish
@@ -81,17 +80,17 @@ jobs:
           SHELL_BUILD_ID: ${{ env.DEPLOY_SHA }}
         run: |
           set -uo pipefail
-          pnpm --filter @uikit/shell-ui build & ui=$!
-          pnpm --filter @uikit/docs build & docs=$!
+          bun run --filter @uikit/shell-ui build & ui=$!
+          bun run --filter @uikit/docs build & docs=$!
           status=0
           wait "$ui" || status=1
           wait "$docs" || status=1
           if [ "$status" -ne 0 ]; then exit "$status"; fi
-          pnpm docs:embed
+          bun run docs:embed
       - name: Apply remote D1 migrations
-        run: pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --remote
+        run: (cd packages/shell-api && bun x wrangler d1 migrations apply uikit-shell --remote)
       - name: Deploy Worker
-        run: pnpm --filter @uikit/shell-api exec wrangler deploy
+        run: (cd packages/shell-api && bun x wrangler deploy)
       - name: Smoke test production and docs
         run: |
           set -euo pipefail

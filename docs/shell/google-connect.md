@@ -92,8 +92,8 @@ email/profile scopes only.
 
    ```bash
    cd packages/shell-api
-   pnpm exec wrangler secret put GOOGLE_CONNECT_CLIENT_ID
-   pnpm exec wrangler secret put GOOGLE_CONNECT_CLIENT_SECRET
+   bun x wrangler secret put GOOGLE_CONNECT_CLIENT_ID
+   bun x wrangler secret put GOOGLE_CONNECT_CLIENT_SECRET
    ```
 
    For the `breezy-connect` project, `GOOGLE_CONNECT_CLIENT_ID` and
@@ -111,15 +111,15 @@ email/profile scopes only.
 7. Apply the D1 migration and deploy:
 
    ```bash
-   pnpm exec wrangler d1 migrations apply uikit-shell --remote
-   pnpm --filter @uikit/shell-ui build
-   pnpm exec wrangler deploy
+   bun x wrangler d1 migrations apply uikit-shell --remote
+   bun run --cwd ../shell-ui build
+   bun x wrangler deploy
    ```
 
    Migration `0026_google_connect.sql` is already applied remotely. Deploy from
    `main` (which includes Durable Object migration `v2` for `BoardDO`). Local dev
    applies the migration through Wrangler's D1 migrations during
-   `wrangler dev` / `pnpm dev:api` setup.
+   `wrangler dev` / `bun run dev:api` setup.
 
 8. **Privacy policy:** Google requires a public privacy policy URL on an
    authorized domain before `Publish app` is enabled. This project hosts it at

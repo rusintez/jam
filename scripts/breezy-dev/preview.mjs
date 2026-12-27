@@ -40,25 +40,17 @@ const previewSecrets = worktree => {
 
 const deploy = async (worktree, args, env) => {
   if (!args["skip-build"]) {
-    await exec("pnpm", ["--filter", "@uikit/shell-ui", "build"], {
+    await exec("bun", ["run", "--filter", "@uikit/shell-ui", "build"], {
       cwd: worktree,
       inherit: true,
       env,
     });
   }
-  await exec(
-    "pnpm",
-    [
-      "--filter",
-      "@uikit/shell-api",
-      "exec",
-      "wrangler",
-      "deploy",
-      "-c",
-      PREVIEW_CONFIG,
-    ],
-    { cwd: worktree, inherit: true, env },
-  );
+  await exec("bun", ["x", "wrangler", "deploy", "-c", PREVIEW_CONFIG], {
+    cwd: join(worktree, "packages", "shell-api"),
+    inherit: true,
+    env,
+  });
 };
 
 const uploadSecrets = async (worktree, secrets, env) => {
@@ -66,19 +58,13 @@ const uploadSecrets = async (worktree, secrets, env) => {
   writePrivateFile(file, JSON.stringify(secrets));
   try {
     await exec(
-      "pnpm",
-      [
-        "--filter",
-        "@uikit/shell-api",
-        "exec",
-        "wrangler",
-        "secret",
-        "bulk",
-        file,
-        "-c",
-        PREVIEW_CONFIG,
-      ],
-      { cwd: worktree, inherit: true, env },
+      "bun",
+      ["x", "wrangler", "secret", "bulk", file, "-c", PREVIEW_CONFIG],
+      {
+        cwd: join(worktree, "packages", "shell-api"),
+        inherit: true,
+        env,
+      },
     );
   } finally {
     rmSync(file, { force: true });

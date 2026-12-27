@@ -9,23 +9,23 @@ recorded tool calls and arguments.
 ## Commands
 
 ```bash
-# Deterministic checks (no model key, part of pnpm test)
-pnpm --filter @uikit/evals test
-pnpm --filter @uikit/evals typecheck
+# Deterministic checks (no model key, part of bun run test)
+bun run --filter @uikit/evals test
+bun run --filter @uikit/evals typecheck
 
 # Live model evals (defaults to DeepSeek; needs DEEPSEEK_API_KEY)
-pnpm --filter @uikit/evals eval
+bun run --filter @uikit/evals eval
 
 # Run against another configured provider/model
 EVAL_PROVIDER=google EVAL_MODEL=gemini-3.5-flash-lite \
-  pnpm --filter @uikit/evals eval
+  bun run --filter @uikit/evals eval
 
 # Filter scenarios (Vitest -t matches category/id/title)
-pnpm --filter @uikit/evals eval -- -t "workflow/launch-flow"
+bun run --filter @uikit/evals eval -- -t "workflow/launch-flow"
 
 # Opt-in live image generation through the real generate_image tool
 EVAL_PROVIDER=google EVAL_MODEL=gemini-3.8-flash \
-  pnpm --filter @uikit/evals eval:image
+  bun run --filter @uikit/evals eval:image
 ```
 
 `packages/api/.dev.vars` is read for `DEEPSEEK_API_KEY` / `GEMINI_API_KEY` when
@@ -84,14 +84,14 @@ Scenarios declare `expect` checks in `packages/evals/src/types.ts`:
 3. Run the deterministic gate:
 
    ```bash
-   pnpm --filter @uikit/evals test
+   bun run --filter @uikit/evals test
    ```
 
 4. Run the affected live scenario(s):
 
    ```bash
    EVAL_PROVIDER=deepseek EVAL_MODEL=deepseek-flash \
-     pnpm --filter @uikit/evals eval -- -t "<scenario id>"
+     bun run --filter @uikit/evals eval -- -t "<scenario id>"
    ```
 
 5. Inspect the failure trace: it lists every tool call and argument, the final
@@ -159,20 +159,20 @@ check runs the real agent → real tool → real Gemini API → in-memory R2 pat
 
 ```bash
 EVAL_PROVIDER=google EVAL_MODEL=gemini-3.8-flash \
-  pnpm --filter @uikit/evals eval:image
+  bun run --filter @uikit/evals eval:image
 ```
 
 It requires `GEMINI_API_KEY` (read from the environment or
 `packages/api/.dev.vars`) and asserts that an `add_image` action with an
 `/api/assets/...` source is emitted and that valid PNG/JPEG bytes are stored.
-`pnpm test` skips it unless `EVAL_LIVE_IMAGE=1`.
+`bun run test` skips it unless `EVAL_LIVE_IMAGE=1`.
 
 When extending image generation, keep the catalog coverage green and add
 scenarios for any new option or failure mode.
 
 ## CI and cost
 
-- `pnpm test` runs only deterministic checks (`packages/evals/tests`), so CI
+- `bun run test` runs only deterministic checks (`packages/evals/tests`), so CI
   needs no model keys and incurs no model cost.
 - Live evals call the configured provider and cost tokens. Run them on demand
   for the target model, or as a scheduled job with a dedicated key; keep

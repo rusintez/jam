@@ -5,9 +5,9 @@ machines in Jam. They are design checks, not a substitute for the TypeScript
 tests.
 
 ```bash
-pnpm tla:check    # runs both models
-pnpm tla:cloud
-pnpm tla:agent
+bun run tla:check    # runs both models
+bun run tla:cloud
+bun run tla:agent
 ```
 
 The models use finite state only. They do not model React rendering, Durable

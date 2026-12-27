@@ -25,7 +25,7 @@ Before changing anything that uses ui-sdk:
   modules inside a feature.
 - Pure logic belongs in `.ts` files so it is included in coverage; React
   components and hooks live in `.tsx`. Any new `.ts` module needs tests that
-  keep the board coverage floor green (`pnpm coverage:gaps` lists gaps).
+  keep the board coverage floor green (`bun run coverage:gaps` lists gaps).
 - Before changing board mobile or touch behavior, read [docs/mobile.md](docs/mobile.md).
   Keep tap targets usable, prevent iOS input zoom with 16px inputs, and respect
   the visual viewport when the keyboard is open.
@@ -58,7 +58,7 @@ of truth.
   maintainer (Vladimir or Jonah). There is no automated reviewer or PR webhook:
   the agent opens the PR and asks the maintainer to review/approve; never
   self-approve.
-- Run `pnpm verify` (plus targeted tests and browser verification for user-visible
+- Run `bun run verify` (plus targeted tests and browser verification for user-visible
   behavior). Update tests, `packages/docs/src/pages`, and `docs/shell/*.md` (including
   `docs/shell/plan.md` status/decisions) in the same PR.
 - Publish a GitHub Pull Request Artifact (`gh-pr-artifact publish <PR-URL> ...`) for
@@ -97,13 +97,13 @@ exploration for architecture, flows, callers, impact, and "where is X?":
 - MCP clients: call `codegraph_explore` with a natural-language question or a bag
   of symbol/file names. It returns verbatim line-numbered source plus call paths
   and blast radius.
-- CLI fallback: `pnpm exec codegraph explore "<question>"`,
-  `pnpm exec codegraph node <symbol|file>`,
-  `pnpm exec codegraph callers <symbol>`, or
-  `pnpm exec codegraph impact <symbol>`.
-- Use `pnpm codegraph:status` to check the index, `pnpm codegraph:sync` for a
-  manual incremental sync, and `pnpm codegraph:reindex` after upgrades or when
-  the index warns it predates the engine. `pnpm exec codegraph init` builds a
+- CLI fallback: `bunx codegraph explore "<question>"`,
+  `bunx codegraph node <symbol|file>`,
+  `bunx codegraph callers <symbol>`, or
+  `bunx codegraph impact <symbol>`.
+- Use `bun run codegraph:status` to check the index, `bun run codegraph:sync` for a
+  manual incremental sync, and `bun run codegraph:reindex` after upgrades or when
+  the index warns it predates the engine. `bunx codegraph init` builds a
   fresh index on a new checkout.
 - Start with CodeGraph and stop once it answers; read a file directly only for
   exact edit context or when CodeGraph marks it stale. Use `codegraph files
@@ -112,26 +112,26 @@ exploration for architecture, flows, callers, impact, and "where is X?":
 
 ## Structural search and rewrite with ast-grep
 
-Use ast-grep (`pnpm exec ast-grep`, or `pnpm sg` as the shortcut script) when
+Use ast-grep (`bunx ast-grep`, or `bun run sg` as the shortcut script) when
 you need syntax-aware searches or mechanical rewrites across the feature tree.
 It understands AST patterns rather than text, so metavariables like `$X` and
 `$$$ARGS` match expressions safely:
 
 ```bash
 # Search (read-only)
-pnpm exec ast-grep run -p 'old($A)' -l ts packages
-pnpm exec ast-grep run -p 'if ($A) { $$$BODY }' -l tsx packages/board/src
+bunx ast-grep run -p 'old($A)' -l ts packages
+bunx ast-grep run -p 'if ($A) { $$$BODY }' -l tsx packages/board/src
 
 # Rewrite (preview first; -U applies all matches, -i opens an interactive review)
-pnpm exec ast-grep run -p 'old($A)' -r 'new($A)' -l ts packages
-pnpm exec ast-grep run -p 'old($A)' -r 'new($A)' -l ts --interactive packages
+bunx ast-grep run -p 'old($A)' -r 'new($A)' -l ts packages
+bunx ast-grep run -p 'old($A)' -r 'new($A)' -l ts --interactive packages
 
 # Structure outline for a file or directory
-pnpm exec ast-grep outline packages/board/src/board/board.ts
+bunx ast-grep outline packages/board/src/board/board.ts
 ```
 
 Prefer ast-grep over regex/sed for code transformations, review `git diff`,
-and run `pnpm verify`. Do not use it to hand-wave semantic/type refactors that
+and run `bun run verify`. Do not use it to hand-wave semantic/type refactors that
 need compiler feedback.
 
 ## High-level snapshots with Repomix
@@ -140,11 +140,11 @@ For a compact architectural snapshot, generate a compressed Repomix pack
 (declarations and structure, not full bodies):
 
 ```bash
-pnpm snapshot                 # high-level: manifests, entrypoints/facades,
+bun run snapshot                 # high-level: manifests, entrypoints/facades,
                               # full directory tree, code-organization (gitignored)
 ```
 
-`pnpm snapshot` is the default for architecture/orientation (about 10k tokens,
+`bun run snapshot` is the default for architecture/orientation (about 10k tokens,
 with a 15k token budget guard). Do not pack the entire source tree or whole repo
 by default: full compressed packs are ~80k–130k tokens, stale quickly, and
 duplicate what CodeGraph should fetch on demand. For a narrower question, pass
@@ -155,12 +155,12 @@ Read concrete modules and verify with tests before editing.
 
 ## Commands
 
-- `pnpm dev` starts the Vite app through Turbo.
-- `pnpm build` typechecks and builds the Vite app.
-- `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`
-- `pnpm lint`, `pnpm format`, `pnpm format:check`
-- `pnpm --filter @uikit/evals test` runs deterministic agent eval checks;
-  `pnpm --filter @uikit/evals eval` runs live tool/skill/workflow evals. When
+- `bun run dev` starts the Vite app through Turbo.
+- `bun run build` typechecks and builds the Vite app.
+- `bun run typecheck`, `bun run test`, `bun run test:coverage`
+- `bun run lint`, `bun run format`, `bun run format:check`
+- `bun run --filter @uikit/evals test` runs deterministic agent eval checks;
+  `bun run --filter @uikit/evals eval` runs live tool/skill/workflow evals. When
   changing agent prompts, tool schemas, or `BOARD_SKILLS`, update scenarios
   under `packages/evals/scenarios/` and see `docs/agent-evals.md`.
 

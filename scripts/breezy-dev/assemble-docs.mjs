@@ -9,13 +9,13 @@ const uiDist = resolve(root, "packages/shell-ui/dist");
 
 if (!existsSync(resolve(docsPublic, "index.html"))) {
   console.error(
-    `Docs build not found at ${docsPublic}; run "pnpm --filter @uikit/docs build" first.`,
+    `Docs build not found at ${docsPublic}; run "bun run --filter @uikit/docs build" first.`,
   );
   process.exit(1);
 }
 if (!existsSync(resolve(uiDist, "index.html"))) {
   console.error(
-    `UI build not found at ${uiDist}; run "pnpm --filter @uikit/shell-ui build" first.`,
+    `UI build not found at ${uiDist}; run "bun run --filter @uikit/shell-ui build" first.`,
   );
   process.exit(1);
 }

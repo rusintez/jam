@@ -24,18 +24,18 @@ Shell isolation rule: `shell-ui`/`shell-api` must not import from legacy Jam pac
 
 ## Root workspace
 
-- Root scripts: `pnpm dev` (Jam app), `pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`, `pnpm lint`, `pnpm format`, `pnpm format:check`, `pnpm verify`, `pnpm deploy` (Jam API), `pnpm docs:embed`, `pnpm snapshot`, CodeGraph commands, ast-grep `pnpm sg`, TLA checks (`tla:cloud`, `tla:agent`, `tla:check`), `coverage:gaps`.
+- Root scripts: `bun run dev` (Jam app), `bun run build`, `bun run typecheck`, `bun run test`, `bun run test:coverage`, `bun run lint`, `bun run format`, `bun run format:check`, `bun run verify`, `bun run deploy` (Jam API), `bun run docs:embed`, `bun run snapshot`, CodeGraph commands, ast-grep `bun run sg`, TLA checks (`tla:cloud`, `tla:agent`, `tla:check`), `coverage:gaps`.
 - Shell dev:
-  - UI: `pnpm --filter @uikit/shell-ui dev` (loopback 5175, proxies `/api` to `http://127.0.0.1:8788`).
-  - API: `pnpm --filter @uikit/shell-api dev` (wrangler dev on 8788; copy `.dev.vars.example` → `.dev.vars` and run local migrations).
-  - Docs: `pnpm --filter @uikit/docs dev` (Vocs dev server on 5176).
+  - UI: `bun run --filter @uikit/shell-ui dev` (loopback 5175, proxies `/api` to `http://127.0.0.1:8788`).
+  - API: `bun run --filter @uikit/shell-api dev` (wrangler dev on 8788; copy `.dev.vars.example` → `.dev.vars` and run local migrations).
+  - Docs: `bun run --filter @uikit/docs dev` (Vocs dev server on 5176).
 - Shell build/deploy:
-  - UI build: `pnpm --filter @uikit/shell-ui build`.
-  - API dry-run build: `pnpm --filter @uikit/shell-api build`.
-  - Docs build: `pnpm --filter @uikit/docs build` (changelog generated from `main` commits; static output at `packages/docs/dist/public`), then `pnpm docs:embed` into `packages/shell-ui/dist/docs`.
-  - Production deploy: `.github/workflows/deploy.yml` after CI succeeds on `main` (or manual dispatch); local equivalent is `pnpm --filter @uikit/shell-api deploy`.
-  - Remote D1 migrations: `pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --remote`.
-- Tooling: Turbo pipeline (`build` depends on typecheck; `test` depends on build), Vitest per package, oxlint/oxfmt, TypeScript noEmit, pnpm workspace, Node 24, pnpm 12.
+  - UI build: `bun run --filter @uikit/shell-ui build`.
+  - API dry-run build: `bun run --filter @uikit/shell-api build`.
+  - Docs build: `bun run --filter @uikit/docs build` (changelog generated from `main` commits; static output at `packages/docs/dist/public`), then `bun run docs:embed` into `packages/shell-ui/dist/docs`.
+  - Production deploy: `.github/workflows/deploy.yml` after CI succeeds on `main` (or manual dispatch); local equivalent is `bun run --filter @uikit/shell-api deploy`.
+  - Remote D1 migrations: `bun run --filter @uikit/shell-api db:migrate`.
+- Tooling: Turbo pipeline (`build` depends on typecheck; `test` depends on build), Vitest per package, oxlint/oxfmt, TypeScript noEmit, Bun workspace, Node 24, Bun 1.5.
 
 ## Source layout highlights
 

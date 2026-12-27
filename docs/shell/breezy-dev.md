@@ -18,7 +18,7 @@ never loads changed source or deploys itself.
 
 Open them at `https://breezy.zsx.app/w/ws-fa0a57f2-d7ec-42c6-a90c-10874af8036a/threads/<thread-id>`.
 
-The sandbox is initialized with `/workspace/repo` cloned at `main`, pnpm, gh, linear
+The sandbox is initialized with `/workspace/repo` cloned at `main`, Bun, gh, linear
 and wrangler installed, `GH_TOKEN` (currently Vladimir's GitHub OAuth token) and
 `LINEAR_API_KEY` configured, and local dev secrets copied into
 `/workspace/breezy-dev/secrets.env`. `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
@@ -57,15 +57,15 @@ Use dedicated automation credentials rather than personal logins once the MVP is
 proven; a token in the shared sandbox is readable by both maintainers' agents.
 
 Run `scripts/breezy-dev/init-sandbox.sh` inside the sandbox once (idempotent):
-it installs pnpm/linear, configures gh/git, clones the repo to `/workspace/repo` and
-runs `pnpm install`.
+it installs Bun/linear, configures gh/git, clones the repo to `/workspace/repo` and
+runs `bun install`.
 
 ## Scaffold a task
 
 Run from the sandbox repo or any worktree of it:
 
 ```bash
-pnpm breezy:scaffold fix-login --issue ENG-123
+bun run breezy:scaffold fix-login --issue ENG-123
 ```
 
 The scaffold script:
@@ -95,8 +95,8 @@ After scaffold:
 ```bash
 cd /workspace/breezy-dev/worktrees/<slug>
 source .breezy-dev/env.sh
-pnpm --filter @uikit/shell-api dev    # API on $SHELL_API_PORT
-pnpm --filter @uikit/shell-ui dev     # UI on $SHELL_UI_PORT, proxying to API
+bun run --filter @uikit/shell-api dev    # API on $SHELL_API_PORT
+bun run --filter @uikit/shell-ui dev     # UI on $SHELL_UI_PORT, proxying to API
 ```
 
 Local dev has the dev-login endpoint; `shell-api` serves assets only in
@@ -107,7 +107,7 @@ Local dev has the dev-login endpoint; `shell-api` serves assets only in
 From the worktree, after sourcing `.breezy-dev/env.sh`:
 
 ```bash
-pnpm breezy:preview
+bun run breezy:preview
 ```
 
 It builds `packages/shell-ui`, deploys the preview Worker with
@@ -115,7 +115,7 @@ It builds `packages/shell-ui`, deploys the preview Worker with
 checks `/api/health`. Preview vars set `ENVIRONMENT=preview`,
 `AUTH_ORIGIN`/`SHELL_APP_ORIGIN` to the workers.dev URL, and use the preview D1 with a
 fresh schema. Model keys are not uploaded by default; set `BREEZY_PREVIEW_AI=1` when
-running `pnpm breezy:preview` only after the preview has access control, since
+running `bun run breezy:preview` only after the preview has access control, since
 workers.dev URLs are public and dev-login is open there.
 
 Caveats:
@@ -135,13 +135,13 @@ Caveats:
 From the worktree (uses `.breezy-dev/task.json`):
 
 ```bash
-pnpm breezy:winddown
+bun run breezy:winddown
 ```
 
 Or from the main checkout with an explicit slug:
 
 ```bash
-pnpm breezy:winddown --slug <slug>
+bun run breezy:winddown --slug <slug>
 ```
 
 It deletes the preview Worker and D1 database through the Cloudflare API, deletes the
@@ -153,7 +153,7 @@ local branch. Flags: `--dry-run`, `--keep-worktree`, `--no-cloud`.
 CI cleanup runs from `.github/workflows/breezy-dev-cleanup.yml` when a `breezy/*` PR
 closes or on manual dispatch. It needs repository secrets `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`. CI cannot remove the worktree inside the sandbox; the agent
-runs `pnpm breezy:winddown` locally after merge, or the sandbox is cleaned up on a
+runs `bun run breezy:winddown` locally after merge, or the sandbox is cleaned up on a
 schedule.
 
 ## Production deploy, docs and changelog
@@ -161,10 +161,11 @@ schedule.
 CI runs parallel `static` (lint/format/typecheck), `unit` (non-coverage Vitest
 packages + TLA), `coverage` (board/shell-api/shell-ui `test:ci`), `build-app`
 (all builds except docs, with `SHELL_BUILD_ID` set to the commit SHA) and
-`build-docs` jobs. Tests run once per package; there is no duplicate `pnpm test` +
-`test:coverage`. Turbo local cache is restored from GitHub Actions cache and saved
-from `main`; docs builds are not Turbo-cached because changelog depends on GitHub
-Releases, and `SHELL_BUILD_ID` is hashed for production builds.
+`build-docs` jobs. Tests run once per package; there is no duplicate `bun run test` +
+`test:coverage`. Jobs run on Blacksmith 2 vCPU with Bun 1.5 (no pnpm cache). Turbo
+local cache is restored from GitHub Actions cache and saved from `main`; docs builds
+are not Turbo-cached because changelog depends on GitHub Releases, and
+`SHELL_BUILD_ID` is hashed for production builds.
 
 On `main` pushes, the `build-app` job uploads `shell-ui-dist`; the `build-docs` job
 publishes the GitHub release before building so the Vocs changelog includes the
@@ -178,7 +179,7 @@ Scripts/D1 edit) and `CLOUDFLARE_ACCOUNT_ID`. On `workflow_run` it:
 
 1. checks out the exact deployed commit;
 2. downloads the CI `shell-ui-dist`, `docs-dist` and `release-meta` artifacts and
-   embeds docs at `packages/shell-ui/dist/docs` via `pnpm docs:embed`;
+   embeds docs at `packages/shell-ui/dist/docs` via `bun run docs:embed`;
 3. applies pending remote D1 migrations and runs `wrangler deploy`;
 4. smoke-tests `/api/health`, `/version.json` (must match the commit SHA), `/docs/`,
    and `/docs/changelog/`; a failed deployment removes the release using the uploaded
@@ -197,7 +198,7 @@ separate changelog file needs editing. Update
 same PR as the behavior change.
 
 Local production-equivalent deploy from the repo root:
-`pnpm --filter @uikit/shell-api deploy` (builds UI + docs, embeds `/docs`, runs
+`bun run --filter @uikit/shell-api deploy` (builds UI + docs, embeds `/docs`, runs
 `wrangler deploy`; run remote migrations separately if needed).
 
 ## PR evidence and artifacts
@@ -320,8 +321,8 @@ One task per worktree/thread; parallel tasks use separate worktrees and previews
 
 1. In the thread, agree the task and Linear issue. From `/workspace/repo`, run
    `git pull --ff-only` to pick up the latest `main` scripts, then
-   `pnpm breezy:scaffold <slug> --issue <id>`.
-2. Implement in the worktree, add/adjust tests, run `pnpm verify` and targeted tests;
+   `bun run breezy:scaffold <slug> --issue <id>`.
+2. Implement in the worktree, add/adjust tests, run `bun run verify` and targeted tests;
    for user-visible features deploy a preview, seed the dev-login workspace with
    minimal fixtures for the changed flow, and verify in a browser. Capture
    screenshots/video into `.breezy-dev/evidence/`.
@@ -343,5 +344,5 @@ One task per worktree/thread; parallel tasks use separate worktrees and previews
    `breezy.zsx.app`, embeds `/docs`, and refreshes `/docs/changelog`; verify production
    smoke (and the deployed `/version.json` SHA).
 6. Update Linear with final docs/manual links (`https://breezy.zsx.app/docs` and
-   `/docs/changelog`), then `pnpm breezy:winddown`. Never commit `.breezy-dev/`,
+   `/docs/changelog`), then `bun run breezy:winddown`. Never commit `.breezy-dev/`,
    `.dev.vars`, `.env.local`, preview config or tokens.

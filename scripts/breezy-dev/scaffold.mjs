@@ -81,11 +81,9 @@ const setupPreview = async (task, auth) => {
 
 const migratePreview = async (task, env) =>
   exec(
-    "pnpm",
+    "bun",
     [
-      "--filter",
-      "@uikit/shell-api",
-      "exec",
+      "x",
       "wrangler",
       "d1",
       "migrations",
@@ -95,7 +93,11 @@ const migratePreview = async (task, env) =>
       "-c",
       PREVIEW_CONFIG,
     ],
-    { cwd: task.worktree, inherit: true, env },
+    {
+      cwd: join(task.worktree, "packages", "shell-api"),
+      inherit: true,
+      env,
+    },
   );
 
 const rollbackPreview = async (task, auth) => {
@@ -136,18 +138,22 @@ const prepareTask = (args, created) => {
 
 const installLocal = async (task, args, env) => {
   if (!args["no-install"]) {
-    await exec("pnpm", ["install", "--frozen-lockfile"], {
+    await exec("bun", ["install", "--frozen-lockfile"], {
       cwd: task.worktree,
       inherit: true,
       env,
     });
   }
   if (!args["no-install"] && !args["no-migrate"]) {
-    await exec("pnpm", ["--filter", "@uikit/shell-api", "db:migrate:local"], {
-      cwd: task.worktree,
-      inherit: true,
-      env,
-    });
+    await exec(
+      "bun",
+      ["run", "--filter", "@uikit/shell-api", "db:migrate:local"],
+      {
+        cwd: task.worktree,
+        inherit: true,
+        env,
+      },
+    );
   }
 };
 
@@ -170,19 +176,19 @@ const printSummary = (task, args) => {
   console.log(`Ports:    API ${task.ports.api}, UI ${task.ports.ui}`);
   if (task.preview?.url) {
     console.log(`Preview:  ${task.preview.url}`);
-    console.log("Deploy preview: pnpm breezy:preview");
+    console.log("Deploy preview: bun run breezy:preview");
   }
   const steps = [
     `cd ${task.worktree}`,
     "source .breezy-dev/env.sh",
-    "pnpm --filter @uikit/shell-api db:migrate:local  # if skipped",
-    "pnpm verify",
+    "bun run --filter @uikit/shell-api db:migrate:local  # if skipped",
+    "bun run verify",
   ];
-  if (task.preview) steps.push("pnpm breezy:preview");
+  if (task.preview) steps.push("bun run breezy:preview");
   if (!args["no-preview"]) {
-    steps.push(`pnpm breezy:winddown ${task.slug}`);
+    steps.push(`bun run breezy:winddown ${task.slug}`);
   } else {
-    steps.push(`pnpm breezy:winddown --slug ${task.slug} --no-cloud`);
+    steps.push(`bun run breezy:winddown --slug ${task.slug} --no-cloud`);
   }
   console.log(`\nNext:\n  ${steps.join("\n  ")}`);
 };
@@ -209,7 +215,7 @@ const main = async () => {
   } catch (error) {
     console.error(`\nScaffold failed: ${error.message}`);
     console.error(
-      `Worktree kept at ${task.worktree}. Clean up with: pnpm breezy:winddown ${slug}`,
+      `Worktree kept at ${task.worktree}. Clean up with: bun run breezy:winddown ${slug}`,
     );
     throw error;
   }

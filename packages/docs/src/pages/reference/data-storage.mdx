@@ -83,7 +83,7 @@ Workspace deletion best-effort removes all three workspace prefixes, plus D1 cas
 
 ## Migration & operational commands
 
-- Apply local migrations: `pnpm --filter @uikit/shell-api db:migrate:local`.
-- Apply remote migrations: `pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --remote` (or `db:migrate`).
-- Deploy Worker: from `packages/shell-api`, `pnpm --filter @uikit/shell-ui build && pnpm exec wrangler deploy`.
-- Preview local: `pnpm --filter @uikit/shell-ui dev` (5175, proxies `/api` to 8788) and `pnpm --filter @uikit/shell-api dev` (8788). Copy `.dev.vars.example` to `.dev.vars` for local secrets.
+- Apply local migrations: `bun run --filter @uikit/shell-api db:migrate:local`.
+- Apply remote migrations: `bun run --filter @uikit/shell-api db:migrate`.
+- Deploy Worker: from `packages/shell-api`, `bun run --cwd ../shell-ui build && bun x wrangler deploy`.
+- Preview local: `bun run --filter @uikit/shell-ui dev` (5175, proxies `/api` to 8788) and `bun run --filter @uikit/shell-api dev` (8788). Copy `.dev.vars.example` to `.dev.vars` for local secrets.

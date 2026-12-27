@@ -6,11 +6,11 @@ only; `BoardSurface` owns board interaction and orchestration.
 ## Navigating the tree
 
 This project is indexed with CodeGraph. Use `codegraph_explore` (MCP) or
-`pnpm exec codegraph explore "<question>"` (CLI) to jump from a feature to the
+`bun x codegraph explore "<question>"` (CLI) to jump from a feature to the
 right module, symbol, callers, and impact radius without scanning the whole
-folder tree. See [AGENTS.md](../AGENTS.md) for the agent workflow. Use `ast-grep` (`pnpm exec
-ast-grep` / `pnpm sg`) for AST-level search and mechanical rewrites, and
-`pnpm snapshot` (`repomix --compress`) for compact architectural snapshots of
+folder tree. See [AGENTS.md](../AGENTS.md) for the agent workflow. Use `ast-grep` (`bun x
+ast-grep` / `bun run sg`) for AST-level search and mechanical rewrites, and
+`bun run snapshot` (`repomix --compress`) for compact architectural snapshots of
 the module tree.
 
 ## Rules
