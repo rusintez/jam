@@ -19,6 +19,10 @@ import { clampSidebarWidth } from "./engine/sidebar";
 import { clampContextWidth } from "./engine/context";
 import { clampStudioWidth } from "./engine/studio";
 import { clampTerminalHeight } from "./engine/terminal";
+import {
+  readComposerDraft,
+  writeComposerDraft,
+} from "./engine/composer-drafts";
 import type { IShellRoute } from "./engine/routes";
 import type {
   IInviteTarget,
@@ -30,6 +34,66 @@ import type {
 
 export type IShellGet = () => IShellState;
 export type IShellSet = (patch: Partial<IShellState>) => void;
+
+// Drafts belong to the thread's own workspace, which can differ from the
+// active account when a shared thread is opened from "Shared with you".
+const listedWorkspaceId = (home: IShellState["home"], threadId: string) => {
+  const thread = home?.threads.find(item => item.id === threadId);
+  const inboxItem = home?.inbox.find(item => item.threadId === threadId);
+  return thread?.workspaceId ?? inboxItem?.workspaceId ?? null;
+};
+
+const threadWorkspaceId = (state: IShellState, threadId: string | null) => {
+  if (!threadId) return null;
+  const snapshot = state.snapshot;
+  if (snapshot?.thread.id === threadId) return snapshot.thread.workspaceId;
+  return listedWorkspaceId(state.home, threadId);
+};
+
+const writeDraft = (
+  state: IShellState,
+  workspaceId: string | null,
+  threadId: string | null,
+  text: string,
+) => {
+  const userId = state.me?.user.id;
+  if (workspaceId && userId && threadId) {
+    writeComposerDraft(workspaceId, userId, threadId, text);
+  }
+};
+
+const composerDraftFor = (state: IShellState, threadId: string | null) => {
+  const userId = state.me?.user.id;
+  const workspaceId = threadWorkspaceId(state, threadId);
+  return workspaceId && userId && threadId
+    ? readComposerDraft(workspaceId, userId, threadId)
+    : "";
+};
+
+const saveComposerDraft = (
+  state: IShellState,
+  threadId: string | null,
+  text: string,
+) => writeDraft(state, threadWorkspaceId(state, threadId), threadId, text);
+
+const snapshotPatch = (
+  current: IShellState,
+  snapshot: IShellState["snapshot"],
+): Partial<IShellState> => {
+  const patch: Partial<IShellState> = { snapshot, loading: false };
+  if (
+    snapshot &&
+    snapshot.thread.id === current.activeThreadId &&
+    current.composer === ""
+  ) {
+    const draft = composerDraftFor(
+      { ...current, snapshot },
+      snapshot.thread.id,
+    );
+    if (draft) patch.composer = draft;
+  }
+  return patch;
+};
 
 const hydrateShell = (set: IShellSet, input: IShellHydrateInput) => {
   set({
@@ -157,12 +221,13 @@ const selectShellNav = (get: IShellGet, set: IShellSet, nav: IShellNavItem) => {
   });
 };
 
-const openShellThread = (set: IShellSet, threadId: string) => {
+const openShellThread = (get: IShellGet, set: IShellSet, threadId: string) => {
+  const current = get();
   set({
     activeNav: "thread",
     activeThreadId: threadId,
     snapshot: null,
-    composer: "",
+    composer: composerDraftFor(current, threadId),
     contextOpen: false,
     sidebarOpen: false,
     inviteOpen: false,
@@ -181,11 +246,14 @@ const openShellThread = (set: IShellSet, threadId: string) => {
 };
 
 const openShellThreadPrefilled = (
+  get: IShellGet,
   set: IShellSet,
   threadId: string,
   text: string,
   nav: "thread" | "cos",
 ) => {
+  const current = get();
+  saveComposerDraft(current, threadId, text);
   set({
     activeNav: nav,
     activeThreadId: threadId,
@@ -209,6 +277,7 @@ const openShellThreadPrefilled = (
 };
 
 const openShellArtifact = (
+  get: IShellGet,
   set: IShellSet,
   threadId: string,
   artifactId: string,
@@ -217,7 +286,7 @@ const openShellArtifact = (
     activeNav: "thread",
     activeThreadId: threadId,
     snapshot: null,
-    composer: "",
+    composer: composerDraftFor(get(), threadId),
     contextOpen: false,
     sidebarOpen: false,
     inviteOpen: false,
@@ -235,12 +304,17 @@ const openShellArtifact = (
   });
 };
 
-const openShellBoard = (set: IShellSet, threadId: string, boardId: string) => {
+const openShellBoard = (
+  get: IShellGet,
+  set: IShellSet,
+  threadId: string,
+  boardId: string,
+) => {
   set({
     activeNav: "thread",
     activeThreadId: threadId,
     snapshot: null,
-    composer: "",
+    composer: composerDraftFor(get(), threadId),
     contextOpen: false,
     sidebarOpen: false,
     inviteOpen: false,
@@ -299,7 +373,7 @@ const threadRoutePatch = (
 ): Partial<IShellState> => ({
   activeThreadId: route.threadId,
   snapshot: null,
-  composer: "",
+  composer: composerDraftFor(current, route.threadId),
   contextOpen: false,
   inviteOpen: false,
   inviteThreadId: null,
@@ -606,8 +680,8 @@ const openAccountSettings = (set: IShellSet) =>
 const createAccountNavigationActions = (get: IShellGet, set: IShellSet) => ({
   selectAccount: (accountId: string) => selectShellAccount(get, set, accountId),
   selectNav: (nav: IShellNavItem) => selectShellNav(get, set, nav),
-  openThread: (threadId: string) => openShellThread(set, threadId),
-  openSharedThread: (threadId: string) => openShellThread(set, threadId),
+  openThread: (threadId: string) => openShellThread(get, set, threadId),
+  openSharedThread: (threadId: string) => openShellThread(get, set, threadId),
   openThreadSettings: (threadId: string) =>
     set({
       activeNav: "thread-settings",
@@ -629,11 +703,11 @@ const createAccountNavigationActions = (get: IShellGet, set: IShellSet) => ({
     threadId: string,
     text: string,
     nav: "thread" | "cos" = "thread",
-  ) => openShellThreadPrefilled(set, threadId, text, nav),
+  ) => openShellThreadPrefilled(get, set, threadId, text, nav),
   openArtifact: (threadId: string, artifactId: string) =>
-    openShellArtifact(set, threadId, artifactId),
+    openShellArtifact(get, set, threadId, artifactId),
   openBoard: (threadId: string, boardId: string) =>
-    openShellBoard(set, threadId, boardId),
+    openShellBoard(get, set, threadId, boardId),
 });
 
 const createOverlayActions = (get: IShellGet, set: IShellSet) => ({
@@ -681,12 +755,34 @@ const createSetupActions = (get: IShellGet, set: IShellSet) => ({
   bumpSetupRevision: () => set({ setupRevision: get().setupRevision + 1 }),
 });
 
+const createComposerActions = (get: IShellGet, set: IShellSet) => ({
+  setComposer: (composer: string) => {
+    set({ composer });
+    const state = get();
+    saveComposerDraft(state, state.activeThreadId, composer);
+  },
+  restoreComposerDraft: (
+    workspaceId: string,
+    threadId: string,
+    text: string,
+  ) => {
+    const state = get();
+    writeDraft(state, workspaceId, threadId, text);
+    if (
+      state.activeThreadId === threadId &&
+      threadWorkspaceId(state, threadId) === workspaceId
+    ) {
+      set({ composer: text });
+    }
+  },
+});
+
 const createViewActions = (get: IShellGet, set: IShellSet) => ({
   hydrate: (input: IShellHydrateInput) => hydrateShell(set, input),
   markInboxRead: (threadId: string, through: number) =>
     markInboxRead(get, set, threadId, through),
   setSnapshot: (snapshot: IShellState["snapshot"]) =>
-    set({ snapshot, loading: false }),
+    set(snapshotPatch(get(), snapshot)),
   setLoading: (loading: boolean) => set({ loading }),
   setError: (error: string | null) => set({ error, loading: false }),
   setSignedOut: () => markSignedOut(set),
@@ -704,7 +800,6 @@ const createViewActions = (get: IShellGet, set: IShellSet) => ({
   addOptimisticMessage: (message: IThreadMessage) =>
     addOptimistic(get, set, message),
   removeMessage: (messageId: string) => removeMessage(get, set, messageId),
-  setComposer: (composer: string) => set({ composer }),
   toggleSidebar: () => toggleSidebar(get, set),
   toggleSidebarCollapsed: () =>
     set({ sidebarCollapsed: !get().sidebarCollapsed }),
@@ -728,5 +823,6 @@ export const createShellActions = (get: IShellGet, set: IShellSet) => ({
   ...createAccountNavigationActions(get, set),
   ...createOverlayActions(get, set),
   ...createSetupActions(get, set),
+  ...createComposerActions(get, set),
   ...createViewActions(get, set),
 });

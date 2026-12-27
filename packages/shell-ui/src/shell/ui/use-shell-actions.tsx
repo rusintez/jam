@@ -45,7 +45,11 @@ export const useShellSend = (
         .sendMessage(snapshot.thread.id, { clientMutationId, parts })
         .catch(error => {
           api.removeMessage(optimistic.id);
-          api.setComposer(text);
+          api.restoreComposerDraft(
+            snapshot.thread.workspaceId,
+            snapshot.thread.id,
+            text,
+          );
           api.setError(errorText(error));
         });
     },
