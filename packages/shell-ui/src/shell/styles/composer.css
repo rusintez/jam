@@ -150,6 +150,7 @@
 
 .shell-composer-wrap {
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: 6px;
 }

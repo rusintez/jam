@@ -56,6 +56,12 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
   screen, pushing the bottom composer below the fold. `black-translucent` lets
   the root span the whole screen while topbar/sidebar apply
   `env(safe-area-inset-top)`.
+- **iOS thread viewport:** `.shell-main` is a constrained flex column and
+  `.shell-thread-view` uses `flex: 1; height: auto; min-height: 0` instead of
+  percentage height chains; `.shell-composer-wrap` is `flex: none` and
+  `.shell-timeline` owns the remaining scroll area. This keeps the composer
+  inside the visible viewport (and above the bottom safe area) on iOS
+  standalone regardless of content length, warnings, or follow-up chips.
 - **Comment sheets:** below 720px or on coarse pointers, comment popovers are a
   bottom sheet centered over the board. They clear the bottom bar when the
   keyboard is closed and sit above the visual viewport bottom when it is open.

@@ -29,11 +29,28 @@ describe("shell viewport sizing", () => {
       shellViewportStyle({
         visualHeight: 596,
         innerHeight: 596,
+        screenHeight: 932,
         offsetTop: 0,
         standalone: true,
         keyboardFocused: true,
       }),
       { height: "596px", top: "0px" },
+    );
+  });
+});
+
+describe("shell viewport keyboard focus", () => {
+  it("stops keyboard sizing when the keyboard closes while input stays focused", () => {
+    assert.deepEqual(
+      shellViewportStyle({
+        visualHeight: 874,
+        innerHeight: 874,
+        screenHeight: 874,
+        offsetTop: 0,
+        standalone: true,
+        keyboardFocused: true,
+      }),
+      { height: "100vh", top: "0px" },
     );
   });
 

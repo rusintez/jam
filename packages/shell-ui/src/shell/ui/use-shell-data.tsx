@@ -209,6 +209,7 @@ const syncViewportHeight = (root: HTMLElement, keyboardOpen: boolean) => {
   const style = shellViewportStyle({
     visualHeight: viewport?.height ?? globalThis.innerHeight,
     innerHeight: globalThis.innerHeight,
+    screenHeight: globalThis.screen?.height ?? 0,
     offsetTop: viewport?.offsetTop ?? 0,
     standalone: standaloneDisplay(),
     keyboardFocused: keyboardOpen,
