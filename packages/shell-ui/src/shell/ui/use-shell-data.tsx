@@ -204,13 +204,14 @@ const standaloneDisplay = () => {
   );
 };
 
-const syncViewportHeight = (root: HTMLElement) => {
+const syncViewportHeight = (root: HTMLElement, keyboardOpen: boolean) => {
   const viewport = globalThis.visualViewport;
   const style = shellViewportStyle({
     visualHeight: viewport?.height ?? globalThis.innerHeight,
     innerHeight: globalThis.innerHeight,
     offsetTop: viewport?.offsetTop ?? 0,
     standalone: standaloneDisplay(),
+    keyboardFocused: keyboardOpen,
   });
   root.style.setProperty("--shell-vh", style.height);
   root.style.setProperty("--shell-vv-top", style.top);
@@ -220,10 +221,11 @@ export const useShellViewport = () => {
   React.useEffect(() => {
     const root = document.documentElement;
     const update = () => {
-      syncViewportHeight(root);
-      const coarse =
-        globalThis.matchMedia?.("(pointer: coarse)")?.matches ?? false;
-      const open = isTypingElement() && (coarse || keyboardVisible());
+      const open =
+        (isTypingElement() &&
+          (globalThis.matchMedia?.("(pointer: coarse)")?.matches ?? false)) ||
+        keyboardVisible();
+      syncViewportHeight(root, open);
       root.dataset.keyboard = open ? "open" : "";
     };
     update();

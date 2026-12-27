@@ -611,7 +611,7 @@ packages/shell-ui/
 
 ## Mobile keyboard viewport + composer alignment (2026-12-17)
 
-- `useShellViewport` tracks visual viewport metrics into `--shell-vh`/`--shell-vv-top` on `<html>`; `.shell-root`, desktop sidebar container, and mobile sidebar sheet/overlay size from them. In iOS standalone/fullscreen mode with the keyboard closed, it uses `100vh` (CSS `display-mode` fallback too) to avoid iOS's shorter-than-screen visual viewport bottom strip; while the keyboard is open it uses pixel-based `visualViewport.height`/`offsetTop`, so the layout still shrinks with the keyboard. `html, body` use `overflow: hidden` + `overscroll-behavior: none`.
+- `useShellViewport` tracks visual viewport metrics into `--shell-vh`/`--shell-vv-top` on `<html>`; `.shell-root`, desktop sidebar container, and mobile sidebar sheet/overlay size from them. In iOS standalone/fullscreen mode with the keyboard closed, it uses `100vh` (CSS `display-mode` fallback too) to avoid iOS's shorter-than-screen visual viewport bottom strip; while the keyboard is open it uses pixel-based `visualViewport.height`/`offsetTop` (a focused text input on a coarse-pointer device forces open state even if WebKit shrinks `innerHeight` equally), so the layout still shrinks with the keyboard and keeps the composer above it. `html, body` use `overflow: hidden` + `overscroll-behavior: none`.
 - Marks `data-keyboard="open"` when an input/textarea is focused on coarse pointers or visual viewport shrinks; mobile composer margin drops from safe-area bottom to 6px while keyboard is open.
 - Composer alignment: attach/send buttons and textarea are uniform 36px height with centered icons; mobile hint hidden; attachment button aligns exactly with input.
 

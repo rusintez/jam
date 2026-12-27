@@ -24,6 +24,19 @@ describe("shell viewport sizing", () => {
     );
   });
 
+  it("tracks the visual viewport when a keyboard-focused input has equal inner/visual heights", () => {
+    assert.deepEqual(
+      shellViewportStyle({
+        visualHeight: 596,
+        innerHeight: 596,
+        offsetTop: 0,
+        standalone: true,
+        keyboardFocused: true,
+      }),
+      { height: "596px", top: "0px" },
+    );
+  });
+
   it("tracks the visual viewport while the standalone keyboard is open", () => {
     assert.deepEqual(
       shellViewportStyle({
@@ -35,7 +48,9 @@ describe("shell viewport sizing", () => {
       { height: "512px", top: "18px" },
     );
   });
+});
 
+describe("shell viewport browser sizing", () => {
   it("keeps visual viewport sizing for browser and embedded modes", () => {
     assert.deepEqual(
       shellViewportStyle({

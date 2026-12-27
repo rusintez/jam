@@ -45,8 +45,11 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
   bottom. In standalone/fullscreen display mode with the keyboard closed,
   `shell-ui` sizes `--shell-vh` and `html/body/#root` with `100vh` instead
   (CSS media fallback + `shellViewportStyle`); it switches back to pixel-based
-  visual-viewport sizing while the keyboard is open. Mobile sidebar sheet and
-  overlay also size from `--shell-vh`/`--shell-vv-top` instead of `inset-y-0`.
+  visual-viewport sizing while the keyboard is open. On coarse-pointer devices
+  a focused input/textarea forces keyboard-open sizing even when WebKit shrinks
+  `innerHeight` to match `visualViewport.height`, so the composer stays above
+  the keyboard. Mobile sidebar sheet and overlay also size from
+  `--shell-vh`/`--shell-vv-top` instead of `inset-y-0`.
 - **Comment sheets:** below 720px or on coarse pointers, comment popovers are a
   bottom sheet centered over the board. They clear the bottom bar when the
   keyboard is closed and sit above the visual viewport bottom when it is open.
