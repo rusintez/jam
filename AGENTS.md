@@ -41,9 +41,35 @@ Jam packages into them or reuse Jam bindings. Before any Shell work, read:
 - [docs/shell/frontend.md](docs/shell/frontend.md) — `shell-ui` architecture and ui-sdk/component plan
 - [docs/shell/backend.md](docs/shell/backend.md) — `shell-api` Cloudflare/D1/DO/pi-durable/Fly Sprites design
 - [docs/shell/plan.md](docs/shell/plan.md) — milestones, acceptance criteria, guardrails and next step
+- [docs/shell/breezy-dev.md](docs/shell/breezy-dev.md) — maintainer SDLC: `breezy-dev` sandbox, worktrees, previews, PR evidence artifacts, deploy/docs/changelog
 
 Update `docs/shell/plan.md` status and decision log as work progresses so
 future sessions can resume without chat history.
+
+### Maintainer workflow rules (binding)
+
+These rules apply to Breezy work done in the `breezy-dev` sandbox/threads and to any
+PR against this repository. The operational skill is `breezy-dev-maintainer`; this
+file and [docs/shell/breezy-dev.md](docs/shell/breezy-dev.md) remain the repo source
+of truth.
+
+- One task = one `breezy/<slug>` branch + worktree; do not push directly to `main`.
+  Merge only rebase-only after required CI and an independent review pass.
+- Run `pnpm verify` (plus targeted tests and browser verification for user-visible
+  behavior). Update tests, `packages/docs/src/pages`, and `docs/shell/*.md` (including
+  `docs/shell/plan.md` status/decisions) in the same PR.
+- Publish a GitHub Pull Request Artifact (`gh-pr-artifact publish <PR-URL> ...`) for
+  every PR. User-visible UI/UX changes require before/after screenshots or a short
+  screen recording plus verification notes and preview URL. Backend/API/CLI/docs-only
+  changes require a verification report with test/smoke results. Evidence must match
+  the PR head commit; reviewers must block UI PRs with missing, stale, or incomplete
+  artifacts.
+- Keep captures in `.breezy-dev/evidence/` and never commit `.breezy-dev/`, `.dev.vars`,
+  `.env.local`, tokens, or evidence binaries. Never expose sandbox credentials or link
+  the `breezy-dev` sandbox to normal member threads.
+- Production deploys only through `.github/workflows/deploy.yml` after CI on `main`;
+  do not deploy production from the sandbox. Changelog is generated from GitHub
+  Releases; docs/changelog deploy automatically with the app.
 
 ## Code navigation with CodeGraph
 
