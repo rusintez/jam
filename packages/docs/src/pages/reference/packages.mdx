@@ -8,7 +8,7 @@ Every package in the v5 monorepo, with responsibilities and boundaries.
 | ------------------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `@uikit/shell-ui`  | `packages/shell-ui`  | Product React 19 UI, pure shell engine, transport, AI Elements/shadcn Base components, styles, PWA app shell, Vite dev host on 5175 |
 | `@uikit/shell-api` | `packages/shell-api` | Cloudflare Worker API, D1/R2/DOs, durable agent runtime, MCP server, artifact preview, sites/desktop proxy, tools and services      |
-| `@uikit/docs`      | `packages/docs`      | Internal Vocs documentation site (this atlas), Vocs 2 + Waku/Waku static build                                                      |
+| `@uikit/docs`      | `packages/docs`      | Vocs documentation site (this atlas), full-static build embedded at `/docs` on the production Worker with generated changelog       |
 
 ## Legacy Jam packages (kept intact, not imported by Shell)
 
@@ -24,7 +24,7 @@ Shell isolation rule: `shell-ui`/`shell-api` must not import from legacy Jam pac
 
 ## Root workspace
 
-- Root scripts: `pnpm dev` (Jam app), `pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`, `pnpm lint`, `pnpm format`, `pnpm format:check`, `pnpm verify`, `pnpm deploy` (Jam API), `pnpm snapshot`, CodeGraph commands, ast-grep `pnpm sg`, TLA checks (`tla:cloud`, `tla:agent`, `tla:check`), `coverage:gaps`.
+- Root scripts: `pnpm dev` (Jam app), `pnpm build`, `pnpm typecheck`, `pnpm test`, `pnpm test:coverage`, `pnpm lint`, `pnpm format`, `pnpm format:check`, `pnpm verify`, `pnpm deploy` (Jam API), `pnpm docs:embed`, `pnpm snapshot`, CodeGraph commands, ast-grep `pnpm sg`, TLA checks (`tla:cloud`, `tla:agent`, `tla:check`), `coverage:gaps`.
 - Shell dev:
   - UI: `pnpm --filter @uikit/shell-ui dev` (loopback 5175, proxies `/api` to `http://127.0.0.1:8788`).
   - API: `pnpm --filter @uikit/shell-api dev` (wrangler dev on 8788; copy `.dev.vars.example` → `.dev.vars` and run local migrations).
@@ -32,8 +32,8 @@ Shell isolation rule: `shell-ui`/`shell-api` must not import from legacy Jam pac
 - Shell build/deploy:
   - UI build: `pnpm --filter @uikit/shell-ui build`.
   - API dry-run build: `pnpm --filter @uikit/shell-api build`.
-  - Docs build: `pnpm --filter @uikit/docs build`.
-  - Production deploy: from `packages/shell-api`, `pnpm --filter @uikit/shell-ui build && pnpm exec wrangler deploy`.
+  - Docs build: `pnpm --filter @uikit/docs build` (changelog generated from `main` commits; static output at `packages/docs/dist/public`), then `pnpm docs:embed` into `packages/shell-ui/dist/docs`.
+  - Production deploy: `.github/workflows/deploy.yml` after CI succeeds on `main` (or manual dispatch); local equivalent is `pnpm --filter @uikit/shell-api deploy`.
   - Remote D1 migrations: `pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --remote`.
 - Tooling: Turbo pipeline (`build` depends on typecheck; `test` depends on build), Vitest per package, oxlint/oxfmt, TypeScript noEmit, pnpm workspace, Node 24, pnpm 12.
 
@@ -41,7 +41,7 @@ Shell isolation rule: `shell-ui`/`shell-api` must not import from legacy Jam pac
 
 - **Shell UI:** `src/app` (entry, SW, auto-update), `src/components/ai-elements`, `src/components/ui` (shadcn Base), `src/shell/{engine,model,transport,thread,styles,ui}`; stable facades `shell/shell.ts`, `model/`, `ui/ShellApp.tsx`.
 - **Shell API:** `src/{app,index,env}.ts`, `src/contracts`, `src/auth`, `src/tenancy`, `src/db`, `src/routes`, `src/thread`, `src/cos`, `src/workspace`, `src/workspaces`, `src/artifacts`, `src/sandboxes`, `src/sites`, `src/schedules`, `src/files`, `src/skills`, `src/style-guides`, `src/mcp`, `src/push`, `src/audit`, `src/web`, `src/widgets`, `src/contracts`, `migrations/`, `wrangler.jsonc`.
-- **Docs:** `src/pages` MDX content and `vocs.config.ts` navigation; `docs/shell/*.md` remain the durable product design source docs.
+- **Docs:** `src/pages` MDX content and `vocs.config.ts` navigation/basePath (`/docs`) with Vocs `Changelog.github`; `docs/shell/*.md` remain the durable product design source docs.
 
 ## Repo conventions
 

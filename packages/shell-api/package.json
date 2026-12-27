@@ -18,14 +18,14 @@
     }
   },
   "scripts": {
-    "dev": "wrangler dev --port 8788 --ip 127.0.0.1",
-    "build": "wrangler deploy --dry-run --outdir dist",
+    "dev": "wrangler dev --port ${SHELL_API_PORT:-8788} --ip 127.0.0.1",
+    "build": "mkdir -p ../shell-ui/dist && wrangler deploy --dry-run --outdir dist",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "db:migrate:local": "wrangler d1 migrations apply uikit-shell --local",
     "db:migrate": "wrangler d1 migrations apply uikit-shell --remote",
-    "deploy": "pnpm --filter @uikit/shell-ui build && wrangler deploy"
+    "deploy": "pnpm --filter @uikit/shell-ui build && pnpm --filter @uikit/docs build && node ../../scripts/breezy-dev/assemble-docs.mjs && wrangler deploy"
   },
   "dependencies": {
     "@cloudflare/puppeteer": "3.0.0",

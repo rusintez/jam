@@ -47,10 +47,10 @@ const handleAppRequest = async (
   if (pathname === "/api" || pathname.startsWith("/api/")) {
     return app.fetch(request, env, ctx);
   }
-  if (env.ENVIRONMENT !== "production") {
-    return handleDesktopRequest(request, env);
+  if (env.ENVIRONMENT === "production" || env.ENVIRONMENT === "preview") {
+    return fetchAssets(request, env);
   }
-  return fetchAssets(request, env);
+  return handleDesktopRequest(request, env);
 };
 
 const dispatch = async (request: Request, env: Env, ctx: ExecutionContext) => {

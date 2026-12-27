@@ -1,10 +1,36 @@
-import { defineConfig } from "vocs/config";
+import { execFileSync } from "node:child_process";
+import { Changelog, defineConfig } from "vocs/config";
+
+const githubToken = () => {
+  const fromEnv = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
+  if (fromEnv) return fromEnv;
+  try {
+    return execFileSync("gh", ["auth", "token"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return undefined;
+  }
+};
 
 export default defineConfig({
-  title: "Breezy Internal Docs",
+  title: "Breezy Docs",
   description:
-    "Internal feature and capability atlas for Breezy v5: UX surfaces, UI layers, backend components, agent tools, MCP, storage, and operations.",
+    "Feature and capability atlas for Breezy v5: UX surfaces, UI layers, backend components, agent tools, MCP, storage, and operations.",
+  basePath: "/docs",
+  baseUrl: "https://breezy.zsx.app",
+  renderStrategy: "full-static",
+  changelog: Changelog.github({
+    repo: "brzy-dev/v5",
+    token: githubToken(),
+  }),
   topNav: [
+    {
+      text: "Open Breezy",
+      link: "https://breezy.zsx.app",
+      external: true,
+    },
     {
       text: "v5 repository",
       link: "https://github.com/brzy-dev/v5",
@@ -13,6 +39,7 @@ export default defineConfig({
   ],
   sidebar: [
     { text: "Overview", link: "/" },
+    { text: "Changelog", link: "/changelog" },
     {
       text: "UX surfaces",
       collapsed: false,

@@ -1,0 +1,77 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: https://breezy.zsx.app
+    env:
+      DEPLOY_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      BREEZY_RUN_NUMBER: ${{ github.run_number }}
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.11.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Publish GitHub release
+        run: node scripts/breezy-dev/release.mjs publish
+      - name: Build app, docs and changelog
+        env:
+          SHELL_BUILD_ID: ${{ env.DEPLOY_SHA }}
+        run: |
+          set -euo pipefail
+          pnpm --filter @uikit/shell-ui build
+          pnpm --filter @uikit/docs build
+          pnpm docs:embed
+      - name: Apply remote D1 migrations
+        run: pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --remote
+      - name: Deploy Worker
+        run: pnpm --filter @uikit/shell-api exec wrangler deploy
+      - name: Smoke test production and docs
+        run: |
+          set -euo pipefail
+          base="https://breezy.zsx.app"
+          retry=(--retry 5 --retry-delay 2 --retry-all-errors)
+          health="$(curl -fsS "${retry[@]}" "$base/api/health")"
+          echo "$health" | jq -e '.ok == true' >/dev/null
+          version="$(curl -fsS "${retry[@]}" "$base/version.json" | jq -r '.version')"
+          test "$version" = "$DEPLOY_SHA"
+          curl -fsS "${retry[@]}" "$base/" -o /dev/null
+          docs="$(curl -fsSL "${retry[@]}" "$base/docs/")"
+          grep -q 'Breezy Docs' <<<"$docs"
+          grep -q '/docs/ux/surfaces' <<<"$docs"
+          changelog="$(curl -fsSL "${retry[@]}" "$base/docs/changelog/")"
+          grep -q 'data-v-changelog-release' <<<"$changelog"
+      - name: Remove unpublished release on failure
+        if: failure()
+        run: node scripts/breezy-dev/release.mjs delete

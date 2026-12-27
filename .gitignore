@@ -9,6 +9,8 @@ coverage
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+.breezy-dev/
+wrangler.preview.jsonc
 .env
 .env.*
 !.env.example

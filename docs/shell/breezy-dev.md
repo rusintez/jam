@@ -1,0 +1,210 @@
+# Breezy Dev: maintainer workflow
+
+Breezy is developed by maintainers chatting with Breezy in a dedicated thread, using one
+long-lived `breezy-dev` sandbox and one git worktree per task. This is normal SDLC
+tooling (git, gh, Linear, wrangler, CI), not a self-modifying runtime: Breezy's Worker
+never loads changed source or deploys itself.
+
+## Current workspace setup
+
+- Workspace: `ZSX` (`ws-fa0a57f2-d7ec-42c6-a90c-10874af8036a`)
+- Project: `breezy-dev` (`prj-64589f9f-9405-4a28-843f-460dbd3802b6`)
+- Sandbox: `breezy-dev` (`sb-fa686048`, sprite
+  `shell-ws-fa0a57f2-d7ec-42c6-a90c-10874af8036a-sb-fa686048`)
+- Threads, both with Vladimir (`rusintez@gmail.com`) and Jonathan
+  (`nhjlau@gmail.com`) as members and both linked to the `breezy-dev` sandbox:
+  - Vladimir: `t-f4d0b89c-12a9-464d-903f-ef928fa71507`
+  - Jonah: `t-9df9a364-0cf9-4b04-83fb-98a74163185e`
+
+Open them at `https://breezy.zsx.app/w/ws-fa0a57f2-d7ec-42c6-a90c-10874af8036a/threads/<thread-id>`.
+
+The sandbox is initialized with `/workspace/repo` cloned at `main`, pnpm, gh, linear
+and wrangler installed, `GH_TOKEN` (currently Vladimir's GitHub OAuth token) and
+`LINEAR_API_KEY` configured, and local dev secrets copied into
+`/workspace/breezy-dev/secrets.env`. `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+are configured in that file and as GitHub repository secrets for preview
+create/deploy/cleanup and the production Deploy workflow (user API token
+`breezy-ci-deploy-2`, expires 2027-12-27; account `runcible` plus `zsx.app` zone:
+Account Settings Read, D1 Read/Write, Workers R2 Storage Read/Write, Workers
+Scripts Read/Write, Workers Routes Read/Write, Zone Read). Skill
+`breezy-dev-maintainer` (`res-a0a87e39-3797-47fc-8459-7cc957ed014b`) is linked into
+both threads with the workflow instructions.
+
+## Sandbox layout
+
+The sandbox is a shared maintainer box; only the two maintainer threads above link
+it. Do not link it into normal member threads.
+
+```text
+/workspace/repo                    primary clone of brzy-dev/v5 (branch main)
+/workspace/breezy-dev/secrets.env  shared credentials and dev secrets (0600)
+/workspace/breezy-dev/worktrees/   one git worktree per task (created by scaffold)
+```
+
+Expected entries in `/workspace/breezy-dev/secrets.env`:
+
+- `GH_TOKEN` — GitHub token that can push branches and open PRs in `brzy-dev/v5`
+- `LINEAR_API_KEY` — Linear API key (the `linear` CLI config is also in
+  `~/.config/linear-cli/config.json`)
+- `CLOUDFLARE_API_TOKEN` — Cloudflare API token with Workers Scripts and D1 edit
+  (plus R2 bucket create for the shared preview bucket); add to repo secrets too
+  for `.github/workflows/breezy-dev-cleanup.yml`
+- `CLOUDFLARE_ACCOUNT_ID` (`ec96c85e8eae01bdf4c37e6ce90a7cce`)
+- Optional dev vars used in local `.dev.vars` and previews: `DEEPSEEK_API_KEY`,
+  `DEEPSEEK_MODEL`, `SPRITES_TOKEN`, `VAPID_*`, `GOOGLE_*`, `MICROSOFT_CONNECT_*`.
+
+Use dedicated automation credentials rather than personal logins once the MVP is
+proven; a token in the shared sandbox is readable by both maintainers' agents.
+
+Run `scripts/breezy-dev/init-sandbox.sh` inside the sandbox once (idempotent):
+it installs pnpm/linear, configures gh/git, clones the repo to `/workspace/repo` and
+runs `pnpm install`.
+
+## Scaffold a task
+
+Run from the sandbox repo or any worktree of it:
+
+```bash
+pnpm breezy:scaffold fix-login --issue ENG-123
+```
+
+The scaffold script:
+
+1. fetches the repo default remote (`v5` or `origin`; auto-detected as the remote
+   pointing at `brzy-dev/v5`) and creates branch `breezy/<slug>` from
+   `<remote>/main` (override with `--base`, `--branch`, `--remote`);
+2. creates a git worktree at `/workspace/breezy-dev/worktrees/<slug>`;
+3. allocates a free port slot (API `8788 + slot*10`, UI `5175 + slot*10`) and writes:
+   - `packages/shell-api/.dev.vars` with worktree-local origins and shared secrets;
+   - `packages/shell-ui/.env.local` with `SHELL_API_ORIGIN` and `SHELL_UI_PORT`;
+   - `.breezy-dev/task.json` (task metadata, ports, preview resources);
+   - `.breezy-dev/env.sh` (exports the above and sources `secrets.env`);
+4. installs dependencies and applies local D1 migrations (skip with `--no-install`
+   or `--no-migrate`);
+5. unless `--no-preview`, creates an isolated Cloudflare preview environment:
+   - Worker `breezy-<slug>` (workers.dev URL);
+   - D1 database `breezy-<slug>`, migrated from the worktree's migrations;
+   - shared R2 bucket `breezy-dev-preview-assets`;
+   - writes `packages/shell-api/wrangler.preview.jsonc` (gitignored).
+
+Preview creation needs Cloudflare credentials before the worktree is created; use
+`--no-preview` for a local-only worktree.
+
+After scaffold:
+
+```bash
+cd /workspace/breezy-dev/worktrees/<slug>
+source .breezy-dev/env.sh
+pnpm --filter @uikit/shell-api dev    # API on $SHELL_API_PORT
+pnpm --filter @uikit/shell-ui dev     # UI on $SHELL_UI_PORT, proxying to API
+```
+
+Local dev has the dev-login endpoint; `shell-api` serves assets only in
+`production`/`preview`, so run Vite for the UI locally.
+
+## Preview deploy
+
+From the worktree, after sourcing `.breezy-dev/env.sh`:
+
+```bash
+pnpm breezy:preview
+```
+
+It builds `packages/shell-ui`, deploys the preview Worker with
+`wrangler.preview.jsonc`, uploads `SESSION_SECRET` (and VAPID keys if present), and
+checks `/api/health`. Preview vars set `ENVIRONMENT=preview`,
+`AUTH_ORIGIN`/`SHELL_APP_ORIGIN` to the workers.dev URL, and use the preview D1 with a
+fresh schema. Model keys are not uploaded by default; set `BREEZY_PREVIEW_AI=1` when
+running `pnpm breezy:preview` only after the preview has access control, since
+workers.dev URLs are public and dev-login is open there.
+
+Caveats:
+
+- Preview Workers are isolated from production D1/R2/DO, but their `*.workers.dev`
+  URL is public and `ENVIRONMENT=preview` enables dev login (so browser tests and
+  reviewers can sign in without Google OAuth). Do not put production-only secrets
+  there. Artifact preview links still point at `PREVIEW_ORIGIN` (production artifact
+  origin); local `/p/` works in preview because non-production local preview handling
+  is enabled.
+- One D1 database per live task: clean up on winddown and watch Cloudflare's D1
+  account limits when many tasks run in parallel.
+- The R2 bucket is shared by previews; test uploads remain there after winddown.
+
+## Wind down
+
+From the worktree (uses `.breezy-dev/task.json`):
+
+```bash
+pnpm breezy:winddown
+```
+
+Or from the main checkout with an explicit slug:
+
+```bash
+pnpm breezy:winddown --slug <slug>
+```
+
+It deletes the preview Worker and D1 database through the Cloudflare API, deletes the
+remote branch when `--delete-remote-branch` is given, removes the git worktree and
+local branch. Flags: `--dry-run`, `--keep-worktree`, `--no-cloud`.
+
+`--ci` skips local git operations and only cleans Cloudflare resources (deriving
+`breezy-<slug>` from `--slug`) and, with `--delete-remote-branch`, the GitHub branch.
+CI cleanup runs from `.github/workflows/breezy-dev-cleanup.yml` when a `breezy/*` PR
+closes or on manual dispatch. It needs repository secrets `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID`. CI cannot remove the worktree inside the sandbox; the agent
+runs `pnpm breezy:winddown` locally after merge, or the sandbox is cleaned up on a
+schedule.
+
+## Production deploy, docs and changelog
+
+`.github/workflows/deploy.yml` deploys `main` after the `CI` workflow succeeds (or
+on manual workflow dispatch). It needs repository secrets `CLOUDFLARE_API_TOKEN`
+(Workers Scripts/D1 edit) and `CLOUDFLARE_ACCOUNT_ID`. The deploy job:
+
+1. checks out the exact deployed commit with full history;
+2. publishes a GitHub release for the commit via `scripts/breezy-dev/release.mjs publish`
+   (generating release notes from commits since the previous release) so the
+   changelog includes the current deployment; a failed deployment removes the
+   unpublished release;
+3. builds `shell-ui` with `SHELL_BUILD_ID` set to the commit SHA;
+4. builds `packages/docs` (Vocs full-static build at base path `/docs`, changelog via
+   `Changelog.github` and `::changelog`) and embeds it at
+   `packages/shell-ui/dist/docs` via `pnpm docs:embed`;
+5. applies pending remote D1 migrations and runs `wrangler deploy`;
+6. smoke-tests `/api/health`, `/version.json` (must match the commit SHA), `/docs/`,
+   and `/docs/changelog/`.
+
+Docs live at `https://breezy.zsx.app/docs` and the changelog at
+`https://breezy.zsx.app/docs/changelog`. The changelog is rendered by Vocs from GitHub
+Releases (`vocs.config.ts` uses `Changelog.github({ repo: "brzy-dev/v5" })`) and the
+deploy workflow publishes one release per deployment with generated release notes; no
+separate changelog file needs editing. Update
+`packages/docs/src/pages` (and `docs/shell/*.md` when product design changes) in the
+same PR as the behavior change.
+
+Local production-equivalent deploy from the repo root:
+`pnpm --filter @uikit/shell-api deploy` (builds UI + docs, embeds `/docs`, runs
+`wrangler deploy`; run remote migrations separately if needed).
+
+## Agent workflow
+
+One task per worktree/thread; parallel tasks use separate worktrees and previews.
+
+1. In the thread, agree the task and Linear issue. From `/workspace/repo`, run
+   `git pull --ff-only` to pick up the latest `main` scripts, then
+   `pnpm breezy:scaffold <slug> --issue <id>`.
+2. Implement in the worktree, add/adjust tests, run `pnpm verify` and targeted tests;
+   for user-visible features start the local stack or deploy a preview and verify in a
+   browser. Capture screenshots/video as evidence.
+3. Push `breezy/<slug>`, open a PR against `main`, update Linear with branch/PR/preview
+   links and evidence.
+4. Have a separate reviewer thread/agent review the PR diff, tests, security/authz,
+   performance, complexity and docs. Fix blocking findings and push.
+5. After required CI and review pass, merge (repo policy is rebase-only; no merge or
+   squash commits). The Deploy workflow runs after CI succeeds on `main`, deploys to
+   `breezy.zsx.app`, embeds `/docs`, and refreshes `/docs/changelog`; verify production
+   smoke (and the deployed `/version.json` SHA).
+6. Update Linear with final docs/manual links (`https://breezy.zsx.app/docs` and
+   `/docs/changelog`), then `pnpm breezy:winddown`. Never commit `.breezy-dev/`,
+   `.dev.vars`, `.env.local`, preview config or tokens.

@@ -30,6 +30,7 @@ order:
 | [studio-drive-spec.md](studio-drive-spec.md) | Wishlist spec: Studio backport + comments, Drive, Studio 2.0, preview panel/local hosting, plan mode                                     |
 | [google-connect.md](google-connect.md)       | Google Workspace connector app setup, non-restricted scope matrix, OAuth/storage security, tools/resources, limitations                  |
 | [microsoft-connect.md](microsoft-connect.md) | Microsoft 365 connector app registration, Graph scope matrix, OAuth/storage security, tools/resources, limitations                       |
+| [breezy-dev.md](breezy-dev.md)               | Maintainer workflow: breezy-dev sandbox, worktree scaffold/winddown, per-task previews, CI cleanup, CI production deploy/docs/changelog  |
 
 Update these docs whenever a decision or milestone changes; do not rely on chat
 history for architecture context.

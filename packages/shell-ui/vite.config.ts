@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const swPath = fileURLToPath(new URL("./public/sw.js", import.meta.url));
@@ -45,32 +45,39 @@ const shellVersionPlugin = (): Plugin => ({
   },
 });
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), shellVersionPlugin()],
-  resolve: {
-    alias: {
-      "@": resolve(root, "src"),
-    },
-  },
-  define: {
-    SHELL_BUILD_ID_VALUE: JSON.stringify(buildId),
-  },
-  server: {
-    allowedHosts: [".ts.net"],
-    proxy: {
-      "/api": {
-        target: "http://127.0.0.1:8788",
-        changeOrigin: true,
-        ws: true,
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, root, "");
+  const uiPort = Number(env.SHELL_UI_PORT || 5175);
+  const apiOrigin = env.SHELL_API_ORIGIN || "http://127.0.0.1:8788";
+  return {
+    plugins: [react(), tailwindcss(), shellVersionPlugin()],
+    resolve: {
+      alias: {
+        "@": resolve(root, "src"),
       },
     },
-  },
-  build: {
-    rollupOptions: {
-      input: {
-        main: `${root}index.html`,
-        ui: `${root}ui/index.html`,
+    define: {
+      SHELL_BUILD_ID_VALUE: JSON.stringify(buildId),
+    },
+    server: {
+      port: uiPort,
+      strictPort: true,
+      allowedHosts: [".ts.net", ".breezy.zsx.app"],
+      proxy: {
+        "/api": {
+          target: apiOrigin,
+          changeOrigin: true,
+          ws: true,
+        },
       },
     },
-  },
+    build: {
+      rollupOptions: {
+        input: {
+          main: `${root}index.html`,
+          ui: `${root}ui/index.html`,
+        },
+      },
+    },
+  };
 });

@@ -1,9 +1,9 @@
-# Breezy Internal Docs
+# Breezy Docs
 
-Internal, feature-complete map of the Breezy v5 product: every UX surface, UI component layer, backend component, agent capability, MCP tool, storage object, and operational process.
+Feature-complete map of the Breezy v5 product: every UX surface, UI component layer, backend component, agent capability, MCP tool, storage object, and operational process.
 
-> **Audience:** internal engineers and agents working on `brzy-dev/v5`.
-> **Source of truth:** code in this repository plus `docs/shell/*.md`. This site is the navigable capability atlas derived from them.
+> **Audience:** engineers and agents working on `brzy-dev/v5`.
+> **Source of truth:** code in this repository plus `docs/shell/*.md`. This site is the navigable capability atlas derived from them. See [Changelog](/changelog) for deployments from `main`.
 
 ## Product in one paragraph
 
@@ -28,7 +28,7 @@ Breezy is a multiplayer ChatGPT/Codex-style AI workspace. The account **principa
 ## Current delivery state
 
 - **Product UI + API:** `packages/shell-ui` + `packages/shell-api`; isolated from legacy Jam packages.
-- **Production:** Cloudflare Worker `uikit-shell-api` at `https://breezy.zsx.app`, with custom domains for desktop, preview, and wildcard sites.
+- **Production:** Cloudflare Worker `uikit-shell-api` at `https://breezy.zsx.app`, with custom domains for desktop, preview, and wildcard sites; docs at `/docs`, changelog at `/docs/changelog`. Deploys run from `main` after CI.
 - **AI Elements:** M1 chat vocabulary, M2 context/controls/plans/models/suggestions, and M3.1 File Tree are implemented.
 - **Repository:** mirrored to private `https://github.com/brzy-dev/v5`; branch history is linear/rebase-based, with PR merge commits and squash merges disabled on GitHub.
 - **Deferred:** billing/quotas, passkeys/WebAuthn, email invite delivery, audit retention/pruning, and the remaining AI Elements M3 items (Subagent traces, Test Results, Stack Trace, Checkpoint/restore). Seats are unlimited for now.

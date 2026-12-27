@@ -5,6 +5,8 @@ relevant frontend/backend doc first.
 
 ## Status
 
+- **CI prod deploy, docs and changelog (2026-12-27)** — Added `.github/workflows/deploy.yml` (runs after CI succeeds on `main` or manual dispatch): publishes a GitHub release for the commit (`scripts/breezy-dev/release.mjs`, generated notes), builds `shell-ui` with `SHELL_BUILD_ID`, builds Vocs docs full-static with `basePath: /docs`, embeds docs into `packages/shell-ui/dist/docs` (`pnpm docs:embed`), applies remote D1 migrations, deploys Worker, smoke-tests `/api/health`, `/version.json`, `/docs/`, `/docs/changelog/`, and removes the release if deployment fails. Vocs changelog uses `Changelog.github` + `::changelog` rendered from GitHub Releases (`packages/docs/src/pages/changelog.mdx`). CI now passes `GITHUB_TOKEN` for docs/changelog builds.
+- **Breezy Dev maintainer workflow (2026-12-27)** — Added the maintainer-only `breezy-dev` setup: `ZSX` workspace project `breezy-dev` with Vladimir/Jonah threads both linked to the `breezy-dev` sandbox. Added worktree tooling (`scripts/breezy-dev/`): scaffold creates branch/worktree, per-worktree env (ports, `.dev.vars`, Vite env), local migrations and isolated Cloudflare preview Worker/D1; `pnpm breezy:preview` deploys and health-checks the preview; `pnpm breezy:winddown` removes worktree/branch and preview resources; `.github/workflows/breezy-dev-cleanup.yml` cleans previews and branches when `breezy/*` PRs close. Preview env serves built UI assets and uses dev-login. See [breezy-dev.md](breezy-dev.md).
 - **iOS standalone bottom-gap fix (2026-12-22)** — Installed iOS PWAs report `visualViewport.height` one status bar shorter than the screen with `viewport-fit=cover`. `useShellViewport` now uses `100vh` for `--shell-vh` in standalone/fullscreen mode while the keyboard is closed (visual-viewport px only when keyboard opens), with a CSS `display-mode` fallback for `html/body/#root`; mobile sidebar sheet/overlay size from `--shell-vh`/`--shell-vv-top` so drawers extend to the bottom edge. Focused text inputs on coarse-pointer devices force keyboard-open visual-viewport sizing even when iOS shrinks `innerHeight` equally, keeping the composer above the keyboard. The `100vh` workaround requires `apple-mobile-web-app-status-bar-style="black-translucent"` in both Shell HTML entrypoints; opaque `black` leaves the layout viewport below the status bar while `100vh` spans the full screen, pushing the composer below the fold.
 
 - **Microsoft 365 connector (2026-12-21)** — Added Microsoft Graph connector in `packages/connect` + `shell-api` using separate `MICROSOFT_CONNECT_CLIENT_ID`/`MICROSOFT_CONNECT_CLIENT_SECRET`/optional `MICROSOFT_CONNECT_TENANT_ID` (`common`): Outlook mail read/search/drafts/send, all user calendars and events with optional Teams links, and OneDrive files/Word `.docx` documents. Migration `0028_microsoft_connect` stores sealed tokens; principal-only connect/status/disconnect routes, Library → Connectors card, MCP resources (`shell://workspace/{id}/microsoft*`), and MCP/CoS/principal thread tools mirror Google. Sends and destructive deletes require approval. Microsoft Entra app `Breezy Connect` is registered (client ID `7de40813-88e5-465e-8c8d-adbcee5d18d6`, tenant default `rusintezgmail.onmicrosoft.com`; multitenant + personal accounts), both redirect URIs added, 9 delegated Graph permissions granted for Default Directory, Worker secrets uploaded, migration `0028` applied remotely, and code/privacy policy deployed. Setup in [microsoft-connect.md](microsoft-connect.md).
@@ -112,11 +114,23 @@ relevant frontend/backend doc first.
 - **Speech-to-text dictation (done 2026-12-20):** low-resource devices use Cloudflare Workers AI `@cf/openai/whisper-large-v3-turbo` when the `AI` binding is available — native `MediaRecorder` compressed audio uploads to `POST /api/shell/speech/transcribe` (max 120 s, 8 MB) with Auto language detection by default and English/Russian overrides in the composer details menu; self-hosted ox-whisper WebSocket streaming remains fallback when `AI` is unavailable and `OXWHISPER_URL` is configured. Build/Plan mode moved into the same composer details menu.
 - **Artifact classification (done 2026-12-19)** — HTML artifacts are classified as `site`, `deck`, `doc`, `design`, `board`, `file`, or `other` via `publish_artifact` `kind` or title/path/HTML fallback, stored on artifacts and shown under those Drive filters; existing site rows are backfilled.
 - **Next step:** verify both connectors end to end; passkey/WebAuthn login, audit retention, billing/quotas, and invite email delivery remain deferred.
+- **Docs and changelog:** Vocs (`packages/docs`) builds full-static with `basePath: /docs`
+  and is embedded into `packages/shell-ui/dist/docs` for production at
+  `https://breezy.zsx.app/docs`. `/docs/changelog` uses Vocs `Changelog.github` and
+  `::changelog` to render GitHub Releases; the deploy workflow publishes one release
+  per deployment (`scripts/breezy-dev/release.mjs`) with generated release notes.
 - **Local preview:** `pnpm --filter @uikit/shell-ui dev` serves the real app on
   loopback port 5175 (proxying `/api` to `shell-api` on 8788). Local preview has
   a dev-only sign-in button; production is Google-only.
-- **Production deploy:** from `packages/shell-api`:
-  `pnpm --filter @uikit/shell-ui build && pnpm exec wrangler deploy`.
+- **Production deploy:** `.github/workflows/deploy.yml` deploys `main` after CI
+  succeeds (or via manual dispatch): publishes a GitHub release for the commit,
+  builds `shell-ui` with `SHELL_BUILD_ID` set to the commit SHA, builds
+  `packages/docs` with the generated changelog, embeds docs at `/docs`, applies
+  remote D1 migrations, runs `wrangler deploy`, and smoke-tests the app,
+  `/version.json`, `/docs/`, and `/docs/changelog/`.
+  Requires repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+  Local equivalent from `packages/shell-api`:
+  `pnpm --filter @uikit/shell-ui build && pnpm --filter @uikit/docs build && node ../../scripts/breezy-dev/assemble-docs.mjs && pnpm exec wrangler deploy`.
   Remote migrations: `pnpm exec wrangler d1 migrations apply uikit-shell --remote`.
 - **Checks:** lint, format, typecheck, tests, package coverage, shell-ui Vite
   build, and shell-api Wrangler dry-run build are green. Existing Jam packages
@@ -373,6 +387,8 @@ Acceptance:
 | 2026-12-20 | Onboarding v2 stores only per-user/workspace checklist preferences (`hidden`, `collapsed`, skipped actions) server-side; action checks derive from live projects, eligible threads, company guide and invite signals. Pending actions reuse existing dialogs/settings; Studio brand setup shares the same company guide editor.                                                                                                                                                                                                                                                                          |
 
 | 2026-12-21 | Microsoft 365 connector uses a separate multitenant Microsoft identity app (`common` tenant) with delegated Graph scopes `openid`, `profile`, `email`, `offline_access`, `User.Read`, `Mail.ReadWrite`, `Mail.Send`, `Calendars.ReadWrite`, `Files.ReadWrite`. It covers the signed-in user's mailbox/drafts/calendars/OneDrive only; shared mailboxes, other users' drives, SharePoint site-wide access, Contacts, and Teams chat are excluded. Word docs are created/read as minimal `.docx` using `fflate`; tokens use account AAD `microsoft-connect:{accountId}`. |
+| 2026-12-27 | Maintainer mode is a normal SDLC workflow, not self-hosting: one `breezy-dev` sandbox, one git worktree/branch per task, per-worktree ports/env and isolated Cloudflare preview Worker + D1. No Pi Roam-style plugin hot reload or runtime self-modification. Preview uses dev login; cleanup via winddown and GitHub Actions on PR close. |
+| 2026-12-27 | Production deploy runs in GitHub Actions (`.github/workflows/deploy.yml`) after CI succeeds on `main`: publishes a GitHub release (`scripts/breezy-dev/release.mjs`), builds `shell-ui` with `SHELL_BUILD_ID`, builds Vocs docs full-static at `/docs`, embeds docs into Worker assets, applies remote D1 migrations, deploys Worker, smoke-tests health/version/docs/changelog. Changelog uses Vocs `Changelog.github` (`::changelog`) backed by GitHub Releases; no manual changelog file. |
 
 ## Open / deferred decisions
 

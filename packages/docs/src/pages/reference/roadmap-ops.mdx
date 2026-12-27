@@ -26,29 +26,31 @@ Known deferred capabilities, planned work, commands, deployment, testing, and re
 
 ## Development commands
 
-| Task                      | Command                                                                                       |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| Install                   | `pnpm install --no-frozen-lockfile` when lockfile changes (CI uses frozen lockfile)           |
-| Lint                      | `pnpm lint`                                                                                   |
-| Format check              | `pnpm format:check`                                                                           |
-| Full workspace verify     | `pnpm verify` (lint + format + typecheck + test + build)                                      |
-| Shell UI typecheck/tests  | `pnpm --filter @uikit/shell-ui typecheck`, `pnpm --filter @uikit/shell-ui test`               |
-| Shell API typecheck/tests | `pnpm --filter @uikit/shell-api typecheck`, `pnpm --filter @uikit/shell-api test`             |
-| Docs typecheck/build      | `pnpm --filter @uikit/docs typecheck`, `pnpm --filter @uikit/docs build`                      |
-| Shell UI dev              | `pnpm --filter @uikit/shell-ui dev` (5175)                                                    |
-| Shell API dev             | `pnpm --filter @uikit/shell-api dev` (8788)                                                   |
-| Docs dev                  | `pnpm --filter @uikit/docs dev` (5176)                                                        |
-| Local D1 migrations       | `pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --local`        |
-| Remote D1 migrations      | `pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --remote`       |
-| Production deploy         | from `packages/shell-api`: `pnpm --filter @uikit/shell-ui build && pnpm exec wrangler deploy` |
-| Shell UI coverage         | `pnpm --filter @uikit/shell-ui test:coverage`                                                 |
-| Shell API coverage        | `pnpm --filter @uikit/shell-api test:coverage`                                                |
-| TLA checks                | `pnpm tla:check` (`tla:cloud`, `tla:agent`)                                                   |
-| CodeGraph sync/status     | `pnpm codegraph:status`, `pnpm codegraph:sync`, `pnpm codegraph:reindex`                      |
+| Task                      | Command                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| Install                   | `pnpm install --no-frozen-lockfile` when lockfile changes (CI uses frozen lockfile)         |
+| Lint                      | `pnpm lint`                                                                                 |
+| Format check              | `pnpm format:check`                                                                         |
+| Full workspace verify     | `pnpm verify` (lint + format + typecheck + test + build)                                    |
+| Shell UI typecheck/tests  | `pnpm --filter @uikit/shell-ui typecheck`, `pnpm --filter @uikit/shell-ui test`             |
+| Shell API typecheck/tests | `pnpm --filter @uikit/shell-api typecheck`, `pnpm --filter @uikit/shell-api test`           |
+| Docs typecheck/build      | `pnpm --filter @uikit/docs typecheck`, `pnpm --filter @uikit/docs build`                    |
+| Shell UI dev              | `pnpm --filter @uikit/shell-ui dev` (5175)                                                  |
+| Shell API dev             | `pnpm --filter @uikit/shell-api dev` (8788)                                                 |
+| Docs dev                  | `pnpm --filter @uikit/docs dev` (5176)                                                      |
+| Local D1 migrations       | `pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --local`      |
+| Remote D1 migrations      | `pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --remote`     |
+| Docs embed                | `pnpm docs:embed` (copies docs build into `packages/shell-ui/dist/docs`)                    |
+| Production deploy         | push/merge to `main` after CI (`.github/workflows/deploy.yml`), or manual workflow dispatch |
+| Local production deploy   | from `packages/shell-api`: `pnpm deploy` (builds UI + docs, embeds `/docs`, deploys Worker) |
+| Shell UI coverage         | `pnpm --filter @uikit/shell-ui test:coverage`                                               |
+| Shell API coverage        | `pnpm --filter @uikit/shell-api test:coverage`                                              |
+| TLA checks                | `pnpm tla:check` (`tla:cloud`, `tla:agent`)                                                 |
+| CodeGraph sync/status     | `pnpm codegraph:status`, `pnpm codegraph:sync`, `pnpm codegraph:reindex`                    |
 
 ## Deployment targets & domains
 
-- Worker `uikit-shell-api`; static assets from `packages/shell-ui/dist`.
+- Worker `uikit-shell-api`; static assets from `packages/shell-ui/dist` with Vocs docs embedded at `/docs` (changelog at `/docs/changelog`).
 - Custom domains: `breezy.zsx.app` (app/API), `desktop.breezy.zsx.app` (workspace desktop), `preview.breezy.zsx.app` (artifact previews).
 - Wildcard route `*.breezy.zsx.app/*` for live sites; wildcard DNS record `*.breezy.zsx.app` required in zone.
 - Production env vars/secrets documented in [Data, storage & bindings](/reference/data-storage).
@@ -57,9 +59,10 @@ Known deferred capabilities, planned work, commands, deployment, testing, and re
 ## CI & verification expectations
 
 - CI runs on push to `main` and PRs: `pnpm install --frozen-lockfile`, `pnpm verify`, `pnpm test:coverage`, `pnpm tla:check`.
+- Deploy workflow runs after successful CI on `main` (or manual dispatch): builds UI + docs/changelog with `SHELL_BUILD_ID`, embeds `/docs`, applies remote D1 migrations, deploys Worker, and smoke-tests `/api/health`, `/version.json`, `/docs/`, and `/docs/changelog/`. Requires repo `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
 - Shell UI coverage floor: statement/branch/function thresholds; pre-existing baseline function percentage may be below 90 due to legacy `transport/http.ts`/engine files — new pure engine modules are fully covered and shouldn't reduce coverage.
 - Shell API tests cover contracts/services/DO helpers; wrangler dry-run build validates Worker bundle.
-- Docs package: `typecheck` and `vocs build` validate MDX/config links and build output; keep sidebar links in sync with pages (dead-link check enabled).
+- Docs package: `typecheck` and `vocs build` validate MDX/config links and build output; keep sidebar links in sync with pages (dead-link check enabled). The changelog page uses Vocs `Changelog.github` + `::changelog`, populated by GitHub Releases published per deployment (`scripts/breezy-dev/release.mjs`).
 
 ## Repository & branch policy
 
