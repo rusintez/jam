@@ -190,7 +190,7 @@ Local production-equivalent deploy from the repo root:
 ## PR evidence and artifacts
 
 Pull request artifacts are the canonical place for verification evidence. They are a
-GitHub public-preview feature: each reviewer must enable **Feature preview → Pull
+GitHub public-preview feature: each maintainer must enable **Feature preview → Pull
 Request Artifacts**, and the sandbox installs the `github/gh-pr-artifact` CLI extension
 in `init-sandbox.sh`.
 
@@ -209,7 +209,7 @@ Evidence policy:
 - Every artifact is associated with the PR head commit by default. Re-publish or pass
   `--commit <sha>` if evidence describes an older commit. Publishing the same artifact
   name updates it in place.
-- The reviewer must inspect the Artifacts tab and block UI changes whose evidence is
+- The maintainer must inspect the Artifacts tab and block UI changes whose evidence is
   missing, stale (wrong commit), or does not cover the acceptance criteria.
 
 ```bash
@@ -257,13 +257,16 @@ One task per worktree/thread; parallel tasks use separate worktrees and previews
    browser. Capture screenshots/video into `.breezy-dev/evidence/`.
 3. Push `breezy/<slug>`, open a PR against `main`, publish the PR artifact described
    above, and update Linear with branch/PR/preview/artifact links.
-4. Have a separate reviewer thread/agent review the PR diff, tests, security/authz,
-   performance, complexity, docs and the PR artifact (including visual evidence for
-   UI changes). Wait for CI/review events with `gh event listen` (`--event`), not
-   polling loops; read current PR state after each event. Fix blocking findings and
-   push; re-publish evidence for the new head.
-5. After required CI and review pass, merge (repo policy is rebase-only; no merge or
-   squash commits). The Deploy workflow runs after CI succeeds on `main`, deploys to
+4. Request review from a human maintainer (Vladimir or Jonah) in the thread and on the
+   PR; do not self-approve. There is no automated reviewer or GitHub PR webhook. The
+   maintainer reviews the diff, tests, security/authz, performance, complexity, docs,
+   and the PR Artifacts tab (including visual evidence for UI changes). Wait for CI
+   and review events with `gh event listen` (`--event`), not polling loops; read
+   current PR state after each event. Fix blocking findings and push; re-publish
+   evidence for the new head and ask for re-approval.
+5. After required CI and explicit maintainer approval, merge (repo policy is
+   rebase-only; no merge or squash commits). The Deploy workflow runs after CI
+   succeeds on `main`, deploys to
    `breezy.zsx.app`, embeds `/docs`, and refreshes `/docs/changelog`; verify production
    smoke (and the deployed `/version.json` SHA).
 6. Update Linear with final docs/manual links (`https://breezy.zsx.app/docs` and

@@ -54,7 +54,10 @@ file and [docs/shell/breezy-dev.md](docs/shell/breezy-dev.md) remain the repo so
 of truth.
 
 - One task = one `breezy/<slug>` branch + worktree; do not push directly to `main`.
-  Merge only rebase-only after required CI and an independent review pass.
+  Merge only rebase-only after required CI and explicit approval from a human
+  maintainer (Vladimir or Jonah). There is no automated reviewer or PR webhook:
+  the agent opens the PR and asks the maintainer to review/approve; never
+  self-approve.
 - Run `pnpm verify` (plus targeted tests and browser verification for user-visible
   behavior). Update tests, `packages/docs/src/pages`, and `docs/shell/*.md` (including
   `docs/shell/plan.md` status/decisions) in the same PR.
@@ -62,8 +65,8 @@ of truth.
   every PR. User-visible UI/UX changes require before/after screenshots or a short
   screen recording plus verification notes and preview URL. Backend/API/CLI/docs-only
   changes require a verification report with test/smoke results. Evidence must match
-  the PR head commit; reviewers must block UI PRs with missing, stale, or incomplete
-  artifacts.
+  the PR head commit; the maintainer must inspect the Artifacts tab and block UI PRs
+  with missing, stale, or incomplete artifacts before approving.
 - Keep captures in `.breezy-dev/evidence/` and never commit `.breezy-dev/`, `.dev.vars`,
   `.env.local`, tokens, or evidence binaries. Never expose sandbox credentials or link
   the `breezy-dev` sandbox to normal member threads.

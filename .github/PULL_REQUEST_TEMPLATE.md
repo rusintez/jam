@@ -22,6 +22,11 @@ changes: attach test/smoke results. Do not commit binaries to the repo.
 - Artifact:
 - Commands/results:
 
+## Review
+
+- [ ] Maintainer (Vladimir or Jonah) reviewed the diff, tests, artifacts and preview
+- [ ] Explicit approval given in the PR or thread before merge
+
 ## Docs, changelog and rollout
 
 - [ ] Docs updated (`packages/docs/src/pages` and/or `docs/shell/*.md`) or not applicable
