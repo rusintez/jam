@@ -437,12 +437,17 @@ const PART_VIEWS: {
 function PartView({
   part,
   sources,
+  markdownText,
 }: {
   part: IMessagePart;
   sources: ReadonlyMap<string, ISource>;
+  markdownText: boolean;
 }) {
   if (part.type === "markdown") {
     return <MarkdownPart part={part} sources={sources} />;
+  }
+  if (part.type === "text" && markdownText) {
+    return <MarkdownText markdown={part.text} sources={sources} />;
   }
   const View = PART_VIEWS[part.type] as React.ComponentType<{
     part: IMessagePart;
@@ -520,9 +525,11 @@ const groupRenderItems = (parts: readonly IMessagePart[]): IRenderItem[] => {
 export function MessageParts({
   parts,
   className = "",
+  markdownText = false,
 }: {
   parts: readonly IMessagePart[];
   className?: string;
+  markdownText?: boolean;
 }) {
   const fallback = weatherFallback(parts);
   const items = groupRenderItems(parts);
@@ -538,7 +545,11 @@ export function MessageParts({
           {item.kind === "activity" ? (
             <ActivityGroup parts={item.parts} />
           ) : (
-            <PartView part={item.part} sources={sourceMap} />
+            <PartView
+              part={item.part}
+              sources={sourceMap}
+              markdownText={markdownText}
+            />
           )}
         </React.Fragment>
       ))}

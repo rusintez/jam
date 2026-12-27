@@ -60,7 +60,10 @@ function MessageBody({ message }: { message: IThreadMessage }) {
   return (
     <Message className="shell-message-ai" from={roleOf(message)}>
       <MessageContent className="shell-message-content">
-        <MessageParts parts={message.parts} />
+        <MessageParts
+          parts={message.parts}
+          markdownText={message.authorKind === "user"}
+        />
       </MessageContent>
     </Message>
   );
