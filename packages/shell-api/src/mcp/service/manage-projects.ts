@@ -1,4 +1,5 @@
-import type { IProjectColor, IProjectGlyph } from "../../contracts";
+import type { IProject, IProjectColor, IProjectGlyph } from "../../contracts";
+import { toProject, type IProjectRow } from "../../db/rows";
 import type { Env } from "../../env";
 import { notifyWorkspace } from "../../workspace/notify";
 import {
@@ -42,10 +43,15 @@ export const createProject = async (
   const color = input.color ?? DEFAULT_PROJECT_COLOR;
   const id = projectId();
   const createdAt = Date.now();
-  await env.DB.prepare(
-    "INSERT INTO projects (id, workspace_id, name, glyph, color, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  const next = await env.DB.prepare(
+    "SELECT COALESCE(MAX(position), -1) + 1 AS position FROM projects WHERE workspace_id = ?",
   )
-    .bind(id, workspaceId, clean, glyph, color, createdAt)
+    .bind(workspaceId)
+    .first<{ position: number }>();
+  await env.DB.prepare(
+    "INSERT INTO projects (id, workspace_id, name, glyph, color, created_at, position) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  )
+    .bind(id, workspaceId, clean, glyph, color, createdAt, next?.position ?? 0)
     .run();
   await writeAudit(env, actor, {
     workspaceId,
@@ -156,4 +162,56 @@ export const archiveProject = async (
     project,
   });
   return project;
+};
+
+const orderedProjects = async (env: Env, workspaceId: string) => {
+  const rows = await env.DB.prepare(
+    `SELECT * FROM projects
+     WHERE workspace_id = ? AND archived_at IS NULL
+     ORDER BY position ASC, created_at ASC`,
+  )
+    .bind(workspaceId)
+    .all<IProjectRow>();
+  return rows.results.map(toProject);
+};
+
+export const reorderProjects = async (
+  env: Env,
+  actor: IMcpActor,
+  workspaceId: string,
+  input: { projectIds: string[] },
+): Promise<IProject[]> => {
+  const access = await requireWorkspace(env, actor, workspaceId);
+  ensurePrincipal(access);
+  const ids = input.projectIds;
+  if (new Set(ids).size !== ids.length) {
+    return fail("Project ids must be unique", 400);
+  }
+  const current = await orderedProjects(env, workspaceId);
+  const known = new Set(current.map(project => project.id));
+  if (ids.some(id => !known.has(id))) {
+    return fail("Project not found", 404);
+  }
+  const requested = new Set(ids);
+  const rest = current
+    .map(project => project.id)
+    .filter(id => !requested.has(id));
+  const finalOrder = [...ids, ...rest];
+  await env.DB.batch(
+    finalOrder.map((id, position) =>
+      env.DB.prepare(
+        "UPDATE projects SET position = ? WHERE id = ? AND workspace_id = ?",
+      ).bind(position, id, workspaceId),
+    ),
+  );
+  await notifyWorkspace(env, workspaceId, {
+    type: "project.reordered",
+    workspaceId,
+    projectIds: finalOrder,
+  });
+  const byId = new Map(current.map(project => [project.id, project]));
+  return finalOrder.flatMap(id => {
+    const project = byId.get(id);
+    return project ? [project] : [];
+  });
 };

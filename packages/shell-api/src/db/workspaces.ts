@@ -163,7 +163,7 @@ export const getWorkspaceHome = async (
     .prepare(
       `SELECT * FROM projects
        WHERE workspace_id = ? AND archived_at IS NULL
-       ORDER BY created_at ASC`,
+       ORDER BY position ASC, created_at ASC`,
     )
     .bind(workspaceId)
     .all<IProjectRow>();

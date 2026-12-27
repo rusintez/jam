@@ -321,3 +321,80 @@
 .shell-shared-group .shell-project-trigger {
   padding-right: 8px;
 }
+
+body.shell-project-reordering {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.shell-project-group {
+  position: relative;
+}
+
+.shell-project-group--dragging {
+  opacity: 0.45;
+}
+
+.shell-project-group--drop-before::before,
+.shell-project-group--drop-after::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  left: 2px;
+  z-index: 2;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--sidebar-ring);
+  pointer-events: none;
+}
+
+.shell-project-group--drop-before::before {
+  top: -3px;
+}
+
+.shell-project-group--drop-after::after {
+  bottom: -3px;
+}
+
+.shell-project-drag-handle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 32px;
+  margin-left: -4px;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+  transition:
+    opacity 120ms ease,
+    color 120ms ease;
+}
+
+.shell-project-head:hover .shell-project-drag-handle,
+.shell-project-head:focus-within .shell-project-drag-handle,
+.shell-project-group--dragging .shell-project-drag-handle {
+  opacity: 1;
+}
+
+.shell-project-drag-handle:active {
+  color: var(--sidebar-foreground);
+  cursor: grabbing;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .shell-project-drag-handle {
+    width: 24px;
+    opacity: 1;
+  }
+}
+
+.shell-sidebar-error {
+  margin: 0;
+  color: var(--destructive);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}

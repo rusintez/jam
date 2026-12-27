@@ -16,8 +16,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   ArchiveIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
   ChevronDownIcon,
   FolderPlusIcon,
+  GripVerticalIcon,
   MessageSquarePlusIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -44,6 +47,10 @@ import { RenameThreadDialog } from "../thread/ThreadRename";
 import { ThreadArchiveDialog } from "../thread/ThreadArchive";
 import { sidebarRowKeys, useSidebarKeyboardContext } from "./SidebarKeyboard";
 import {
+  useProjectReorder,
+  type IProjectReorderControls,
+} from "./useProjectDrag";
+import {
   focusProjectInSidebar,
   onFocusProject,
   onProjectDialog,
@@ -59,38 +66,95 @@ type ShellApi = TypesOf<typeof shell>["api"];
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong";
 
+type IProjectMoveProps = {
+  project: IProject;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+};
+
+function ProjectMoveItems({
+  project,
+  canMoveUp,
+  canMoveDown,
+  onMoveUp,
+  onMoveDown,
+}: IProjectMoveProps) {
+  return (
+    <>
+      <DropdownMenuItem
+        onClick={onMoveUp}
+        disabled={!canMoveUp}
+        aria-label={`Move ${project.name} up`}
+      >
+        <ArrowUpIcon size={14} />
+        Move up
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onClick={onMoveDown}
+        disabled={!canMoveDown}
+        aria-label={`Move ${project.name} down`}
+      >
+        <ArrowDownIcon size={14} />
+        Move down
+      </DropdownMenuItem>
+    </>
+  );
+}
+
 type IProjectMenuProps = {
   project: IProject;
   rowKey: string;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
   onNewThread: () => void;
   onEdit: () => void;
   onArchive: () => void;
 };
 
+function ProjectMenuTrigger({
+  project,
+  rowKey,
+}: {
+  project: IProject;
+  rowKey: string;
+}) {
+  const keyboard = useSidebarKeyboardContext();
+  return (
+    <DropdownMenuTrigger
+      render={
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="shell-project-menu size-8 shrink-0 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
+          data-sidebar-row-menu=""
+          tabIndex={keyboard.menuTabIndex(rowKey)}
+          aria-label={`Actions for ${project.name}`}
+        >
+          <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+        </Button>
+      }
+    />
+  );
+}
+
 function ProjectMenu({
   project,
   rowKey,
+  canMoveUp,
+  canMoveDown,
+  onMoveUp,
+  onMoveDown,
   onNewThread,
   onEdit,
   onArchive,
 }: IProjectMenuProps) {
-  const keyboard = useSidebarKeyboardContext();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="shell-project-menu size-8 shrink-0 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground dark:hover:bg-sidebar-accent dark:hover:text-sidebar-accent-foreground"
-            data-sidebar-row-menu=""
-            tabIndex={keyboard.menuTabIndex(rowKey)}
-            aria-label={`Actions for ${project.name}`}
-          >
-            <MoreHorizontalIcon className="size-4" aria-hidden="true" />
-          </Button>
-        }
-      />
+      <ProjectMenuTrigger project={project} rowKey={rowKey} />
       <DropdownMenuContent
         className="shell-profile-menu"
         align="end"
@@ -100,6 +164,13 @@ function ProjectMenu({
           <MessageSquarePlusIcon size={14} />
           New thread
         </DropdownMenuItem>
+        <ProjectMoveItems
+          project={project}
+          canMoveUp={canMoveUp}
+          canMoveDown={canMoveDown}
+          onMoveUp={onMoveUp}
+          onMoveDown={onMoveDown}
+        />
         <DropdownMenuItem onClick={onEdit}>
           <PencilIcon size={14} />
           Edit project
@@ -233,24 +304,53 @@ function ProjectSectionHead({
   );
 }
 
+type IProjectGroupHeadProps = {
+  project: IProject;
+  projectKey: string;
+  principal: boolean;
+  reorder: IProjectReorderControls;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onNewThread: () => void;
+  onEdit: () => void;
+  onArchive: () => void;
+};
+
+function ProjectDragHandle({
+  projectId,
+  reorder,
+}: {
+  projectId: string;
+  reorder: IProjectReorderControls;
+}) {
+  if (!reorder.canReorder) return null;
+  return (
+    <span
+      className="shell-project-drag-handle"
+      aria-hidden="true"
+      title="Drag to reorder"
+      onPointerDown={event => reorder.onDragStart(projectId, event)}
+    >
+      <GripVerticalIcon className="size-3.5" />
+    </span>
+  );
+}
+
 function ProjectGroupHead({
   project,
   projectKey,
   principal,
+  reorder,
+  canMoveUp,
+  canMoveDown,
   onNewThread,
   onEdit,
   onArchive,
-}: {
-  project: IProject;
-  projectKey: string;
-  principal: boolean;
-  onNewThread: () => void;
-  onEdit: () => void;
-  onArchive: () => void;
-}) {
+}: IProjectGroupHeadProps) {
   const keyboard = useSidebarKeyboardContext();
   return (
     <div className="shell-project-head" data-sidebar-row-wrap="">
+      <ProjectDragHandle projectId={project.id} reorder={reorder} />
       <CollapsibleTrigger
         className="shell-project-trigger flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm font-medium text-sidebar-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         {...keyboard.rowProps(projectKey, "project")}
@@ -269,6 +369,10 @@ function ProjectGroupHead({
         <ProjectMenu
           project={project}
           rowKey={projectKey}
+          canMoveUp={canMoveUp}
+          canMoveDown={canMoveDown}
+          onMoveUp={() => reorder.onMove(project.id, -1)}
+          onMoveDown={() => reorder.onMove(project.id, 1)}
           onNewThread={onNewThread}
           onEdit={onEdit}
           onArchive={onArchive}
@@ -278,28 +382,50 @@ function ProjectGroupHead({
   );
 }
 
+type IProjectGroupProps = {
+  group: IThreadGroup;
+  state: ShellState;
+  api: ShellApi;
+  principal: boolean;
+  reorder: IProjectReorderControls;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onNewThread: (project: IProject) => void;
+  onEdit: (project: IProject) => void;
+  onArchive: (project: IProject) => void;
+};
+
+const projectGroupClass = (
+  reorder: IProjectReorderControls,
+  projectId: string,
+) => {
+  const classes = ["shell-project-group"];
+  if (reorder.draggingId === projectId) {
+    classes.push("shell-project-group--dragging");
+  }
+  if (reorder.dropTarget?.projectId === projectId) {
+    classes.push(`shell-project-group--drop-${reorder.dropTarget.position}`);
+  }
+  return classes.join(" ");
+};
+
 function ProjectGroup({
   group,
   state,
   api,
   principal,
+  reorder,
+  canMoveUp,
+  canMoveDown,
   onNewThread,
   onEdit,
   onArchive,
-}: {
-  group: IThreadGroup;
-  state: ShellState;
-  api: ShellApi;
-  principal: boolean;
-  onNewThread: (project: IProject) => void;
-  onEdit: (project: IProject) => void;
-  onArchive: (project: IProject) => void;
-}) {
+}: IProjectGroupProps) {
   const keyboard = useSidebarKeyboardContext();
   const project = group.project;
   return (
     <Collapsible
-      className="shell-project-group"
+      className={projectGroupClass(reorder, project.id)}
       open={keyboard.isProjectOpen(project.id)}
       onOpenChange={next => keyboard.setProjectOpen(project.id, next)}
       data-project-id={project.id}
@@ -308,6 +434,9 @@ function ProjectGroup({
         project={project}
         projectKey={sidebarRowKeys.project(project.id)}
         principal={principal}
+        reorder={reorder}
+        canMoveUp={canMoveUp}
+        canMoveDown={canMoveDown}
         onNewThread={() => onNewThread(project)}
         onEdit={() => onEdit(project)}
         onArchive={() => onArchive(project)}
@@ -429,6 +558,7 @@ function ProjectGroups({
   state,
   api,
   principal,
+  reorder,
   onNewThread,
   onEdit,
   onArchive,
@@ -437,19 +567,23 @@ function ProjectGroups({
   state: ShellState;
   api: ShellApi;
   principal: boolean;
+  reorder: IProjectReorderControls;
   onNewThread: (project: IProject) => void;
   onEdit: (project: IProject) => void;
   onArchive: (project: IProject) => void;
 }) {
   return (
     <>
-      {projects.map(group => (
+      {projects.map((group, index) => (
         <ProjectGroup
           key={group.project.id}
           group={group}
           state={state}
           api={api}
           principal={principal}
+          reorder={reorder}
+          canMoveUp={index > 0}
+          canMoveDown={index < projects.length - 1}
           onNewThread={onNewThread}
           onEdit={onEdit}
           onArchive={onArchive}
@@ -464,41 +598,86 @@ type IProjectNavProps = {
   api: ShellApi;
   principal: boolean;
   canCreateThread: boolean;
+  canReorder: boolean;
+  reorderError: string | null;
   unfiled: IThreadGroup["threads"];
   projects: IThreadGroup[];
+  onReorder: (projectIds: string[]) => void;
   onNewProject: () => void;
   onNewThread: (project: IProject) => void;
   onEdit: (project: IProject) => void;
   onArchive: (project: IProject) => void;
 };
 
-function ProjectNav({
-  state,
+type IProjectNavHeaderProps = {
+  api: ShellApi;
+  principal: boolean;
+  canCreateThread: boolean;
+  onNewProject: () => void;
+  reorderError: string | null;
+  empty: boolean;
+};
+
+function ProjectNavHeader({
   api,
   principal,
   canCreateThread,
-  unfiled,
-  projects,
   onNewProject,
-  onNewThread,
-  onEdit,
-  onArchive,
-}: IProjectNavProps) {
-  const empty = unfiled.length === 0 && projects.length === 0;
+  reorderError,
+  empty,
+}: IProjectNavHeaderProps) {
   return (
-    <nav className="shell-projects" aria-label="Projects and threads">
+    <>
       <ProjectSectionHead
         api={api}
         principal={principal}
         canCreateThread={canCreateThread}
         onNewProject={onNewProject}
       />
+      {reorderError ? (
+        <p className="shell-sidebar-error" role="alert">
+          {reorderError}
+        </p>
+      ) : null}
       {empty ? <p className="shell-sidebar-empty">No threads yet.</p> : null}
+    </>
+  );
+}
+
+function ProjectNav({
+  state,
+  api,
+  principal,
+  canCreateThread,
+  canReorder,
+  reorderError,
+  unfiled,
+  projects,
+  onReorder,
+  onNewProject,
+  onNewThread,
+  onEdit,
+  onArchive,
+}: IProjectNavProps) {
+  const empty = unfiled.length === 0 && projects.length === 0;
+  const projectIds = projects.map(group => group.project.id);
+  const reorder = useProjectReorder(projectIds, canReorder, onReorder);
+  return (
+    <nav className="shell-projects" aria-label="Projects and threads">
+      <ProjectNavHeader
+        api={api}
+        principal={principal}
+        canCreateThread={canCreateThread}
+        onNewProject={onNewProject}
+        reorderError={reorderError}
+        empty={empty}
+      />
       <ProjectGroups
         projects={projects}
         state={state}
         api={api}
         principal={principal}
+        reorder={reorder}
         onNewThread={onNewThread}
         onEdit={onEdit}
         onArchive={onArchive}
@@ -586,12 +765,51 @@ type IProjectListProps = {
   transport?: IShellTransport;
 };
 
+const useProjectOrderAction = (
+  home: ShellState["home"],
+  api: ShellApi,
+  transport?: IShellTransport,
+) => {
+  const [error, setError] = React.useState<string | null>(null);
+  const reorderProjects = transport?.reorderProjects;
+  const reorder = (projectIds: string[]) => {
+    if (!home || !reorderProjects) return;
+    const workspaceId = home.workspace.id;
+    const previous = home.projects.map(project => project.id);
+    if (previous.every((id, index) => id === projectIds[index])) return;
+    api.applyAccountEvent({
+      type: "project.reordered",
+      workspaceId,
+      projectIds,
+    });
+    setError(null);
+    void reorderProjects(workspaceId, { projectIds })
+      .then(ordered => {
+        api.applyAccountEvent({
+          type: "project.reordered",
+          workspaceId,
+          projectIds: ordered.map(project => project.id),
+        });
+      })
+      .catch(caught => {
+        api.applyAccountEvent({
+          type: "project.reordered",
+          workspaceId,
+          projectIds: previous,
+        });
+        setError(errorText(caught));
+      });
+  };
+  return { reorder, error, available: Boolean(reorderProjects) };
+};
+
 export function ProjectList({ state, api, transport }: IProjectListProps) {
   const { dialog, setDialog } = useSidebarProjectDialog();
   const [threadDialog, setThreadDialog] =
     React.useState<IShellThreadDialog | null>(null);
   React.useEffect(() => onThreadDialog(setThreadDialog), []);
   useProjectFocusBridge();
+  const reorderState = useProjectOrderAction(state.home, api, transport);
   const home = state.home;
   if (!home) return null;
   const capabilities = capabilitiesForAccount(state.me, home);
@@ -603,8 +821,11 @@ export function ProjectList({ state, api, transport }: IProjectListProps) {
         api={api}
         principal={capabilities.principal}
         canCreateThread={capabilities.createThread}
+        canReorder={capabilities.principal && reorderState.available}
+        reorderError={reorderState.error}
         unfiled={unfiled}
         projects={projects}
+        onReorder={reorderState.reorder}
         onNewProject={() => setDialog({ kind: "new" })}
         onNewThread={project => api.openNewThread(project.id)}
         onEdit={project => setDialog({ kind: "edit", project })}

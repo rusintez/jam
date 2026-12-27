@@ -197,6 +197,11 @@ export const zWorkspaceEvent = z.discriminatedUnion("type", [
   z.object({ type: z.literal("project.created"), project: zProject }),
   z.object({ type: z.literal("project.updated"), project: zProject }),
   z.object({
+    type: z.literal("project.reordered"),
+    workspaceId: z.string().min(1),
+    projectIds: z.array(z.string().min(1)),
+  }),
+  z.object({
     type: z.literal("project.deleted"),
     projectId: z.string().min(1),
   }),

@@ -25,6 +25,14 @@ describe("workspace event contracts", () => {
       "project.deleted",
     );
     assert.equal(
+      zWorkspaceEvent.parse({
+        type: "project.reordered",
+        workspaceId: "w1",
+        projectIds: ["p2", "p1"],
+      }).type,
+      "project.reordered",
+    );
+    assert.equal(
       zWorkspaceEvent.parse({ type: "workspace.refresh" }).type,
       "workspace.refresh",
     );

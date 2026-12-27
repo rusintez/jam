@@ -61,6 +61,7 @@ import {
   type IFileArtifactResult,
   type IProject,
   type IProjectCreateInput,
+  type IProjectReorderInput,
   type IGoogleConnectStatus,
   type IMicrosoftConnectStatus,
   type IProjectStyleGuideInput,
@@ -424,6 +425,12 @@ const createHttpProjectMutations = (baseUrl: string) => {
         `${workspaceProjectsPath(workspaceId)}/${encodeURIComponent(projectId)}/archive`,
         { method: "POST" },
       ),
+    reorderProjects: (workspaceId: string, input: IProjectReorderInput) =>
+      requestJson<IProject[]>(`${workspaceProjectsPath(workspaceId)}/reorder`, {
+        method: "POST",
+        headers: jsonHeaders,
+        body: JSON.stringify(input),
+      }),
   };
 };
 

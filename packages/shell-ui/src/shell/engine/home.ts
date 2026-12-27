@@ -4,6 +4,7 @@ import type {
   IWorkspaceHome,
 } from "@uikit/shell-api/contracts";
 import { summaryLine, upsertInboxRow } from "./inbox";
+import { applyProjectOrder, sameProjectOrder } from "./project-order";
 
 export const inlineSummary = (summary: IThreadSummary): string => {
   if (summary.lastSummary) return summaryLine(summary.lastSummary);
@@ -114,6 +115,37 @@ const applyProjectDeleted = (home: IWorkspaceHome, projectId: string) => ({
   ),
 });
 
+const applyProjectReordered = (
+  home: IWorkspaceHome,
+  event: Extract<IWorkspaceEvent, { type: "project.reordered" }>,
+): IWorkspaceHome => {
+  if (event.workspaceId !== home.workspace.id) return home;
+  if (sameProjectOrder(home.projects, event.projectIds)) return home;
+  return {
+    ...home,
+    projects: applyProjectOrder(home.projects, event.projectIds),
+  };
+};
+
+const applyProjectEvent = (
+  home: IWorkspaceHome,
+  event: IWorkspaceEvent,
+): IWorkspaceHome | null => {
+  if (event.type === "project.created") {
+    return applyProjectCreated(home, event.project);
+  }
+  if (event.type === "project.updated") {
+    return applyProjectUpdated(home, event.project);
+  }
+  if (event.type === "project.deleted") {
+    return applyProjectDeleted(home, event.projectId);
+  }
+  if (event.type === "project.reordered") {
+    return applyProjectReordered(home, event);
+  }
+  return null;
+};
+
 const applyHomeThreadEvent = (
   home: IWorkspaceHome,
   event: IWorkspaceEvent,
@@ -133,16 +165,7 @@ const applyHomeThreadEvent = (
       inbox: home.inbox.filter(row => row.threadId !== event.threadId),
     };
   }
-  if (event.type === "project.created") {
-    return applyProjectCreated(home, event.project);
-  }
-  if (event.type === "project.updated") {
-    return applyProjectUpdated(home, event.project);
-  }
-  if (event.type === "project.deleted") {
-    return applyProjectDeleted(home, event.projectId);
-  }
-  return home;
+  return applyProjectEvent(home, event) ?? home;
 };
 
 const applyUpsertResource = (

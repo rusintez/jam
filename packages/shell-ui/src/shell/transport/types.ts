@@ -60,6 +60,7 @@ import type {
   IMeResponse,
   IProject,
   IProjectCreateInput,
+  IProjectReorderInput,
   IProjectUpdateInput,
   IRemoveThreadMemberResult,
   IPushConfig,
@@ -199,6 +200,10 @@ export type IShellTransport = {
     input: IProjectUpdateInput,
   ): Promise<IProject>;
   archiveProject?(workspaceId: string, projectId: string): Promise<IProject>;
+  reorderProjects?(
+    workspaceId: string,
+    input: IProjectReorderInput,
+  ): Promise<IProject[]>;
   inviteToThread?(input: IInviteInput): Promise<IInviteSummary>;
   revokeInvite?(inviteId: string): Promise<void>;
   addThreadMember?(

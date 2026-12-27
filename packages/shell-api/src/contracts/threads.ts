@@ -95,6 +95,11 @@ export const zProjectUpdateInput = z.object({
 });
 export type IProjectUpdateInput = z.infer<typeof zProjectUpdateInput>;
 
+export const zProjectReorderInput = z.object({
+  projectIds: z.array(z.string().min(1)).min(1).max(500),
+});
+export type IProjectReorderInput = z.infer<typeof zProjectReorderInput>;
+
 export const zInboxRow = z.object({
   threadId: z.string().min(1),
   workspaceId: z.string().min(1),

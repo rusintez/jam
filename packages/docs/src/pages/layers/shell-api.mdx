@@ -67,7 +67,7 @@ Components inside `packages/shell-api`: Worker app, routes, Durable Objects, fea
 Routes are thin adapters over shared domain services so HTTP, MCP, and CoS enforce identical permissions/auditing:
 
 - `workspaces/management.ts`: create/rename/delete workspace, image upload/remove, default model, approval policy, cascade cleanup.
-- `mcp/service/manage-projects.ts`: project CRUD + live workspace events.
+- `mcp/service/manage-projects.ts`: project CRUD, persistent order (`position` + `POST /projects/reorder`), and live workspace events.
 - `mcp/service/manage-threads.ts`: thread create/update/delete, message send, member add/remove, model changes.
 - `mcp/service/manage-access.ts`: invites create/revoke, workspace member removal, membership events/notices.
 - `mcp/service/manage-library.ts`: resource create/update/delete/link/unlink, skills, sandbox links, notices/audit.

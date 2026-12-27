@@ -127,6 +127,11 @@ is convenience only.
   Breezy is working, orange dot for pending approval/elicitation, blue dot for
   an unread Breezy reply. Member view uses shared threads only, grouped by
   project if present.
+- **Project order:** principals can drag projects in the sidebar (grip handle,
+  pointer-based for mouse and touch) or use **Move up / Move down** in the
+  project `...` menu. Order persists through `POST /projects/reorder` and is
+  broadcast as a `project.reordered` workspace event; non-principals see the
+  server order without drag affordances.
 - **Thread actions + full-screen settings:** thread rows expose a hover/focus `...` menu with **Rename** (principal, dialog), **Settings** (`/a/:accountId/threads/:threadId/settings`), and **Archive thread** (principal, confirmation dialog). Thread settings uses the account-settings full-page layout: Overview stats, inline thread rename, Archive thread confirmation, and all thread context sections (usage, participants, workspaces, assets, schedules, style guide, changed files, notes) as cards; breadcrumbs show `Workspace / Project / Thread / Settings` with the thread crumb linking back.
 - **Incremental lists:** sidebar project thread groups and Inbox mount an
   initial window (12/16 rows) and reveal one additional row per animation frame

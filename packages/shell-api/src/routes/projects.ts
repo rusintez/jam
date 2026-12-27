@@ -1,10 +1,15 @@
 import { Hono, type Context } from "hono";
-import { zProjectCreateInput, zProjectUpdateInput } from "../contracts";
+import {
+  zProjectCreateInput,
+  zProjectReorderInput,
+  zProjectUpdateInput,
+} from "../contracts";
 import type { AppEnv } from "../env";
 import { ShellServiceError } from "../mcp/service/core";
 import {
   archiveProject,
   createProject,
+  reorderProjects,
   updateProject,
 } from "../mcp/service/manage-projects";
 
@@ -56,6 +61,25 @@ projects.patch("/workspaces/:workspaceId/projects/:projectId", async c => {
         c.get("user"),
         c.req.param("workspaceId") ?? "",
         c.req.param("projectId") ?? "",
+        parsed.data,
+      ),
+    );
+  } catch (error) {
+    return fail(c, error);
+  }
+});
+
+projects.post("/workspaces/:workspaceId/projects/reorder", async c => {
+  try {
+    const parsed = zProjectReorderInput.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) return c.json({ error: "Invalid project order" }, 400);
+    return c.json(
+      await reorderProjects(
+        c.env,
+        c.get("user"),
+        c.req.param("workspaceId") ?? "",
         parsed.data,
       ),
     );
