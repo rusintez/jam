@@ -46,6 +46,10 @@ if [ -n "${GH_TOKEN:-}" ]; then
 fi
 if env -u GH_TOKEN gh auth status >/dev/null 2>&1; then
   env -u GH_TOKEN gh auth setup-git >/dev/null 2>&1 || true
+  if ! env -u GH_TOKEN gh extension list 2>/dev/null | grep -q 'gh-pr-artifact'; then
+    env -u GH_TOKEN gh extension install github/gh-pr-artifact >/dev/null 2>&1 ||
+      echo "warning: could not install gh-pr-artifact extension" >&2
+  fi
 else
   echo "warning: gh is not authenticated; set GH_TOKEN in $DEV_HOME/secrets.env" >&2
 fi

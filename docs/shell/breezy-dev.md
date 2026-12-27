@@ -187,6 +187,44 @@ Local production-equivalent deploy from the repo root:
 `pnpm --filter @uikit/shell-api deploy` (builds UI + docs, embeds `/docs`, runs
 `wrangler deploy`; run remote migrations separately if needed).
 
+## PR evidence and artifacts
+
+Pull request artifacts are the canonical place for verification evidence. They are a
+GitHub public-preview feature: each reviewer must enable **Feature preview → Pull
+Request Artifacts**, and the sandbox installs the `github/gh-pr-artifact` CLI extension
+in `init-sandbox.sh`.
+
+Evidence policy:
+
+- **User-visible changes** (UI, UX, interaction, copy, mobile, visual regressions):
+  publish a Markdown PR artifact named `verification-report` or `ui-walkthrough` with
+  before/after screenshots for static changes and a short screen recording for flows,
+  animations, responsive/mobile behavior, or bug repros. Include what was tested, the
+  preview URL, and the commit SHA. Do not attach secrets, tokens, or personal data.
+- **Backend/API/CLI/docs-only changes:** publish a verification artifact with test
+  commands/results, API/smoke output, and preview/links; screenshots or recordings are
+  optional unless behavior is visible.
+- Store capture files under `.breezy-dev/evidence/` (gitignored) rather than committing
+  binaries to the repo.
+- Every artifact is associated with the PR head commit by default. Re-publish or pass
+  `--commit <sha>` if evidence describes an older commit. Publishing the same artifact
+  name updates it in place.
+- The reviewer must inspect the Artifacts tab and block UI changes whose evidence is
+  missing, stale (wrong commit), or does not cover the acceptance criteria.
+
+```bash
+# Capture via Playwright/browser into .breezy-dev/evidence/, write report.md, then:
+gh pr-artifact publish <PR-URL> \
+  --name verification-report \
+  --body-file .breezy-dev/evidence/report.md \
+  --attach .breezy-dev/evidence/before.png \
+  --attach .breezy-dev/evidence/after.png
+```
+
+`gh event listen` (GitHub Event Streams) is a possible future replacement for polling
+PR/check events in agent loops; it requires gh >= 2.105.0 and Event Streams preview
+access, so the current workflow uses CI plus the T3/agent PR checks.
+
 ## Agent workflow
 
 One task per worktree/thread; parallel tasks use separate worktrees and previews.
@@ -196,11 +234,12 @@ One task per worktree/thread; parallel tasks use separate worktrees and previews
    `pnpm breezy:scaffold <slug> --issue <id>`.
 2. Implement in the worktree, add/adjust tests, run `pnpm verify` and targeted tests;
    for user-visible features start the local stack or deploy a preview and verify in a
-   browser. Capture screenshots/video as evidence.
-3. Push `breezy/<slug>`, open a PR against `main`, update Linear with branch/PR/preview
-   links and evidence.
+   browser. Capture screenshots/video into `.breezy-dev/evidence/`.
+3. Push `breezy/<slug>`, open a PR against `main`, publish the PR artifact described
+   above, and update Linear with branch/PR/preview/artifact links.
 4. Have a separate reviewer thread/agent review the PR diff, tests, security/authz,
-   performance, complexity and docs. Fix blocking findings and push.
+   performance, complexity, docs and the PR artifact (including visual evidence for
+   UI changes). Fix blocking findings and push; re-publish evidence for the new head.
 5. After required CI and review pass, merge (repo policy is rebase-only; no merge or
    squash commits). The Deploy workflow runs after CI succeeds on `main`, deploys to
    `breezy.zsx.app`, embeds `/docs`, and refreshes `/docs/changelog`; verify production
