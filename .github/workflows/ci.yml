@@ -39,15 +39,8 @@ jobs:
         run: |
           pnpm lint
           pnpm format:check
-      - name: Typecheck and TLA
-        run: |
-          set -uo pipefail
-          pnpm typecheck & typecheck=$!
-          pnpm tla:check & tla=$!
-          status=0
-          wait "$typecheck" || status=1
-          wait "$tla" || status=1
-          exit "$status"
+      - name: Typecheck
+        run: pnpm typecheck
       - name: Save Turbo cache
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.turbo_cache.outputs['cache-hit'] != 'true'
         uses: actions/cache/save@v4
@@ -55,7 +48,7 @@ jobs:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
 
-  test:
+  unit:
     runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 20
     steps:
@@ -77,8 +70,10 @@ jobs:
           restore-keys: |
             turbo-${{ runner.os }}-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-
             turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-      - name: Tests and coverage
-        run: pnpm exec turbo run test:ci
+      - name: Unit tests and TLA
+        run: |
+          pnpm exec turbo run test --filter=@uikit/api --filter=@uikit/connect --filter=@uikit/evals --filter=@uikit/protocol
+          pnpm tla:check
       - name: Save Turbo cache
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.turbo_cache.outputs['cache-hit'] != 'true'
         uses: actions/cache/save@v4
@@ -86,18 +81,41 @@ jobs:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
 
-  build:
+  coverage:
     runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 20
-    permissions:
-      contents: write
-      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.11.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Restore Turbo cache
+        id: turbo_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - name: Coverage tests
+        run: pnpm exec turbo run test:ci --filter=@uikit/board --filter=@uikit/shell-api --filter=@uikit/shell-ui
+      - name: Save Turbo cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.turbo_cache.outputs['cache-hit'] != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+
+  build-app:
+    runs-on: blacksmith-2vcpu-ubuntu-2604
+    timeout-minutes: 20
     env:
-      GITHUB_TOKEN: ${{ github.token }}
-      GH_TOKEN: ${{ github.token }}
-      DEPLOY_SHA: ${{ github.sha }}
-      BREEZY_RUN_NUMBER: ${{ github.run_number }}
-      RELEASE_META_PATH: release-meta.json
       SHELL_BUILD_ID: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
@@ -118,19 +136,55 @@ jobs:
           restore-keys: |
             turbo-${{ runner.os }}-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-
             turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-      - name: Publish GitHub release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: node scripts/breezy-dev/release.mjs publish
-      - name: Build app, docs and changelog
-        run: |
-          pnpm build
-          pnpm docs:embed
+      - name: Build app
+        run: pnpm exec turbo run build --filter=!@uikit/docs
       - name: Upload production assets
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: shell-ui-dist
           path: packages/shell-ui/dist
+          retention-days: 3
+      - name: Save Turbo cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.turbo_cache.outputs['cache-hit'] != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+
+  build-docs:
+    runs-on: blacksmith-2vcpu-ubuntu-2604
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+      DEPLOY_SHA: ${{ github.sha }}
+      BREEZY_RUN_NUMBER: ${{ github.run_number }}
+      RELEASE_META_PATH: release-meta.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.11.2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Publish GitHub release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node scripts/breezy-dev/release.mjs publish
+      - name: Build docs and changelog
+        run: pnpm --filter @uikit/docs build
+      - name: Upload docs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-dist
+          path: packages/docs/dist/public
           retention-days: 3
       - name: Upload release metadata
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -142,16 +196,10 @@ jobs:
       - name: Remove unpublished release on failure
         if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: node scripts/breezy-dev/release.mjs delete
-      - name: Save Turbo cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.turbo_cache.outputs['cache-hit'] != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: .turbo/cache
-          key: turbo-${{ runner.os }}-${{ github.job }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
 
   cleanup-release:
     if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [static, test, build]
+    needs: [static, unit, coverage, build-app, build-docs]
     runs-on: blacksmith-2vcpu-ubuntu-2604
     timeout-minutes: 10
     permissions:
