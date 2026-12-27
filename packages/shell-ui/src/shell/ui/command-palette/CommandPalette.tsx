@@ -3,25 +3,36 @@ import { useNavigate, type NavigateFunction } from "react-router-dom";
 import {
   CommandDialog,
   CommandEmpty,
+  CommandGroup,
   CommandInput,
   CommandList,
 } from "@/components/ui/command";
 import type { IArtifactSummary } from "@uikit/shell-api/contracts";
+import { memberAccounts } from "../../engine/accounts";
+import { rankPaletteEntries } from "../../engine/palette-search";
 import { capabilitiesForAccount } from "../../engine/permissions";
 import { accountLibraryPath } from "../../engine/routes";
+import { sharedThreadEntries } from "../../engine/shared-workspaces";
 import type { IShellTransport } from "../../transport/types";
+import { useWorkspaceSetup } from "../setup/WorkspaceSetupProvider";
+import { useShellTheme } from "../theme";
+import { useSharedHomes } from "../use-shared-homes";
 import {
-  AccountsGroup,
-  AppearanceGroup,
-  CurrentThreadGroup,
-  InboxGroup,
-  NavigationGroup,
-  ProjectsGroup,
-  SessionGroup,
-  ThreadsGroup,
+  accountEntries,
+  appearanceEntries,
+  currentThreadEntries,
+  navigationEntries,
+  sessionEntries,
 } from "./GeneralGroups";
-import { AssetsGroup, LibraryGroup, WorkspacesGroup } from "./ResourceGroups";
-import type { IPaletteProps, PaletteApi, PaletteState } from "./types";
+import { PaletteItem } from "./PaletteItem";
+import { resourceEntries } from "./ResourceGroups";
+import { threadEntries } from "./ThreadGroups";
+import type {
+  IPaletteEntry,
+  IPaletteProps,
+  PaletteApi,
+  PaletteState,
+} from "./types";
 
 type IAssetCache = {
   workspaceId: string;
@@ -106,21 +117,49 @@ const usePaletteActions = (
   return { run, openLibrary };
 };
 
-function PaletteCommandList({ paletteProps }: { paletteProps: IPaletteProps }) {
+const usePaletteEntries = (props: IPaletteProps): IPaletteEntry[] => {
+  const { restore: restoreSetup } = useWorkspaceSetup();
+  const { preference, setPreference } = useShellTheme();
+  return [
+    ...navigationEntries(props),
+    ...sessionEntries(props, restoreSetup),
+    ...appearanceEntries(props, preference, setPreference),
+    ...accountEntries(props),
+    ...currentThreadEntries(props),
+    ...threadEntries(props),
+    ...resourceEntries(props),
+  ];
+};
+
+function PaletteCommandList({
+  paletteProps,
+  query,
+}: {
+  paletteProps: IPaletteProps;
+  query: string;
+}) {
+  const entries = usePaletteEntries(paletteProps);
+  const groups = rankPaletteEntries(entries, query);
   return (
     <CommandList className="shell-command-list">
       <CommandEmpty>No matching commands.</CommandEmpty>
-      <NavigationGroup {...paletteProps} />
-      <SessionGroup {...paletteProps} />
-      <AppearanceGroup {...paletteProps} />
-      <AccountsGroup {...paletteProps} />
-      <CurrentThreadGroup {...paletteProps} />
-      <InboxGroup {...paletteProps} />
-      <ProjectsGroup {...paletteProps} />
-      <ThreadsGroup {...paletteProps} />
-      <WorkspacesGroup {...paletteProps} />
-      <AssetsGroup {...paletteProps} />
-      <LibraryGroup {...paletteProps} />
+      {groups.map(group => (
+        <CommandGroup key={group.heading} heading={group.heading}>
+          {group.entries.map(entry => (
+            <PaletteItem
+              key={entry.id}
+              id={entry.id}
+              label={entry.label}
+              hint={entry.hint}
+              icon={entry.icon}
+              shortcut={entry.shortcut}
+              selected={entry.selected}
+              disabled={entry.disabled}
+              onSelect={entry.onSelect}
+            />
+          ))}
+        </CommandGroup>
+      ))}
     </CommandList>
   );
 }
@@ -153,6 +192,7 @@ function PaletteDialog({
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
   paletteProps: IPaletteProps;
 }) {
+  const [query, setQuery] = React.useState("");
   return (
     <CommandDialog
       open={open}
@@ -160,16 +200,32 @@ function PaletteDialog({
       title="Command palette"
       description="Search commands, accounts, projects, threads, workspaces, assets, and library resources."
       className="shell-command-dialog"
+      shouldFilter={false}
     >
       <CommandInput
         placeholder="Type a command or search…"
         aria-label="Command palette search"
+        onValueChange={setQuery}
       />
-      <PaletteCommandList paletteProps={paletteProps} />
+      <PaletteCommandList paletteProps={paletteProps} query={query} />
       <PaletteFooter />
     </CommandDialog>
   );
 }
+
+const useSharedPaletteThreads = (
+  state: PaletteState,
+  transport: IShellTransport,
+  open: boolean,
+) => {
+  const accounts = memberAccounts(state.me?.workspaces ?? []);
+  const homes = useSharedHomes(accounts, state.home, transport, open);
+  const homesById = Object.fromEntries(
+    accounts.map(account => [account.id, homes.homeFor(account.id)]),
+  );
+  const listed = new Set(state.home?.threads.map(thread => thread.id) ?? []);
+  return sharedThreadEntries(accounts, homesById, listed);
+};
 
 export function CommandPalette({
   state,
@@ -197,18 +253,25 @@ export function CommandPalette({
     accountId,
     navigate,
   );
+  const sharedThreads = useSharedPaletteThreads(state, transport, open);
   const paletteProps: IPaletteProps = {
     state,
     api,
     transport,
     capabilities: capabilitiesForAccount(state.me, state.home),
     artifacts,
+    sharedThreads,
     canLoadAssets,
     openLibrary,
     onSignOut,
     run,
   };
   return (
-    <PaletteDialog open={open} setOpen={setOpen} paletteProps={paletteProps} />
+    <PaletteDialog
+      key={open ? "open" : "closed"}
+      open={open}
+      setOpen={setOpen}
+      paletteProps={paletteProps}
+    />
   );
 }

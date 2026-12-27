@@ -152,12 +152,17 @@ is convenience only.
 - **Command palette (`⌘K` / `Ctrl+K`):** `CommandPalette` is mounted once in
   `ShellLayout` and uses shadcn Base `CommandDialog` for global control:
   navigation, session/account settings, devices/sessions, themes, test push,
-  sign out/switch user, account switching/creation, inbox unread management,
-  projects (open latest thread, new/edit/delete dialogs), all threads, current
-  thread actions, workspaces (new/open detail), async workspace assets (open in
-  Studio), and every Library category/resource. Library actions use
-  `?category=…&workspace=…&resource=…&new=1` deep-link queries; project and
-  session dialogs are triggered through `ui-events.ts` shell events.
+  sign out/switch user, principal account switching/creation, inbox unread
+  management, projects (open latest thread, new/edit/delete dialogs), all
+  threads, shared threads loaded from member workspaces (opened without
+  switching accounts), current thread actions, workspaces (new/open detail),
+  async workspace assets (open in Studio), and every Library
+  category/resource. Search ranking runs in `engine/palette-search.ts` (cmdk
+  filtering disabled): direct title matches outrank fuzzy title matches, which
+  outrank metadata/content matches, with groups ordered by their best result.
+  Library actions use `?category=…&workspace=…&resource=…&new=1` deep-link
+  queries; project and session dialogs are triggered through `ui-events.ts`
+  shell events.
 
 - **Sidebar keyboard navigation:** `SidebarKeyboardProvider` applies UI SDK tree/roving-focus guidance across the whole sidebar: account switcher, navigation, Create, projects, shared workspaces, threads, onboarding, and profile trigger share one roving Tab stop. Up/Down/Home/End move visible rows; Right/Left expand/collapse project and shared-workspace branches, enter children, return to parent, or open row details/menus; Enter/Space activate the focused control; Shift+F10/ContextMenu open the focused row's `...` menu; `*` expands all projects; letters jump by label via UI SDK `createTypeahead`/`isTypeaheadKey`/`labelOf`; RTL swaps arrow directions via `isRTL`. Account/profile dropdowns retain native menu arrow/Enter/Space/Escape behavior and restore focus to their triggers.
 - **Workspace shell dock (2026-12-20):** Thread context/Thread settings Workspaces `...` menu opens **Shell** for a linked workspace. The bottom dock in `MainColumn` uses `ghostty-web` (Ghostty WASM VT parser + FitAddon + built-in OSC8/URL link providers) with Geist Mono Variable loaded before terminal initialization (system mono fallback), resizable height (clamped 140–720px, persisted in `localStorage` key `shell-terminal-height`), theme-aware dark/light terminal themes, connection status/reconnect banner, and close. It has a shared per-sandbox tab strip (`GET/POST .../shell/tabs`, `DELETE .../shell/tabs/:tabId`) with per-tab close buttons revealed on hover/focus (fixed close-button slot; titles ellipsize), a new-tab button, and active-tab persistence in `localStorage` (`shell-terminal-tab:<workspaceId>:<sandboxId>`). All restored tabs stay connected while the dock is open; closing a tab unmounts its socket/session, and closing the dock closes every terminal socket so Sprites can reach its natural idle suspend. Each tab connects to `GET /api/shell/workspaces/:workspaceId/sandboxes/:sandboxId/shell/ws?tabId=...` with binary frames + JSON resize/exit control frames. Thread members linked to the workspace can open it; workspace destruction remains principal-only. The terminal engine chunk initializes Ghostty WASM asynchronously and is lazy-loaded when the dock opens.

@@ -401,6 +401,7 @@ Acceptance:
 | 2026-12-27 | Account switcher lists only workspaces where the user is principal; member workspaces are not switchable accounts and render in the sidebar "Shared with you" group (collapsible workspace rows + nested read-only shared threads, no role labels). |
 | 2026-12-27 | Opening a shared thread keeps the active account: route stays `/a/:activeAccountId/threads/:threadId`, and thread-scoped UI capabilities derive from the thread workspace role (`capabilitiesForThread`). |
 | 2026-12-27 | Unsubmitted composer text is persisted in `localStorage` per thread workspace + user + thread (`shell-composer-draft:<workspaceId>:<userId>:<threadId>`, 50-draft LRU bound), restored on reload/thread switch, kept across same-thread Studio navigation, and cleared on send. |
+| 2026-12-27 | Command palette excludes member workspaces from account switching and searches shared threads loaded from member workspaces; custom `palette-search` ranking orders direct title matches over fuzzy title matches over metadata/content matches, and orders groups by their best result (cmdk filtering disabled). |
 
 ## Open / deferred decisions
 

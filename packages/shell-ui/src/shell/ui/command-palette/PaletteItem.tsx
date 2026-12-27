@@ -5,7 +5,6 @@ export function PaletteItem({
   id,
   label,
   hint,
-  keywords,
   icon,
   shortcut,
   selected,
@@ -15,7 +14,6 @@ export function PaletteItem({
   id: string;
   label: string;
   hint?: string;
-  keywords?: string;
   icon?: React.ReactNode;
   shortcut?: string;
   selected?: boolean;
@@ -23,11 +21,7 @@ export function PaletteItem({
   onSelect: () => void;
 }) {
   return (
-    <CommandItem
-      value={`${label} ${keywords ?? ""} ${id}`}
-      disabled={disabled}
-      onSelect={() => onSelect()}
-    >
+    <CommandItem value={id} disabled={disabled} onSelect={() => onSelect()}>
       {icon}
       <span className="shell-command-label">{label}</span>
       {selected || hint || shortcut ? (

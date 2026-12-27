@@ -16,6 +16,7 @@ import {
 import { capabilitiesForThread } from "../src/shell/engine/permissions";
 import type { IShellState } from "../src/shell/model/types";
 import {
+  sharedThreadEntries,
   sharedWorkspaceKey,
   sharedWorkspaceThreads,
 } from "../src/shell/engine/shared-workspaces";
@@ -126,6 +127,52 @@ describe("shared workspace helpers", () => {
 
   it("namespaces shared workspace keyboard rows", () => {
     assert.equal(sharedWorkspaceKey("ws-northwind"), "shared:ws-northwind");
+  });
+});
+
+describe("shared thread entries", () => {
+  it("flattens member workspace threads with project names", () => {
+    const northwind = workspace("northwind", "member");
+    const acme = workspace("acme", "principal");
+    const sharedHome: IWorkspaceHome = {
+      ...home([
+        thread({ id: "t1", workspaceId: "northwind", projectId: "p1" }),
+        thread({ id: "t2", kind: "cos" }),
+        thread({ id: "t3" }),
+      ]),
+      workspace: {
+        id: northwind.id,
+        accountId: northwind.accountId,
+        name: northwind.name,
+        slug: northwind.slug,
+      },
+      projects: [
+        {
+          id: "p1",
+          workspaceId: northwind.id,
+          name: "Launch",
+          glyph: "folder",
+          color: "gray",
+          createdAt: 1,
+        },
+      ],
+    };
+    const entries = sharedThreadEntries(
+      [acme, northwind],
+      {
+        northwind: sharedHome,
+        acme: { ...sharedHome, role: "principal" },
+      },
+      new Set(["t3"]),
+    );
+    assert.deepEqual(
+      entries.map(entry => [
+        entry.thread.id,
+        entry.workspace.id,
+        entry.projectName,
+      ]),
+      [["t1", "northwind", "Launch"]],
+    );
   });
 });
 
