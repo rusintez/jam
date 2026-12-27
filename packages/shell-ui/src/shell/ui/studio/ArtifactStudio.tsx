@@ -8,13 +8,14 @@ import type {
   IArtifactDetail,
   IArtifactSummary,
   IArtifactVersion,
+  IBoardSummary,
   IThreadRun,
 } from "@uikit/shell-api/contracts";
 import type { IShellTransport } from "../../transport/types";
 import { StudioDrafts } from "./StudioCommentComposer";
-import { StudioArtifactMenu } from "./StudioArtifactMenu";
 import { StudioCommentsModal } from "./StudioCommentsModal";
-import { StudioHeader } from "./StudioHeader";
+import { StudioCloseButton, StudioHeader } from "./StudioHeader";
+import { StudioItemMenu } from "./StudioItemMenu";
 import { StudioPreview } from "./StudioPreview";
 import { StudioPreviewToolbar, type IDevice } from "./StudioPreviewToolbar";
 import {
@@ -25,13 +26,16 @@ import {
 type IArtifactStudioProps = {
   detail: IArtifactDetail;
   artifacts: readonly IArtifactSummary[];
+  boards: readonly IBoardSummary[];
   onSelectArtifact: (artifactId: string) => void;
+  onSelectBoard: (boardId: string) => void;
   transport: IShellTransport;
   principal: boolean;
   meId: string;
   agentRun: IThreadRun | null;
   onStopRun?: () => void;
   error?: string;
+  onClose: () => void;
   onChanged: (updated?: IArtifactComment) => void;
 };
 
@@ -40,10 +44,16 @@ const pickVersion = (detail: IArtifactDetail, versionId: string | null) =>
     ? detail.versions.find(item => item.id === versionId)
     : (detail.versions[0] ?? null);
 
+type IStudioVersionState = {
+  version: IArtifactVersion | null | undefined;
+  selectVersion: (versionId: string | null) => void;
+  submitDraft: (body: string, sendToAgent: boolean) => Promise<void>;
+};
+
 const useStudioVersion = (
   { detail, transport, onChanged }: IArtifactStudioProps,
   comments: IStudioCommentsState,
-) => {
+): IStudioVersionState => {
   const [params, setParams] = useSearchParams();
   const version = pickVersion(detail, params.get("studioVersion"));
   const selectVersion = (next: string | null) => {
@@ -167,22 +177,31 @@ function StudioError({ error }: { error?: string }) {
 function UnavailableVersion({
   detail,
   artifacts,
+  boards,
   onSelectArtifact,
+  onSelectBoard,
+  onClose,
   onShowLatest,
 }: {
   detail: IArtifactDetail;
   artifacts: readonly IArtifactSummary[];
+  boards: readonly IBoardSummary[];
   onSelectArtifact: (artifactId: string) => void;
+  onSelectBoard: (boardId: string) => void;
+  onClose: () => void;
   onShowLatest: () => void;
 }) {
   return (
     <>
       <StudioHeader>
-        <StudioArtifactMenu
+        <StudioItemMenu
+          boards={boards}
           artifacts={artifacts}
-          selectedId={detail.artifact.id}
-          onSelect={onSelectArtifact}
+          selection={{ kind: "artifact", id: detail.artifact.id }}
+          onSelectBoard={onSelectBoard}
+          onSelectArtifact={onSelectArtifact}
         />
+        <StudioCloseButton onClose={onClose} />
       </StudioHeader>
       <div className="shell-studio-empty">
         <p>This preview version is unavailable.</p>
@@ -250,6 +269,36 @@ const useOpenLinkedComment = (
   }, [allComments, comments, requestedCommentId]);
 };
 
+function ArtifactToolbar({
+  props,
+  comments,
+  studio,
+  device,
+  onDevice,
+}: {
+  props: IArtifactStudioProps;
+  comments: IStudioCommentsState;
+  studio: IStudioVersionState;
+  device: IDevice;
+  onDevice: (device: IDevice) => void;
+}) {
+  return (
+    <StudioPreviewToolbar
+      detail={props.detail}
+      version={studio.version ?? null}
+      device={device}
+      comments={comments}
+      artifacts={props.artifacts}
+      boards={props.boards}
+      onVersion={studio.selectVersion}
+      onDevice={onDevice}
+      onSelectArtifact={props.onSelectArtifact}
+      onSelectBoard={props.onSelectBoard}
+      onClose={props.onClose}
+    />
+  );
+}
+
 export function ArtifactStudio(props: IArtifactStudioProps) {
   const comments = useStudioComments(
     props.detail.artifact.id,
@@ -269,22 +318,22 @@ export function ArtifactStudio(props: IArtifactStudioProps) {
       <UnavailableVersion
         detail={props.detail}
         artifacts={props.artifacts}
+        boards={props.boards}
         onSelectArtifact={props.onSelectArtifact}
+        onSelectBoard={props.onSelectBoard}
+        onClose={props.onClose}
         onShowLatest={() => studio.selectVersion(null)}
       />
     );
   }
   return (
     <StudioDrafts value={{ drafts, versionId: studio.version?.id }}>
-      <StudioPreviewToolbar
-        detail={props.detail}
-        version={studio.version}
-        device={device}
+      <ArtifactToolbar
+        props={props}
         comments={comments}
-        artifacts={props.artifacts}
-        onVersion={studio.selectVersion}
+        studio={studio}
+        device={device}
         onDevice={setDevice}
-        onSelectArtifact={props.onSelectArtifact}
       />
       <StudioError error={props.error} />
       <ArtifactPreviewSurface

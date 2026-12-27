@@ -102,7 +102,10 @@ function StudioFixture() {
   return createElement(ArtifactStudio, {
     detail: state.detail,
     artifacts: [state.detail.artifact],
+    boards: [],
     onSelectArtifact: () => {},
+    onSelectBoard: () => {},
+    onClose: () => {},
     transport,
     agentRun: null,
     meId: "user",

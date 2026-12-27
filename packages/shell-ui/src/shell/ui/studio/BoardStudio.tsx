@@ -1,13 +1,19 @@
 import * as React from "react";
-import { BoardApp } from "@uikit/board";
+import { BoardApp, type IBoardCloud, type IBoardRuntime } from "@uikit/board";
 import { CheckIcon, LinkIcon } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import type { StateOf } from "@ui-sdk/core";
-import type { IBoardSummary, IThreadRun } from "@uikit/shell-api/contracts";
+import type {
+  IArtifactSummary,
+  IBoardSummary,
+  IThreadRun,
+} from "@uikit/shell-api/contracts";
 import { shell } from "../../shell";
 import type { IShellTransport } from "../../transport/types";
 import { createBoardCloud, createShellBoardRuntime } from "./boardRuntime";
 import { StudioCommentsModal } from "./StudioCommentsModal";
+import { StudioCloseButton, StudioHeader } from "./StudioHeader";
+import { StudioItemMenu } from "./StudioItemMenu";
 import {
   useBoardStudioComments,
   type IBoardStudioComments,
@@ -125,21 +131,73 @@ const useBoardCommentsModal = () => {
   return { open, setOpen, selected, setSelected };
 };
 
-export function BoardStudio({
-  state,
-  transport,
-  board,
-  agentRun,
-}: {
+type IBoardStudioCore = {
+  cloud: IBoardCloud;
+  runtime: IBoardRuntime;
+  comments: IBoardStudioComments;
+};
+
+type IBoardCommentsModal = {
+  open: boolean;
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  selected: string | null;
+  setSelected: React.Dispatch<React.SetStateAction<string | null>>;
+};
+
+type IBoardStudioProps = {
   state: ShellState;
   transport: IShellTransport;
   board: IBoardSummary;
+  boards: readonly IBoardSummary[];
+  artifacts: readonly IArtifactSummary[];
   agentRun: IThreadRun | null;
-}) {
-  const core = useBoardStudioCore(state, transport, board);
-  const modal = useBoardCommentsModal();
+  onSelectBoard: (boardId: string) => void;
+  onSelectArtifact: (artifactId: string) => void;
+  onClose: () => void;
+};
+
+function BoardStudioTopbar({
+  board,
+  boards,
+  artifacts,
+  onSelectBoard,
+  onSelectArtifact,
+  onClose,
+}: Pick<
+  IBoardStudioProps,
+  | "board"
+  | "boards"
+  | "artifacts"
+  | "onSelectBoard"
+  | "onSelectArtifact"
+  | "onClose"
+>) {
   return (
-    <div className="shell-studio-board-wrap">
+    <StudioHeader>
+      <StudioItemMenu
+        boards={boards}
+        artifacts={artifacts}
+        selection={{ kind: "board", id: board.id }}
+        onSelectBoard={onSelectBoard}
+        onSelectArtifact={onSelectArtifact}
+      />
+      <StudioCloseButton onClose={onClose} />
+    </StudioHeader>
+  );
+}
+
+function BoardStudioContent({
+  props,
+  core,
+  modal,
+}: {
+  props: IBoardStudioProps;
+  core: IBoardStudioCore;
+  modal: IBoardCommentsModal;
+}) {
+  const { board, state, agentRun } = props;
+  return (
+    <>
       <div className="shell-studio-board">
         <BoardApp
           key={`${board.id}:${board.role}`}
@@ -162,6 +220,24 @@ export function BoardStudio({
           onClose={() => modal.setOpen(false)}
         />
       ) : null}
+    </>
+  );
+}
+
+export function BoardStudio(props: IBoardStudioProps) {
+  const core = useBoardStudioCore(props.state, props.transport, props.board);
+  const modal = useBoardCommentsModal();
+  return (
+    <div className="shell-studio-board-wrap">
+      <BoardStudioTopbar
+        board={props.board}
+        boards={props.boards}
+        artifacts={props.artifacts}
+        onSelectBoard={props.onSelectBoard}
+        onSelectArtifact={props.onSelectArtifact}
+        onClose={props.onClose}
+      />
+      <BoardStudioContent props={props} core={core} modal={modal} />
     </div>
   );
 }

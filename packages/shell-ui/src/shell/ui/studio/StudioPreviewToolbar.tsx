@@ -3,6 +3,7 @@ import type {
   IArtifactDetail,
   IArtifactSummary,
   IArtifactVersion,
+  IBoardSummary,
 } from "@uikit/shell-api/contracts";
 import {
   ChevronDownIcon,
@@ -19,9 +20,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { IStudioCommentsState } from "./useStudioComments";
-import { StudioArtifactMenu } from "./StudioArtifactMenu";
 import { StudioCommentMenu } from "./StudioCommentMenu";
-import { StudioHeader } from "./StudioHeader";
+import { StudioCloseButton, StudioHeader } from "./StudioHeader";
+import { StudioItemMenu } from "./StudioItemMenu";
 import { ShareArtifactButton } from "../thread/ShareDialog";
 import { ShellViewContext } from "../shell-view-context";
 
@@ -181,6 +182,7 @@ type IPreviewToolsProps = {
   detail: IArtifactDetail;
   version: IArtifactVersion | null;
   comments: IStudioCommentsState;
+  onClose: () => void;
 };
 
 function PreviewTools(props: IPreviewToolsProps) {
@@ -208,6 +210,7 @@ function PreviewTools(props: IPreviewToolsProps) {
           <ExternalLinkIcon size={14} aria-hidden="true" />
         </a>
       ) : null}
+      <StudioCloseButton onClose={props.onClose} />
     </div>
   );
 }
@@ -218,27 +221,39 @@ export function StudioPreviewToolbar({
   device,
   comments,
   artifacts,
+  boards,
   onVersion,
   onDevice,
   onSelectArtifact,
+  onSelectBoard,
+  onClose,
 }: Omit<IPreviewToolsProps, "detail"> & {
   detail: IArtifactDetail;
   device: IDevice;
   artifacts: readonly IArtifactSummary[];
+  boards: readonly IBoardSummary[];
   onVersion: (versionId: string) => void;
   onDevice: (device: IDevice) => void;
   onSelectArtifact: (artifactId: string) => void;
+  onSelectBoard: (boardId: string) => void;
 }) {
   return (
     <StudioHeader>
-      <StudioArtifactMenu
+      <StudioItemMenu
+        boards={boards}
         artifacts={artifacts}
-        selectedId={detail.artifact.id}
-        onSelect={onSelectArtifact}
+        selection={{ kind: "artifact", id: detail.artifact.id }}
+        onSelectBoard={onSelectBoard}
+        onSelectArtifact={onSelectArtifact}
       />
       <VersionSelect detail={detail} version={version} onVersion={onVersion} />
       <DeviceDropdown device={device} onDevice={onDevice} />
-      <PreviewTools detail={detail} version={version} comments={comments} />
+      <PreviewTools
+        detail={detail}
+        version={version}
+        comments={comments}
+        onClose={onClose}
+      />
     </StudioHeader>
   );
 }

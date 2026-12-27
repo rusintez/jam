@@ -212,150 +212,6 @@
   flex-direction: column;
 }
 
-.shell-studio-pane {
-  display: flex;
-  min-height: 0;
-  flex: 1;
-  flex-direction: column;
-}
-
-.shell-studio-pane[hidden] {
-  display: none;
-}
-
-.shell-studio-tabs-root {
-  display: flex;
-  min-width: 0;
-  flex: none;
-}
-
-.shell-studio-tabs {
-  display: flex;
-  height: calc(52px + env(safe-area-inset-top, 0px));
-  min-width: 0;
-  flex: 1;
-  align-items: stretch;
-  gap: 2px;
-  padding: env(safe-area-inset-top, 0px) 8px 0;
-  border-bottom: 1px solid var(--border);
-  background: var(--muted);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-}
-
-.shell-studio-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.shell-studio-tab-wrap {
-  position: relative;
-  display: inline-flex;
-  max-width: 180px;
-  height: 100%;
-  flex: none;
-  align-items: stretch;
-}
-
-.shell-studio-tab-close {
-  position: absolute;
-  top: 50%;
-  right: 5px;
-  z-index: 1;
-  display: inline-flex;
-  width: 20px;
-  height: 20px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted-foreground);
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-50%);
-  cursor: pointer;
-  transition:
-    opacity 120ms ease,
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.shell-studio-tab-close:hover {
-  background: var(--accent);
-  color: var(--foreground);
-}
-
-.shell-studio-tab-wrap:hover .shell-studio-tab-close,
-.shell-studio-tab-wrap:focus-within .shell-studio-tab-close,
-.shell-studio-tab-wrap[data-selected] .shell-studio-tab-close {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.shell-studio-tab {
-  position: relative;
-  display: inline-flex;
-  max-width: 180px;
-  height: 100%;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  margin-top: 0;
-  padding: 0 28px 0 10px;
-  border: 1px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted-foreground);
-  font-family: inherit;
-  font-size: var(--shell-font-size);
-  font-weight: 500;
-  line-height: var(--shell-line-height);
-  cursor: pointer;
-}
-
-.shell-studio-tab-icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-}
-
-.shell-studio-tab-label {
-  overflow: hidden;
-  min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.shell-studio-tab-editing {
-  cursor: text;
-}
-
-.shell-studio-tab-input {
-  width: 100%;
-  min-width: 0;
-  flex: 1;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-
-.shell-studio-tab:hover {
-  background: color-mix(in srgb, var(--background) 55%, transparent);
-  color: var(--foreground);
-}
-
-.shell-studio-tab[data-selected] {
-  border-color: var(--border);
-  background: var(--background);
-  color: var(--foreground);
-}
-
 .shell-studio-fallback {
   display: flex;
   min-height: 0;
@@ -564,6 +420,10 @@
   border-bottom: 1px solid var(--border);
 }
 
+.shell-studio-head > .shell-studio-close {
+  margin-left: auto;
+}
+
 .shell-studio-error {
   padding: 8px 12px;
 }
@@ -639,7 +499,7 @@
   padding: 0 4px;
 }
 
-.shell-studio-artifact-trigger {
+.shell-studio-item-trigger {
   min-width: 0;
   max-width: 200px;
   flex: 0 1 auto;
@@ -650,19 +510,19 @@
   font-weight: 500;
 }
 
-.shell-studio-artifact-label {
+.shell-studio-item-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.shell-studio-artifact-menu-content {
+.shell-studio-item-menu-content {
   min-width: 220px;
   max-width: 320px;
 }
 
-.shell-studio-artifact-option {
+.shell-studio-item-option {
   min-width: 0;
   flex: 1;
   overflow: hidden;
