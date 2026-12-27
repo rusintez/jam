@@ -142,8 +142,9 @@ const createRoutedApi = (
     openThread: id => {
       if (accountId) navigate(accountThreadPath(accountId, id));
     },
-    openSharedThread: (workspaceId, threadId) =>
-      navigate(accountThreadPath(workspaceId, threadId)),
+    openSharedThread: threadId => {
+      if (accountId) navigate(accountThreadPath(accountId, threadId));
+    },
     openThreadSettings: id => {
       if (accountId) navigate(accountThreadSettingsPath(accountId, id));
     },

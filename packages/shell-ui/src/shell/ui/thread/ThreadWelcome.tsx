@@ -4,7 +4,7 @@ import type { IThreadSummary } from "@uikit/shell-api/contracts";
 import { Button } from "@/components/ui/button";
 import { XIcon } from "lucide-react";
 import { shell } from "../../shell";
-import { capabilitiesForAccount } from "../../engine/permissions";
+import { capabilitiesForThread } from "../../engine/permissions";
 import { teammateCatchUpDraft, teammateReplyDraft } from "../../engine/setup";
 
 type ShellState = StateOf<typeof shell, "root">;
@@ -94,7 +94,8 @@ function WelcomeActions({
 const welcomeKeyOf = (state: ShellState, thread: IThreadSummary) => {
   const userId = state.me?.user.id;
   if (!userId || thread.kind !== "thread") return null;
-  if (capabilitiesForAccount(state.me, state.home).principal) return null;
+  if (capabilitiesForThread(state.me, state.home, thread).principal)
+    return null;
   return storageKey(userId, thread.id);
 };
 

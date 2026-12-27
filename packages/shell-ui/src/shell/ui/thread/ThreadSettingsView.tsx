@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeftIcon } from "lucide-react";
 import { shell } from "../../shell";
 import { splitThreadResourceLinks } from "../../engine/context";
-import { capabilitiesForAccount } from "../../engine/permissions";
+import { capabilitiesForThread } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import { ThreadContextDetails } from "../context/ContextPanel";
 import { ThreadArchiveSection } from "./ThreadArchive";
@@ -147,7 +147,11 @@ function ThreadSettingsLoaded({
   ) => Promise<string | null>;
   onLinkSandbox: (sandboxId: string) => Promise<string | null>;
 }) {
-  const principal = capabilitiesForAccount(state.me, state.home).principal;
+  const principal = capabilitiesForThread(
+    state.me,
+    state.home,
+    snapshot.thread,
+  ).principal;
   return (
     <div className="shell-settings-page shell-thread-settings">
       <div className="shell-settings-view">

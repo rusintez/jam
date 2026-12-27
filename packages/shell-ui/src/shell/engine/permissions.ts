@@ -28,6 +28,22 @@ export const capabilitiesForAccount = (
   return me.capabilities;
 };
 
+export const capabilitiesForThread = (
+  me: IMeResponse | null | undefined,
+  home: IWorkspaceHome | null | undefined,
+  thread: Pick<IThreadSummary, "workspaceId"> | null | undefined,
+): ICapabilities => {
+  if (!me || !home) return MEMBER_CAPABILITIES;
+  const threadWorkspaceId = thread?.workspaceId;
+  if (threadWorkspaceId && threadWorkspaceId !== home.workspace.id) {
+    const role = me.workspaces.find(
+      workspace => workspace.id === threadWorkspaceId,
+    )?.role;
+    if (role !== "principal") return MEMBER_CAPABILITIES;
+  }
+  return capabilitiesForAccount(me, home);
+};
+
 export const isAccountPrincipal = (
   me: IMeResponse | null | undefined,
   home: IWorkspaceHome | null | undefined,

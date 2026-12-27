@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { XIcon } from "lucide-react";
 import { shell } from "../../shell";
-import { capabilitiesForAccount } from "../../engine/permissions";
+import { capabilitiesForThread } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import { ThreadActions } from "../thread/ThreadActions";
 import { ContextAssets } from "./ContextAssets";
@@ -146,7 +146,7 @@ export function ContextPanel({
     api.setSnapshot(await transport.getThreadSnapshot(threadId));
   }, [api, threadId, transport]);
   if (!snapshot || !me) return null;
-  const capabilities = capabilitiesForAccount(me, state.home);
+  const capabilities = capabilitiesForThread(me, state.home, snapshot.thread);
   return (
     <div className="shell-context-inner">
       <ContextHeader state={state} onClose={api.closeContext} />

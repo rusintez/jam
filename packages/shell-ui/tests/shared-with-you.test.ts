@@ -154,7 +154,7 @@ describe("SharedWithYou sidebar group", () => {
     const thread = findButton("Q3 planning shared");
     assert.ok(thread);
     act(() => thread.click());
-    assert.deepEqual(onOpenThread.mock.calls[0], ["ws-northwind", "t-shared"]);
+    assert.deepEqual(onOpenThread.mock.calls[0], ["t-shared"]);
   });
 
   it("auto-expands the active member workspace", async () => {

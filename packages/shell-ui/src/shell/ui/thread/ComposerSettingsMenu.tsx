@@ -30,7 +30,7 @@ import {
   thinkingLabelOf,
   thinkingLevelsFor,
 } from "../../engine/models";
-import { capabilitiesForAccount } from "../../engine/permissions";
+import { capabilitiesForThread } from "../../engine/permissions";
 import {
   SPEECH_LANGUAGES,
   speechLanguageOption,
@@ -149,7 +149,7 @@ const canEditThreadModel = (
   Boolean(
     state.me &&
     state.home &&
-    capabilitiesForAccount(state.me, state.home).principal &&
+    capabilitiesForThread(state.me, state.home, thread).principal &&
     !thread.readOnly &&
     transport?.setThreadModel,
   );
@@ -162,7 +162,7 @@ const canEditThreadMode = (
   Boolean(
     state.me &&
     state.home &&
-    capabilitiesForAccount(state.me, state.home).principal &&
+    capabilitiesForThread(state.me, state.home, thread).principal &&
     !thread.readOnly &&
     transport?.setThreadMode,
   );

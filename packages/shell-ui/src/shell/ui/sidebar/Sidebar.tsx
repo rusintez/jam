@@ -513,9 +513,7 @@ function SidebarMainContent({
         activeHome={state.home}
         activeThreadId={state.activeThreadId}
         transport={transport}
-        onOpenThread={(workspaceId, threadId) =>
-          api.openSharedThread(workspaceId, threadId)
-        }
+        onOpenThread={threadId => api.openSharedThread(threadId)}
       />
     </SidebarContent>
   );

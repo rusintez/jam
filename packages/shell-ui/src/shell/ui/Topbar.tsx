@@ -22,16 +22,31 @@ const activeThread = (state: ShellState) => {
   return state.home?.threads.find(thread => thread.id === threadId) ?? null;
 };
 
-function TopbarBadges({ state }: { state: ShellState }) {
+const isSharedThread = (
+  state: ShellState,
+  thread: NonNullable<ShellState["snapshot"]>["thread"] | null,
+) =>
+  Boolean(
+    thread && state.home && thread.workspaceId !== state.home.workspace.id,
+  );
+
+const topbarBadges = (state: ShellState) => {
   const thread = state.snapshot?.thread ?? activeThread(state);
+  const labels: string[] = [];
+  if (state.home?.role === "member") labels.push("Member");
+  if (isSharedThread(state, thread)) labels.push("Shared");
+  if (thread?.readOnly) labels.push("Read-only");
+  return labels;
+};
+
+function TopbarBadges({ state }: { state: ShellState }) {
   return (
     <>
-      {state.home?.role === "member" ? (
-        <span className="shell-topbar-readonly">Member</span>
-      ) : null}
-      {thread?.readOnly ? (
-        <span className="shell-topbar-readonly">Read-only</span>
-      ) : null}
+      {topbarBadges(state).map(label => (
+        <span key={label} className="shell-topbar-readonly">
+          {label}
+        </span>
+      ))}
     </>
   );
 }

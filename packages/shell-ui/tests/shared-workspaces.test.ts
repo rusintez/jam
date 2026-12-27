@@ -1,15 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import type {
+  ICapabilities,
+  IMeResponse,
   IThreadSummary,
   IWorkspaceHome,
   IWorkspaceSummary,
 } from "@uikit/shell-api/contracts";
+import { createShellActions } from "../src/shell/actions";
 import {
   accountSwitcherModel,
   memberAccounts,
   principalAccounts,
 } from "../src/shell/engine/accounts";
+import { capabilitiesForThread } from "../src/shell/engine/permissions";
+import type { IShellState } from "../src/shell/model/types";
 import {
   sharedWorkspaceKey,
   sharedWorkspaceThreads,
@@ -121,5 +126,78 @@ describe("shared workspace helpers", () => {
 
   it("namespaces shared workspace keyboard rows", () => {
     assert.equal(sharedWorkspaceKey("ws-northwind"), "shared:ws-northwind");
+  });
+});
+
+const principalCaps: ICapabilities = {
+  principal: true,
+  cos: true,
+  library: true,
+  manageWorkspace: true,
+  createThread: true,
+  inviteToThread: true,
+  linkResources: true,
+};
+
+const principalMe: IMeResponse = {
+  user: { id: "u-demo", email: "demo@acme.test", name: "Demo" },
+  account: { id: "acc-acme", name: "Acme", plan: "team" },
+  isPrincipal: true,
+  workspaces: [
+    workspace("ws-acme", "principal"),
+    workspace("ws-northwind", "member"),
+  ],
+  capabilities: principalCaps,
+};
+
+const ownHome: IWorkspaceHome = {
+  ...home([]),
+  workspace: {
+    id: "ws-acme",
+    accountId: "acc-acme",
+    name: "Acme",
+    slug: "acme",
+  },
+  role: "principal",
+};
+
+describe("shared thread capabilities and navigation", () => {
+  it("drops principal capabilities for a thread from a member workspace", () => {
+    const ownThread = thread({ id: "t-own", workspaceId: "ws-acme" });
+    const shared = thread({ id: "t-shared", workspaceId: "ws-northwind" });
+    assert.equal(
+      capabilitiesForThread(principalMe, ownHome, ownThread).principal,
+      true,
+    );
+    assert.equal(
+      capabilitiesForThread(principalMe, ownHome, shared).principal,
+      false,
+    );
+    assert.equal(
+      capabilitiesForThread(principalMe, ownHome, shared).inviteToThread,
+      false,
+    );
+    assert.equal(
+      capabilitiesForThread(principalMe, ownHome, null).principal,
+      true,
+    );
+  });
+
+  it("opens a shared thread in the active account route", () => {
+    let current = {
+      activeAccountId: "ws-acme",
+      activeNav: "inbox",
+      activeThreadId: null,
+    } as unknown as IShellState;
+    const api = createShellActions(
+      () => current,
+      patch => {
+        current = { ...current, ...patch };
+      },
+    );
+    api.openSharedThread("t-shared");
+    assert.equal(current.activeAccountId, "ws-acme");
+    assert.equal(current.activeNav, "thread");
+    assert.equal(current.activeThreadId, "t-shared");
   });
 });

@@ -13,7 +13,7 @@ import {
 import { sandboxRoleLabel, sandboxStatusLabel } from "../../engine/sandboxes";
 import {
   canManageThreadResourcesUi,
-  capabilitiesForAccount,
+  capabilitiesForThread,
 } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import { NewSandboxDialog } from "../NewSandboxDialog";
@@ -239,7 +239,7 @@ export function ContextWorkspaces({
   const threadId = snapshot?.thread.id ?? "";
   const actions = useWorkspaceActions(transport, threadId, onRefresh, onLink);
   if (!snapshot || !me) return null;
-  const capabilities = capabilitiesForAccount(me, state.home);
+  const capabilities = capabilitiesForThread(me, state.home, snapshot.thread);
   const canManage = canManageThreadResourcesUi(snapshot.thread, capabilities);
   const { workspaces } = splitThreadResourceLinks(snapshot.resourceLinks);
   const available = availableWorkspaceSandboxes(

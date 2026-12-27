@@ -5,7 +5,7 @@ import type {
   IThreadStyleGuideResponse,
 } from "@uikit/shell-api/contracts";
 import { shell } from "../../shell";
-import { capabilitiesForAccount } from "../../engine/permissions";
+import { capabilitiesForThread } from "../../engine/permissions";
 import { styleGuideSummary } from "../../engine/onboarding-guide";
 import { MarkdownText } from "../../thread/markdown";
 import type { IShellTransport } from "../../transport/types";
@@ -69,7 +69,9 @@ export function ContextStyleGuideDialog({
       workspaceId={snapshot.thread.workspaceId}
       projectId={project.id}
       projectName={project.name}
-      canEdit={capabilitiesForAccount(state.me, state.home).principal}
+      canEdit={
+        capabilitiesForThread(state.me, state.home, snapshot.thread).principal
+      }
       onClose={onClose}
     />
   );

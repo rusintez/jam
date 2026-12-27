@@ -11,7 +11,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { SparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { shell } from "../../shell";
-import { capabilitiesForAccount } from "../../engine/permissions";
+import { capabilitiesForThread } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import { activeRuns } from "../../engine/runs";
 import { accountSettingsPath } from "../../engine/routes";
@@ -29,6 +29,9 @@ import {
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
+
+const studioWorkspaceId = (state: ShellState) =>
+  state.snapshot?.thread.workspaceId ?? state.home?.workspace.id ?? "";
 
 function StudioEmpty({ onRefresh }: { onRefresh: () => void }) {
   return (
@@ -93,7 +96,11 @@ function ArtifactStudioReady({
   onRefresh: () => void;
   onSelectArtifact: (artifactId: string) => void;
 }) {
-  const principal = capabilitiesForAccount(state.me, state.home).principal;
+  const principal = capabilitiesForThread(
+    state.me,
+    state.home,
+    state.snapshot?.thread,
+  ).principal;
   return (
     <ArtifactStudio
       detail={detail}
@@ -439,10 +446,14 @@ function StudioBrandSuggestion({
   const { summary } = useWorkspaceSetup();
   const location = useLocation();
   const navigate = useNavigate();
-  const workspaceId = state.home?.workspace.id ?? "";
+  const workspaceId = studioWorkspaceId(state);
   const projectId = state.snapshot?.thread.projectId ?? null;
   const projectGuide = useProjectGuide(transport, workspaceId, projectId);
-  const principal = capabilitiesForAccount(state.me, state.home).principal;
+  const principal = capabilitiesForThread(
+    state.me,
+    state.home,
+    state.snapshot?.thread,
+  ).principal;
   if (!canSuggestBrand(principal, summary, projectGuide)) return null;
   const accountId = state.activeAccountId ?? workspaceId;
   const openBrand = () => {

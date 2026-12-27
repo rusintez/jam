@@ -13,7 +13,7 @@ import { shell } from "../../shell";
 import { CONTEXT_MENU_COLLISION_AVOIDANCE } from "../../engine/context";
 import {
   canInviteToThreadUi,
-  capabilitiesForAccount,
+  capabilitiesForThread,
 } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import { Avatar } from "../avatar";
@@ -199,7 +199,7 @@ export function ContextParticipants({
   const removal = useParticipantRemoval(transport, threadId, onRefresh);
   if (!snapshot || !me) return null;
   const thread = snapshot.thread;
-  const capabilities = capabilitiesForAccount(me, state.home);
+  const capabilities = capabilitiesForThread(me, state.home, thread);
   const canManage = canInviteToThreadUi(thread, capabilities);
   const onlineIds = new Set(snapshot.presence.map(person => person.userId));
   return (

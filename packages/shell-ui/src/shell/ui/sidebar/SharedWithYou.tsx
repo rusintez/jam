@@ -149,7 +149,7 @@ function SharedThreadList({
   home: IWorkspaceHome | null;
   error: string | null;
   activeThreadId: string | null;
-  onOpenThread: (workspaceId: string, threadId: string) => void;
+  onOpenThread: (threadId: string) => void;
 }) {
   if (error) return <p className="shell-sidebar-empty">{error}</p>;
   if (!home)
@@ -164,7 +164,7 @@ function SharedThreadList({
           key={thread.id}
           thread={thread}
           active={activeThreadId === thread.id}
-          onOpen={() => onOpenThread(home.workspace.id, thread.id)}
+          onOpen={() => onOpenThread(thread.id)}
         />
       ))}
     </div>
@@ -186,7 +186,7 @@ function SharedWorkspaceGroup({
   open: boolean;
   activeThreadId: string | null;
   onOpenChange: (open: boolean) => void;
-  onOpenThread: (workspaceId: string, threadId: string) => void;
+  onOpenThread: (threadId: string) => void;
 }) {
   const keyboard = useSidebarKeyboardContext();
   const rowKey = sharedWorkspaceKey(workspace.id);
@@ -226,7 +226,7 @@ type ISharedGroupsProps = {
   activeHome: IWorkspaceHome | null;
   activeThreadId: string | null;
   transport?: IShellTransport;
-  onOpenThread: (workspaceId: string, threadId: string) => void;
+  onOpenThread: (threadId: string) => void;
 };
 
 function SharedGroups({

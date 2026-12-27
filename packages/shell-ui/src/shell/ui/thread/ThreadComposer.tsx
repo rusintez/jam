@@ -15,7 +15,7 @@ import { LockIcon, PaperclipIcon, SendIcon } from "lucide-react";
 import { shell } from "../../shell";
 import {
   canWriteThreadUi,
-  capabilitiesForAccount,
+  capabilitiesForThread,
 } from "../../engine/permissions";
 import type { IShellTransport } from "../../transport/types";
 import type { SpeechLanguage } from "../../engine/speech";
@@ -365,7 +365,7 @@ export function ThreadComposer({
   const snapshot = state.snapshot;
   const me = state.me;
   if (!snapshot || !me) return null;
-  const capabilities = capabilitiesForAccount(me, state.home);
+  const capabilities = capabilitiesForThread(me, state.home, snapshot.thread);
   if (snapshot.thread.readOnly) return <ReadOnlyBanner />;
   if (!canWriteThreadUi(snapshot.thread, capabilities)) return null;
   return (

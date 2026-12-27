@@ -107,8 +107,13 @@ is convenience only.
   underneath (lock mark, active state). Expanding loads the workspace home via
   `transport.listWorkspace` (or reuses the active `home` for the current member
   workspace); rows never call `selectAccount`. Selecting a shared thread calls
-  `api.openSharedThread(workspaceId, threadId)` → `/a/:workspaceId/threads/:threadId`.
-  No role labels are rendered on shared rows.
+  `api.openSharedThread(threadId)` and opens it in the active account route
+  (`/a/:activeAccountId/threads/:threadId`) without switching accounts; the
+  topbar shows a **Shared** badge for threads whose workspace differs from the
+  active home. Thread-scoped UI capabilities use `capabilitiesForThread`
+  (`engine/permissions.ts`), so a principal viewing a shared thread keeps
+  member-scoped thread controls (invites, approvals, model edits, resource
+  linking). No role labels are rendered on shared rows.
 - **Inbox**: derived feed of recent replies across accessible threads,
   Gmail-style:
   - order by recency (`last_message_at` desc)
@@ -759,3 +764,10 @@ packages/shell-ui/
 - Account switcher keeps its top-of-sidebar trigger and dropdown layout. The account list and `⌘1`–`⌘9` shortcut mapping now include only workspaces where the user is principal (`accountSwitcherModel` in `engine/accounts.ts`); member workspaces are no longer switchable accounts. Principal accounts stay reachable from a member workspace; member-only users see the existing shared-accounts note.
 - Sidebar adds a **Shared with you** group (below Threads for principals, in place of Threads when the active home is a member workspace). Member workspaces render as collapsible project-style rows; expanding fetches `listWorkspace` for that workspace (or reuses the active member `home`) and lists its shared threads with the read-only lock mark. Rows only expand/collapse; opening a thread calls `openSharedThread` and navigates to `/a/:workspaceId/threads/:threadId` (routed in `ShellRoutes`). Shared rows carry no role label.
 - `SidebarKeyboard` adds a `shared` row kind: Right opens/focuses children, Left collapses/returns to parent. Pure helpers (`principalAccounts`, `memberAccounts`, `accountSwitcherModel`, `sharedWorkspaceThreads`, `sharedWorkspaceKey`) are covered by `shared-workspaces.test.ts`; the component is covered by `shared-with-you.test.ts`.
+
+## Shared threads stay in the active account (2026-12-27)
+
+- Clicking a shared thread in **Shared with you** no longer switches the whole shell to the member workspace. `openSharedThread(threadId)` now navigates to `/a/:activeAccountId/threads/:threadId` (routed in `ShellRoutes`) and the action leaves `activeAccountId`/`home` untouched, so the sidebar, nav, account header, and Threads tree stay on the user's active account while the main column loads the shared thread snapshot.
+- Thread-scoped capability checks use `capabilitiesForThread(me, home, thread)` instead of the active-home role: when the snapshot's `workspaceId` belongs to a member workspace, UI controls fall back to member capabilities (approvals, invites, model/mode edits, resource linking, thread welcome, studio editing, context panels). `ContextChangedFiles` and studio project-guide lookups prefer the thread's workspace id.
+- Topbar shows a **Shared** badge when the open thread belongs to a different workspace than the active home.
+- Tests: `shared-workspaces.test.ts` covers `capabilitiesForThread` and `openSharedThread` keeping `activeAccountId`; `shared-with-you.test.ts` updates the open callback to `threadId`.

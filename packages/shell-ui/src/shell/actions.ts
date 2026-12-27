@@ -607,11 +607,7 @@ const createAccountNavigationActions = (get: IShellGet, set: IShellSet) => ({
   selectAccount: (accountId: string) => selectShellAccount(get, set, accountId),
   selectNav: (nav: IShellNavItem) => selectShellNav(get, set, nav),
   openThread: (threadId: string) => openShellThread(set, threadId),
-  openSharedThread: (accountId: string, threadId: string) => {
-    if (get().activeAccountId !== accountId)
-      set({ activeAccountId: accountId });
-    openShellThread(set, threadId);
-  },
+  openSharedThread: (threadId: string) => openShellThread(set, threadId),
   openThreadSettings: (threadId: string) =>
     set({
       activeNav: "thread-settings",

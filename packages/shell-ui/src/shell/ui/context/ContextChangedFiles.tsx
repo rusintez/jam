@@ -311,7 +311,7 @@ function ChangedRunTree({
 
 function useChangedFileReader(state: ShellState, transport: IShellTransport) {
   const workspaceId =
-    state.home?.workspace.id ?? state.snapshot?.thread.workspaceId ?? "";
+    state.snapshot?.thread.workspaceId ?? state.home?.workspace.id ?? "";
   return React.useCallback(
     (file: IChangedFile) => {
       if (!file.sandboxId || !transport.readWorkspaceFile) {
