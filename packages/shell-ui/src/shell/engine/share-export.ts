@@ -48,37 +48,32 @@ export const buildThreadExportDocument = (input: {
   };
 };
 
-const partToExportBlocks = (part: IMessagePart): IExportBlock[] => {
-  if (part.type === "text") return [{ kind: "text", text: part.text }];
-  if (part.type === "markdown")
-    return [{ kind: "markdown", text: part.markdown }];
-  if (part.type === "system") return [{ kind: "meta", text: part.text }];
+const summaryExportBlock = (part: IMessagePart): IExportBlock | null => {
+  if (part.type === "mention") return { kind: "text", text: `@${part.label}` };
   if (part.type === "artifact") {
     const link = part.url ? ` (${part.url})` : "";
-    return [
-      {
-        kind: "text",
-        text: `**Artifact:** ${part.title}${link}`,
-      },
-    ];
+    return { kind: "text", text: `**Artifact:** ${part.title}${link}` };
   }
   if (part.type === "resource_card") {
-    return [
-      {
-        kind: "text",
-        text: `**Resource:** ${part.title} (${part.kind.replace("_", " ")})`,
-      },
-    ];
+    return {
+      kind: "text",
+      text: `**Resource:** ${part.title} (${part.kind.replace("_", " ")})`,
+    };
   }
   if (part.type === "file") {
-    return [
-      {
-        kind: "text",
-        text: `**File:** ${part.name} (${part.mime})`,
-      },
-    ];
+    return { kind: "text", text: `**File:** ${part.name} (${part.mime})` };
   }
-  return [];
+  return null;
+};
+
+const partToExportBlocks = (part: IMessagePart): IExportBlock[] => {
+  if (part.type === "text") return [{ kind: "text", text: part.text }];
+  if (part.type === "markdown") {
+    return [{ kind: "markdown", text: part.markdown }];
+  }
+  if (part.type === "system") return [{ kind: "meta", text: part.text }];
+  const block = summaryExportBlock(part);
+  return block ? [block] : [];
 };
 
 const exportDate = (timestamp: number) => new Date(timestamp).toISOString();

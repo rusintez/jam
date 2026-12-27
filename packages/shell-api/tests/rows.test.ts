@@ -18,6 +18,13 @@ describe("shell row conversions", () => {
       ]),
       "hello world",
     );
+    assert.equal(
+      messageText([
+        { type: "text", text: "Review" },
+        { type: "mention", kind: "site", id: "s1", label: "Q1 launch site" },
+      ]),
+      "Review @Q1 launch site",
+    );
     assert.equal(summaryLine("  hello \n world  "), "hello world");
     assert.equal(summaryLine("abcdef", 4), "abc…");
   });

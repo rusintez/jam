@@ -32,20 +32,21 @@ Every capability of the thread room: timeline, message parts, runs, approvals, p
 
 Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `system`), ordered `parts[]`, timestamps, and sequence IDs.
 
-| Part                        | UX behavior                                                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `text` / `markdown`         | Agent markdown rendered with full markdown renderer; user text plain; inline citations and source pills       |
-| `thought` / `reasoning`     | Collapsed one-line friendly thought row with snippet; expand for full reasoning; shimmer while streaming      |
-| `progress` / status         | Run status progress shown inside `RunCard`; friendly current-step labels                                      |
-| `tool_call` / `tool_result` | Collapsible tool rows with friendly labels, status badge, JSON input, bounded scrollable output, raw fallback |
-| `approval_request`          | Approval card with risk, redacted args, principal shadcn Questionnaire decision form, live resolution state   |
-| `plan`                      | Proposed/active/completed/rejected plan card with steps and principal approve/deny                            |
-| `artifact`                  | Artifact card (any kind/URL state) opening Studio; preview URLs preserve their version target                 |
-| `resource_card`             | Linked resource summary card                                                                                  |
-| `file`                      | Attachment card with image preview/download, markdown viewer + Studio open for `.md`                          |
-| `widget`                    | Visual response card: weather, team, sites                                                                    |
-| `system`                    | Subtle full-width notice row (no author/avatar) for resource/invite/member/schedule events                    |
-| `jam_board_embed`           | Contract placeholder for future Jam board adapter                                                             |
+| Part                        | UX behavior                                                                                                                                          |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text` / `markdown`         | Agent markdown rendered with full markdown renderer; user text plain; inline citations and source pills                                              |
+| `thought` / `reasoning`     | Collapsed one-line friendly thought row with snippet; expand for full reasoning; shimmer while streaming                                             |
+| `progress` / status         | Run status progress shown inside `RunCard`; friendly current-step labels                                                                             |
+| `tool_call` / `tool_result` | Collapsible tool rows with friendly labels, status badge, JSON input, bounded scrollable output, raw fallback                                        |
+| `approval_request`          | Approval card with risk, redacted args, principal shadcn Questionnaire decision form, live resolution state                                          |
+| `plan`                      | Proposed/active/completed/rejected plan card with steps and principal approve/deny                                                                   |
+| `artifact`                  | Artifact card (any kind/URL state) opening Studio; preview URLs preserve their version target                                                        |
+| `resource_card`             | Linked resource summary card                                                                                                                         |
+| `mention`                   | Inline chip: resource (kind icon) or teammate (avatar initials); resolves by id, opens Library/live site, shows Unavailable when archived or deleted |
+| `file`                      | Attachment card with image preview/download, markdown viewer + Studio open for `.md`                                                                 |
+| `widget`                    | Visual response card: weather, team, sites                                                                                                           |
+| `system`                    | Subtle full-width notice row (no author/avatar) for resource/invite/member/schedule events                                                           |
+| `jam_board_embed`           | Contract placeholder for future Jam board adapter                                                                                                    |
 
 ### Markdown renderer
 
@@ -108,7 +109,11 @@ Contracts define `IThreadMessage` with authored identity (`user`, `agent`, `syst
 
 ## Composer & input
 
-- Prompt Input-based composer preserving shell send/upload behavior: auto-resize textarea, Enter to send, Shift+Enter newline, send button, attach-file button + hidden file input, upload busy state, error reporting.
+- Prompt Input-based composer preserving shell send/upload behavior: auto-resize contenteditable field, Enter to send, Shift+Enter newline, send button, attach-file button + hidden file input, upload busy state, error reporting.
+- **@-mentions:** typing `@` at the start of the line or after whitespace opens a picker above the composer: **People in this thread** (thread collaborators except you) → **In this thread** (linked resources) → Library groups (Sites, Designs, Boards, Files, Skills, Connectors, Mailboxes, Workspaces, Other). The query is the text after `@` (spaces allowed); matching is case-insensitive substring on name or kind label (`@board`), prefix first, matched letters highlighted; `↑`/`↓` move, `Enter`/`Tab` pick, `Esc` dismisses (stays dismissed for that token), click/tap picks; no matches shows an empty state with an Open Library link. Secrets and vaults are not mentionable.
+- Picking replaces `@query` with one atomic inline chip (`.shell-mention-chip`: kind icon for resources, avatar initials for teammates) on the text baseline; Backspace deletes the whole chip; text, resources and people mix freely. The composer value serializes chips as inline tokens (`@{m:…}`) so drafts and speech keep them, and sent messages get structured `mention` parts `{ kind, id, label }`.
+- Sent mentions render inline in the message flow (`.shell-mention`): resource chips open their surface — site → live URL (new tab), board → Library board editor (`?category=boards&board=`), design/file/mailbox/other → resource dialog (`?category=…&resource=`), skill → skill editor (`?category=skills&skill=`), connector → Connectors, workspace → workspace detail (`?workspace=`) — and `?resource=` without a category resolves the category. Teammate chips are not links. Renamed resources update everywhere; missing ones render muted with an `Unavailable` tag.
+- Sending a resource mention auto-links it to the thread with inspect-only access (same default as a manual link, existing access kept) and broadcasts `thread.resources.updated`; mentioning a teammate sends them a Web Push notification. The model receives `@Name [resource:kind id=…]` or `@Name [user:…]` inline.
 - File upload: `POST /threads/:threadId/files` multipart, ≤15 MB, stored in R2 and posted as a real user message with `file` part (+ optional caption).
 - Read-only threads and members without write capability do not get a writable composer.
 - Suggestions (`starterSuggestions` / `followUpSuggestions` + contextual endpoint):

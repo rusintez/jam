@@ -55,6 +55,16 @@ const imageContent = async (
   }
 };
 
+/** Inline mention marker the model reads: `@Name [resource:kind id=..]`. */
+export const mentionPromptText = (part: {
+  kind: string;
+  id: string;
+  label: string;
+}) =>
+  part.kind === "user"
+    ? `@${part.label} [user:${part.id}]`
+    : `@${part.label} [resource:${part.kind} id=${part.id}]`;
+
 export const contentFromParts = async (
   env: Env,
   threadId: string,
@@ -62,18 +72,32 @@ export const contentFromParts = async (
 ): Promise<UserMessage["content"]> => {
   const content: IContent[] = [];
   let hasImage = false;
+  let prevInline = false;
+  const pushInline = (text: string) => {
+    const last = content[content.length - 1];
+    if (prevInline && last && last.type === "text") last.text += text;
+    else content.push({ type: "text", text });
+    prevInline = true;
+  };
+  const pushBlock = (text: string) => {
+    content.push({ type: "text", text });
+    prevInline = false;
+  };
   for (const part of parts) {
     if (part.type === "text") {
-      content.push({ type: "text", text: part.text });
+      pushInline(part.text);
+    } else if (part.type === "mention") {
+      pushInline(mentionPromptText(part));
     } else if (part.type === "markdown") {
-      content.push({ type: "text", text: part.markdown });
+      pushBlock(part.markdown);
     } else if (part.type === "file") {
       const image = await imageContent(env, threadId, part);
       if (image) {
         hasImage = true;
         content.push(...image);
+        prevInline = false;
       } else {
-        content.push({ type: "text", text: `[File: ${part.name}]` });
+        pushBlock(`[File: ${part.name}]`);
       }
     }
   }

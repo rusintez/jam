@@ -180,6 +180,7 @@ type IPartLike = {
   text?: string;
   markdown?: string;
   name?: string;
+  label?: string;
   widget?: {
     kind?: string;
     location?: string;
@@ -212,6 +213,7 @@ const widgetText = (widget: NonNullable<IPartLike["widget"]>) => {
 const PART_TEXT: Record<string, (value: IPartLike) => string> = {
   text: value => value.text ?? "",
   markdown: value => value.markdown ?? "",
+  mention: value => (value.label ? `@${value.label}` : ""),
   file: value => `[File: ${value.name ?? "attachment"}]`,
   widget: value => (value.widget ? widgetText(value.widget) : ""),
 };

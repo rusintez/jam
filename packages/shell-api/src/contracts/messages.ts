@@ -99,6 +99,30 @@ export const zResourceCardPart = z.object({
   kind: z.string().min(1),
 });
 
+/** Mention targets: a thread collaborator or a Library resource (no secrets). */
+export const zMentionKind = z.enum([
+  "user",
+  "site",
+  "design",
+  "jam_board",
+  "file",
+  "skill",
+  "connector",
+  "mailbox",
+  "sandbox",
+  "computer",
+  "other",
+]);
+export type IMentionKind = z.infer<typeof zMentionKind>;
+
+export const zMentionPart = z.object({
+  type: z.literal("mention"),
+  kind: zMentionKind,
+  id: z.string().min(1),
+  label: z.string().min(1).max(160),
+});
+export type IMentionPart = z.infer<typeof zMentionPart>;
+
 export const zJamBoardEmbedPart = z.object({
   type: z.literal("jam_board_embed"),
   resourceId: z.string().min(1),
@@ -120,6 +144,7 @@ export type ISystemPart = z.infer<typeof zSystemPart>;
 
 export const zMessagePart = z.discriminatedUnion("type", [
   zTextPart,
+  zMentionPart,
   zMarkdownPart,
   zThoughtPart,
   zProgressPart,

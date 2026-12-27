@@ -165,6 +165,74 @@ export const getResourceLinks = async (
   return rows.results.map(toResourceLink);
 };
 
+export const MENTION_LINK_ACCESS = {
+  inspect: true,
+  use: false,
+  write: false,
+} as const;
+
+/** Active workspace resource ids among `ids`, deduplicated in input order. */
+export const filterActiveResourceIds = async (
+  db: D1Database,
+  workspaceId: string,
+  ids: readonly string[],
+): Promise<string[]> => {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return [];
+  const placeholders = unique.map(() => "?").join(", ");
+  const rows = await db
+    .prepare(
+      `SELECT id FROM resources
+       WHERE workspace_id = ? AND archived_at IS NULL
+         AND id IN (${placeholders})`,
+    )
+    .bind(workspaceId, ...unique)
+    .all<{ id: string }>();
+  const present = new Set(rows.results.map(row => row.id));
+  return unique.filter(id => present.has(id));
+};
+
+/**
+ * Auto-link resources mentioned in a sent message with the default
+ * inspect-only access. Existing links keep their access. Returns new ids.
+ */
+export const linkMentionedResources = async (
+  db: D1Database,
+  input: {
+    threadId: string;
+    workspaceId: string;
+    resourceIds: readonly string[];
+    addedBy: string;
+    now?: number;
+  },
+): Promise<string[]> => {
+  const active = await filterActiveResourceIds(
+    db,
+    input.workspaceId,
+    input.resourceIds,
+  );
+  const now = input.now ?? Date.now();
+  const inserted: string[] = [];
+  for (const resourceId of active) {
+    const result = await db
+      .prepare(
+        `INSERT OR IGNORE INTO thread_resource_links
+          (thread_id, resource_id, access_json, added_by, created_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        input.threadId,
+        resourceId,
+        JSON.stringify(MENTION_LINK_ACCESS),
+        input.addedBy,
+        now,
+      )
+      .run();
+    if (result.meta.changes > 0) inserted.push(resourceId);
+  }
+  return inserted;
+};
+
 export const updateThreadSummary = async (
   db: D1Database,
   threadId: string,

@@ -225,6 +225,30 @@ export const notifyThreadReply = async (
   });
 };
 
+export const notifyMentions = async (
+  env: Env,
+  thread: IThreadRow,
+  input: {
+    actorName: string;
+    recipientIds: readonly string[];
+    body: string;
+  },
+) => {
+  if (!getPushConfig(env).enabled) return;
+  const ids = [...new Set(input.recipientIds.filter(Boolean))];
+  if (ids.length === 0) return;
+  const subscriptions = await listSubscriptionsForUsers(env, ids);
+  if (subscriptions.length === 0) return;
+  await deliverPush(env, subscriptions, {
+    title: `${input.actorName} mentioned you in ${thread.title}`,
+    body: input.body || "You were mentioned in a thread",
+    url: pushThreadPath(thread.workspace_id, thread.id),
+    tag: `mention:${thread.id}`,
+    threadId: thread.id,
+    workspaceId: thread.workspace_id,
+  });
+};
+
 export const notifyApprovalRequested = async (
   env: Env,
   input: {

@@ -140,3 +140,19 @@ describe("model text content", () => {
     );
   });
 });
+
+describe("mention content", () => {
+  it("serializes resource and user mentions inline for the model", async () => {
+    const { env } = fakeEnv(null);
+    const content = await contentFromParts(env, "t1", [
+      { type: "text", text: "Review " },
+      { type: "mention", kind: "site", id: "site-1", label: "Q1 launch site" },
+      { type: "text", text: " with " },
+      { type: "mention", kind: "user", id: "u-mila", label: "Mila Popova" },
+    ]);
+    assert.equal(
+      content,
+      "Review @Q1 launch site [resource:site id=site-1] with @Mila Popova [user:u-mila]",
+    );
+  });
+});

@@ -44,6 +44,7 @@ import { useApprovalActions } from "./approval-context";
 import { ApprovalQuestionnaire } from "./ApprovalQuestionnaire";
 import { collectMessageSources, sourcesByUrl } from "../engine/sources";
 import { ShellViewContext } from "../ui/shell-view-context";
+import { MessageMention } from "../ui/mentions/MentionChip";
 
 const statusLabel: Record<string, string> = {
   running: "Running",
@@ -409,6 +410,10 @@ const ResourceCardPart = ({ part }: IPartProps<"resource_card">) => (
   </div>
 );
 
+const MentionPart = ({ part }: IPartProps<"mention">) => (
+  <MessageMention part={part} />
+);
+
 const WidgetPart = ({ part }: IPartProps<"widget">) => (
   <WidgetView widget={part.widget} />
 );
@@ -421,6 +426,7 @@ const PART_VIEWS: {
   [K in IMessagePart["type"]]: React.ComponentType<IPartProps<K>>;
 } = {
   text: TextPart,
+  mention: MentionPart,
   markdown: MarkdownPart,
   thought: ThoughtPart,
   progress: ProgressPart,
@@ -484,7 +490,43 @@ const weatherFallback = (parts: readonly IMessagePart[]) => {
 
 type IRenderItem =
   | { kind: "part"; part: IMessagePart; index: number }
+  | { kind: "inline"; parts: IMessagePart[]; index: number }
   | { kind: "activity"; parts: IActivityPart[]; index: number };
+
+const isInlinePart = (part: IMessagePart) =>
+  part.type === "text" || part.type === "mention";
+
+const collectInline = (parts: readonly IMessagePart[], start: number) => {
+  const group: IMessagePart[] = [];
+  let cursor = start;
+  while (cursor < parts.length) {
+    const next = parts[cursor];
+    if (!next || !isInlinePart(next)) break;
+    group.push(next);
+    cursor += 1;
+  }
+  return { group, cursor };
+};
+
+/** Render text + mention runs on one line, inline with the chips. */
+function InlineRun({ parts }: { parts: readonly IMessagePart[] }) {
+  return (
+    <>
+      {parts.map((part, index) =>
+        part.type === "mention" ? (
+          <MessageMention
+            key={`mention-${part.kind}-${part.id}-${index}`}
+            part={part}
+          />
+        ) : (
+          <React.Fragment key={`text-${index}`}>
+            <PreviewText text={part.type === "text" ? part.text : ""} />
+          </React.Fragment>
+        ),
+      )}
+    </>
+  );
+}
 
 const collectActivity = (parts: readonly IMessagePart[], start: number) => {
   const group: IActivityPart[] = [];
@@ -517,6 +559,14 @@ const groupRenderItems = (parts: readonly IMessagePart[]): IRenderItem[] => {
       index = cursor;
       continue;
     }
+    if (isInlinePart(part)) {
+      const { group, cursor } = collectInline(parts, index);
+      if (group.some(item => item.type === "mention")) {
+        items.push({ kind: "inline", parts: group, index });
+        index = cursor;
+        continue;
+      }
+    }
     items.push({ kind: "part", part, index });
     index += 1;
   }
@@ -544,6 +594,10 @@ export function MessageParts({
           ) : null}
           {item.kind === "activity" ? (
             <ActivityGroup parts={item.parts} />
+          ) : item.kind === "inline" ? (
+            <p className="shell-message-text shell-message-inline">
+              <InlineRun parts={item.parts} />
+            </p>
           ) : (
             <PartView
               part={item.part}

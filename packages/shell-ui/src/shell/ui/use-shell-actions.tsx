@@ -4,6 +4,7 @@ import type { ISendMessageInput } from "@uikit/shell-api/contracts";
 import type { ICreateThreadFormInput } from "./NewThreadDialog";
 import { shell } from "../shell";
 import { createOptimisticMessage } from "../engine/messages";
+import { composerMessageParts } from "../engine/composer-mentions";
 import { accountInboxPath, accountThreadPath } from "../engine/routes";
 import type { IShellTransport } from "../transport/types";
 import type { IShellState } from "../model/types";
@@ -22,12 +23,18 @@ export const useShellSend = (
   React.useCallback(
     (textOverride?: string) => {
       const current = handle.state;
-      const text = (textOverride ?? current.composer).trim();
+      const raw = textOverride ?? current.composer;
+      const parts: ISendMessageInput["parts"] =
+        textOverride !== undefined
+          ? textOverride.trim()
+            ? [{ type: "text", text: textOverride.trim() }]
+            : []
+          : composerMessageParts(raw);
       const snapshot = current.snapshot;
       const me = current.me;
-      if (!text || !snapshot || !me || snapshot.thread.readOnly) return;
+      if (parts.length === 0 || !snapshot || !me || snapshot.thread.readOnly)
+        return;
       const clientMutationId = `mut-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      const parts: ISendMessageInput["parts"] = [{ type: "text", text }];
       const optimistic = createOptimisticMessage({
         threadId: snapshot.thread.id,
         clientMutationId,
@@ -48,7 +55,7 @@ export const useShellSend = (
           api.restoreComposerDraft(
             snapshot.thread.workspaceId,
             snapshot.thread.id,
-            text,
+            raw,
           );
           api.setError(errorText(error));
         });

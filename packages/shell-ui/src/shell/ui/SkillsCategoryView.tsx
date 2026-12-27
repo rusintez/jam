@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useLocation } from "react-router-dom";
 import type { ISkill, ISkillInput } from "@uikit/shell-api/contracts";
 import { PlusIcon, SparklesIcon } from "lucide-react";
 import type { IShellTransport } from "../transport/types";
@@ -127,21 +128,45 @@ function SkillEditor({
   );
 }
 
+const useRequestedSkill = (
+  skills: ISkill[] | null,
+  requestedId: string | null,
+) => {
+  const [dismissed, setDismissed] = React.useState(false);
+  const match =
+    dismissed || !requestedId
+      ? undefined
+      : (skills ?? []).find(skill => skill.id === requestedId);
+  return {
+    requested: match ?? null,
+    dismiss: () => setDismissed(true),
+  };
+};
+
+type ISkillsCategoryViewProps = {
+  transport: IShellTransport;
+  workspaceId: string;
+  skills: ISkill[] | null;
+  loading: boolean;
+  onRefresh: () => void;
+};
+
 export function SkillsCategoryView({
   transport,
   workspaceId,
   skills,
   loading,
   onRefresh,
-}: {
-  transport: IShellTransport;
-  workspaceId: string;
-  skills: ISkill[] | null;
-  loading: boolean;
-  onRefresh: () => void;
-}) {
+}: ISkillsCategoryViewProps) {
+  const location = useLocation();
+  const requestedId = new URLSearchParams(location.search).get("skill");
   const [editing, setEditing] = React.useState<ISkill | "new" | null>(null);
   const operations = useSkillOperations(transport, workspaceId, onRefresh);
+  const requested = useRequestedSkill(skills, requestedId);
+  const open = (next: ISkill | "new") => {
+    requested.dismiss();
+    setEditing(next);
+  };
   if (loading && !skills) {
     return (
       <div className="shell-workspace-loading">
@@ -159,13 +184,16 @@ export function SkillsCategoryView({
       ) : null}
       <SkillGrid
         skills={skills ?? []}
-        onOpen={setEditing}
-        onNew={() => setEditing("new")}
+        onOpen={open}
+        onNew={() => open("new")}
       />
       <SkillEditor
-        editing={editing}
+        editing={editing ?? requested.requested}
         operations={operations}
-        onClose={() => setEditing(null)}
+        onClose={() => {
+          setEditing(null);
+          requested.dismiss();
+        }}
       />
     </div>
   );

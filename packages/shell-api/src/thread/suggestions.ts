@@ -21,6 +21,7 @@ const clampText = (value: string, maxLength: number) => {
 
 const partText = (part: IThreadMessage["parts"][number]): string => {
   if (part.type === "text") return part.text;
+  if (part.type === "mention") return `@${part.label}`;
   if (part.type === "markdown") return part.markdown;
   if (part.type === "artifact")
     return `[Artifact: ${part.title} (${part.kind})]`;

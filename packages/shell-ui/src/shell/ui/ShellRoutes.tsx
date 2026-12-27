@@ -30,6 +30,7 @@ import { LibraryView } from "./LibraryView";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { ShellLayout } from "./ShellLayout";
 import { ShellViewContext, useShellView } from "./shell-view-context";
+import { MentionDirectoryProvider } from "./mentions/mention-directory";
 import { AccountSettingsView } from "./settings/AccountSettingsView";
 import { ThreadSettingsView } from "./thread/ThreadSettingsView";
 import { ThreadView } from "./thread/ThreadView";
@@ -237,17 +238,19 @@ function AccountShell({
   };
   return (
     <ShellViewContext.Provider value={view}>
-      <ShellLayout
-        state={state}
-        api={api}
-        transport={controller.transport}
-        onInvite={controller.onInvite}
-        onSignOut={controller.onSignOut}
-        onCreateThread={controller.onCreateThread}
-        onCreateAccount={controller.onCreateAccount}
-        onCreateSandbox={controller.onCreateSandbox}
-        onLinkSandbox={controller.onLinkSandbox}
-      />
+      <MentionDirectoryProvider state={state} transport={controller.transport}>
+        <ShellLayout
+          state={state}
+          api={api}
+          transport={controller.transport}
+          onInvite={controller.onInvite}
+          onSignOut={controller.onSignOut}
+          onCreateThread={controller.onCreateThread}
+          onCreateAccount={controller.onCreateAccount}
+          onCreateSandbox={controller.onCreateSandbox}
+          onLinkSandbox={controller.onLinkSandbox}
+        />
+      </MentionDirectoryProvider>
     </ShellViewContext.Provider>
   );
 }

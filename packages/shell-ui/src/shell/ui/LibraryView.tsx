@@ -16,6 +16,7 @@ import {
   LIBRARY_CATEGORIES,
   LibraryCategoryGrid,
   LibraryCategoryHeader,
+  LIBRARY_CATEGORY_FOR_RESOURCE_KIND,
   type LibraryCategoryKey,
 } from "./LibraryCategories";
 import { LibraryResourceCategoryView } from "./LibraryResourceCategoryView";
@@ -656,24 +657,15 @@ const categoryActionsFor = (
   onBack: () => selection.setCategory(null),
 });
 
-function LibraryContent({
-  data,
-  actions,
-}: {
-  data: ILibraryData;
-  actions: ICategoryActions;
-}) {
-  if (!data.selection.category) {
-    return <LibraryLandingPage data={data} />;
-  }
-  return (
-    <LibraryCategoryPage
-      category={data.selection.category}
-      data={data}
-      actions={actions}
-    />
-  );
-}
+const categoryForResource = (
+  home: IWorkspaceHome,
+  resourceId: string | null,
+): LibraryCategoryKey | null => {
+  if (!resourceId) return null;
+  const resource = (home.resources ?? []).find(item => item.id === resourceId);
+  if (!resource) return null;
+  return LIBRARY_CATEGORY_FOR_RESOURCE_KIND[resource.kind] ?? null;
+};
 
 function LibraryBody({
   data,
@@ -693,7 +685,13 @@ function LibraryBody({
       />
     );
   }
-  return <LibraryContent data={data} actions={actions} />;
+  const category =
+    data.selection.category ??
+    categoryForResource(data.home, data.selection.resourceId);
+  if (!category) return <LibraryLandingPage data={data} />;
+  return (
+    <LibraryCategoryPage category={category} data={data} actions={actions} />
+  );
 }
 
 const buildLibraryData = (input: {

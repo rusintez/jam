@@ -154,6 +154,24 @@ export const LIBRARY_CATEGORIES: ILibraryCategory[] = [
   },
 ];
 
+export const LIBRARY_CATEGORY_FOR_RESOURCE_KIND: Record<
+  IResourceKind,
+  LibraryCategoryKey
+> = {
+  site: "sites",
+  skill: "skills",
+  connector: "connectors",
+  jam_board: "boards",
+  design: "designs",
+  file: "files",
+  mailbox: "mailboxes",
+  vault: "secrets",
+  secret: "secrets",
+  computer: "other",
+  sandbox: "workspaces",
+  other: "other",
+};
+
 export const resourceChildren = (
   home: IWorkspaceHome,
   kinds: IResourceKind[],

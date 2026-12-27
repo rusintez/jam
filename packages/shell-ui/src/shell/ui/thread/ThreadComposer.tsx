@@ -8,7 +8,6 @@ import {
   PromptInputFooter,
   PromptInputHeader,
   PromptInputSubmit,
-  PromptInputTextarea,
   PromptInputTools,
 } from "@/components/ai-elements/prompt-input";
 import { LockIcon, PaperclipIcon, SendIcon } from "lucide-react";
@@ -24,6 +23,10 @@ import { useComposerSpeechSettings } from "./useComposerSpeech";
 import { useFileUpload } from "./useFileUpload";
 import { startPromptForThread } from "../../engine/setup";
 import { Button } from "@/components/ui/button";
+import {
+  MentionComposerInput,
+  composerSelectionOffsets,
+} from "../mentions/MentionComposerInput";
 
 type ShellState = StateOf<typeof shell, "root">;
 type ShellApi = TypesOf<typeof shell>["api"];
@@ -50,42 +53,35 @@ function ReadOnlyBanner() {
   );
 }
 
-const useComposerAutoResize = (value: string) => {
-  const ref = React.useRef<HTMLTextAreaElement>(null);
-  React.useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    if (element.value !== value) element.value = value;
-    element.style.height = "auto";
-    element.style.height = `${Math.min(element.scrollHeight, 160)}px`;
-  }, [value]);
-  return ref;
-};
+function composerPlaceholder(state: ShellState) {
+  if (state.snapshot?.thread.planMode)
+    return "Describe what Breezy should plan…";
+  if (state.snapshot?.thread.kind === "cos") {
+    return "Ask your Chief of Staff to delegate, organize, or brief you…";
+  }
+  return "Message the thread…";
+}
 
 function ComposerField({
   state,
   api,
   inputRef,
+  onSend,
 }: {
   state: ShellState;
   api: ShellApi;
-  inputRef: React.RefObject<HTMLTextAreaElement | null>;
+  inputRef: React.RefObject<HTMLDivElement | null>;
+  onSend: () => void;
 }) {
   return (
-    <PromptInputTextarea
-      ref={inputRef}
-      className="shell-composer-input"
+    <MentionComposerInput
+      inputRef={inputRef}
       value={state.composer}
-      onChange={event => api.setComposer(event.currentTarget.value)}
-      placeholder={
-        state.snapshot?.thread.planMode
-          ? "Describe what Breezy should plan…"
-          : state.snapshot?.thread.kind === "cos"
-            ? "Ask your Chief of Staff to delegate, organize, or brief you…"
-            : "Message the thread…"
-      }
-      aria-label="Message"
-      rows={1}
+      onChange={api.setComposer}
+      onSubmit={onSend}
+      placeholder={composerPlaceholder(state)}
+      ariaLabel="Message"
+      accountId={state.activeAccountId}
     />
   );
 }
@@ -99,17 +95,34 @@ function ComposerError({ error }: { error: string }) {
   );
 }
 
+function ComposerErrors({
+  fileError,
+  speechError,
+}: {
+  fileError: string;
+  speechError: string;
+}) {
+  return (
+    <>
+      <ComposerError error={fileError} />
+      <ComposerError error={speechError} />
+    </>
+  );
+}
+
 const useComposerSpeech = (
   state: ShellState,
-  inputRef: React.RefObject<HTMLTextAreaElement | null>,
+  inputRef: React.RefObject<HTMLDivElement | null>,
 ) => {
   const [speechError, setSpeechError] = React.useState("");
   const getSelection = () => {
     const input = inputRef.current;
     const length = state.composer.length;
+    if (!input) return { start: length, end: length };
+    const offsets = composerSelectionOffsets(input);
     return {
-      start: Math.min(input?.selectionStart ?? length, length),
-      end: Math.min(input?.selectionEnd ?? length, length),
+      start: Math.min(offsets.start, length),
+      end: Math.min(offsets.end, length),
     };
   };
   return { speechError, setSpeechError, getSelection };
@@ -261,7 +274,7 @@ function ComposerFooter({
 const useComposerFocusRequest = (
   state: ShellState,
   api: ShellApi,
-  inputRef: React.RefObject<HTMLTextAreaElement | null>,
+  inputRef: React.RefObject<HTMLDivElement | null>,
 ) => {
   React.useEffect(() => {
     if (
@@ -312,7 +325,7 @@ function ComposerForm({
   showStartHelper,
 }: IComposerFormProps) {
   const file = useComposerFile(transport, state.snapshot?.thread.id);
-  const inputRef = useComposerAutoResize(state.composer);
+  const inputRef = React.useRef<HTMLDivElement>(null);
   const speech = useComposerSpeech(state, inputRef);
   const speechSettings = useComposerSpeechSettings(transport);
   useComposerFocusRequest(state, api, inputRef);
@@ -334,7 +347,12 @@ function ComposerForm({
           speechLanguage={speechSettings.language}
         />
         <PromptInputBody>
-          <ComposerField state={state} api={api} inputRef={inputRef} />
+          <ComposerField
+            state={state}
+            api={api}
+            inputRef={inputRef}
+            onSend={onSend}
+          />
         </PromptInputBody>
         <ComposerFooter
           state={state}
@@ -345,8 +363,7 @@ function ComposerForm({
           onSpeechLanguageChange={speechSettings.setLanguage}
         />
       </PromptInput>
-      <ComposerError error={file.error} />
-      <ComposerError error={speech.speechError} />
+      <ComposerErrors fileError={file.error} speechError={speech.speechError} />
     </div>
   );
 }

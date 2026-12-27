@@ -1,56 +1,57 @@
 # Glossary
 
-| Term                                       | Meaning                                                                                                                                  |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| **Account**                                | Billing/ownership boundary with exactly one principal user                                                                               |
-| **Principal**                              | Account owner; full access to CoS, Library, Drive, workspace settings, MCP access, approvals, resource management                        |
-| **Member**                                 | Teammate account member invited to individual threads; no CoS/Library/workspace management                                               |
-| **Workspace**                              | Container of projects, threads, resources, sites, artifacts, and runtimes, owned by an account                                           |
-| **Workspace runtime / sandbox / computer** | Fly Sprite-backed isolated Linux environment exposed as a Workspace in UI; files, desktop, metrics, services                             |
-| **Project**                                | Lightweight grouping of threads; optional `DESIGN.md` style guide                                                                        |
-| **Thread**                                 | Multiplayer conversation room (`kind: "thread"` or `"cos"`)                                                                              |
-| **CoS / Chief of Staff**                   | Principal-only pinned orchestration thread with workspace tools and custom prompt                                                        |
-| **Read-only thread**                       | Imported/reference conversation; view-only, no mutations/composer/runs, linkable as context                                              |
-| **Message**                                | Ordered authored content with rich `parts[]` (markdown, thought, tool, approval, plan, artifact, file, widget, system, etc.)             |
-| **Part**                                   | Typed segment inside a message; schema in `contracts/messages.ts`                                                                        |
-| **Run**                                    | One durable AI execution in a thread/CoS via pi-durable `PiHarness`                                                                      |
-| **Thread event log**                       | Ordered `seq` log in `ThreadAgent` DO SQLite; canonical room source of truth                                                             |
-| **Snapshot**                               | Initial thread state projection (`thread`, messages, runs, resourceLinks, presence, plan/approvals)                                      |
-| **Workspace event**                        | Sidebar/home invalidation/entity event streamed over workspace WS                                                                        |
-| **Account event**                          | `account.refresh` event for workspace/membership changes                                                                                 |
-| **Optimistic message / clientMutationId**  | Client-created message reconciled idempotently with server events                                                                        |
-| **Artifact**                               | R2-backed website/app snapshot published by agent (`publish_artifact`) with immutable versions, preview URL, comments                    |
-| **Artifact version**                       | Immutable snapshot of files in R2 under artifact workspace/artifact/version prefix                                                       |
-| **Preview origin**                         | Isolated public host (`preview.breezy.zsx.app`) serving artifact snapshot files with CSP/no cookies                                      |
-| **Artifact comment**                       | Thread-visible comment/reply on artifact with optional anchor (`x`,`y` percent + `space`) and open/resolved status                       |
-| **Document anchor**                        | Comment anchor stored as document percentage (`space: "document"`) mapped via preview scroll metrics so pins move with content           |
-| **Viewport anchor**                        | Legacy comment anchor stored as viewport percentage (`space: "viewport"` or missing) rendered directly                                   |
-| **Drive**                                  | Sidebar view listing accessible artifacts with search/kind filters and Studio launch                                                     |
-| **Studio**                                 | Right-side preview/review panel: versions, devices, iframe preview, comments, style guide                                                |
-| **Style guide / DESIGN.md**                | Markdown design convention stored per project, injected into thread prompts; 138 presets available                                       |
-| **Library**                                | Principal-only resource hub with 13 category tiles plus MCP access                                                                       |
-| **Resource**                               | Library entity (skill, connector, file, site, design, jam_board, mailbox, vault, secret, sandbox, other, computer); linked into threads  |
-| **Thread resource link**                   | Link row granting a thread access to a resource                                                                                          |
-| **Skill**                                  | Agent instruction set; 27 built-in AI Hero skills + workspace custom skills linked to threads                                            |
-| **Site**                                   | Public exposure of a sandbox HTTP/WS port at `<slug>.breezy.zsx.app` via per-sandbox portal                                              |
-| **Portal**                                 | Python asyncio HTTP/WS raw proxy service (`shell-sites`, port 18080) installed in each Sprite sandbox                                    |
-| **Schedule**                               | Lifecycle host job for once/daily/weekdays/weekly/interval prompts in a thread or CoS                                                    |
-| **Scheduled card**                         | Distinct UI card for scheduled-prompt messages                                                                                           |
-| **System notice**                          | Subtle persisted system-authored message part for resource/invite/member/schedule events; excluded from summaries/model context          |
-| **Approval**                               | Durable `beforeTool` gate for risky tools, stored in ThreadAgent DO `thread_approvals`, resolved by principal; policy destructive/all    |
-| **Approval policy**                        | Workspace setting: `destructive` (default destructive/external gated) or `all` (all mutations incl. shell/writes)                        |
-| **Plan**                                   | D1 `thread_plans` proposed/active/completed plan with steps; proposed plan linked to approval                                            |
-| **MCP**                                    | Model Context Protocol Streamable HTTP endpoint `/api/mcp` exposing 41 workspace tools + 7 resource URI patterns via bearer token/cookie |
-| **CoS tools**                              | Same 41 workspace tools installed on CoS threads with principal actor and CoS prompt                                                     |
-| **MCP token**                              | Hashed bearer token (`shmc_…`) for external MCP clients; created/revoked via Library → Agent access or `/api/shell/mcp-tokens`           |
-| **Read tool**                              | Non-mutating MCP/workspace tool; safe replay hint                                                                                        |
-| **Destructive tool**                       | Gated tool requiring approval; unsafe replay hint                                                                                        |
-| **Web Push**                               | RFC 8291/VAPID notifications for replies, comments, access, approvals; subscriptions stored in D1                                        |
-| **PWA / service worker**                   | Installable app shell with static/runtime cache, offline fallback, push/click handlers, per-build cache/version auto-reload              |
-| **Workspace image**                        | Uploaded workspace avatar stored in R2, shown in switcher/topbar                                                                         |
-| **Session**                                | Authenticated browser session cookie with metadata (`user_agent`, `ip`, `last_seen_at`), revocable per device                            |
-| **Invite link**                            | Reusable `kind: "link"` invite token (any signed-in user, expiry/revoke) vs email-bound `kind: "email"` single-use invite                |
-| **Event seq**                              | Monotonic thread event sequence used for ordering, dedupe, and `after` reconnect replay                                                  |
-| **Snapshot / hydrate**                     | Initial load of `/me` + workspace home into shell state; thread snapshot into thread state                                               |
-| **AI Elements**                            | Source-copied chat UI compositions adapted to shell contracts/styles under `components/ai-elements`                                      |
-| **shadcn Base**                            | Copied Base UI + Tailwind component primitives under `components/ui`                                                                     |
+| Term                                       | Meaning                                                                                                                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Account**                                | Billing/ownership boundary with exactly one principal user                                                                                                |
+| **Principal**                              | Account owner; full access to CoS, Library, Drive, workspace settings, MCP access, approvals, resource management                                         |
+| **Member**                                 | Teammate account member invited to individual threads; no CoS/Library/workspace management                                                                |
+| **Workspace**                              | Container of projects, threads, resources, sites, artifacts, and runtimes, owned by an account                                                            |
+| **Workspace runtime / sandbox / computer** | Fly Sprite-backed isolated Linux environment exposed as a Workspace in UI; files, desktop, metrics, services                                              |
+| **Project**                                | Lightweight grouping of threads; optional `DESIGN.md` style guide                                                                                         |
+| **Thread**                                 | Multiplayer conversation room (`kind: "thread"` or `"cos"`)                                                                                               |
+| **CoS / Chief of Staff**                   | Principal-only pinned orchestration thread with workspace tools and custom prompt                                                                         |
+| **Read-only thread**                       | Imported/reference conversation; view-only, no mutations/composer/runs, linkable as context                                                               |
+| **Message**                                | Ordered authored content with rich `parts[]` (markdown, thought, tool, approval, plan, artifact, file, widget, system, etc.)                              |
+| **Part**                                   | Typed segment inside a message; schema in `contracts/messages.ts`                                                                                         |
+| **Run**                                    | One durable AI execution in a thread/CoS via pi-durable `PiHarness`                                                                                       |
+| **Thread event log**                       | Ordered `seq` log in `ThreadAgent` DO SQLite; canonical room source of truth                                                                              |
+| **Snapshot**                               | Initial thread state projection (`thread`, messages, runs, resourceLinks, presence, plan/approvals)                                                       |
+| **Workspace event**                        | Sidebar/home invalidation/entity event streamed over workspace WS                                                                                         |
+| **Account event**                          | `account.refresh` event for workspace/membership changes                                                                                                  |
+| **Optimistic message / clientMutationId**  | Client-created message reconciled idempotently with server events                                                                                         |
+| **Artifact**                               | R2-backed website/app snapshot published by agent (`publish_artifact`) with immutable versions, preview URL, comments                                     |
+| **Artifact version**                       | Immutable snapshot of files in R2 under artifact workspace/artifact/version prefix                                                                        |
+| **Preview origin**                         | Isolated public host (`preview.breezy.zsx.app`) serving artifact snapshot files with CSP/no cookies                                                       |
+| **Artifact comment**                       | Thread-visible comment/reply on artifact with optional anchor (`x`,`y` percent + `space`) and open/resolved status                                        |
+| **Document anchor**                        | Comment anchor stored as document percentage (`space: "document"`) mapped via preview scroll metrics so pins move with content                            |
+| **Viewport anchor**                        | Legacy comment anchor stored as viewport percentage (`space: "viewport"` or missing) rendered directly                                                    |
+| **Drive**                                  | Sidebar view listing accessible artifacts with search/kind filters and Studio launch                                                                      |
+| **Studio**                                 | Right-side preview/review panel: versions, devices, iframe preview, comments, style guide                                                                 |
+| **Style guide / DESIGN.md**                | Markdown design convention stored per project, injected into thread prompts; 138 presets available                                                        |
+| **Library**                                | Principal-only resource hub with 13 category tiles plus MCP access                                                                                        |
+| **Resource**                               | Library entity (skill, connector, file, site, design, jam_board, mailbox, vault, secret, sandbox, other, computer); linked into threads                   |
+| **Thread resource link**                   | Link row granting a thread access to a resource                                                                                                           |
+| **Mention**                                | Inline `mention` message part referencing a Library resource or thread teammate by id; auto-links resources inspect-only and notifies mentioned teammates |
+| **Skill**                                  | Agent instruction set; 27 built-in AI Hero skills + workspace custom skills linked to threads                                                             |
+| **Site**                                   | Public exposure of a sandbox HTTP/WS port at `<slug>.breezy.zsx.app` via per-sandbox portal                                                               |
+| **Portal**                                 | Python asyncio HTTP/WS raw proxy service (`shell-sites`, port 18080) installed in each Sprite sandbox                                                     |
+| **Schedule**                               | Lifecycle host job for once/daily/weekdays/weekly/interval prompts in a thread or CoS                                                                     |
+| **Scheduled card**                         | Distinct UI card for scheduled-prompt messages                                                                                                            |
+| **System notice**                          | Subtle persisted system-authored message part for resource/invite/member/schedule events; excluded from summaries/model context                           |
+| **Approval**                               | Durable `beforeTool` gate for risky tools, stored in ThreadAgent DO `thread_approvals`, resolved by principal; policy destructive/all                     |
+| **Approval policy**                        | Workspace setting: `destructive` (default destructive/external gated) or `all` (all mutations incl. shell/writes)                                         |
+| **Plan**                                   | D1 `thread_plans` proposed/active/completed plan with steps; proposed plan linked to approval                                                             |
+| **MCP**                                    | Model Context Protocol Streamable HTTP endpoint `/api/mcp` exposing 41 workspace tools + 7 resource URI patterns via bearer token/cookie                  |
+| **CoS tools**                              | Same 41 workspace tools installed on CoS threads with principal actor and CoS prompt                                                                      |
+| **MCP token**                              | Hashed bearer token (`shmc_…`) for external MCP clients; created/revoked via Library → Agent access or `/api/shell/mcp-tokens`                            |
+| **Read tool**                              | Non-mutating MCP/workspace tool; safe replay hint                                                                                                         |
+| **Destructive tool**                       | Gated tool requiring approval; unsafe replay hint                                                                                                         |
+| **Web Push**                               | RFC 8291/VAPID notifications for replies, comments, access, approvals; subscriptions stored in D1                                                         |
+| **PWA / service worker**                   | Installable app shell with static/runtime cache, offline fallback, push/click handlers, per-build cache/version auto-reload                               |
+| **Workspace image**                        | Uploaded workspace avatar stored in R2, shown in switcher/topbar                                                                                          |
+| **Session**                                | Authenticated browser session cookie with metadata (`user_agent`, `ip`, `last_seen_at`), revocable per device                                             |
+| **Invite link**                            | Reusable `kind: "link"` invite token (any signed-in user, expiry/revoke) vs email-bound `kind: "email"` single-use invite                                 |
+| **Event seq**                              | Monotonic thread event sequence used for ordering, dedupe, and `after` reconnect replay                                                                   |
+| **Snapshot / hydrate**                     | Initial load of `/me` + workspace home into shell state; thread snapshot into thread state                                                                |
+| **AI Elements**                            | Source-copied chat UI compositions adapted to shell contracts/styles under `components/ai-elements`                                                       |
+| **shadcn Base**                            | Copied Base UI + Tailwind component primitives under `components/ui`                                                                                      |

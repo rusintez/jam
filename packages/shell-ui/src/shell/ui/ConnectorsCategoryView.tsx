@@ -372,6 +372,11 @@ export function ConnectorsCategoryView({
   transport: IShellTransport;
   onEvent: (event: IWorkspaceEvent) => void;
 }) {
+  const location = useLocation();
+  const initialSelectedId = React.useMemo(
+    () => new URLSearchParams(location.search).get("resource"),
+    [location.search],
+  );
   const connectorResources = (home.resources ?? []).filter(
     resource => resource.kind === "connector",
   );
@@ -394,6 +399,7 @@ export function ConnectorsCategoryView({
           category={CONNECT_CATEGORY}
           home={home}
           transport={transport}
+          initialSelectedId={initialSelectedId}
           onEvent={onEvent}
         />
       ) : null}

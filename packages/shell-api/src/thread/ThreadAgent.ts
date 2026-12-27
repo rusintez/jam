@@ -75,7 +75,9 @@ import {
 import {
   getResourceLinks,
   getThreadById,
+  getThreadCollaborators,
   getThreadSummary,
+  linkMentionedResources,
   updateThreadPlanMode,
   updateThreadAgentStatus,
   updateThreadSummary,
@@ -108,7 +110,11 @@ import {
 } from "../sandboxes/tools";
 import { seedDraft } from "./seed";
 import { readSandboxAttachment } from "../files/store";
-import { notifyApprovalRequested, notifyThreadReply } from "../push/store";
+import {
+  notifyApprovalRequested,
+  notifyMentions,
+  notifyThreadReply,
+} from "../push/store";
 import {
   firstOccurrence,
   isValidTimezone,
@@ -1921,6 +1927,68 @@ export class ThreadAgent extends DurableObject<Env> {
     }
   }
 
+  private mentionResourceIds(message: IThreadMessage): string[] {
+    const ids: string[] = [];
+    for (const part of message.parts) {
+      if (part.type !== "mention") continue;
+      if (part.kind === "user" || part.kind === "site") continue;
+      ids.push(part.id);
+    }
+    return ids;
+  }
+
+  private mentionUserIds(message: IThreadMessage): string[] {
+    const ids = new Set<string>();
+    for (const part of message.parts) {
+      if (part.type === "mention" && part.kind === "user") ids.add(part.id);
+    }
+    ids.delete(message.authorId ?? "");
+    return [...ids];
+  }
+
+  private async autoLinkMentions(thread: IThreadRow, message: IThreadMessage) {
+    const ids = this.mentionResourceIds(message);
+    if (ids.length === 0) return;
+    const inserted = await linkMentionedResources(this.env.DB, {
+      threadId: thread.id,
+      workspaceId: thread.workspace_id,
+      resourceIds: ids,
+      addedBy: message.authorId ?? message.authorName,
+    });
+    if (inserted.length === 0) return;
+    const resourceLinks = await getResourceLinks(this.env.DB, thread.id);
+    this.broadcast(
+      appendEvent(this.sql, "thread.resources.updated", { resourceLinks }),
+    );
+  }
+
+  private async pushMentionNotifications(
+    thread: IThreadRow,
+    message: IThreadMessage,
+  ) {
+    const mentioned = new Set(this.mentionUserIds(message));
+    if (mentioned.size === 0) return;
+    const collaborators = await getThreadCollaborators(
+      this.env.DB,
+      thread.id,
+      thread.created_by,
+    );
+    const recipientIds = collaborators
+      .map(collaborator => collaborator.userId)
+      .filter(userId => mentioned.has(userId));
+    if (recipientIds.length === 0) return;
+    const body = messageText(message.parts);
+    this.ctx.waitUntil(
+      notifyMentions(this.env, thread, {
+        actorName: message.authorName,
+        recipientIds,
+        body,
+      }).catch(error => {
+        console.error("mention push failed", error);
+      }),
+    );
+  }
+
   private startRun(
     thread: IThreadRow,
     requestId: string,
@@ -2004,6 +2072,8 @@ export class ThreadAgent extends DurableObject<Env> {
     };
     const created = appendMessage(this.sql, message);
     this.broadcast(created.event);
+    await this.autoLinkMentions(thread, created.message);
+    await this.pushMentionNotifications(thread, created.message);
     await this.notifySummary(thread, created.message);
     const userInput = await contentFromParts(
       this.env,
