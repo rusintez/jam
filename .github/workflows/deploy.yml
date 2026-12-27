@@ -96,16 +96,29 @@ jobs:
           set -euo pipefail
           base="https://breezy.zsx.app"
           retry=(--retry 5 --retry-delay 2 --retry-all-errors)
-          health="$(curl -fsS "${retry[@]}" "$base/api/health")"
-          echo "$health" | jq -e '.ok == true' >/dev/null
-          version="$(curl -fsS "${retry[@]}" "$base/version.json" | jq -r '.version')"
-          test "$version" = "$DEPLOY_SHA"
-          curl -fsS "${retry[@]}" "$base/" -o /dev/null
-          docs="$(curl -fsSL "${retry[@]}" "$base/docs/")"
-          grep -q 'Breezy Docs' <<<"$docs"
-          grep -q '/docs/ux/surfaces' <<<"$docs"
-          changelog="$(curl -fsSL "${retry[@]}" "$base/docs/changelog/")"
-          grep -q 'data-v-changelog-release' <<<"$changelog"
+          check_smoke() {
+            local health version docs changelog
+            health="$(curl -fsS "${retry[@]}" "$base/api/health")" || return 1
+            echo "$health" | jq -e '.ok == true' >/dev/null || return 1
+            version="$(curl -fsS "${retry[@]}" "$base/version.json" | jq -r '.version')" || return 1
+            test "$version" = "$DEPLOY_SHA" || return 1
+            curl -fsS "${retry[@]}" "$base/" -o /dev/null || return 1
+            docs="$(curl -fsSL "${retry[@]}" "$base/docs/")" || return 1
+            grep -q 'Breezy Docs' <<<"$docs" || return 1
+            grep -q '/docs/ux/surfaces' <<<"$docs" || return 1
+            changelog="$(curl -fsSL "${retry[@]}" "$base/docs/changelog/")" || return 1
+            grep -q 'data-v-changelog-release' <<<"$changelog" || return 1
+          }
+          for attempt in $(seq 1 12); do
+            if check_smoke; then
+              echo "Smoke test passed on attempt $attempt."
+              exit 0
+            fi
+            echo "Smoke test attempt $attempt failed; retrying in 5s."
+            sleep 5
+          done
+          echo "Smoke test failed after retries." >&2
+          exit 1
       - name: Remove unpublished release on failure
         if: failure()
         run: node scripts/breezy-dev/release.mjs delete
