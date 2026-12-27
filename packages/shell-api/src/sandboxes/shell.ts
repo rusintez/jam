@@ -206,7 +206,8 @@ const insertShellTab = async (
     access.workspaceId,
     access.sandbox.id,
   );
-  const now = Date.now();
+  const lastCreatedAt = rows.at(-1)?.created_at ?? 0;
+  const now = Math.max(Date.now(), lastCreatedAt + 1);
   const row: IShellTabRow = {
     id: `st-${crypto.randomUUID().slice(0, 8)}`,
     workspace_id: access.workspaceId,
