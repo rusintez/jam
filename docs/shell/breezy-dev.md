@@ -221,6 +221,62 @@ gh pr-artifact publish <PR-URL> \
   --attach .breezy-dev/evidence/after.png
 ```
 
+## Preview fixtures and seeds
+
+Preview links in PRs must be ready to exercise the change immediately. Reviewers
+should not have to create records or move data around by hand to see the behavior.
+
+- **Seed the dev-login workspace.** Previews use open dev login; the UI signs in as
+  `dev@breezy.local` and lands in that user's workspace. Seed minimal synthetic
+  fixtures there (projects, threads, resources, etc.) so the changed flow is visible
+  on first load. Use neutral, synthetic names and content — no production secrets,
+  private user data, or real customer records.
+- **Match the change.** Fixtures should exercise the acceptance criteria and the
+  interesting edge cases (enough items to reorder, an expanded project, an empty
+  state if the change affects one). Prefer a small fixture set over a full demo
+  workspace.
+- **Document the seeded state** in the PR body: what exists, the expected starting
+  order/state, and what the reviewer should try. Mention the dev-login workspace so
+  reviewers do not sign in with a different email and see an empty workspace.
+- **Restore it after verification.** Browser/API checks often change the fixtures
+  (reordering, archiving, renaming). Put the preview back into the documented
+  starting state when you finish, or reseed it, so the reviewer sees the state the
+  PR describes.
+- **Preview-only.** Fixtures, seed scripts, and seed API calls must only target the
+  isolated preview Worker/D1 (or local dev), never production. Prefer an idempotent
+  seed script or a short list of API calls using dev login:
+
+  ```bash
+  BASE=https://breezy-<slug>.runcible.workers.dev
+  curl -s -c /tmp/preview.jar -H 'content-type: application/json' \
+    -X POST "$BASE/api/auth/dev-login" -d '{}'
+  # Read the workspace id from /api/shell/me, then create synthetic fixtures
+  # through the normal API and set the documented starting order/state.
+  ```
+
+- Backend/API/CLI-only PRs still benefit from a seeded preview when the reviewer can
+  inspect the result; at minimum document any fixture used for smoke tests.
+
+## PR readiness
+
+Before requesting review, the PR should satisfy all of these:
+
+1. The branch is rebased on the latest `main` and mergeable (`gh pr view --json
+   mergeStateStatus` is not `DIRTY`/`BEHIND`). Main moves during a task and a
+   conflicted PR may not run CI — rebase, force-push with lease, and re-run
+   verification.
+2. `pnpm verify` and targeted tests pass, and CI `verify` is green on the current
+   head.
+3. The preview is deployed from the current head and, for user-visible changes,
+   seeded per [Preview fixtures and seeds](#preview-fixtures-and-seeds).
+4. The PR artifact is published for the current head commit (re-publish after every
+   push, rebase, or preview redeploy) and includes before/after evidence from the
+   seeded preview.
+5. The PR body follows `.github/PULL_REQUEST_TEMPLATE.md` and links the preview,
+   seeded state, artifact, docs updates, risk/rollback, and Linear issue.
+6. A human maintainer (Vladimir or Jonah) is requested as reviewer in the PR and
+   thread; never self-approve or merge before explicit approval.
+
 ### Waiting on PR events (GitHub Event Streams)
 
 The sandbox [`init-sandbox.sh`](../../scripts/breezy-dev/init-sandbox.sh) installs
@@ -253,17 +309,21 @@ One task per worktree/thread; parallel tasks use separate worktrees and previews
    `git pull --ff-only` to pick up the latest `main` scripts, then
    `pnpm breezy:scaffold <slug> --issue <id>`.
 2. Implement in the worktree, add/adjust tests, run `pnpm verify` and targeted tests;
-   for user-visible features start the local stack or deploy a preview and verify in a
-   browser. Capture screenshots/video into `.breezy-dev/evidence/`.
-3. Push `breezy/<slug>`, open a PR against `main`, publish the PR artifact described
-   above, and update Linear with branch/PR/preview/artifact links.
+   for user-visible features deploy a preview, seed the dev-login workspace with
+   minimal fixtures for the changed flow, and verify in a browser. Capture
+   screenshots/video into `.breezy-dev/evidence/`.
+3. Rebase on the latest `main` if needed, push `breezy/<slug>`, open a PR against
+   `main` using `.github/PULL_REQUEST_TEMPLATE.md`, publish the PR artifact described
+   above, restore the preview seed state, and update Linear with branch/PR/preview/
+   artifact links.
 4. Request review from a human maintainer (Vladimir or Jonah) in the thread and on the
    PR; do not self-approve. There is no automated reviewer or GitHub PR webhook. The
    maintainer reviews the diff, tests, security/authz, performance, complexity, docs,
-   and the PR Artifacts tab (including visual evidence for UI changes). Wait for CI
-   and review events with `gh event listen` (`--event`), not polling loops; read
-   current PR state after each event. Fix blocking findings and push; re-publish
-   evidence for the new head and ask for re-approval.
+   preview fixtures, and the PR Artifacts tab (including visual evidence for UI
+   changes). Wait for CI and review events with `gh event listen` (`--event`), not
+   polling loops; read current PR state after each event. Fix blocking findings and
+   push; rebase if main advanced, redeploy the preview, restore the seed state,
+   re-publish evidence for the new head, and ask for re-approval.
 5. After required CI and explicit maintainer approval, merge (repo policy is
    rebase-only; no merge or squash commits). The Deploy workflow runs after CI
    succeeds on `main`, deploys to

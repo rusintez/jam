@@ -67,6 +67,15 @@ of truth.
   changes require a verification report with test/smoke results. Evidence must match
   the PR head commit; the maintainer must inspect the Artifacts tab and block UI PRs
   with missing, stale, or incomplete artifacts before approving.
+- Seed user-visible PR previews so the reviewer can exercise the changed flow
+  immediately after dev login: seed the preview's default dev-login workspace
+  (`dev@breezy.local`) with minimal synthetic fixtures (no production secrets or
+  personal data), state the seeded starting state in the PR body, and restore it
+  after verification. See [Preview fixtures and seeds](docs/shell/breezy-dev.md#preview-fixtures-and-seeds).
+- Before requesting review, rebase onto the latest `main` if it advanced (a
+  conflicted PR may not run CI), redeploy the preview from the new head, re-run
+  browser verification, and re-publish the PR artifact for the new commit. The PR
+  must be mergeable and its preview and evidence must match the head commit.
 - Keep captures in `.breezy-dev/evidence/` and never commit `.breezy-dev/`, `.dev.vars`,
   `.env.local`, tokens, or evidence binaries. Never expose sandbox credentials or link
   the `breezy-dev` sandbox to normal member threads.
