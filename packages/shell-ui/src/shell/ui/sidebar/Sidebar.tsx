@@ -60,6 +60,7 @@ import {
 import { Avatar } from "../avatar";
 import { ProjectList } from "./Projects";
 import { AccountSwitcher } from "./AccountSwitcher";
+import { SharedWithYou } from "./SharedWithYou";
 import {
   SidebarKeyboardProvider,
   sidebarRouteRowKey,
@@ -496,6 +497,7 @@ function SidebarMainContent({
   api: ShellApi;
   transport?: IShellTransport;
 }) {
+  const principal = capabilitiesForAccount(state.me, state.home).principal;
   return (
     <SidebarContent className="shell-sidebar-content">
       <SidebarNav
@@ -503,7 +505,18 @@ function SidebarMainContent({
         api={api}
         inboxCount={unreadInboxCount(state.home)}
       />
-      <SidebarProjects state={state} api={api} transport={transport} />
+      {principal ? (
+        <SidebarProjects state={state} api={api} transport={transport} />
+      ) : null}
+      <SharedWithYou
+        accounts={state.me?.workspaces ?? []}
+        activeHome={state.home}
+        activeThreadId={state.activeThreadId}
+        transport={transport}
+        onOpenThread={(workspaceId, threadId) =>
+          api.openSharedThread(workspaceId, threadId)
+        }
+      />
     </SidebarContent>
   );
 }

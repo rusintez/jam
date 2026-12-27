@@ -301,3 +301,23 @@
   color: var(--muted-foreground);
   font-size: 0.75rem;
 }
+
+.shell-shared {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shell-shared .shell-project-panel {
+  padding-top: 1px;
+  padding-left: 5px;
+}
+
+.shell-shared-thread-button {
+  padding-right: 8px;
+  font-size: var(--shell-font-size);
+}
+
+.shell-shared-group .shell-project-trigger {
+  padding-right: 8px;
+}

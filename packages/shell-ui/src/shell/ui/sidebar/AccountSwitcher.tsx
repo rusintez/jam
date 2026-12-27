@@ -20,7 +20,6 @@ import type {
   IWorkspaceSummary,
 } from "@uikit/shell-api/contracts";
 import {
-  Building2Icon,
   CheckIcon,
   ChevronsUpDownIcon,
   PlusIcon,
@@ -31,46 +30,12 @@ import {
   accountSwitchIndexFromEvent,
   accountSwitchShortcutLabel,
 } from "../../engine/account-shortcuts";
+import { accountSwitcherModel, principalAccounts } from "../../engine/accounts";
+import { AccountLogoBox } from "./AccountLogo";
 import { sidebarRowKeys, useSidebarKeyboardContext } from "./SidebarKeyboard";
 
 const ACTION_NEW = "__new_account";
 const ACTION_SETTINGS = "__account_settings";
-
-function AccountLogo({ imageUrl }: { imageUrl?: string | null }) {
-  if (imageUrl) {
-    return (
-      <img
-        className="size-full object-cover"
-        src={imageUrl}
-        alt=""
-        aria-hidden="true"
-      />
-    );
-  }
-  return <Building2Icon aria-hidden="true" />;
-}
-
-function AccountLogoBox({
-  imageUrl,
-  size = "lg",
-}: {
-  imageUrl?: string | null;
-  size?: "lg" | "sm";
-}) {
-  const box =
-    size === "lg"
-      ? imageUrl
-        ? "aspect-square size-8 rounded-lg border border-sidebar-border"
-        : "aspect-square size-8 rounded-lg bg-sidebar-primary text-sidebar-primary-foreground"
-      : "size-6 rounded-md border";
-  return (
-    <div
-      className={`flex shrink-0 items-center justify-center overflow-hidden ${box} [&_svg]:size-4`}
-    >
-      <AccountLogo imageUrl={imageUrl} />
-    </div>
-  );
-}
 
 function AccountList({
   accounts,
@@ -151,6 +116,14 @@ function AccountMenuActions({
   );
 }
 
+function AccountMenuNote() {
+  return (
+    <p className="px-1.5 py-1 text-xs leading-relaxed text-muted-foreground">
+      You only see accounts with threads shared with you.
+    </p>
+  );
+}
+
 function AccountMenuContent({
   accounts,
   currentAccountId,
@@ -164,6 +137,7 @@ function AccountMenuContent({
   isMobile: boolean;
   onAction: (value: string) => void;
 }) {
+  const model = accountSwitcherModel(accounts, isPrincipal);
   return (
     <DropdownMenuContent
       className="w-60"
@@ -171,19 +145,19 @@ function AccountMenuContent({
       side={isMobile ? "bottom" : "right"}
       sideOffset={4}
     >
-      <AccountList
-        accounts={accounts}
-        currentAccountId={currentAccountId}
-        onAction={onAction}
-      />
-      {isPrincipal ? (
+      {model.showList ? (
+        <AccountList
+          accounts={model.accounts}
+          currentAccountId={currentAccountId}
+          onAction={onAction}
+        />
+      ) : null}
+      {model.showManage ? (
         <AccountMenuActions onAction={onAction} />
       ) : (
         <>
-          <DropdownMenuSeparator />
-          <p className="px-1.5 py-1 text-xs leading-relaxed text-muted-foreground">
-            You only see accounts with threads shared with you.
-          </p>
+          {model.showList ? <DropdownMenuSeparator /> : null}
+          <AccountMenuNote />
         </>
       )}
     </DropdownMenuContent>
@@ -321,7 +295,8 @@ export function AccountSwitcher({
   onNewAccount: () => void;
 }) {
   const { isMobile } = useSidebar();
-  useAccountSwitchShortcuts(accounts, currentAccountId, onSelect);
+  const switchable = principalAccounts(accounts);
+  useAccountSwitchShortcuts(switchable, currentAccountId, onSelect);
   const onAction = (value: string) => {
     if (value === ACTION_NEW) return onNewAccount();
     if (value === ACTION_SETTINGS) return onSettings();

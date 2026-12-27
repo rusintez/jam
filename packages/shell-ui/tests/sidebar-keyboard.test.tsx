@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, it, vi } from "vitest";
 import {
@@ -234,5 +234,69 @@ describe("sidebar row details", () => {
     press(roadmap, "ArrowRight");
     assert.equal(document.activeElement, threadMenu);
     assert.equal(onThreadMenu.mock.calls.length, 1);
+  });
+});
+
+function SharedHarness() {
+  const [open, setOpen] = useState(true);
+  return createElement(
+    "div",
+    null,
+    createElement(
+      "button",
+      {
+        "data-sidebar-row": "shared:ws-northwind",
+        "data-sidebar-kind": "shared",
+        "aria-expanded": open,
+        tabIndex: 0,
+        onClick: () => setOpen(value => !value),
+      },
+      "Northwind",
+    ),
+    open
+      ? createElement(
+          "button",
+          {
+            "data-sidebar-row": "thread:t-shared",
+            "data-sidebar-kind": "thread",
+            "data-sidebar-parent": "shared:ws-northwind",
+            tabIndex: -1,
+          },
+          "Q3 planning",
+        )
+      : null,
+  );
+}
+
+const renderShared = () => {
+  act(() => {
+    root.render(
+      createElement(
+        SidebarKeyboardProvider,
+        { routeKey: "nav:inbox" },
+        createElement(SharedHarness),
+      ),
+    );
+  });
+  const shared = [...container.querySelectorAll("button")].find(
+    button => button.textContent === "Northwind",
+  );
+  assert.ok(shared);
+  return shared;
+};
+
+describe("sidebar shared workspace keyboard navigation", () => {
+  it("collapses and expands shared groups with arrow keys", () => {
+    const shared = renderShared();
+    shared.focus();
+    press(shared, "ArrowLeft");
+    assert.equal(shared.getAttribute("aria-expanded"), "false");
+    assert.equal(container.querySelectorAll("button").length, 1);
+    press(shared, "ArrowRight");
+    assert.equal(shared.getAttribute("aria-expanded"), "true");
+    press(shared, "ArrowRight");
+    assert.equal(document.activeElement?.textContent, "Q3 planning");
+    press(document.activeElement!, "ArrowLeft");
+    assert.equal(document.activeElement?.textContent, "Northwind");
   });
 });

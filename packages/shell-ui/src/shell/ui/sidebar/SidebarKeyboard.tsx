@@ -7,6 +7,7 @@ export type ISidebarRowKind =
   | "nav"
   | "create"
   | "project"
+  | "shared"
   | "thread"
   | "onboarding"
   | "profile";
@@ -183,6 +184,22 @@ const moveProjectForward = (
 
 const MENU_ROW_KINDS = new Set<string>(["account", "create", "profile"]);
 
+const moveThreadForward = (context: IKeyboardEventContext): void => {
+  const { event, row } = context;
+  if (openRowMenu(row)) consumeEvent(event);
+};
+
+const moveSharedForward = (context: IKeyboardEventContext): void => {
+  const { event, row, rows, key } = context;
+  if (row.getAttribute("aria-expanded") === "false") row.click();
+  else
+    focusElement(
+      rows.find(item => item.dataset.sidebarParent === key),
+      event,
+    );
+  consumeEvent(event);
+};
+
 const moveForward = (
   context: IKeyboardEventContext,
   expansion: ISidebarExpansion,
@@ -193,8 +210,12 @@ const moveForward = (
     moveProjectForward(context, expansion, key.slice("project:".length));
     return;
   }
+  if (kind === "shared") {
+    moveSharedForward(context);
+    return;
+  }
   if (kind === "thread") {
-    if (openRowMenu(row)) consumeEvent(event);
+    moveThreadForward(context);
     return;
   }
   if (kind && MENU_ROW_KINDS.has(kind)) {
@@ -214,6 +235,11 @@ const moveBackward = (
     expansion.isProjectOpen(key.slice("project:".length))
   ) {
     expansion.setProjectOpen(key.slice("project:".length), false);
+    consumeEvent(event);
+    return;
+  }
+  if (kind === "shared" && row.getAttribute("aria-expanded") === "true") {
+    row.click();
     consumeEvent(event);
     return;
   }

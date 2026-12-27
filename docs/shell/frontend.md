@@ -63,20 +63,22 @@ pattern adapted for shell) and 16px input font size.
 
 **Principal** (account owner):
 
-- Account switcher lists all accessible accounts (workspace records) plus account/billing/manage
-  actions.
+- Account switcher lists only accounts where the user is **principal**
+  (workspace records) plus account/billing/manage actions. Member workspaces
+  are not switchable accounts; they live in the sidebar **Shared with you**
+  group.
 - Sidebar shows **Inbox**, **CoS**, **Library**, projects, and all workspace
-  threads.
+  threads, plus **Shared with you** for member workspaces.
 - Can create/rename/archive projects and threads, invite members to a thread,
   link resources into a thread, open CoS/Library.
 
 **Member** (invited teammate):
 
-- Account switcher lists only accounts containing threads shared with
-  them; no account billing/workspace management.
-- Sidebar shows **Inbox** and a **Shared with me** thread list grouped by
-  workspace/project; **CoS and Library are not rendered** and their endpoints
-  return 403.
+- Account switcher has no switchable principal accounts and shows the
+  member note; no account billing/workspace management.
+- Sidebar shows **Inbox**, **Drive**, and the **Shared with you** group listing
+  member workspaces with their shared threads nested; **CoS and Library are not
+  rendered** and their endpoints return 403.
 - Can read shared threads, follow live runs, and post in non-read-only shared
   threads. Cannot create/delete threads/projects, invite, link resources, or
   manage workspace.
@@ -88,12 +90,25 @@ is convenience only.
 ### 2.3 Sidebar surfaces
 
 - **Account switcher** (top-left): current account name/badge, personal vs
-  team/account label, list of accessible workspaces with role/principal hint,
-  switch action resets route scope `/a/:accountId/...` and destroys old
-  workspace/thread sockets/state; manage/account links principal-only.
-  Shortcut labels `⌘1`-`⌘9` (Apple) / `Ctrl+1`-`Ctrl+9` (other platforms) are
-  shown on the first nine accounts; the same hotkeys switch accounts unless
-  focus is in editable UI or a dialog.
+  team/account label, list of accessible workspaces, switch action resets
+  route scope `/a/:accountId/...` and destroys old workspace/thread sockets/state;
+  manage/account links principal-only. The list and shortcut mapping include
+  only workspaces where `role === "principal"` (`engine/accounts.ts`
+  `accountSwitcherModel`); member workspaces are excluded and shown in
+  **Shared with you** instead. When no principal accounts exist (member-only
+  users) the dropdown shows the “You only see accounts with threads shared
+  with you” note. Shortcut labels `⌘1`-`⌘9` (Apple) /
+  `Ctrl+1`-`Ctrl+9` (other platforms) are shown on the first nine principal
+  accounts; the same hotkeys switch accounts unless focus is in editable UI or
+  a dialog.
+- **Shared with you** (sidebar, below Threads; replaces Threads for a member
+  workspace): reveals member workspaces from `me.workspaces` (`role === "member"`)
+  as collapsible rows styled like projects, with shared threads nested
+  underneath (lock mark, active state). Expanding loads the workspace home via
+  `transport.listWorkspace` (or reuses the active `home` for the current member
+  workspace); rows never call `selectAccount`. Selecting a shared thread calls
+  `api.openSharedThread(workspaceId, threadId)` → `/a/:workspaceId/threads/:threadId`.
+  No role labels are rendered on shared rows.
 - **Inbox**: derived feed of recent replies across accessible threads,
   Gmail-style:
   - order by recency (`last_message_at` desc)
@@ -132,7 +147,7 @@ is convenience only.
   `?category=…&workspace=…&resource=…&new=1` deep-link queries; project and
   session dialogs are triggered through `ui-events.ts` shell events.
 
-- **Sidebar keyboard navigation:** `SidebarKeyboardProvider` applies UI SDK tree/roving-focus guidance across the whole sidebar: account switcher, navigation, Create, projects, threads, onboarding, and profile trigger share one roving Tab stop. Up/Down/Home/End move visible rows; Right/Left expand/collapse project branches, enter children, return to parent, or open row details/menus; Enter/Space activate the focused control; Shift+F10/ContextMenu open the focused row's `...` menu; `*` expands all projects; letters jump by label via UI SDK `createTypeahead`/`isTypeaheadKey`/`labelOf`; RTL swaps arrow directions via `isRTL`. Account/profile dropdowns retain native menu arrow/Enter/Space/Escape behavior and restore focus to their triggers.
+- **Sidebar keyboard navigation:** `SidebarKeyboardProvider` applies UI SDK tree/roving-focus guidance across the whole sidebar: account switcher, navigation, Create, projects, shared workspaces, threads, onboarding, and profile trigger share one roving Tab stop. Up/Down/Home/End move visible rows; Right/Left expand/collapse project and shared-workspace branches, enter children, return to parent, or open row details/menus; Enter/Space activate the focused control; Shift+F10/ContextMenu open the focused row's `...` menu; `*` expands all projects; letters jump by label via UI SDK `createTypeahead`/`isTypeaheadKey`/`labelOf`; RTL swaps arrow directions via `isRTL`. Account/profile dropdowns retain native menu arrow/Enter/Space/Escape behavior and restore focus to their triggers.
 - **Workspace shell dock (2026-12-20):** Thread context/Thread settings Workspaces `...` menu opens **Shell** for a linked workspace. The bottom dock in `MainColumn` uses `ghostty-web` (Ghostty WASM VT parser + FitAddon + built-in OSC8/URL link providers) with Geist Mono Variable loaded before terminal initialization (system mono fallback), resizable height (clamped 140–720px, persisted in `localStorage` key `shell-terminal-height`), theme-aware dark/light terminal themes, connection status/reconnect banner, and close. It has a shared per-sandbox tab strip (`GET/POST .../shell/tabs`, `DELETE .../shell/tabs/:tabId`) with per-tab close buttons revealed on hover/focus (fixed close-button slot; titles ellipsize), a new-tab button, and active-tab persistence in `localStorage` (`shell-terminal-tab:<workspaceId>:<sandboxId>`). All restored tabs stay connected while the dock is open; closing a tab unmounts its socket/session, and closing the dock closes every terminal socket so Sprites can reach its natural idle suspend. Each tab connects to `GET /api/shell/workspaces/:workspaceId/sandboxes/:sandboxId/shell/ws?tabId=...` with binary frames + JSON resize/exit control frames. Thread members linked to the workspace can open it; workspace destruction remains principal-only. The terminal engine chunk initializes Ghostty WASM asynchronously and is lazy-loaded when the dock opens.
 - **PWA mobile zoom guard (2026-12-20):** both Shell HTML entrypoints lock viewport scale at 1.0 (`initial-scale`, `minimum-scale`, `maximum-scale`, `user-scalable=no`, `viewport-fit=cover`) and add `mobile-web-app-capable`. Global CSS uses `touch-action: pan-x pan-y` and `text-size-adjust: 100%`; mobile and coarse-pointer inputs/textareas/selects render at 16px so iOS does not auto-zoom the message composer.
 - **Archive instead of delete (2026-12-20):** project, thread, Library resource/skill, Studio artifact, and site exposure actions now archive rows rather than hard-deleting them. Archived items disappear from active sidebar, Inbox, Library, linked-thread context, Drive, Sites, and public site routing; the archive view is intentionally deferred. Only runtime workspaces and account/workspace removal remain destructive. **Archive thread** is available from both the sidebar `...` menu and Thread settings; project dialogs use **Archive project**; resources/skills/artifacts/sites use archive confirmations.
@@ -731,3 +746,9 @@ packages/shell-ui/
 - The streaming self-hosted **ox-whisper** WebSocket path remains as fallback when `AI` is unavailable and `OXWHISPER_URL` (`ws://` or `wss://`) is configured; Auto resolves to English/Russian from the browser locale for that streaming endpoint.
 - `GET /api/shell/speech/config` returns `{ enabled, provider, wsUrl }` (`provider: "cloudflare" | "oxwhisper" | null`). `SpeechToTextButton` lazy-loads only the recorder/session chunk on first dictation, uses the language from composer settings, and shows connecting/listening/stopping states.
 - Cloud transcription helpers/limits live in `shell-api/src/speech/transcribe.ts` with tests in `tests/speech-transcribe.test.ts`; config parsing and Cloudflare audio upload are covered by speech-config and HTTP transport tests.
+
+## Principal-only account switcher + Shared with you (2026-12-27)
+
+- Account switcher keeps its top-of-sidebar trigger and dropdown layout. The account list and `⌘1`–`⌘9` shortcut mapping now include only workspaces where the user is principal (`accountSwitcherModel` in `engine/accounts.ts`); member workspaces are no longer switchable accounts. Principal accounts stay reachable from a member workspace; member-only users see the existing shared-accounts note.
+- Sidebar adds a **Shared with you** group (below Threads for principals, in place of Threads when the active home is a member workspace). Member workspaces render as collapsible project-style rows; expanding fetches `listWorkspace` for that workspace (or reuses the active member `home`) and lists its shared threads with the read-only lock mark. Rows only expand/collapse; opening a thread calls `openSharedThread` and navigates to `/a/:workspaceId/threads/:threadId` (routed in `ShellRoutes`). Shared rows carry no role label.
+- `SidebarKeyboard` adds a `shared` row kind: Right opens/focuses children, Left collapses/returns to parent. Pure helpers (`principalAccounts`, `memberAccounts`, `accountSwitcherModel`, `sharedWorkspaceThreads`, `sharedWorkspaceKey`) are covered by `shared-workspaces.test.ts`; the component is covered by `shared-with-you.test.ts`.
