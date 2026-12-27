@@ -3,7 +3,9 @@ import type { StateOf, TypesOf } from "@ui-sdk/core";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -40,6 +42,7 @@ import {
   SunIcon,
   SunMoonIcon,
 } from "lucide-react";
+import { SHELL_BUILD_ID } from "../../../app/build-info";
 import { unreadInboxCount } from "../../engine/inbox";
 import { shell } from "../../shell";
 import {
@@ -259,6 +262,20 @@ function NotificationsMenu({
   );
 }
 
+function ProfileVersionLabel() {
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuLabel
+        className="shell-profile-version"
+        aria-label={`Loaded version ${SHELL_BUILD_ID}`}
+      >
+        <span>Version</span>
+        <code>{SHELL_BUILD_ID}</code>
+      </DropdownMenuLabel>
+    </DropdownMenuGroup>
+  );
+}
+
 function ProfileMenuContent({
   preference,
   push,
@@ -300,6 +317,8 @@ function ProfileMenuContent({
         <LogOutIcon className="size-4" />
         Sign out
       </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <ProfileVersionLabel />
     </DropdownMenuContent>
   );
 }

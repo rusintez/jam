@@ -663,7 +663,7 @@ packages/shell-ui/
 
 ## PWA auto-reload on release (2026-12-18)
 
-- Vite injects a per-build `SHELL_BUILD_ID_VALUE` into the UI, emits `/version.json` (`{version}`), and replaces `__SHELL_BUILD_ID__` in `sw.js` so the cache name changes on every build (`shell-pwa-<build>`). `/version.json` and `/sw.js` are no-cache; SW registration uses `updateViaCache: "none"`.
+- Vite injects a per-build `SHELL_BUILD_ID_VALUE` into the UI, emits `/version.json` (`{version}`), and replaces `__SHELL_BUILD_ID__` in `sw.js` so the cache name changes on every build (`shell-pwa-<build>`). `/version.json` and `/sw.js` are no-cache; SW registration uses `updateViaCache: "none"`. Deploys set `SHELL_BUILD_ID` to the short git commit SHA; the profile menu shows the currently loaded build version.
 - `src/app/auto-update.ts` polls `/version.json` every 30s plus on visibility/focus/online; on mismatch it reloads once per version (sessionStorage guard against reload loops). `controllerchange` reloads when a new SW replaces an existing controller (first install does not reload).
 - Smoke tested with two builds served against one open page: changing release A → B triggered reload to the new main bundle and cleared the old SW cache.
 

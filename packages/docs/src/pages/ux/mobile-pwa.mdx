@@ -21,7 +21,7 @@ Responsive layout, touch/keyboard behavior, installability, caching, and push de
   - Cache name embedded per build (`shell-pwa-<build>`), so new deploys purge old caches.
   - Registered from `app/main.tsx` only in production (`import.meta.env.PROD`), with `updateViaCache: "none"`, periodic update (60s), focus, visibility, and online triggers.
 - **Build identity & auto-reload:**
-  - Vite emits `/version.json` (`{ version }`), injects `SHELL_BUILD_ID` into the UI, and replaces `__SHELL_BUILD_ID__` in `sw.js`.
+  - Vite emits `/version.json` (`{ version }`), injects `SHELL_BUILD_ID` into the UI, and replaces `__SHELL_BUILD_ID__` in `sw.js`; deploy builds set `SHELL_BUILD_ID` to the short git commit SHA and the profile menu shows the loaded version.
   - `app/auto-update.ts` polls `/version.json` every 30s plus on focus/visibility/online; on mismatch reloads once per version (sessionStorage guard prevents reload loops).
   - `controllerchange` reloads only when a new SW replaces an existing controller (first install does not reload).
 - **Asset hardening:**

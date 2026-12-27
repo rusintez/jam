@@ -49,7 +49,7 @@ Route parsing and builders live in `shell/engine/routes.ts`. Route → state syn
   - **Drive** — principal and members (member scope limited to shared threads).
 - **Projects and threads:** principal gets New project + per-project Rename/Delete menu; projects group threads, unfiled threads sit below; thread rows display title, read-only marker, active state, and a live status indicator (working spinner, orange approval/elicitation dot, blue unread Breezy dot) instead of participant count. Members see only «Shared with me» threads grouped by project/Unfiled.
 - **Top bar:** sidebar toggle, breadcrumbs beside it (`workspace / project / thread` on threads; `workspace / section` on Inbox, CoS, Library, Drive, Settings). On thread routes, the context toggle sits to the right of the breadcrumbs and opens/closes the floating thread context overlay. On narrow screens only the current crumb is shown.
-- **Profile menu:** theme choices (`light` / `dark` / `system`), notification controls (Enable, Turn off, Send test notification), Devices & sessions, Sign out.
+- **Profile menu:** theme choices (`light` / `dark` / `system`), notification controls (Enable, Turn off, Send test notification), Devices & sessions, Sign out, plus the loaded build version.
 - **New thread:** principal-only dialog with prompt, project picker (Unfiled or project; each project's sidebar `...` menu opens it with that project preselected), default workspace sandbox preselected, additional workspace sandboxes toggleable.
 - **Live sidebar updates:** workspace WS events mutate home state for projects/threads/invites/resources/workspaces; account WS refreshes `/me` for workspace membership changes; `workspace.refresh` refetches home for sandbox/library invalidations.
 

@@ -279,6 +279,22 @@
   min-width: 240px;
 }
 
+.shell-profile-version {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.shell-profile-version code {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: inherit;
+}
+
 .shell-sidebar-empty {
   margin: 0;
   padding: 6px 8px;
