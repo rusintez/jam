@@ -24,6 +24,7 @@
     "db:migrate:local": "wrangler d1 migrations apply uikit-board --local",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:ci": "vitest run",
     "build": "wrangler deploy --dry-run --outdir dist",
     "predeploy": "pnpm --filter @uikit/app build"
   },

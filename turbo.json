@@ -1,8 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "cacheDir": ".turbo/cache",
   "tasks": {
     "build": {
-      "dependsOn": ["^build", "typecheck"],
+      "dependsOn": ["^build"],
+      "env": ["SHELL_BUILD_ID"],
       "outputs": ["dist/**"]
     },
     "dev": {
@@ -17,12 +19,18 @@
       "dependsOn": ["^typecheck"]
     },
     "test": {
-      "dependsOn": ["^build"],
       "outputs": []
     },
     "test:coverage": {
-      "dependsOn": ["^build"],
       "outputs": ["coverage/**"]
+    },
+    "test:ci": {
+      "outputs": []
+    },
+    "@uikit/docs#build": {
+      "dependsOn": [],
+      "outputs": ["dist/**"],
+      "cache": false
     },
     "@uikit/api#build": {
       "dependsOn": ["@uikit/app#build"]

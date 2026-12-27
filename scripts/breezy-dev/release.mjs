@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 
 const repo = process.env.GITHUB_REPOSITORY ?? "brzy-dev/v5";
 const command = process.argv[2] ?? "publish";
@@ -48,6 +48,24 @@ const releaseTag = sha => {
 const setEnv = (key, value) => {
   if (!process.env.GITHUB_ENV) return;
   appendFileSync(process.env.GITHUB_ENV, `${key}=${value}\n`);
+};
+
+const writeMeta = (tag, created) => {
+  if (!process.env.RELEASE_META_PATH) return;
+  writeFileSync(
+    process.env.RELEASE_META_PATH,
+    JSON.stringify({ tag, created: created === "1" }),
+    "utf8",
+  );
+};
+
+const readMeta = () => {
+  if (!process.env.RELEASE_META_PATH) return null;
+  try {
+    return JSON.parse(readFileSync(process.env.RELEASE_META_PATH, "utf8"));
+  } catch {
+    return null;
+  }
 };
 
 const listReleases = () => ghApi("GET", `/repos/${repo}/releases?per_page=100`);
@@ -108,6 +126,7 @@ const publish = () => {
   if (existing) {
     setEnv("RELEASE_TAG", tag);
     setEnv("RELEASE_CREATED", "0");
+    writeMeta(tag, "0");
     console.log(tag);
     return;
   }
@@ -122,13 +141,28 @@ const publish = () => {
   });
   setEnv("RELEASE_TAG", tag);
   setEnv("RELEASE_CREATED", "1");
+  writeMeta(tag, "1");
   console.log(release.html_url ?? tag);
 };
 
-const remove = () => {
-  if (process.env.RELEASE_CREATED !== "1" || !process.env.RELEASE_TAG) return;
-  const tag = process.env.RELEASE_TAG;
+const releaseTarget = () => {
+  const meta = readMeta();
+  const created = process.env.RELEASE_CREATED ?? (meta?.created ? "1" : "0");
+  const tag = process.env.RELEASE_TAG ?? meta?.tag;
+  if (created !== "1") return null;
+  return tag ?? null;
+};
+
+const deleteQuietly = action => {
   try {
+    action();
+  } catch {
+    // Resource was not created or is already gone.
+  }
+};
+
+const removeRelease = tag => {
+  deleteQuietly(() => {
     const release = ghApi(
       "GET",
       `/repos/${repo}/releases/tags/${encodeURIComponent(tag)}`,
@@ -136,14 +170,20 @@ const remove = () => {
     if (release?.id) {
       ghApi("DELETE", `/repos/${repo}/releases/${release.id}`);
     }
-  } catch {
-    // Release was not created or is already gone.
-  }
-  try {
+  });
+};
+
+const removeTag = tag => {
+  deleteQuietly(() => {
     ghApi("DELETE", `/repos/${repo}/git/refs/tags/${encodeURIComponent(tag)}`);
-  } catch {
-    // Tag was not created or is already gone.
-  }
+  });
+};
+
+const remove = () => {
+  const tag = releaseTarget();
+  if (!tag) return;
+  removeRelease(tag);
+  removeTag(tag);
   console.log(`Removed unpublished release ${tag}`);
 };
 

@@ -58,8 +58,8 @@ Known deferred capabilities, planned work, commands, deployment, testing, and re
 
 ## CI & verification expectations
 
-- CI runs on push to `main` and PRs: `pnpm install --frozen-lockfile`, `pnpm verify`, `pnpm test:coverage`, `pnpm tla:check`.
-- Deploy workflow runs after successful CI on `main` (or manual dispatch): builds UI + docs/changelog with `SHELL_BUILD_ID`, embeds `/docs`, applies remote D1 migrations, deploys Worker, and smoke-tests `/api/health`, `/version.json`, `/docs/`, and `/docs/changelog/`. Requires repo `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
+- CI runs on push to `main` and PRs in parallel `static` (lint/format/typecheck/TLA), `test` (`test:ci`: coverage for board/shell-api/shell-ui, plain tests for the rest) and `build` jobs with Turbo cache. No duplicate `test` + `test:coverage`; docs builds are not Turbo-cached because changelog depends on GitHub Releases.
+- On `main`, the CI build job publishes the GitHub release before building docs/changelog, embeds `/docs`, and uploads `shell-ui-dist` + `release-meta`. Deploy runs after successful CI (or manual dispatch): downloads those artifacts on `workflow_run` (manual dispatch rebuilds), applies remote D1 migrations, deploys Worker, and smoke-tests `/api/health`, `/version.json`, `/docs/`, and `/docs/changelog/`. Requires repo `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
 - Shell UI coverage floor: statement/branch/function thresholds; pre-existing baseline function percentage may be below 90 due to legacy `transport/http.ts`/engine files — new pure engine modules are fully covered and shouldn't reduce coverage.
 - Shell API tests cover contracts/services/DO helpers; wrangler dry-run build validates Worker bundle.
 - Docs package: `typecheck` and `vocs build` validate MDX/config links and build output; keep sidebar links in sync with pages (dead-link check enabled). The changelog page uses Vocs `Changelog.github` + `::changelog`, populated by GitHub Releases published per deployment (`scripts/breezy-dev/release.mjs`).

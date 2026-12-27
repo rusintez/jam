@@ -18,6 +18,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:ci": "vitest run --coverage",
     "test:mutation": "stryker run",
     "benchmark:markdown": "node scripts/markdown-benchmark.mjs"
   },

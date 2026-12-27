@@ -158,22 +158,34 @@ schedule.
 
 ## Production deploy, docs and changelog
 
-`.github/workflows/deploy.yml` deploys `main` after the `CI` workflow succeeds (or
-on manual workflow dispatch). It needs repository secrets `CLOUDFLARE_API_TOKEN`
-(Workers Scripts/D1 edit) and `CLOUDFLARE_ACCOUNT_ID`. The deploy job:
+CI runs parallel `static`, `test` and `build` jobs. `test` runs `test:ci` once per
+package (coverage for board/shell-api/shell-ui, plain Vitest for the rest), avoiding
+the previous `test` + `test:coverage` duplicate runs. Turbo local cache is restored
+from GitHub Actions cache and saved from `main`; docs builds are not Turbo-cached
+because changelog depends on GitHub Releases, and `SHELL_BUILD_ID` is hashed for
+production builds.
 
-1. checks out the exact deployed commit with full history;
-2. publishes a GitHub release for the commit via `scripts/breezy-dev/release.mjs publish`
-   (generating release notes from commits since the previous release) so the
-   changelog includes the current deployment; a failed deployment removes the
-   unpublished release;
-3. builds `shell-ui` with `SHELL_BUILD_ID` set to the commit SHA;
-4. builds `packages/docs` (Vocs full-static build at base path `/docs`, changelog via
-   `Changelog.github` and `::changelog`) and embeds it at
-   `packages/shell-ui/dist/docs` via `pnpm docs:embed`;
-5. applies pending remote D1 migrations and runs `wrangler deploy`;
-6. smoke-tests `/api/health`, `/version.json` (must match the commit SHA), `/docs/`,
-   and `/docs/changelog/`.
+On `main` pushes, the `build` job publishes the GitHub release before building so
+the Vocs changelog includes the current deployment, builds `shell-ui` (with
+`SHELL_BUILD_ID` set to the commit SHA) and `packages/docs` (Vocs full-static at
+`/docs`), embeds docs at `packages/shell-ui/dist/docs`, and uploads
+`shell-ui-dist` + `release-meta` artifacts. Failed CI removes the unpublished
+release.
+
+`.github/workflows/deploy.yml` runs after `CI` succeeds on `main` (or on manual
+workflow dispatch). It needs repository secrets `CLOUDFLARE_API_TOKEN` (Workers
+Scripts/D1 edit) and `CLOUDFLARE_ACCOUNT_ID`. On `workflow_run` it:
+
+1. checks out the exact deployed commit;
+2. downloads the CI `shell-ui-dist` and `release-meta` artifacts;
+3. applies pending remote D1 migrations and runs `wrangler deploy`;
+4. smoke-tests `/api/health`, `/version.json` (must match the commit SHA), `/docs/`,
+   and `/docs/changelog/`; a failed deployment removes the release using the uploaded
+   metadata.
+
+Manual workflow dispatch has no CI artifact, so it publishes the release, builds UI
+and docs concurrently, embeds docs, and then runs the same migrate/deploy/smoke
+steps.
 
 Docs live at `https://breezy.zsx.app/docs` and the changelog at
 `https://breezy.zsx.app/docs/changelog`. The changelog is rendered by Vocs from GitHub

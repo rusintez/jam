@@ -7,6 +7,7 @@
     "eval": "EVAL_LIVE=1 vitest run --config vitest.eval.config.ts",
     "eval:image": "EVAL_LIVE_IMAGE=1 vitest run tests/live-image-gen.test.ts",
     "test": "vitest run",
+    "test:ci": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

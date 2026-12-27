@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: deploy-production
@@ -24,16 +25,17 @@ jobs:
       url: https://breezy.zsx.app
     env:
       DEPLOY_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
-      BREEZY_RUN_NUMBER: ${{ github.run_number }}
+      BREEZY_RUN_NUMBER: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.run_number || github.run_number }}
       GITHUB_TOKEN: ${{ github.token }}
       GH_TOKEN: ${{ github.token }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      RELEASE_META_PATH: release-meta.json
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.DEPLOY_SHA }}
-          fetch-depth: 0
+          fetch-depth: ${{ github.event_name == 'workflow_run' && 1 || 0 }}
       - uses: pnpm/action-setup@v6
         with:
           version: 12.11.2
@@ -43,15 +45,37 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Download production assets
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: shell-ui-dist
+          path: packages/shell-ui/dist
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Download release metadata
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: release-meta
+          path: .
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
       - name: Publish GitHub release
+        if: github.event_name == 'workflow_dispatch'
         run: node scripts/breezy-dev/release.mjs publish
       - name: Build app, docs and changelog
+        if: github.event_name == 'workflow_dispatch'
         env:
           SHELL_BUILD_ID: ${{ env.DEPLOY_SHA }}
         run: |
-          set -euo pipefail
-          pnpm --filter @uikit/shell-ui build
-          pnpm --filter @uikit/docs build
+          set -uo pipefail
+          pnpm --filter @uikit/shell-ui build & ui=$!
+          pnpm --filter @uikit/docs build & docs=$!
+          status=0
+          wait "$ui" || status=1
+          wait "$docs" || status=1
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
           pnpm docs:embed
       - name: Apply remote D1 migrations
         run: pnpm --filter @uikit/shell-api exec wrangler d1 migrations apply uikit-shell --remote
