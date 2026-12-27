@@ -49,7 +49,13 @@ Treat `max-width: 720px` and `pointer: coarse` as mobile contexts.
   a focused input/textarea forces keyboard-open sizing even when WebKit shrinks
   `innerHeight` to match `visualViewport.height`, so the composer stays above
   the keyboard. Mobile sidebar sheet and overlay also size from
-  `--shell-vh`/`--shell-vv-top` instead of `inset-y-0`.
+  `--shell-vh`/`--shell-vv-top` instead of `inset-y-0`. Both Shell HTML
+  entrypoints must use `apple-mobile-web-app-status-bar-style="black-translucent"`
+  together with `viewport-fit=cover`: with the opaque `black` style iOS keeps
+  the layout viewport below the status bar while `100vh` still spans the full
+  screen, pushing the bottom composer below the fold. `black-translucent` lets
+  the root span the whole screen while topbar/sidebar apply
+  `env(safe-area-inset-top)`.
 - **Comment sheets:** below 720px or on coarse pointers, comment popovers are a
   bottom sheet centered over the board. They clear the bottom bar when the
   keyboard is closed and sit above the visual viewport bottom when it is open.
