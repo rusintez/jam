@@ -20,7 +20,6 @@ import {
   ArrowUpIcon,
   ChevronDownIcon,
   FolderPlusIcon,
-  GripVerticalIcon,
   MessageSquarePlusIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -316,26 +315,6 @@ type IProjectGroupHeadProps = {
   onArchive: () => void;
 };
 
-function ProjectDragHandle({
-  projectId,
-  reorder,
-}: {
-  projectId: string;
-  reorder: IProjectReorderControls;
-}) {
-  if (!reorder.canReorder) return null;
-  return (
-    <span
-      className="shell-project-drag-handle"
-      aria-hidden="true"
-      title="Drag to reorder"
-      onPointerDown={event => reorder.onDragStart(projectId, event)}
-    >
-      <GripVerticalIcon className="size-3.5" />
-    </span>
-  );
-}
-
 function ProjectGroupHead({
   project,
   projectKey,
@@ -349,10 +328,13 @@ function ProjectGroupHead({
 }: IProjectGroupHeadProps) {
   const keyboard = useSidebarKeyboardContext();
   return (
-    <div className="shell-project-head" data-sidebar-row-wrap="">
-      <ProjectDragHandle projectId={project.id} reorder={reorder} />
+    <div
+      className="shell-project-head"
+      data-sidebar-row-wrap=""
+      onPointerDown={event => reorder.onDragStart(project.id, event)}
+    >
       <CollapsibleTrigger
-        className="shell-project-trigger flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm font-medium text-sidebar-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+        className="shell-project-trigger flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-sm font-medium text-sidebar-foreground transition-colors outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         {...keyboard.rowProps(projectKey, "project")}
       >
         <ProjectGlyph glyph={project.glyph} color={project.color} />

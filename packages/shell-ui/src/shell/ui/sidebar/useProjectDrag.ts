@@ -11,7 +11,6 @@ export type IProjectDropTarget = {
 };
 
 export type IProjectReorderControls = {
-  canReorder: boolean;
   draggingId: string | null;
   dropTarget: IProjectDropTarget | null;
   onDragStart: (
@@ -27,11 +26,25 @@ type IProjectDragOptions = {
   onReorder: (projectIds: string[]) => void;
 };
 
-type IUpdateDropState = {
-  active: string | null;
-  ids: readonly string[];
-  previous: IProjectDropTarget | null;
-  apply: (target: IProjectDropTarget | null) => void;
+const ARM_DELAY_MS = 180;
+const DRAG_THRESHOLD_PX = 4;
+const DRAGGING_CLASS = "shell-project-reordering";
+
+type IDragSession = {
+  projectId: string;
+  pointerId: number;
+  startY: number;
+  armed: boolean;
+  active: boolean;
+  target: IProjectDropTarget | null;
+  timer: number | null;
+};
+
+type IControllerOptions = {
+  getIds: () => readonly string[];
+  onReorder: (projectIds: string[]) => void;
+  onActive: (projectId: string | null) => void;
+  onTarget: (target: IProjectDropTarget | null) => void;
 };
 
 const dropTargetAt = (y: number): IProjectDropTarget | null => {
@@ -74,108 +87,145 @@ const reorderedOrder = (
   return orderChanged(ordered, ids) ? ordered : null;
 };
 
-const updateDropTarget = (y: number, state: IUpdateDropState) => {
-  const next = state.active ? dropTargetAt(y) : null;
-  const ordered =
-    state.active && next ? reorderedOrder(state.ids, state.active, next) : null;
-  const target = ordered ? next : null;
-  if (sameTarget(state.previous, target)) return;
-  state.apply(target);
+const isMenuTarget = (target: EventTarget | null) =>
+  target instanceof Element &&
+  target.closest("[data-sidebar-row-menu], .shell-project-menu") !== null;
+
+const swallowClickEvent = (event: MouseEvent) => {
+  event.preventDefault();
+  event.stopImmediatePropagation();
 };
 
-const bindDragEvents = (
-  update: (event: PointerEvent) => void,
-  finish: (commit: boolean) => void,
-) => {
-  const onPointerUp = () => finish(true);
-  const onPointerCancel = () => finish(false);
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape") finish(false);
-  };
-  window.addEventListener("pointermove", update);
-  window.addEventListener("pointerup", onPointerUp);
-  window.addEventListener("pointercancel", onPointerCancel);
-  window.addEventListener("keydown", onKeyDown);
-  return () => {
-    window.removeEventListener("pointermove", update);
-    window.removeEventListener("pointerup", onPointerUp);
-    window.removeEventListener("pointercancel", onPointerCancel);
-    window.removeEventListener("keydown", onKeyDown);
-  };
+const swallowClick = () => {
+  window.addEventListener("click", swallowClickEvent, {
+    capture: true,
+    once: true,
+  });
+  window.setTimeout(
+    () =>
+      window.removeEventListener("click", swallowClickEvent, {
+        capture: true,
+      }),
+    0,
+  );
 };
 
-type IRef<T> = { current: T };
+class ProjectDragController {
+  private session: IDragSession | null = null;
 
-type IDragRuntime = {
-  draggingRef: IRef<string | null>;
-  dropRef: IRef<IProjectDropTarget | null>;
-  idsRef: IRef<readonly string[]>;
-  onReorderRef: IRef<(projectIds: string[]) => void>;
-  setDraggingId: (id: string | null) => void;
-  setDropTarget: (target: IProjectDropTarget | null) => void;
-};
+  constructor(private readonly options: IControllerOptions) {}
 
-const startDragSession = (runtime: IDragRuntime) => {
-  const update = (event: PointerEvent) =>
-    updateDropTarget(event.clientY, {
-      active: runtime.draggingRef.current,
-      ids: runtime.idsRef.current,
-      previous: runtime.dropRef.current,
-      apply: target => {
-        runtime.dropRef.current = target;
-        runtime.setDropTarget(target);
-      },
-    });
-  const finish = (commit: boolean) => {
-    const active = runtime.draggingRef.current;
-    const target = runtime.dropRef.current;
-    const ordered =
-      commit && active && target
-        ? reorderedOrder(runtime.idsRef.current, active, target)
-        : null;
-    runtime.draggingRef.current = null;
-    runtime.dropRef.current = null;
-    runtime.setDraggingId(null);
-    runtime.setDropTarget(null);
-    if (ordered) runtime.onReorderRef.current(ordered);
-  };
-  return bindDragEvents(update, finish);
-};
-
-const useDragSession = (draggingId: string | null, runtime: IDragRuntime) => {
-  const {
-    draggingRef,
-    dropRef,
-    idsRef,
-    onReorderRef,
-    setDraggingId,
-    setDropTarget,
-  } = runtime;
-  React.useEffect(() => {
-    if (!draggingId) return;
-    document.body.classList.add("shell-project-reordering");
-    const unbind = startDragSession({
-      draggingRef,
-      dropRef,
-      idsRef,
-      onReorderRef,
-      setDraggingId,
-      setDropTarget,
-    });
-    return () => {
-      document.body.classList.remove("shell-project-reordering");
-      unbind();
+  start(projectId: string, event: React.PointerEvent<HTMLElement>) {
+    if (this.session || event.button !== 0 || isMenuTarget(event.target)) {
+      return;
+    }
+    this.session = {
+      projectId,
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      armed: false,
+      active: false,
+      target: null,
+      timer: null,
     };
-  }, [
-    draggingId,
-    draggingRef,
-    dropRef,
-    idsRef,
-    onReorderRef,
-    setDraggingId,
-    setDropTarget,
-  ]);
-};
+    window.addEventListener("pointermove", this.handleMove, { passive: false });
+    window.addEventListener("pointerup", this.handleUp);
+    window.addEventListener("pointercancel", this.handleCancel);
+    window.addEventListener("keydown", this.handleKeyDown);
+    this.session.timer = window.setTimeout(() => this.arm(), ARM_DELAY_MS);
+  }
+
+  cancel() {
+    this.stop();
+  }
+
+  private arm() {
+    if (!this.session || this.session.armed) return;
+    this.session.armed = true;
+    this.clearTimer();
+    document.body.classList.add(DRAGGING_CLASS);
+  }
+
+  private activate() {
+    if (!this.session) return;
+    this.arm();
+    if (this.session.active) return;
+    this.session.active = true;
+    this.options.onActive(this.session.projectId);
+  }
+
+  private applyTarget(target: IProjectDropTarget | null) {
+    if (sameTarget(this.session?.target ?? null, target)) return;
+    if (this.session) this.session.target = target;
+    this.options.onTarget(target);
+  }
+
+  private handleMove = (event: PointerEvent) => {
+    const session = this.session;
+    if (!session || event.pointerId !== session.pointerId) return;
+    if (!session.active) {
+      if (Math.abs(event.clientY - session.startY) < DRAG_THRESHOLD_PX) {
+        return;
+      }
+      this.activate();
+    }
+    event.preventDefault();
+    const next = dropTargetAt(event.clientY);
+    const ordered = next
+      ? reorderedOrder(this.options.getIds(), session.projectId, next)
+      : null;
+    this.applyTarget(ordered ? next : null);
+  };
+
+  private handleUp = (event: PointerEvent) => {
+    const session = this.session;
+    if (!session || event.pointerId !== session.pointerId) return;
+    const wasDrag = session.armed || session.active;
+    const ordered =
+      session.active && session.target
+        ? reorderedOrder(
+            this.options.getIds(),
+            session.projectId,
+            session.target,
+          )
+        : null;
+    this.stop();
+    if (ordered) this.options.onReorder(ordered);
+    if (wasDrag) swallowClick();
+  };
+
+  private handleCancel = (event: PointerEvent) => {
+    if (this.session && event.pointerId === this.session.pointerId) {
+      this.stop();
+    }
+  };
+
+  private handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Escape") return;
+    const wasDrag = this.session?.armed ?? false;
+    this.stop();
+    if (wasDrag) swallowClick();
+  };
+
+  private stop() {
+    const session = this.session;
+    if (!session) return;
+    this.clearTimer();
+    window.removeEventListener("pointermove", this.handleMove);
+    window.removeEventListener("pointerup", this.handleUp);
+    window.removeEventListener("pointercancel", this.handleCancel);
+    window.removeEventListener("keydown", this.handleKeyDown);
+    document.body.classList.remove(DRAGGING_CLASS);
+    this.session = null;
+    this.options.onActive(null);
+    this.options.onTarget(null);
+  }
+
+  private clearTimer() {
+    if (this.session?.timer) window.clearTimeout(this.session.timer);
+    if (this.session) this.session.timer = null;
+  }
+}
 
 export const useProjectDrag = ({
   enabled,
@@ -186,40 +236,35 @@ export const useProjectDrag = ({
   const [dropTarget, setDropTarget] = React.useState<IProjectDropTarget | null>(
     null,
   );
-  const draggingRef = React.useRef<string | null>(null);
-  const dropRef = React.useRef<IProjectDropTarget | null>(null);
   const idsRef = React.useRef(projectIds);
   const onReorderRef = React.useRef(onReorder);
-
   React.useEffect(() => {
     idsRef.current = projectIds;
   }, [projectIds]);
-
   React.useEffect(() => {
     onReorderRef.current = onReorder;
   }, [onReorder]);
-
+  const controllerRef = React.useRef<ProjectDragController | null>(null);
+  React.useEffect(() => {
+    const controller = new ProjectDragController({
+      getIds: () => idsRef.current,
+      onReorder: projectIdsValue => onReorderRef.current(projectIdsValue),
+      onActive: setDraggingId,
+      onTarget: setDropTarget,
+    });
+    controllerRef.current = controller;
+    return () => {
+      controller.cancel();
+      controllerRef.current = null;
+    };
+  }, []);
   const start = React.useCallback(
     (projectId: string, event: React.PointerEvent<HTMLElement>) => {
-      if (!enabled || event.button !== 0) return;
-      event.preventDefault();
-      draggingRef.current = projectId;
-      dropRef.current = null;
-      setDraggingId(projectId);
-      setDropTarget(null);
+      if (!enabled) return;
+      controllerRef.current?.start(projectId, event);
     },
     [enabled],
   );
-
-  useDragSession(draggingId, {
-    draggingRef,
-    dropRef,
-    idsRef,
-    onReorderRef,
-    setDraggingId,
-    setDropTarget,
-  });
-
   return { draggingId, dropTarget, start };
 };
 
@@ -230,7 +275,6 @@ export const useProjectReorder = (
 ): IProjectReorderControls => {
   const drag = useProjectDrag({ enabled: canReorder, projectIds, onReorder });
   return {
-    canReorder,
     draggingId: drag.draggingId,
     dropTarget: drag.dropTarget,
     onDragStart: drag.start,

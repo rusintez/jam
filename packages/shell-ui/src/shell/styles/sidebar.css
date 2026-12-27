@@ -114,6 +114,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
+  user-select: none;
 }
 
 .shell-project-menu-slot {
@@ -327,6 +328,10 @@ body.shell-project-reordering {
   user-select: none;
 }
 
+body.shell-project-reordering * {
+  cursor: grabbing !important;
+}
+
 .shell-project-group {
   position: relative;
 }
@@ -354,42 +359,6 @@ body.shell-project-reordering {
 
 .shell-project-group--drop-after::after {
   bottom: -3px;
-}
-
-.shell-project-drag-handle {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 32px;
-  margin-left: -4px;
-  border-radius: 4px;
-  color: var(--muted-foreground);
-  cursor: grab;
-  opacity: 0;
-  touch-action: none;
-  transition:
-    opacity 120ms ease,
-    color 120ms ease;
-}
-
-.shell-project-head:hover .shell-project-drag-handle,
-.shell-project-head:focus-within .shell-project-drag-handle,
-.shell-project-group--dragging .shell-project-drag-handle {
-  opacity: 1;
-}
-
-.shell-project-drag-handle:active {
-  color: var(--sidebar-foreground);
-  cursor: grabbing;
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .shell-project-drag-handle {
-    width: 24px;
-    opacity: 1;
-  }
 }
 
 .shell-sidebar-error {
