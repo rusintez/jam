@@ -334,7 +334,7 @@ Acceptance:
    clear client state/PWA caches on workspace switch/logout.
 8. **Module rules:** ≤300 lines/source file, ≤50 lines/function, complexity ≤8,
    pure `.ts` tested, stable facades only, no broad barrels, no new lint
-   overrides, existing `pnpm verify` green.
+   overrides, existing `bun run verify` green.
 
 ## Decision log
 

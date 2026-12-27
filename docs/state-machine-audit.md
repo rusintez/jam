@@ -141,17 +141,17 @@ adapter, reducing forwarding boilerplate and type drift.
 
 ## Quality gates
 
-Local gates are `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`,
-and `pnpm build`. `pnpm verify` runs all five.
+Local gates are `bun run lint`, `bun run format:check`, `bun run typecheck`,
+`bun run test`, and `bun run build`. `bun run verify` runs all five.
 
 CI is defined in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) and
-runs `pnpm verify` plus `pnpm test:coverage` on every push to `main` and every
-pull request. It uses Node 24 and the pinned pnpm version, with read-only
-repository permissions and no Cloudflare secrets.
+runs the parallel `static`, `unit`, `coverage`, `build-app`, and `build-docs`
+jobs on every push to `main` and every pull request. It uses Node 24 and Bun
+1.5, with read-only repository permissions and no Cloudflare secrets.
 
 Board coverage thresholds in [vitest.config.ts](../packages/board/vitest.config.ts)
 are 96% statements, 86% branches, 97% functions, and 97% lines. Mutation testing
-(`pnpm --filter @uikit/board test:mutation`) covers the pure logic modules in
+(`bun run --filter @uikit/board test:mutation`) covers the pure logic modules in
 `stryker.config.json`.
 
 ## TLA-ts assessment
@@ -162,8 +162,8 @@ models as design checks and run them manually; do not replace unit tests with
 them.
 
 ```bash
-pnpm tla:cloud
-pnpm tla:agent
+bun run tla:cloud
+bun run tla:agent
 ```
 
 The current models live in [specs/cloud-sync.tla.ts](../specs/cloud-sync.tla.ts)

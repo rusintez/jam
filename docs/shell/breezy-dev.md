@@ -279,7 +279,7 @@ Before requesting review, the PR should satisfy all of these:
    mergeStateStatus` is not `DIRTY`/`BEHIND`). Main moves during a task and a
    conflicted PR may not run CI — rebase, force-push with lease, and re-run
    verification.
-2. `pnpm verify` and targeted tests pass, and CI `verify` is green on the current
+2. `bun run verify` and targeted tests pass, and CI builds are green on the current
    head.
 3. The preview is deployed from the current head and, for user-visible changes,
    seeded per [Preview fixtures and seeds](#preview-fixtures-and-seeds).

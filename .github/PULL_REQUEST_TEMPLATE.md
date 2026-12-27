@@ -16,7 +16,7 @@
 ## Verification
 
 - [ ] PR rebased on latest `main` and mergeable
-- [ ] `pnpm verify` (or targeted package checks documented below)
+- [ ] `bun run verify` (or targeted package checks documented below)
 - [ ] Relevant browser/API/smoke verification run against the seeded preview
 - [ ] PR Artifact published (`gh-pr-artifact`, Artifacts tab) and associated with the current head commit
 
