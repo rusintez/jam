@@ -221,9 +221,29 @@ gh pr-artifact publish <PR-URL> \
   --attach .breezy-dev/evidence/after.png
 ```
 
-`gh event listen` (GitHub Event Streams) is a possible future replacement for polling
-PR/check events in agent loops; it requires gh >= 2.105.0 and Event Streams preview
-access, so the current workflow uses CI plus the T3/agent PR checks.
+### Waiting on PR events (GitHub Event Streams)
+
+The sandbox [`init-sandbox.sh`](../../scripts/breezy-dev/init-sandbox.sh) installs
+`gh >= 2.105.0` so agents can wait with `gh event listen` instead of polling/sleep
+loops. Event Streams is a preview feature on `github.com`; if an account cannot use
+it, fall back to bounded `gh pr checks`/`gh pr view` reads rather than a busy loop.
+
+- **CI completion:** run `gh pr checks <PR-URL>` once, then if pending wait with
+  `gh event listen --resource <PR-URL> --event com.github.pull_request.check_suite.status.changed.v1 --timeout 15m`.
+  Each check suite emits its own event; read current checks after each event (and
+  after the listener attaches) and repeat only while other suites are pending.
+- **Review submitted:** `gh event listen --resource <PR-URL> --event com.github.pull_request.review.submitted.v1 --timeout 30m`,
+  then read `gh pr view <PR-URL> --json reviews`.
+- **Merge/close/head/conflict:** listen for
+  `com.github.pull_request.state.changed.v1`,
+  `com.github.pull_request.head.changed.v1`, or
+  `com.github.pull_request.merge_conflict.v1`.
+- Combine `--event` flags/commas, use `--count` or `--follow` for continuous
+  listening, `--jq` to print only needed fields (for example `.data.conclusion` for
+  check suites), and `--timeout` to bound waits (exit status 8 on timeout).
+- Events are not replayed; read current PR state immediately after the listener
+  attaches and after each event. Subscriptions expire after 24h; events are only
+  available on `github.com`.
 
 ## Agent workflow
 
@@ -239,7 +259,9 @@ One task per worktree/thread; parallel tasks use separate worktrees and previews
    above, and update Linear with branch/PR/preview/artifact links.
 4. Have a separate reviewer thread/agent review the PR diff, tests, security/authz,
    performance, complexity, docs and the PR artifact (including visual evidence for
-   UI changes). Fix blocking findings and push; re-publish evidence for the new head.
+   UI changes). Wait for CI/review events with `gh event listen` (`--event`), not
+   polling loops; read current PR state after each event. Fix blocking findings and
+   push; re-publish evidence for the new head.
 5. After required CI and review pass, merge (repo policy is rebase-only; no merge or
    squash commits). The Deploy workflow runs after CI succeeds on `main`, deploys to
    `breezy.zsx.app`, embeds `/docs`, and refreshes `/docs/changelog`; verify production

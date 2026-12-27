@@ -70,6 +70,10 @@ of truth.
 - Production deploys only through `.github/workflows/deploy.yml` after CI on `main`;
   do not deploy production from the sandbox. Changelog is generated from GitHub
   Releases; docs/changelog deploy automatically with the app.
+- Wait for PR checks/reviews with `gh event listen` (`check_suite.status.changed.v1`,
+  `review.submitted.v1`, `state.changed.v1`) instead of polling or sleep loops; read
+  current PR state after attach/event, bound waits with `--timeout`, and use bounded
+  `gh pr checks`/`gh pr view` only as fallback when Event Streams is unavailable.
 
 ## Code navigation with CodeGraph
 

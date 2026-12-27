@@ -390,6 +390,7 @@ Acceptance:
 | 2026-12-27 | Maintainer mode is a normal SDLC workflow, not self-hosting: one `breezy-dev` sandbox, one git worktree/branch per task, per-worktree ports/env and isolated Cloudflare preview Worker + D1. No Pi Roam-style plugin hot reload or runtime self-modification. Preview uses dev login; cleanup via winddown and GitHub Actions on PR close. |
 | 2026-12-27 | Production deploy runs in GitHub Actions (`.github/workflows/deploy.yml`) after CI succeeds on `main`: publishes a GitHub release (`scripts/breezy-dev/release.mjs`), builds `shell-ui` with `SHELL_BUILD_ID`, builds Vocs docs full-static at `/docs`, embeds docs into Worker assets, applies remote D1 migrations, deploys Worker, smoke-tests health/version/docs/changelog. Changelog uses Vocs `Changelog.github` (`::changelog`) backed by GitHub Releases; no manual changelog file. |
 | 2026-12-27 | User-visible PR changes require a GitHub Pull Request Artifact with before/after screenshots or a short screen recording plus verification notes; non-visual changes require a verification artifact with test/smoke results. Reviewers check the Artifacts tab and current head commit association before approving. |
+| 2026-12-27 | Sandbox init installs `gh >= 2.105.0` and agents wait on PR events with `gh event listen` (`check_suite.status.changed.v1`, `review.submitted.v1`, `state.changed.v1`) plus bounded `--timeout`, reading current PR state after attach/event; bounded `gh pr checks`/`gh pr view` are fallback when Event Streams is unavailable. |
 
 ## Open / deferred decisions
 

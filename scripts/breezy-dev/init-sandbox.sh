@@ -21,6 +21,42 @@ fi
 
 mkdir -p "$DEV_HOME/worktrees" "$DEV_HOME/tmp" "$HOME/.local/bin"
 
+gh_supports_events() {
+  gh --version 2>/dev/null | awk 'NR==1 {
+    split($3, v, ".");
+    exit !(v[1] > 2 || (v[1] == 2 && v[2] >= 105));
+  }'
+}
+if ! command -v gh >/dev/null 2>&1 || ! gh_supports_events; then
+  arch="$(uname -m)"
+  case "$arch" in
+    x86_64) arch=amd64 ;;
+    aarch64 | arm64) arch=arm64 ;;
+    *) arch="" ;;
+  esac
+  if [ -n "$arch" ] && command -v wget >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
+    tmp="$(mktemp -d)"
+    latest="$(wget -qO- https://api.github.com/repos/cli/cli/releases/latest 2>/dev/null |
+      sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p' | head -n 1)"
+    latest="${latest:-2.108.0}"
+    if wget -q "https://github.com/cli/cli/releases/download/v${latest}/gh_${latest}_linux_${arch}.tar.gz" -O "$tmp/gh.tgz" 2>/dev/null &&
+      tar -xzf "$tmp/gh.tgz" -C "$tmp" 2>/dev/null; then
+      bin="$tmp/gh_${latest}_linux_${arch}/bin/gh"
+      if [ -x "$bin" ]; then
+        install -m 0755 "$bin" "$HOME/.local/bin/gh" 2>/dev/null || {
+          cp "$bin" "$HOME/.local/bin/gh"
+          chmod 0755 "$HOME/.local/bin/gh"
+        }
+        hash -r 2>/dev/null || true
+        echo "Installed gh ${latest} to $HOME/.local/bin/gh"
+      fi
+    fi
+    rm -rf "$tmp"
+  else
+    echo "warning: could not install gh >= 2.105.0 automatically" >&2
+  fi
+fi
+
 if ! command -v pnpm >/dev/null 2>&1; then
   corepack enable >/dev/null 2>&1 || true
   corepack prepare pnpm@12.11.2 --activate >/dev/null 2>&1 ||
